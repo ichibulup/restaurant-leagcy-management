@@ -1,0 +1,6 @@
+{
+    .yarnrc.yml {
+        nodeLinker: node-modules
+    }
+    yarn install --immutable
+}

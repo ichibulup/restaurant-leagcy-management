@@ -1,0 +1,4 @@
+node-linker=hoisted
+enable-pre-post-scripts=true
+
+# Backed up pnpm-specific config from .npmrc

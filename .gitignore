@@ -1,0 +1,110 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# Dependencies
+# Whether you use PnP or not, the node_modules folder is often used to store
+# build artifacts that should be gitignored
+**/node_modules
+
+node_modules
+.pnp
+.pnp.js
+
+# IDE
+/.idea/
+**/.idea
+**/.vscode
+
+# Build Outputs
+.next/
+out/
+build
+dist
+**/out
+**/build
+**/dist
+**/.next
+**/.expo
+**/.express
+**/.electron
+/applications/server/.express
+/applications/client/.next
+/applications/mobile/.expo
+/applications/mobile/expo-env.d.ts
+/applications/admin/vite-env.d.ts
+/applications/client/next-env.d.ts
+**/**-env.d.ts
+**/**.d.ts
+
+# Local env files
+**/.env**
+**/.env
+**/.env.local
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+
+# /applications/admin/.env.local
+# /applications/client/.env.local
+# /applications/cross/.env.local
+# /applications/desktop/.env.local
+# /applications/server/.env.local
+# /applications/admin/.env.production
+# /applications/client/.env.production
+# /applications/cross/.env.production
+# /applications/desktop/.env.production
+# /applications/server/.env.production
+
+# Misc
+Thumbs.db
+.DS_Store
+**/.DS_Store
+**/package-lock.json
+**/yarn.lock
+**/pnpm-lock.yaml
+*.pem
+
+# Debug
+npm-debug.log*
+
+#/applications/admin/.DS_Store
+#/applications/client/.DS_Store
+#/applications/mobile/.DS_Store
+#/applications/desktop/.DS_Store
+#/applications/server/.DS_Store
+
+# Testing
+coverage
+
+# Turbo
+**/.turbo
+#.turbo
+
+# Vercel
+.vercel
+#.vercel
+
+# =============================================================================
+# =============================================================================
+# =============================================================================
+# =============================================================================
+# =============================================================================
+
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Swap the comments on the following lines if you wish to use zero-installs
+# In that case, don't forget to run `yarn config set enableGlobalCache false`!
+# Documentation here: https://yarnpkg.com/features/caching#zero-installs
+
+#!.yarn/cache
+.pnp.*
+
+# =============================================================================
+# =============================================================================
+# =============================================================================
+# =============================================================================
+# =============================================================================

@@ -1,0 +1,5 @@
+node-linker=hoisted
+enable-pre-post-scripts=true
+
+# Backed up pnpm-specific config from .npmrc
+# Keep this file for pnpm awareness; do not rename back to .npmrc or npm will warn.

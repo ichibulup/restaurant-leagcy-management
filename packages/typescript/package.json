@@ -1,0 +1,15 @@
+{
+  "name": "@workspace/typescript",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "GORTH",
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@10.18.2"
+}
