@@ -2,11 +2,19 @@
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
   "globalDependencies": [],
+  "globalEnv": [],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "dist/**", "lib/**", "build/**", "!.next/cache/**"]
+      "outputs": [
+        ".next/**",
+        ".expo/**",
+        "dist/**",
+        "lib/**",
+        "build/**",
+        "!.next/cache/**"
+      ]
     },
     "dev": {
       "cache": false,
