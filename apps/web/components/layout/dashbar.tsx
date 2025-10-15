@@ -3,7 +3,7 @@
 import React, { ReactNode, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useUser } from "@clerk/nextjs"
+// import { useUser } from "@clerk/nextjs"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -23,7 +23,7 @@ export function Dashbar({
 }: {
   children: ReactNode
 }) {
-  const { user } = useUser()
+  // const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()
 
