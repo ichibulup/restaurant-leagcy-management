@@ -45,7 +45,7 @@ export function ConfirmDialog({
   async function handleConfirm() {
     try {
       setLoading(true);
-      await onConfirm();
+      // await onConfirm();
       setOpen(false);
     } finally {
       setLoading(false);
