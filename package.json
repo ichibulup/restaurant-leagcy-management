@@ -1,30 +1,3 @@
 {
-  "name": "waddles",
-  "private": true,
-  "version": "1.0.0",
-  "packageManager": "pnpm@10.18.3",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "build": "turbo build",
-    "dev": "turbo dev",
-    "lint": "turbo lint",
-    "typecheck": "turbo typecheck",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "clean": "turbo clean",
-    "turbo": "turbo"
-  },
-  "devDependencies": {
-    "@workspace/eslint": "workspace:*",
-    "@workspace/typescript": "workspace:*",
-    "eslint": "^9.37.0",
-    "prettier": "^3.6.2",
-    "turbo": "^2.5.8",
-    "typescript": "5.9.3"
-  },
-  "engines": {
-    "node": "22.x"
-  }
+
 }
