@@ -126,13 +126,13 @@ function FormWizardTrigger({
   
   useEffect(() => {
     const step: WizardStep = { id: stepId, title, description, disabled }
-    setSteps(prev => {
-      const existing = prev.find(s => s.id === stepId)
-      if (existing) {
-        return prev.map(s => s.id === stepId ? step : s)
-      }
-      return [...prev, step]
-    })
+    // setSteps(prev => {
+    //   const existing = prev.find(s => s.id === stepId)
+    //   if (existing) {
+    //     return prev.map(s => s.id === stepId ? step : s)
+    //   }
+    //   return [...prev, step]
+    // })
   }, [stepId, title, description, disabled, setSteps])
 
   const isActive = currentStep === stepId
@@ -232,7 +232,7 @@ function FormWizardFooter({ className, children, ...props }: FormWizardFooterPro
   
   const markCurrentCompleted = () => {
     if (!completedSteps.includes(currentStep)) {
-      setCompletedSteps(prev => [...prev, currentStep])
+      // setCompletedSteps(prev => [...prev, currentStep])
     }
   }
 
