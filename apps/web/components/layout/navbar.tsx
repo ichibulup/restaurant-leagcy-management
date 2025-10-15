@@ -4,8 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { dark } from "@clerk/themes";
-import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input";
 import {
@@ -64,7 +62,6 @@ import {
   ShoppingCart,
   Heart
 } from "lucide-react";
-import { ClerkSignIn, ClerkSignUp } from "@/components/elements/clerk-buttons";
 import { SearchBarHolder } from "@/components/elements/search-bar";
 import { NavUser } from "@/components/dashboard/nav-user";
 import { navigation, appGlobal } from "@/constants/constants";
@@ -72,14 +69,29 @@ import { CartButton } from "@/components/elements/cart";
 import { NotifyButton } from "@/components/elements/notify";
 
 export function Navbar() {
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { user } = {
+    user: {
+      imageUrl: '/logos/logo.png',
+      fullName: 'Admin',
+      email: '',
+      role: 'admin',
+      username: "admin",
+      emailAddresses: [
+        {
+          emailAddress: "@@"
+        }
+      ]
+    }
+  };
+  const { signOut } = {
+    signOut: () => {}
+  };
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
 
   const handleLogout = async () => {
     try {
-      await signOut(() => router.push('/'));
+      // await signOut(() => router.push('/'));
     } catch (error) {
       console.error('Logout error:', error);
       // Fallback: redirect to home page anyway
@@ -517,7 +529,6 @@ export function Navbar() {
             )}
 
             {/* User Menu */}
-
 
             {/*<NavUser user={data.user}/>*/}
           </div>
