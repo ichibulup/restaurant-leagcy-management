@@ -7,7 +7,9 @@
   "author": "",
   "license": "ISC",
   "scripts": {
-    "build": "rimraf .express && npx tsc",
+    "start": "node app/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "builder": "rimraf .express && npx tsc",
     "watch": "nodemon --watch 'app/**/*.ts' --exec 'ts-node' app/index.ts",
     "dev": "nodemon -r tsconfig-paths/register app/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -15,6 +17,7 @@
   "dependencies": {
     "@prisma/client": "^6.17.1",
     "@supabase/supabase-js": "^2.75.0",
+    "@vercel/node": "^5.4.0",
     "axios": "^1.12.2",
     "body-parser": "^2.2.0",
     "cookie-parser": "^1.4.7",

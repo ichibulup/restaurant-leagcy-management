@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "apps/api/api/**/*.ts": { "runtime": "nodejs20.x" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/apps/api/api/$1" }
+  ],
+  "buildCommand": "corepack enable && corepack prepare pnpm@9.12.3 --activate && pnpm -w i --frozen-lockfile --filter ./apps/api... && pnpm -w -F ./apps/api build",
+  "installCommand": ""
+}
