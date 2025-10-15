@@ -2,7 +2,7 @@
   "name": "waddles",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "pnpm@10.18.2",
+  "packageManager": "pnpm@10.18.3",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -19,10 +19,10 @@
   "devDependencies": {
     "@workspace/eslint": "workspace:*",
     "@workspace/typescript": "workspace:*",
-    "eslint": "^8.0.0",
+    "eslint": "^9.37.0",
     "prettier": "^3.6.2",
-    "turbo": "^2.5.5",
-    "typescript": "5.7.3"
+    "turbo": "^2.5.8",
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=20"

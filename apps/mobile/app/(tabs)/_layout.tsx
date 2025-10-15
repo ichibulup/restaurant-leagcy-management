@@ -36,7 +36,7 @@ import {
   Menu
 } from "lucide-react-native";
 
-export default function TabLayout() {
+export default function TabsLayout() {
   return (
     <>
       <Drawer.Navigator

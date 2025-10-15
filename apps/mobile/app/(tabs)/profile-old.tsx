@@ -138,10 +138,11 @@ export default function ProfileScreen() {
   return (
     <>
       <HeaderDrawer
-        backgroundColor="bg-forground"
-      >
-
-      </HeaderDrawer>
+        title="Tài khoản"
+        position="right"
+        icon={Settings}
+        action={() => router.push("/(protected)/setting")}
+      />
       <View className="flex-1 bg-background">
         <ScrollView className="flex-1 px-4">
           {/* Header Profile */}
@@ -322,19 +323,6 @@ export default function ProfileScreen() {
                   )}
                 </View>
               ))}
-            </CardContent>
-          </Card>
-
-          {/* Sign Out */}
-          <Card className="mb-8">
-            <CardContent className="p-0">
-              <TouchableOpacity
-                onPress={handleSignOut}
-                className="flex-row items-center p-4"
-              >
-                <LogOut className="w-5 h-5 text-red-600 mr-3" />
-                <Text className="font-medium text-red-600">Đăng xuất</Text>
-              </TouchableOpacity>
             </CardContent>
           </Card>
         </ScrollView>

@@ -274,7 +274,9 @@ export default function HomeScreen() {
   return (
     <>
       <HeaderDrawer
-
+        position="right"
+        icon={ShoppingCart}
+        action={() => router.push('/(customer)/cart')}
       >
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."

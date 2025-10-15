@@ -41,6 +41,11 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  --professional-premium: #553716;
+  --professional-priority: #d3bf8a;
+  --professional-sub: #cbaa7a;
+  --professional-subs: #e7ca9f;
 }
 
 :root {

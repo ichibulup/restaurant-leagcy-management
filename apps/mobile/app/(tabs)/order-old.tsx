@@ -1,0 +1,15 @@
+import { View } from 'react-native';
+
+import { Text } from '@/components/ui/text';
+
+export default function OrderOld() {
+  return (
+    <>
+      <View>
+        <Text>
+          Japtor
+        </Text>
+      </View>
+    </>
+  )
+}

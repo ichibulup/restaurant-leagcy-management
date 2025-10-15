@@ -1,27 +1,9 @@
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-// import { useSSO, type StartSSOFlowParams } from '@clerk/clerk-expo';
-import * as AuthSession from 'expo-auth-session';
-import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import { Button } from '@/components/ui/button';
 import { useColorScheme } from 'nativewind';
-import * as React from 'react';
-import { Image, Platform, View, type ImageSourcePropType } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 
-WebBrowser.maybeCompleteAuthSession();
-
-// type SocialConnectionStrategy = Extract<
-//   StartSSOFlowParams['strategy'],
-//   'oauth_google' | 'oauth_github' | 'oauth_apple' | 'oauth_facebook'
-// >;
-
-type SocialConnectionStrategy = 'oauth_google' | 'oauth_github' | 'oauth_apple' | 'oauth_facebook'
-
-const SOCIAL_CONNECTION_STRATEGIES: {
-  type: SocialConnectionStrategy;
-  source: ImageSourcePropType;
-  useTint?: boolean;
-}[] = [
+const SOCIAL_CONNECTION_STRATEGIES = [
   {
     type: 'oauth_apple',
     source: { uri: 'https://img.clerk.com/static/apple.png?width=160' },
@@ -33,67 +15,14 @@ const SOCIAL_CONNECTION_STRATEGIES: {
     useTint: false,
   },
   {
-    type: 'oauth_facebook',
-    source: { uri: 'https://img.clerk.com/static/facebook.png?width=160' },
+    type: 'oauth_github',
+    source: { uri: 'https://img.clerk.com/static/github.png?width=160' },
     useTint: true,
   },
-  // {
-  //   type: 'oauth_github',
-  //   source: { uri: 'https://img.clerk.com/static/github.png?width=160' },
-  //   useTint: true,
-  // },
 ];
 
 export function SocialConnections() {
-  useWarmUpBrowser();
   const { colorScheme } = useColorScheme();
-  // const { startSSOFlow } = useSSO();
-  const { startSSOFlow } = {
-    startSSOFlow: async (args: any) => {
-      console.log('Mock startSSOFlow called with args:', args);
-      return {
-        createdSessionId: 'session_123',
-        setActive: async (args: any) => {
-          console.log('Mock setActive called with args:', args);
-        },
-        signIn: {
-          create: async (args: any) => {
-            console.log('Mock signIn.create called with args:', args);
-          }
-        }
-      }
-    }
-  };
-
-  function onSocialLoginPress(strategy: SocialConnectionStrategy) {
-    return async () => {
-      try {
-        // Start the authentication process by calling `startSSOFlow()`
-        const { createdSessionId, setActive, signIn } = await startSSOFlow({
-          strategy,
-          // For web, defaults to current path
-          // For native, you must pass a scheme, like AuthSession.makeRedirectUri({ scheme, path })
-          // For more info, see https://docs.expo.dev/versions/latest/sdk/auth-session/#authsessionmakeredirecturioptions
-          redirectUrl: AuthSession.makeRedirectUri(),
-        });
-
-        // If sign in was successful, set the active session
-        if (createdSessionId && setActive) {
-          setActive({ session: createdSessionId });
-          return;
-        }
-
-        // TODO: Handle other statuses
-        // If there is no `createdSessionId`,
-        // there are missing requirements, such as MFA
-        // Use the `signIn` or `signUp` returned from `startSSOFlow`
-        // to handle next steps
-      } catch (err) {
-        // See https://go.clerk.com/mRUDrIe for more info on error handling
-        console.error(JSON.stringify(err, null, 2));
-      }
-    };
-  }
 
   return (
     <View className="gap-2 sm:flex-row sm:gap-3">
@@ -104,7 +33,9 @@ export function SocialConnections() {
             variant="outline"
             size="sm"
             className="sm:flex-1"
-            onPress={onSocialLoginPress(strategy.type)}>
+            onPress={() => {
+              // TODO: Authenticate with social provider and navigate to protected screen if successful
+            }}>
             <Image
               className={cn('size-4', strategy.useTint && Platform.select({ web: 'dark:invert' }))}
               tintColor={Platform.select({
@@ -118,18 +49,3 @@ export function SocialConnections() {
     </View>
   );
 }
-
-const useWarmUpBrowser = Platform.select({
-  web: () => {},
-  default: () => {
-    React.useEffect(() => {
-      // Preloads the browser for Android devices to reduce authentication load time
-      // See: https://docs.expo.dev/guides/authentication/#improving-user-experience
-      void WebBrowser.warmUpAsync();
-      return () => {
-        // Cleanup: closes browser when component unmounts
-        void WebBrowser.coolDownAsync();
-      };
-    }, []);
-  },
-});

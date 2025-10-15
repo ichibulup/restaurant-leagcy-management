@@ -57,62 +57,37 @@ export function HeaderDrawer({
         <View className="flex-row items-center gap-3">
           {shouldShowLeftButton && (
             <>
-              <Button
-                onPress={toggleDrawer}
-                size="icon"
-                variant="ghost"
-                className="rounded-full p-4"
-              >
-                <Icon
-                  as={iconToggle}
-                  className="size-6"
-                />
-              </Button>
+              {icon && (
+                <Button
+                  onPress={action}
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full p-4"
+                >
+                  <Icon
+                    as={icon!}
+                    size={24}
+                    // className="size-6"
+                  />
+                </Button>
+              )}
 
-              {children && (
-                <View className='flex-1'>
+              {children ? (
+                <View className="flex-1">
                   {children}
                 </View>
-              )}
-              {title && (
+              ) : title ? (
                 <View className="flex-1 justify-center items-center">
-                  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>
+                  <Text className="text-xl font-semibold text-foreground">
+                    {title}
+                  </Text>
                 </View>
-              )}
-
-              {icon && (
-                <Button
-                  onPress={action}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
-                  <Icon
-                    as={icon!}
-                    className="size-6"
-                  />
-                </Button>
-              )}
-            </>
-          )}
-          {shouldShowRightButton && (
-            <>
-              {icon && (
-                <Button
-                  onPress={action}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
-                  <Icon
-                    as={icon!}
-                    className="size-6"
-                  />
-                </Button>
+              ) : (
+                <View className="flex-1" />
               )}
 
               {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
-              {children}
+              {/*{children}*/}
               {/*</View>*/}
 
               <Button
@@ -123,9 +98,55 @@ export function HeaderDrawer({
               >
                 <Icon
                   as={iconToggle}
-                  className="size-6"
+                  size={24}
+                  // className="size-6"
                 />
               </Button>
+            </>
+          )}
+          {shouldShowRightButton && (
+            <>
+              <Button
+                onPress={toggleDrawer}
+                size="icon"
+                variant="ghost"
+                className="rounded-full p-4"
+              >
+                <Icon
+                  as={iconToggle}
+                  size={24}
+                  // className="size-6"
+                />
+              </Button>
+
+              {children ? (
+                <View className="flex-1">
+                  {children}
+                </View>
+              ) : title ? (
+                <View className="flex-1 justify-start items-center">
+                  <Text className="text-xl font-semibold text-foreground">
+                    {title}
+                  </Text>
+                </View>
+              ) : (
+                <View className="flex-1" />
+              )}
+
+              {icon && (
+                <Button
+                  onPress={action}
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full p-4"
+                >
+                  <Icon
+                    as={icon!}
+                    size={24}
+                    // className="size-6"
+                  />
+                </Button>
+              )}
             </>
           )}
           {/*<Button*/}
@@ -190,20 +211,24 @@ export function HeaderStack({
                 >
                   <Icon
                     as={iconLeft!}
-                    className="size-6"
+                    size={24}
+                    // className="size-6"
                   />
                 </Button>
               )}
 
-              {children && (
-                <View className='flex-1'>
+              {children ? (
+                <View className="flex-1">
                   {children}
                 </View>
-              )}
-              {title && (
+              ) : title ? (
                 <View className="flex-1 justify-center items-center">
-                  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>
+                  <Text className="text-xl font-semibold text-foreground">
+                    {title}
+                  </Text>
                 </View>
+              ) : (
+                <View className="flex-1" />
               )}
               {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
               {/*{children}*/}
@@ -218,7 +243,8 @@ export function HeaderStack({
                 >
                   <Icon
                     as={iconRight!}
-                    className="size-6"
+                    size={24}
+                    // className="size-6"
                   />
                 </Button>
               )}
