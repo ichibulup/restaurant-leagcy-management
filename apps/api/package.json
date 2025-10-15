@@ -7,10 +7,14 @@
   "author": "",
   "license": "ISC",
   "scripts": {
-    "dev": "nodemon --watch 'app/**/*.ts' --exec 'ts-node' app/index.ts",
+    "build": "rimraf .express && npx tsc",
+    "watch": "nodemon --watch 'app/**/*.ts' --exec 'ts-node' app/index.ts",
+    "dev": "nodemon -r tsconfig-paths/register app/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
+    "@prisma/client": "^6.17.1",
+    "@supabase/supabase-js": "^2.75.0",
     "axios": "^1.12.2",
     "body-parser": "^2.2.0",
     "cookie-parser": "^1.4.7",
@@ -28,6 +32,8 @@
     "multer": "^2.0.2",
     "nodemailer": "^7.0.9",
     "pluralize": "^8.0.0",
+    "postgres": "^3.4.7",
+    "prisma": "^6.17.1",
     "sequelize": "^6.37.7",
     "svix": "^1.77.0",
     "uuid": "^13.0.0",
