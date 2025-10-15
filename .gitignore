@@ -60,7 +60,7 @@ Thumbs.db
 **/.DS_Store
 **/package-lock.json
 **/yarn.lock
-**/pnpm-lock.yaml
+#**/pnpm-lock.yaml
 *.pem
 
 # Debug
