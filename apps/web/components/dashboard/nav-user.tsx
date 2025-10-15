@@ -34,20 +34,29 @@ import {
 } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button";
 import { AppSidebarUserProps } from "@/constants/interfaces"
-import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
-import { UserResource } from "@clerk/types";
+// import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
+// import { UserResource } from "@clerk/types";
 
 export function DropdownUser({
   user
 }: {
-  user: UserResource | null | undefined
+  user: {
+    id: string
+    username: string
+    fullName: string
+    emailAddresses: {
+      id: string
+      emailAddress: string
+    }[]
+    imageUrl: string
+  } | null | undefined
 }) {
-  const { signOut } = useClerk();
+  // const { signOut } = useClerk();
   const router = useRouter();
 
   const handleLogout = async () => {
     try {
-      await signOut(() => router.push('/'));
+      // await signOut(() => router.push('/'));
     } catch (error) {
       console.error('Logout error:', error);
       // Fallback: redirect to home page anyway
@@ -110,7 +119,21 @@ export function NavUser({
   align = "end"
 }: AppSidebarUserProps) {
   const { isMobile } = useSidebar();
-  const { user } = useUser();
+  // const { user } = useUser();
+  const { user } = {
+    user: {
+      id: "usr_123",
+      username: "johndoe",
+      fullName: "",
+      emailAddresses: [
+        {
+          id: "eml_123",
+          emailAddress: "",
+        },
+      ],
+      imageUrl: "https://example.com/avatar.jpg",
+    }
+  };
 
   // Helper function để chuyển đổi null thành undefined
   const nullToUndefined = (value: string | null | undefined): string | undefined => {
