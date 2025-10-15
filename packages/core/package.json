@@ -1,0 +1,14 @@
+{
+  "name": "@workspace/core",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./router": "./src/server/server.ts",
+    "./client": "./src/client/client.ts",
+    "./TrpcProvider": "./src/client/providers/TrpcProvider.tsx"
+  },
+  "peerDependencies": {
+    "zod": "^4.1.12",
+    "@trpc/server": "11.1.2"
+  }
+}
