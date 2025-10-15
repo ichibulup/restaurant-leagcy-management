@@ -8,7 +8,7 @@ import { Badge } from "@/components/elements/badge"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Star, Heart, ShoppingCart, Utensils } from "lucide-react"
 import { MenuItemDataColumn } from "@/constants/interfaces"
-import { formatCurrency } from "@/utils/format-utils"
+import { formatCurrency } from "@/utils/general/format-utils"
 
 interface MenuItemCardProps {
   item: MenuItemDataColumn

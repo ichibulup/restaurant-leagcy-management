@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator"
 import { ModeToggle } from "@/components/elements/mode-toggle"
 import { QuickSetting } from "@/components/elements/quick-setting"
 import { appGlobal } from "@/constants/constants"
-import { createBreadcrumbs } from "@/utils/breadcrumb-utils"
+import { createBreadcrumbs } from "@/utils/general/breadcrumb-utils"
 
 export function Dashbar({
   children
