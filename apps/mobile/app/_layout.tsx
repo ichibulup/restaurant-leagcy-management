@@ -1,6 +1,8 @@
 import '@/global.css';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { NAV_THEME } from '@/lib/theme';
@@ -17,6 +19,7 @@ export {
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
+  useNotificationObserver();
 
   return (
     <ThemeProvider value={NAV_THEME[colorScheme ?? 'dark']}>
@@ -29,6 +32,31 @@ export default function RootLayout() {
 }
 
 SplashScreen.preventAutoHideAsync();
+
+function useNotificationObserver() {
+  useEffect(() => {
+    function redirect(notification: Notifications.Notification) {
+      const url: any = notification.request.content.data?.url;
+      if (typeof url === 'string') {
+        // @ts-ignore
+        router.push(url);
+      }
+    }
+
+    const response = Notifications.getLastNotificationResponse();
+    if (response?.notification) {
+      redirect(response.notification);
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      redirect(response.notification);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+}
 
 function Routes() {
   const { isSignedIn, isLoaded } = {

@@ -16,7 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { HeaderStack } from '@/components/layout/header';
 import { ArrowLeft, Camera, EllipsisVertical, Menu, SquarePen } from 'lucide-react-native';
 
-export default function UserSetting() {
+export default function InformationSetting() {
   const router = useRouter()
 
   // Local state for form fields (no react-hook-form)
@@ -40,6 +40,9 @@ export default function UserSetting() {
       });
       const data = await res.json();
       console.log('fetch result:', data);
+      // success("Cập nhật thông tin thành công")
+      alert("Cập nhật thông tin thành công")
+      router.back()
     } catch (err) {
       console.error('fetch error:', err);
     }

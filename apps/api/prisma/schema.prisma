@@ -1,0 +1,1677 @@
+// ======================================================
+// PRISMA SCHEMA - Restaurant Chain Multi-Platform System
+// camelCase models/fields for Node.js (Express/Next/Expo)
+// DB is empty -> no @map/@@map needed
+// ======================================================
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "./generated"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("EXPRESS_PRIVATE_SUPABASE_URL")
+  directUrl = env("EXPRESS_PRIVATE_SUPABASE_DIRECT_URL")
+}
+
+/**
+ * =========================
+ * ENUMS
+ * =========================
+ */
+
+enum UserStatus {
+  active
+  inactive
+  banned
+  suspended
+  pendingVerification
+  locked
+  onLeave
+}
+
+enum UserActivityStatus {
+  available
+  busy
+  doNotDisturb
+  away
+  offline
+  invisible
+}
+
+enum UserRole {
+  customer
+  staff // nội bộ restaurant
+  manager // quản lý restaurant
+  admin // quản trị tổ chức/chuỗi
+  superAdmin // quyền hệ thống
+  deliver // shipper (không phải staff nội bộ)
+}
+
+enum OrganizationRole {
+  admin
+  member
+  guest
+}
+
+enum RestaurantStatus {
+  active
+  inactive
+  maintenance
+  closed
+}
+
+enum TableStatus {
+  available
+  occupied
+  reserved
+  maintenance
+  outOfOrder
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  seated
+  completed
+  cancelled
+  noShow
+}
+
+enum TableOrderStatus {
+  active
+  completed
+  cancelled
+}
+
+enum OrderType {
+  dineIn
+  takeaway
+  delivery
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  preparing
+  ready
+  served
+  completed
+  cancelled
+}
+
+enum CookingStatus {
+  pending
+  preparing
+  cooking
+  ready
+  served
+  cancelled
+}
+
+enum PaymentMethod {
+  cash
+  card
+  bankTransfer
+  momo
+  zalopay
+  viettelpay
+  vnpay
+  shopeepay
+  paypal
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+  processing
+  cancelled
+  refunded
+}
+
+enum RestaurantStaffRole {
+  staff
+  manager
+  chef
+  cashier
+  security
+  cleaner
+  supervisor
+  sousChef
+  waiter
+  host
+}
+
+enum StaffStatus {
+  active
+  inactive
+  onLeave
+  suspended
+  terminated
+}
+
+enum StaffShiftType {
+  morning
+  afternoon
+  evening
+  night
+  fullDay
+  splitShift
+}
+
+enum StaffScheduleStatus {
+  scheduled
+  confirmed
+  inProgress
+  completed
+  absent
+  late
+  cancelled
+}
+
+enum InventoryTransactionType {
+  purchase
+  usage
+  adjustment
+  waste
+  return
+  transfer
+}
+
+enum VoucherDiscountType {
+  percentage
+  fixedAmount
+}
+
+enum PromotionType {
+  percentage
+  fixedAmount
+  buyOneGetOne
+  comboDeal
+  happyHour
+  seasonal
+}
+
+enum ReviewStatus {
+  active
+  hidden
+  flagged
+  deleted
+}
+
+enum RevenueReportType {
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+enum ConversationType {
+  support
+  feedback
+  complaint
+  inquiry
+}
+
+enum ConversationStatus {
+  active
+  resolved
+  closed
+}
+
+enum MessageType {
+  text
+  image
+  file
+  system
+}
+
+enum NotificationType {
+  orderCreated
+  orderConfirmed
+  orderPreparing
+  orderReady
+  orderDelivered
+  orderCancelled
+  orderPaymentSuccess
+  orderPaymentFailed
+  reservationCreated
+  reservationConfirmed
+  reservationCancelled
+  reservationReminder
+  shiftAssigned
+  shiftReminder
+  scheduleUpdated
+  attendanceReminder
+  newReview
+  lowInventory
+  menuUpdated
+  promotionCreated
+  voucherExpiresSoon
+  memberJoined
+  memberLeft
+  roleChanged
+  organizationUpdated
+  systemMaintenance
+  featureAnnouncement
+  securityAlert
+  newMessage
+  conversationStarted
+}
+
+enum NotificationPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum NotificationStatus {
+  unread
+  read
+  archived
+}
+
+enum DeliveryVehicle {
+  motorcycle
+  bicycle
+  car
+  scooter
+  walking
+}
+
+enum DeliveryStaffStatus {
+  available
+  busy
+  offline
+  onBreak
+  maintenance
+}
+
+enum DeliveryStatus {
+  assigned
+  accepted
+  pickedUp
+  inTransit
+  delivered
+  failed
+  cancelled
+}
+
+enum SupplierStatus {
+  active
+  inactive
+  suspended
+  blacklisted
+}
+
+enum PurchaseOrderStatus {
+  draft
+  sent
+  confirmed
+  partiallyReceived
+  received
+  cancelled
+}
+
+enum WarehouseReceiptStatus {
+  draft
+  pending
+  approved
+  received
+  cancelled
+}
+
+enum WarehouseIssueStatus {
+  draft
+  pending
+  approved
+  issued
+  cancelled
+}
+
+enum WarehouseIssuePurpose {
+  cooking
+  waste
+  transfer
+  adjustment
+  sample
+  maintenance
+  other
+}
+
+enum InventoryUnit {
+  kg
+  gram
+  liter
+  ml
+  piece
+  box
+  bag
+  bottle
+  can
+  pack
+  dozen
+  case
+  carton
+  pallet
+  meter
+  cm
+  inch
+  foot
+  yard
+  gallon
+  quart
+  pint
+  cup
+  tablespoon
+  teaspoon
+  ounce
+  pound
+  ton
+  other
+}
+
+enum AnalyticsEvent {
+  pageView
+  menuItemView
+  orderCreated
+  orderCompleted
+  userRegistration
+  reservationCreated
+  reviewSubmitted
+  searchPerformed
+  deliveryAssigned
+  deliveryCompleted
+  inventoryLow
+  supplierOrderCreated
+  warehouseReceiptCreated
+  warehouseIssueCreated
+  staffCheckIn
+  staffCheckOut
+  paymentProcessed
+  voucherUsed
+  promotionApplied
+}
+
+enum KpiPeriod {
+  daily
+  weekly
+  monthly
+  quarterly
+  yearly
+}
+
+enum AuditAction {
+  create
+  update
+  delete
+  login
+  logout
+  export
+  import
+  approve
+  reject
+  cancel
+  checkIn
+  checkOut
+  assign
+  unassign
+  activate
+  deactivate
+}
+
+/**
+ * =========================
+ * CORE ORGANIZATION / ACCESS
+ * =========================
+ */
+
+model User {
+  id              String             @id @default(uuid())
+  username        String?            @unique
+  email           String             @unique
+  firstName       String?
+  lastName        String?
+  fullName        String?
+  phoneCode       String?
+  phoneNumber     String?
+  avatarUrl       String?
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  status          UserStatus         @default(active)
+  role            UserRole           @default(customer) // global role (admin/superAdmin đầy đủ)
+  activityStatus  UserActivityStatus @default(available)
+  isOnline        Boolean            @default(false)
+  lastActivityAt  DateTime?
+  lastSeenAt      DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  dateOfBirth     DateTime?
+  gender          String?
+  loyaltyPoints   Int                @default(0)
+  totalOrders     Int                @default(0)
+  totalSpent      Decimal            @default(0) @db.Decimal(14, 2)
+
+  passwordHash String?
+  lastSignInAt DateTime?
+
+  hasImage                  Boolean   @default(false)
+  passwordEnabled           Boolean   @default(false)
+  twoFactorEnabled          Boolean   @default(false)
+  totpEnabled               Boolean   @default(false)
+  backupCodeEnabled         Boolean   @default(false)
+  banned                    Boolean   @default(false)
+  locked                    Boolean   @default(false)
+  lockoutExpiresInSeconds   Int?
+  deleteSelfEnabled         Boolean   @default(true)
+  createOrganizationEnabled Boolean   @default(false)
+  createOrganizationsLimit  Int?
+  legalAcceptedAt           DateTime?
+
+  publicMetadata     Json?
+  privateMetadata    Json?
+  unsafeMetadata     Json?
+  emailAddresses     Json?
+  phoneNumbers       Json?
+  web3Wallets        Json?
+  externalAccounts   Json?
+  enterpriseAccounts Json?
+  passkeys           Json?
+
+  // Relations
+  addresses               Address[]
+  organizationsOwned      Organization[]           @relation("organizations_owner")
+  organizationMemberships OrganizationMembership[]
+  restaurantsManaged      Restaurant[]             @relation("restaurants_manager")
+  restaurantStaffRoles    RestaurantUserRole[] // staff/manager roles per restaurant
+  conversationsAsCustomer Conversation[]           @relation("conversations_customer")
+  conversationsAsStaff    Conversation[]           @relation("conversations_staff")
+  messagesSent            Message[]
+  orders                  Order[]                  @relation("orders_customer")
+  orderStatusHistory      OrderStatusHistory[]
+  reservations            Reservation[]            @relation("reservations_customer")
+  reviews                 Review[]                 @relation("reviews_customer")
+  notifications           Notification[]
+  paymentsProcessed       Payment[]                @relation("payments_processed_by")
+  userStatistics          UserStatistics?
+  voucherUsages           VoucherUsage[]
+  staffSchedules          StaffSchedule[]          @relation("staff_schedules_staff")
+  staffAttendance         StaffAttendance[]        @relation("staff_attendance_staff")
+  tableOrdersStaffed      TableOrder[]             @relation("table_orders_staff")
+
+  // Delivery
+  deliveryStaff DeliveryStaff?
+
+  // Supply/Warehouse authoring
+  purchaseOrders            PurchaseOrder[]
+  warehouseReceiptsCreated  WarehouseReceipt[] @relation("warehouse_receipts_created_by")
+  warehouseReceiptsApproved WarehouseReceipt[] @relation("warehouse_receipts_approved_by")
+  warehouseIssuesCreated    WarehouseIssue[]   @relation("warehouse_issues_created_by")
+  warehouseIssuesApproved   WarehouseIssue[]   @relation("warehouse_issues_approved_by")
+  Delivery                  Delivery[]
+}
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  code        String   @unique
+  description String?
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  logoUrl     String?
+
+  // optional identity mapping
+  clerkId   String? @unique
+  clerkSlug String? @unique
+
+  owner       User                     @relation("organizations_owner", fields: [ownerId], references: [id])
+  chains      RestaurantChain[]
+  restaurants Restaurant[]
+  memberships OrganizationMembership[]
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole @default(member)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  joinedAt       DateTime?
+  invitedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+}
+
+model RestaurantChain {
+  id             String   @id @default(uuid())
+  name           String
+  description    String?
+  logoUrl        String?
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  restaurants  Restaurant[]
+}
+
+model Restaurant {
+  id             String           @id @default(uuid())
+  organizationId String
+  chainId        String?
+  code           String
+  name           String
+  address        String
+  phoneNumber    String?
+  email          String?
+  description    String?
+  coverUrl       String?
+  logoUrl        String?
+  openingHours   Json?
+  status         RestaurantStatus @default(active)
+  managerId      String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  chain        RestaurantChain? @relation(fields: [chainId], references: [id])
+  manager      User?            @relation("restaurants_manager", fields: [managerId], references: [id])
+
+  // Relations
+  menus                 Menu[]
+  menuItems             MenuItem[] // denormal view via Menus too (optional)
+  tables                Table[]
+  reservations          Reservation[]
+  tableOrders           TableOrder[]
+  orders                Order[]
+  payments              Payment[]
+  reviews               Review[]
+  conversations         Conversation[]
+  staffRoles            RestaurantUserRole[]
+  staffSchedules        StaffSchedule[]
+  staffAttendance       StaffAttendance[]
+  revenueReports        RevenueReport[]
+  promotions            Promotion[]
+  vouchers              Voucher[]
+  inventoryItems        InventoryItem[]
+  inventoryTransactions InventoryTransaction[]
+  warehouses            Warehouse[]
+  kpiMetrics            KpiMetric[]
+
+  // Supply chain & warehouse
+  suppliers         Supplier[]
+  purchaseOrders    PurchaseOrder[]
+  warehouseReceipts WarehouseReceipt[]
+  warehouseIssues   WarehouseIssue[]
+  inventoryBalances InventoryBalance[]
+
+  // Delivery
+  deliveries    Delivery[]
+  deliveryZones DeliveryZone[]
+
+  @@unique([organizationId, code])
+}
+
+/**
+ * =========================
+ * ACCESS WITHIN RESTAURANT
+ * (internal staff membership)
+ * =========================
+ */
+
+/// Gán user vào restaurant như nhân sự nội bộ (staff/manager/chef…)
+model RestaurantUserRole {
+  id           String              @id @default(uuid())
+  restaurantId String
+  userId       String
+  role         RestaurantStaffRole
+  status       StaffStatus         @default(active)
+  hourlyRate   Decimal?            @db.Decimal(10, 2)
+  joinedAt     DateTime            @default(now())
+  leftAt       DateTime?
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, userId])
+}
+
+/**
+ * =========================
+ * CUSTOMER / ADDRESS / CHAT
+ * =========================
+ */
+
+model Address {
+  id             String   @id @default(uuid())
+  userId         String
+  recipientName  String
+  recipientPhone String
+  streetAddress  String
+  ward           String?
+  district       String
+  city           String
+  country        String   @default("Vietnam")
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+}
+
+model Conversation {
+  id            String             @id @default(uuid())
+  type          ConversationType   @default(support)
+  customerId    String?
+  restaurantId  String?
+  staffId       String?
+  title         String?
+  status        ConversationStatus @default(active)
+  lastMessageAt DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  customer   User?       @relation("conversations_customer", fields: [customerId], references: [id])
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id])
+  staff      User?       @relation("conversations_staff", fields: [staffId], references: [id])
+  messages   Message[]
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String
+  messageType    MessageType @default(text)
+  attachments    String[]
+  isRead         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id])
+}
+
+/**
+ * =========================
+ * MENU / CATEGORY / MENU ITEM / RECIPES
+ * =========================
+ */
+
+model Category {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String?
+  displayOrder Int      @default(0)
+  imageUrl     String?
+  isActive     Boolean  @default(true)
+  parentId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  menuItems MenuItem[]
+}
+
+model Menu {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  description  String?
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  imageUrl     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items      MenuItem[]
+}
+
+model MenuItem {
+  id              String   @id @default(uuid())
+  restaurantId    String
+  menuId          String
+  categoryId      String?
+  name            String
+  description     String?
+  price           Decimal  @db.Decimal(12, 2)
+  imageUrl        String?
+  isAvailable     Boolean  @default(true)
+  displayOrder    Int      @default(0)
+  isFeatured      Boolean  @default(false)
+  allergens       String[]
+  calories        Int?
+  dietaryInfo     String[]
+  preparationTime Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menu       Menu        @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  category   Category?   @relation(fields: [categoryId], references: [id])
+  recipes    Recipe[]
+  orderItems OrderItem[]
+  reviews    Review[]
+
+  @@index([restaurantId])
+  @@index([menuId])
+  @@index([categoryId])
+  @@index([isAvailable])
+  @@index([isFeatured])
+  @@index([price])
+}
+
+model Recipe {
+  id           String   @id @default(uuid())
+  menuItemId   String
+  name         String
+  description  String?
+  instructions String?
+  cookTime     Int?
+  prepTime     Int?
+  servingSize  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  menuItem    MenuItem           @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id              String  @id @default(uuid())
+  recipeId        String
+  inventoryItemId String
+  quantity        Decimal @db.Decimal(12, 2)
+  unit            String
+  notes           String?
+
+  recipe        Recipe        @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+}
+
+/**
+ * =========================
+ * TABLE / RESERVATION / TABLE ORDER
+ * =========================
+ */
+
+model Table {
+  id           String      @id @default(uuid())
+  restaurantId String
+  tableNumber  String
+  capacity     Int         @default(4)
+  location     String?
+  status       TableStatus @default(available)
+  qrCode       String?     @unique
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  tableOrders  TableOrder[]
+
+  @@unique([restaurantId, tableNumber])
+}
+
+model Reservation {
+  id              String            @id @default(uuid())
+  tableId         String
+  customerId      String?
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  partySize       Int
+  reservationDate DateTime
+  durationHours   Decimal           @default(2) @db.Decimal(4, 2)
+  status          ReservationStatus @default(pending)
+  specialRequests String?
+  notes           String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  table        Table       @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  customer     User?       @relation("reservations_customer", fields: [customerId], references: [id])
+  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurantId String?
+
+  @@index([reservationDate])
+  @@index([status])
+}
+
+model TableOrder {
+  id          String           @id @default(uuid())
+  tableId     String
+  orderId     String?
+  sessionCode String           @unique
+  status      TableOrderStatus @default(active)
+  openedAt    DateTime         @default(now())
+  closedAt    DateTime?
+  totalAmount Decimal?         @db.Decimal(14, 2)
+  staffId     String?
+
+  table        Table       @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  order        Order?      @relation(fields: [orderId], references: [id])
+  staff        User?       @relation("table_orders_staff", fields: [staffId], references: [id])
+  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurantId String?
+
+  @@index([tableId])
+  @@index([status])
+}
+
+/**
+ * =========================
+ * ORDER / PAYMENT / REVIEW / VOUCHER / PROMOTION
+ * =========================
+ */
+
+model Order {
+  id             String        @id @default(uuid())
+  orderCode      String        @unique
+  restaurantId   String
+  customerId     String
+  addressId      String?
+  orderType      OrderType     @default(dineIn)
+  status         OrderStatus   @default(pending)
+  paymentStatus  PaymentStatus @default(pending)
+  totalAmount    Decimal       @db.Decimal(14, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  taxAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  deliveryFee    Decimal       @default(0) @db.Decimal(10, 2)
+  finalAmount    Decimal       @db.Decimal(14, 2)
+  estimatedTime  Int?
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // delivery-related (no FK to deliveries; 1-1 will be in Delivery.orderId unique)
+  deliveryZoneId String?
+  deliveryNotes  String?
+  deliveryRating Int?
+
+  restaurant    Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customer      User                 @relation("orders_customer", fields: [customerId], references: [id])
+  address       Address?             @relation(fields: [addressId], references: [id])
+  items         OrderItem[]
+  history       OrderStatusHistory[]
+  payments      Payment[]
+  reviews       Review[]
+  tableOrders   TableOrder[]
+  voucherUsages VoucherUsage[]
+  delivery      Delivery?            @relation("order_delivery") // back relation
+
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+
+  @@index([restaurantId])
+  @@index([customerId])
+  @@index([status])
+  @@index([orderType])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                  String        @id @default(uuid())
+  orderId             String
+  menuItemId          String
+  quantity            Int
+  unitPrice           Decimal       @db.Decimal(12, 2)
+  totalPrice          Decimal       @db.Decimal(12, 2)
+  cookingStatus       CookingStatus @default(pending)
+  preparedAt          DateTime?
+  servedAt            DateTime?
+  specialInstructions String?
+  createdAt           DateTime      @default(now())
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model OrderStatusHistory {
+  id              String      @id @default(uuid())
+  orderId         String
+  status          OrderStatus
+  changedByUserId String?
+  notes           String?
+  createdAt       DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [changedByUserId], references: [id])
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  orderId         String
+  amount          Decimal       @db.Decimal(14, 2)
+  method          PaymentMethod
+  status          PaymentStatus @default(pending)
+  provider        String?
+  transactionId   String?       @unique
+  gatewayResponse Json?
+  processedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  processedById   String?
+
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  processedBy  User?       @relation("payments_processed_by", fields: [processedById], references: [id])
+  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurantId String?
+
+  @@index([orderId])
+  @@index([status])
+  @@index([method])
+}
+
+model Review {
+  id           String       @id @default(uuid())
+  customerId   String
+  restaurantId String?
+  orderId      String?
+  menuItemId   String?
+  rating       Int
+  title        String?
+  content      String?
+  photos       String[]
+  status       ReviewStatus @default(active)
+  response     String?
+  respondedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  customer   User        @relation("reviews_customer", fields: [customerId], references: [id])
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id])
+  order      Order?      @relation(fields: [orderId], references: [id])
+  menuItem   MenuItem?   @relation(fields: [menuItemId], references: [id])
+
+  @@index([customerId])
+  @@index([restaurantId])
+  @@index([rating])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Voucher {
+  id            String              @id @default(uuid())
+  code          String              @unique
+  name          String
+  description   String?
+  discountType  VoucherDiscountType
+  discountValue Decimal             @db.Decimal(12, 2)
+  minOrderValue Decimal?            @db.Decimal(12, 2)
+  maxDiscount   Decimal?            @db.Decimal(12, 2)
+  restaurantId  String?
+  startDate     DateTime
+  endDate       DateTime
+  usageLimit    Int?
+  usedCount     Int                 @default(0)
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  restaurant Restaurant?    @relation(fields: [restaurantId], references: [id])
+  usages     VoucherUsage[]
+
+  @@index([restaurantId])
+  @@index([isActive])
+  @@index([startDate, endDate])
+}
+
+model VoucherUsage {
+  id        String   @id @default(uuid())
+  voucherId String
+  userId    String
+  orderId   String?
+  usedAt    DateTime @default(now())
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id])
+
+  @@index([voucherId])
+  @@index([userId])
+  @@index([usedAt])
+}
+
+model Promotion {
+  id               String        @id @default(uuid())
+  restaurantId     String
+  name             String
+  description      String?
+  type             PromotionType
+  discountValue    Decimal       @db.Decimal(12, 2)
+  applicableItems  String[] // array of MenuItem IDs or SKUs
+  conditions       Json?
+  timeRestrictions Json?
+  isActive         Boolean       @default(true)
+  startDate        DateTime
+  endDate          DateTime
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+  @@index([isActive])
+  @@index([startDate, endDate])
+}
+
+/**
+ * =========================
+ * DELIVERY (Realtime tracking)
+ * =========================
+ */
+
+model DeliveryStaff {
+  id              String              @id @default(uuid())
+  userId          String
+  vehicleType     DeliveryVehicle
+  licensePlate    String?
+  status          DeliveryStaffStatus @default(available)
+  currentZone     String?
+  maxCapacity     Int                 @default(5)
+  rating          Decimal?            @db.Decimal(3, 2)
+  totalDeliveries Int                 @default(0)
+  totalDistanceKm Decimal             @default(0) @db.Decimal(10, 2)
+  totalEarnings   Decimal             @default(0) @db.Decimal(14, 2)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // Quan hệ
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries Delivery[] @relation("delivery_staff_assign")
+
+  @@unique([userId])
+}
+
+model Delivery {
+  id               String         @id @default(uuid())
+  orderId          String
+  restaurantId     String
+  deliveryStaffId  String?
+  status           DeliveryStatus @default(assigned)
+  assignedAt       DateTime?
+  pickedUpAt       DateTime?
+  deliveredAt      DateTime?
+  estimatedTimeMin Int?
+  actualTimeMin    Int?
+  deliveryFee      Decimal        @db.Decimal(10, 2)
+  distanceKm       Decimal?       @db.Decimal(8, 2)
+  notes            String?
+  customerRating   Int?
+  customerFeedback String?
+  deliveryPhoto    String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  // Quan hệ
+  order         Order              @relation("order_delivery", fields: [orderId], references: [id], onDelete: Cascade)
+  restaurant    Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  deliveryStaff DeliveryStaff?     @relation("delivery_staff_assign", fields: [deliveryStaffId], references: [id])
+  locations     DeliveryLocation[]
+  User          User?              @relation(fields: [userId], references: [id])
+  userId        String?
+
+  @@unique([orderId]) // mỗi order chỉ có 1 delivery
+  @@index([restaurantId])
+  @@index([deliveryStaffId])
+  @@index([status])
+}
+
+model DeliveryLocation {
+  id         String   @id @default(uuid())
+  deliveryId String
+  lat        Decimal  @db.Decimal(10, 7)
+  lng        Decimal  @db.Decimal(10, 7)
+  accuracyM  Decimal? @db.Decimal(6, 2)
+  headingDeg Decimal? @db.Decimal(5, 1)
+  speedMps   Decimal? @db.Decimal(6, 2)
+  capturedAt DateTime @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId, capturedAt])
+}
+
+model DeliveryZone {
+  id            String   @id @default(uuid())
+  restaurantId  String
+  name          String
+  polygonGeo    Json // GeoJSON Polygon
+  deliveryFee   Decimal  @db.Decimal(10, 2)
+  minOrder      Decimal? @db.Decimal(10, 2)
+  maxDistanceKm Decimal? @db.Decimal(8, 2)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders     Order[]
+
+  @@index([restaurantId])
+  @@index([isActive])
+}
+
+/**
+ * =========================
+ * INVENTORY / WAREHOUSE
+ * =========================
+ */
+
+model Warehouse {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  address      String?
+  contactName  String?
+  contactPhone String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  balances   InventoryBalance[]
+  receipts   WarehouseReceipt[]
+  issues     WarehouseIssue[]
+
+  @@index([restaurantId])
+  @@index([isActive])
+}
+
+model InventoryItem {
+  id           String        @id @default(uuid())
+  restaurantId String
+  name         String
+  description  String?
+  unit         InventoryUnit @default(kg)
+  quantity     Decimal       @db.Decimal(12, 2)
+  minQuantity  Decimal?      @db.Decimal(12, 2)
+  maxQuantity  Decimal?      @db.Decimal(12, 2)
+  expiryDate   DateTime?
+  supplierName String?
+  unitCost     Decimal?      @db.Decimal(10, 2)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  restaurant         Restaurant             @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  transactions       InventoryTransaction[]
+  recipeIngredients  RecipeIngredient[]
+  supplierItems      SupplierItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  receiptItems       WarehouseReceiptItem[]
+  issueItems         WarehouseIssueItem[]
+  balances           InventoryBalance[]
+
+  @@index([restaurantId])
+  @@index([quantity])
+  @@index([expiryDate])
+  @@index([unit])
+}
+
+model InventoryTransaction {
+  id              String                   @id @default(uuid())
+  restaurantId    String
+  inventoryItemId String
+  type            InventoryTransactionType
+  quantity        Decimal                  @db.Decimal(12, 2)
+  totalCost       Decimal?                 @db.Decimal(12, 2)
+  unitCost        Decimal?                 @db.Decimal(10, 2)
+  invoiceNumber   String?
+  supplierName    String?
+  notes           String?
+  createdAt       DateTime                 @default(now())
+
+  restaurant    Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([restaurantId])
+  @@index([inventoryItemId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model InventoryBalance {
+  id              String   @id @default(uuid())
+  restaurantId    String
+  warehouseId     String
+  inventoryItemId String
+  balanceDate     DateTime
+  openingBalance  Decimal  @db.Decimal(12, 2)
+  receivedQty     Decimal  @default(0) @db.Decimal(12, 2)
+  issuedQty       Decimal  @default(0) @db.Decimal(12, 2)
+  adjustedQty     Decimal  @default(0) @db.Decimal(12, 2)
+  closingBalance  Decimal  @db.Decimal(12, 2)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  restaurant    Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  warehouse     Warehouse     @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@unique([restaurantId, warehouseId, inventoryItemId, balanceDate])
+  @@index([restaurantId])
+  @@index([warehouseId])
+  @@index([inventoryItemId])
+  @@index([balanceDate])
+}
+
+/**
+ * =========================
+ * SUPPLY CHAIN (Suppliers / Purchase Orders)
+ * =========================
+ */
+
+model Supplier {
+  id            String         @id @default(uuid())
+  restaurantId  String // supplier thuộc 1 restaurant (có thể nâng lên org/chain nếu muốn dùng chung)
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  address       String?
+  taxCode       String?
+  paymentTerms  String?
+  rating        Decimal?       @db.Decimal(3, 2)
+  status        SupplierStatus @default(active)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  restaurant        Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  supplierItems     SupplierItem[]
+  purchaseOrders    PurchaseOrder[]
+  warehouseReceipts WarehouseReceipt[]
+
+  @@index([restaurantId])
+  @@index([status])
+  @@index([name])
+}
+
+model SupplierItem {
+  id              String   @id @default(uuid())
+  supplierId      String
+  inventoryItemId String
+  supplierSku     String?
+  unitPrice       Decimal  @db.Decimal(10, 2)
+  minOrderQty     Decimal? @db.Decimal(12, 2)
+  leadTimeDays    Int?
+  isPreferred     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  supplier      Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@unique([supplierId, inventoryItemId])
+  @@index([supplierId])
+  @@index([inventoryItemId])
+  @@index([isPreferred])
+}
+
+model PurchaseOrder {
+  id           String              @id @default(uuid())
+  supplierId   String
+  restaurantId String
+  orderNumber  String              @unique
+  status       PurchaseOrderStatus @default(draft)
+  orderDate    DateTime
+  expectedDate DateTime?
+  receivedDate DateTime?
+  totalAmount  Decimal             @db.Decimal(14, 2)
+  notes        String?
+  createdById  String
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  supplier   Supplier            @relation(fields: [supplierId], references: [id])
+  restaurant Restaurant          @relation(fields: [restaurantId], references: [id])
+  createdBy  User                @relation(fields: [createdById], references: [id])
+  items      PurchaseOrderItem[]
+
+  @@index([supplierId])
+  @@index([restaurantId])
+  @@index([status])
+  @@index([orderDate])
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(uuid())
+  purchaseOrderId String
+  inventoryItemId String
+  quantity        Decimal @db.Decimal(12, 2)
+  unitPrice       Decimal @db.Decimal(10, 2)
+  totalPrice      Decimal @db.Decimal(12, 2)
+  receivedQty     Decimal @default(0) @db.Decimal(12, 2)
+  notes           String?
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([purchaseOrderId])
+  @@index([inventoryItemId])
+}
+
+/**
+ * =========================
+ * WAREHOUSE DOCUMENTS
+ * =========================
+ */
+
+model WarehouseReceipt {
+  id            String                 @id @default(uuid())
+  restaurantId  String
+  warehouseId   String
+  receiptNumber String                 @unique
+  supplierId    String?
+  receiptDate   DateTime
+  status        WarehouseReceiptStatus @default(draft)
+  totalAmount   Decimal                @db.Decimal(14, 2)
+  notes         String?
+  createdById   String
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  restaurant Restaurant             @relation(fields: [restaurantId], references: [id])
+  warehouse  Warehouse              @relation(fields: [warehouseId], references: [id])
+  supplier   Supplier?              @relation(fields: [supplierId], references: [id])
+  createdBy  User                   @relation("warehouse_receipts_created_by", fields: [createdById], references: [id])
+  approvedBy User?                  @relation("warehouse_receipts_approved_by", fields: [approvedById], references: [id])
+  items      WarehouseReceiptItem[]
+
+  @@index([restaurantId])
+  @@index([warehouseId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([receiptDate])
+}
+
+model WarehouseReceiptItem {
+  id              String    @id @default(uuid())
+  receiptId       String
+  inventoryItemId String
+  quantity        Decimal   @db.Decimal(12, 2)
+  unitPrice       Decimal   @db.Decimal(10, 2)
+  totalPrice      Decimal   @db.Decimal(12, 2)
+  expiryDate      DateTime?
+  batchNumber     String?
+  notes           String?
+
+  receipt       WarehouseReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem    @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([receiptId])
+  @@index([inventoryItemId])
+}
+
+model WarehouseIssue {
+  id           String                @id @default(uuid())
+  restaurantId String
+  warehouseId  String
+  issueNumber  String                @unique
+  issueDate    DateTime
+  status       WarehouseIssueStatus  @default(draft)
+  purpose      WarehouseIssuePurpose
+  totalAmount  Decimal               @db.Decimal(14, 2)
+  notes        String?
+  createdById  String
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  restaurant Restaurant           @relation(fields: [restaurantId], references: [id])
+  warehouse  Warehouse            @relation(fields: [warehouseId], references: [id])
+  createdBy  User                 @relation("warehouse_issues_created_by", fields: [createdById], references: [id])
+  approvedBy User?                @relation("warehouse_issues_approved_by", fields: [approvedById], references: [id])
+  items      WarehouseIssueItem[]
+
+  @@index([restaurantId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([issueDate])
+  @@index([purpose])
+}
+
+model WarehouseIssueItem {
+  id              String  @id @default(uuid())
+  issueId         String
+  inventoryItemId String
+  quantity        Decimal @db.Decimal(12, 2)
+  unitPrice       Decimal @db.Decimal(10, 2)
+  totalPrice      Decimal @db.Decimal(12, 2)
+  batchNumber     String?
+  notes           String?
+
+  issue         WarehouseIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem  @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([issueId])
+  @@index([inventoryItemId])
+}
+
+/**
+ * =========================
+ * SCHEDULE / ATTENDANCE (Staff nội bộ)
+ * =========================
+ */
+
+model StaffSchedule {
+  id           String              @id @default(uuid())
+  staffId      String // userId (nội bộ)
+  restaurantId String
+  shiftDate    DateTime // date-only semantics
+  shiftType    StaffShiftType
+  startTime    DateTime // time semantics
+  endTime      DateTime
+  status       StaffScheduleStatus @default(scheduled)
+  notes        String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  restaurant Restaurant        @relation(fields: [restaurantId], references: [id])
+  staff      User              @relation("staff_schedules_staff", fields: [staffId], references: [id])
+  attendance StaffAttendance[]
+
+  @@unique([staffId, shiftDate, shiftType])
+  @@index([restaurantId])
+  @@index([shiftDate])
+  @@index([status])
+}
+
+model StaffAttendance {
+  id            String    @id @default(uuid())
+  staffId       String
+  restaurantId  String
+  scheduleId    String?
+  workDate      DateTime
+  checkInTime   DateTime?
+  checkOutTime  DateTime?
+  breakMinutes  Int?
+  overtimeHours Decimal?  @db.Decimal(4, 2)
+  totalHours    Decimal?  @db.Decimal(4, 2)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  restaurant Restaurant     @relation(fields: [restaurantId], references: [id])
+  schedule   StaffSchedule? @relation(fields: [scheduleId], references: [id])
+  staff      User           @relation("staff_attendance_staff", fields: [staffId], references: [id])
+
+  @@unique([staffId, workDate])
+  @@index([restaurantId])
+  @@index([workDate])
+}
+
+/**
+ * =========================
+ * REPORTING / ANALYTICS
+ * =========================
+ */
+
+model RevenueReport {
+  id               String            @id @default(uuid())
+  restaurantId     String
+  reportDate       DateTime
+  reportType       RevenueReportType
+  totalRevenue     Decimal           @db.Decimal(14, 2)
+  totalOrders      Int               @default(0)
+  totalCustomers   Int               @default(0)
+  avgOrderValue    Decimal?          @db.Decimal(12, 2)
+  dineInRevenue    Decimal?          @db.Decimal(14, 2)
+  takeawayRevenue  Decimal?          @db.Decimal(14, 2)
+  deliveryRevenue  Decimal?          @db.Decimal(14, 2)
+  popularItems     Json?
+  paymentBreakdown Json?
+  hourlyBreakdown  Json?
+  createdAt        DateTime          @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, reportDate, reportType])
+  @@index([restaurantId])
+  @@index([reportDate])
+  @@index([reportType])
+}
+
+model KpiMetric {
+  id           String    @id @default(uuid())
+  restaurantId String
+  metricName   String
+  metricValue  Decimal   @db.Decimal(15, 4)
+  metricDate   DateTime
+  periodType   KpiPeriod
+  createdAt    DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, metricName, metricDate, periodType])
+  @@index([restaurantId])
+  @@index([metricDate])
+  @@index([metricName])
+  @@index([periodType])
+}
+
+model AnalyticsEventLog {
+  id           String         @id @default(uuid())
+  eventType    AnalyticsEvent
+  entityType   String
+  entityId     String
+  restaurantId String?
+  userId       String?
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+
+  @@index([eventType])
+  @@index([entityType])
+  @@index([restaurantId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+/**
+ * =========================
+ * NOTIFICATION / SYSTEM / AUDIT
+ * =========================
+ */
+
+model Notification {
+  id          String               @id @default(uuid())
+  userId      String
+  title       String
+  message     String
+  type        NotificationType
+  priority    NotificationPriority @default(medium)
+  status      NotificationStatus   @default(unread)
+  relatedId   String?
+  relatedType String?
+  actionUrl   String?
+  metadata    Json?
+  readAt      DateTime?
+  scheduledAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([type])
+  @@index([priority])
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  configKey   String   @unique
+  configValue Json
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  tableName String
+  recordId  String
+  action    AuditAction
+  oldValues Json?
+  newValues Json?
+  userId    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime    @default(now())
+
+  @@index([tableName])
+  @@index([recordId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+}
+
+/**
+ * =========================
+ * USER STATS
+ * =========================
+ */
+
+model UserStatistics {
+  id                     String    @id @default(uuid())
+  userId                 String    @unique
+  totalReservations      Int       @default(0)
+  successfulReservations Int       @default(0)
+  cancelledReservations  Int       @default(0)
+  noShowReservations     Int       @default(0)
+  totalOrders            Int       @default(0)
+  completedOrders        Int       @default(0)
+  cancelledOrders        Int       @default(0)
+  totalSpent             Decimal   @default(0) @db.Decimal(14, 2)
+  loyaltyPoints          Int       @default(0)
+  favoriteRestaurantId   String?
+  lastOrderDate          DateTime?
+  lastReservationDate    DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([favoriteRestaurantId])
+}

@@ -143,13 +143,13 @@ export default function ProfileScreen() {
         title="Tài khoản"
         position="right"
         icon={Settings}
-        action={() => router.push("/(protected)/setting")}
+        action={() => router.push("/(settings)/general-setting")}
       />
       <View className="bg-transparent pt-16 pb-4 px-4 border-b border-border">
         {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
         <View className="flex-row items-center gap-3">
           <Button
-            onPress={() => router.push("/(settings)/user-setting")}
+            onPress={() => router.push("/(settings)/information-setting")}
             size="icon"
             variant="ghost"
             className="rounded-full p-4"
