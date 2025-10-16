@@ -21,6 +21,15 @@ datasource db {
  * =========================
  */
 
+enum AuthProvider {
+  google
+  facebook
+  apple
+  microsoft
+  email // dự phòng cho password/email
+  phone // dự phòng OTP phone
+}
+
 enum UserStatus {
   active
   inactive
@@ -502,8 +511,9 @@ model User {
   staffAttendance         StaffAttendance[]        @relation("staff_attendance_staff")
   tableOrdersStaffed      TableOrder[]             @relation("table_orders_staff")
 
+  userIdentities UserIdentity[]
   // Delivery
-  deliveryStaff DeliveryStaff?
+  deliveryStaff  DeliveryStaff?
 
   // Supply/Warehouse authoring
   purchaseOrders            PurchaseOrder[]
@@ -511,7 +521,25 @@ model User {
   warehouseReceiptsApproved WarehouseReceipt[] @relation("warehouse_receipts_approved_by")
   warehouseIssuesCreated    WarehouseIssue[]   @relation("warehouse_issues_created_by")
   warehouseIssuesApproved   WarehouseIssue[]   @relation("warehouse_issues_approved_by")
-  Delivery                  Delivery[]
+  // Delivery                  Delivery[]
+}
+
+model UserIdentity {
+  id             String       @id @default(uuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  email          String?
+  emailVerified  Boolean?
+  raw            Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@unique([userId, provider])
+  @@index([userId])
 }
 
 model Organization {
@@ -1117,15 +1145,12 @@ model Delivery {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  // Quan hệ
   order         Order              @relation("order_delivery", fields: [orderId], references: [id], onDelete: Cascade)
   restaurant    Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   deliveryStaff DeliveryStaff?     @relation("delivery_staff_assign", fields: [deliveryStaffId], references: [id])
   locations     DeliveryLocation[]
-  User          User?              @relation(fields: [userId], references: [id])
-  userId        String?
 
-  @@unique([orderId]) // mỗi order chỉ có 1 delivery
+  @@unique([orderId])
   @@index([restaurantId])
   @@index([deliveryStaffId])
   @@index([status])

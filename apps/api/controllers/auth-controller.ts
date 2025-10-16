@@ -6,126 +6,98 @@ import {
   readAuthCookies
 } from "@/middlewares/token-cookie";
 
-const COOKIE_DOMAIN = process.env.AUTH_COOKIE_DOMAIN || undefined; // e.g. .yourdomain.com
+const COOKIE_DOMAIN = process.env.AUTH_COOKIE_DOMAIN || undefined;
+
+function handleError(res: Response, e: any) {
+  const status = e?.status || 500;
+  const payload: any = { ok: false, error: e?.message || "Internal Server Error" };
+  if (e?.details) payload.details = e.details;
+  return res.status(status).json(payload);
+}
 
 export const AuthController = {
   async register(req: Request, res: Response) {
-    const result = await AuthService.register(req.body);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.register(req.body);
+      return res.status(201).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
   async login(req: Request, res: Response) {
-    const result = await AuthService.login(req.body);
-    if (result.ok) setAuthCookiesFromSession(res, result.data.session, COOKIE_DOMAIN);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.login(req.body);
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
   async logout(req: Request, res: Response) {
-    const result = await AuthService.logout(req.body);
-    clearAuthCookies(res, COOKIE_DOMAIN); // always clear like Clerk
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.logout(req.body);
+      clearAuthCookies(res, COOKIE_DOMAIN); // luôn clear như Clerk
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) {
+      clearAuthCookies(res, COOKIE_DOMAIN);
+      return handleError(res, e);
+    }
   },
 
   async forgotPassword(req: Request, res: Response) {
-    const result = await AuthService.forgotPassword(req.body);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.forgotPassword(req.body);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
   async resetPassword(req: Request, res: Response) {
-    const result = await AuthService.resetPassword(req.body);
-    clearAuthCookies(res, COOKIE_DOMAIN);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.resetPassword(req.body);
+      clearAuthCookies(res, COOKIE_DOMAIN);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
   async verifyEmail(req: Request, res: Response) {
-    const result = await AuthService.verifyEmail(req.body);
-    if (result.ok && result.data.session) setAuthCookiesFromSession(res, result.data.session, COOKIE_DOMAIN);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.verifyEmail(req.body);
+      if (data.session) setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
   async startOAuth(req: Request, res: Response) {
-    const payload = { provider: req.params.provider, ...(req.method === "GET" ? req.query : req.body) };
-    const result = await AuthService.startOAuth(payload);
-    return res.status(result.status).json(result);
+    try {
+      const payload = { provider: req.params.provider, ...(req.method === "GET" ? req.query : req.body) };
+      const data = await AuthService.startOAuth(payload);
+      return res.status(200).json({ ok: true, ...data }); // frontend redirect tới data.url
+    } catch (e) { return handleError(res, e); }
   },
 
   async oauthCallback(req: Request, res: Response) {
-    const result = await AuthService.oauthCallback({ code: req.query.code });
-    if (result.ok) setAuthCookiesFromSession(res, result.data.session, COOKIE_DOMAIN);
-    return res.status(result.status).json(result);
+    try {
+      const data = await AuthService.oauthCallback({ code: req.query.code });
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
   },
 
-  /** Clerk-like session endpoint: reads cookies → returns (and rotates if refresh) */
+  /** Clerk-like: đọc cookies, auto refresh & rotate */
   async session(req: Request, res: Response) {
-    const { accessToken, refreshToken } = readAuthCookies(req as any);
-    const result = await AuthService.sessionFromCookies({ accessToken, refreshToken });
-    if (result.ok) setAuthCookiesFromSession(res, result.data.session, COOKIE_DOMAIN); // rotate access cookie if refreshed
-    return res.status(result.status).json(result);
+    try {
+      const { accessToken, refreshToken } = readAuthCookies(req as any);
+      const data = await AuthService.sessionFromCookies({ accessToken, refreshToken });
+      // rotate nếu có session mới
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+      return res.status(200).json({ ok: true, ...data });
+    } catch (e) { return handleError(res, e); }
+  },
+
+  async me(req: Request, res: Response) {
+    try {
+      // yêu cầu middleware đã gắn req.auth
+      const auth = (req as any).auth;
+      if (!auth?.user) return res.status(401).json({ ok: false, error: "Unauthorized" });
+      return res.status(200).json({ ok: true, user: auth.user });
+    } catch (e) { return handleError(res, e); }
   },
 };
-
-
-/** Domain cookie tuỳ môi trường (vd .yourdomain.com) */
-// const COOKIE_DOMAIN = process.env.AUTH_COOKIE_DOMAIN || undefined;
-//
-// export const AuthController = {
-//   // chỉ gọi service + set/clear cookie; không validate/DB
-//   async register(req: Request, res: Response) {
-//     const result = await AuthService.register(req.body);
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async login(req: Request, res: Response) {
-//     const result = await AuthService.login(req.body);
-//     if (result.ok) {
-//       setAuthCookies(res, result.data.session, COOKIE_DOMAIN);
-//     }
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async logout(req: Request, res: Response) {
-//     const result = await AuthService.logout(req.body);
-//     // Clear cookie dù signOut thành công hay không
-//     clearAuthCookies(res, COOKIE_DOMAIN);
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async forgotPassword(req: Request, res: Response) {
-//     const result = await AuthService.forgotPassword(req.body);
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async resetPassword(req: Request, res: Response) {
-//     const result = await AuthService.resetPassword(req.body);
-//     // Sau reset thường không có session mới → tuỳ bạn có muốn clear cookie không
-//     clearAuthCookies(res, COOKIE_DOMAIN);
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async verifyEmail(req: Request, res: Response) {
-//     const result = await AuthService.verifyEmail(req.body);
-//     if (result.ok && result.data.session) {
-//       // một số flow verifyOtp có trả session
-//       setAuthCookies(res, result.data.session, COOKIE_DOMAIN);
-//     }
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async startOAuth(req: Request, res: Response) {
-//     // Controller chỉ pass-through query/body + provider param
-//     const payload = {
-//       provider: req.params.provider,
-//       ...(req.method === "GET" ? req.query : req.body),
-//     };
-//     const result = await AuthService.startOAuth(payload);
-//     return res.status(result.status).json(result);
-//   },
-//
-//   async oauthCallback(req: Request, res: Response) {
-//     const result = await AuthService.oauthCallback({ code: req.query.code });
-//     if (result.ok) {
-//       setAuthCookies(res, result.data.session, COOKIE_DOMAIN);
-//     }
-//     return res.status(result.status).json(result);
-//   },
-// };

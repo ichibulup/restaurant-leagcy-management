@@ -12,6 +12,8 @@ import http, { createServer } from "http";
 
 /* ROUTE IMPORTS */
 import authRoutes from "@/routes/auth-route";
+import mfaRoutes from "@/routes/mfa-route";
+import adminRoutes from "@/routes/admin-route";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
@@ -110,6 +112,8 @@ app.use("@/public", express.static(directory));
 // 🛣️ REST API ROUTES (Updated with Clerk Auth)
 // ================================
 app.use("/auth", authRoutes);
+app.use("/mfa", mfaRoutes);
+app.use("/admin", adminRoutes);
 
 // app.use('/clerk', clerkRoutes);
 // app.use(clerkAuthMiddleware)
