@@ -1,6 +1,6 @@
-import { SignInForm } from '@/components/auth/sign-in-form';
 import * as React from 'react';
 import { ScrollView, View } from 'react-native';
+import { SignInForm } from '@/components/auth/sign-in-form';
 
 export default function SignInScreen() {
   return (

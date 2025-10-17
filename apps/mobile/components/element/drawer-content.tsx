@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Card } from "@/components/ui/card";
 import { Settings } from 'lucide-react-native';
+import { router, useRouter } from 'expo-router';
 
 export function DrawerContent() {
   return (
@@ -14,6 +15,8 @@ export function DrawerContent() {
 }
 
 export function DrawerMainContent() {
+  const router = useRouter();
+
   return (
     <>
       {/*<View className="bg-background pt-16 pb-4 px-4">*/}
@@ -42,69 +45,45 @@ export function DrawerMainContent() {
           {/*/>*/}
           <Text>Japtor</Text>
         </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
+        <Button
+          onPress={() => router.push('/(auth)/sign-in')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Sign in</Text>
         </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
+        <Button
+          onPress={() => router.push('/(auth)/sign-up')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Sign up</Text>
         </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
+        <Button
+          onPress={() => router.push('/(auth)/sign-up/verify-email')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Verify Email</Text>
         </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
+        <Button
+          onPress={() => router.push('/(auth)/forgot-password')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Forgot Password</Text>
         </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
-        </Button>
-        <Button className="">
-          <Icon as={Settings} size={24} className="text-background" />
-          <Text>Japtor</Text>
+        <Button
+          onPress={() => router.push('/(auth)/reset-password')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Reset Password</Text>
         </Button>
         <Button className="">
           <Icon as={Settings} size={24} className="text-background" />

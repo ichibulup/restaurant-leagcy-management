@@ -20,9 +20,9 @@ export function ForgotPasswordForm() {
     <View className="gap-6">
       <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
         <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Forgot password?</CardTitle>
+          <CardTitle className="text-center text-xl sm:text-left">Quên mật khẩu?</CardTitle>
           <CardDescription className="text-center sm:text-left">
-            Enter your email to reset your password
+            Nhập email để đặt lại mật khẩu mới
           </CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
@@ -31,7 +31,7 @@ export function ForgotPasswordForm() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
-                placeholder="m@example.com"
+                placeholder="Nhập email của bạn"
                 keyboardType="email-address"
                 autoComplete="email"
                 autoCapitalize="none"
@@ -40,7 +40,7 @@ export function ForgotPasswordForm() {
               />
             </View>
             <Button className="w-full" onPress={onSubmit}>
-              <Text>Reset your password</Text>
+              <Text>Đặt lại mật khẩu</Text>
             </Button>
           </View>
         </CardContent>

@@ -27,19 +27,20 @@ export function ResetPasswordForm() {
     <View className="gap-6">
       <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
         <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Reset password</CardTitle>
+          <CardTitle className="text-center text-xl sm:text-left">Đặt lại mật khẩu</CardTitle>
           <CardDescription className="text-center sm:text-left">
-            Enter the code sent to your email and set a new password
+            Nhập mã xác thực gửi về email và đặt mật khẩu mới
           </CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
           <View className="gap-6">
             <View className="gap-1.5">
               <View className="flex-row items-center">
-                <Label htmlFor="password">New password</Label>
+                <Label htmlFor="password">Mật khẩu mới</Label>
               </View>
               <Input
                 id="password"
+                placeholder="Nhập mật khẩu mới"
                 secureTextEntry
                 returnKeyType="next"
                 submitBehavior="submit"
@@ -47,9 +48,10 @@ export function ResetPasswordForm() {
               />
             </View>
             <View className="gap-1.5">
-              <Label htmlFor="code">Verification code</Label>
+              <Label htmlFor="code">Mã xác thực</Label>
               <Input
                 id="code"
+                placeholder="Nhập mã xác thực"
                 autoCapitalize="none"
                 returnKeyType="send"
                 keyboardType="numeric"
@@ -59,7 +61,7 @@ export function ResetPasswordForm() {
               />
             </View>
             <Button className="w-full" onPress={onSubmit}>
-              <Text>Reset Password</Text>
+              <Text>Đặt lại mật khẩu</Text>
             </Button>
           </View>
         </CardContent>

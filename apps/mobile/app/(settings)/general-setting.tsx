@@ -72,7 +72,7 @@ export default function GeneralSetting() {
                 nativeID="japtor"
                 checked={checked}
                 onCheckedChange={onCheckedChange}
-                // className="border"
+                // className="border-foreground"
               />
             </View>
             <TouchableOpacity
@@ -107,13 +107,13 @@ export default function GeneralSetting() {
         </View>
         <Button
           // onPress={handleSignOut}
-          variant="outline"
+          variant="default"
           className="flex justify-center items-center"
         >
           <Icon
             as={LogOut}
-            size={24}
-            className=""
+            size={16}
+            className="text-background"
           />
           <Text className="">
             Đăng xuất

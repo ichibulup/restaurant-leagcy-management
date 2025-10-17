@@ -12,10 +12,13 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import * as React from 'react';
-import { Pressable, type TextInput, View } from 'react-native';
+import { Pressable, Animated, Easing, type TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 export function SignInForm() {
   const passwordInputRef = React.useRef<TextInput>(null);
+  const router = useRouter();
+  const scaleAnim = React.useRef(new Animated.Value(1)).current;
 
   function onEmailSubmitEditing() {
     passwordInputRef.current?.focus();
@@ -29,9 +32,11 @@ export function SignInForm() {
     <View className="gap-6">
       <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
         <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Sign in to your app</CardTitle>
+          <CardTitle className="text-center text-xl sm:text-left">
+            Đăng nhập vào Gorthenburg
+          </CardTitle>
           <CardDescription className="text-center sm:text-left">
-            Welcome back! Please sign in to continue
+            Chào mừng bạn quay lại! Vui lòng nhập thông tin để tiếp tục.
           </CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
@@ -40,7 +45,7 @@ export function SignInForm() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
-                placeholder="m@example.com"
+                placeholder="Nhập email của bạn"
                 keyboardType="email-address"
                 autoComplete="email"
                 autoCapitalize="none"
@@ -51,7 +56,7 @@ export function SignInForm() {
             </View>
             <View className="gap-1.5">
               <View className="flex-row items-center">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">Mật khẩu</Label>
                 <Button
                   variant="link"
                   size="sm"
@@ -59,7 +64,7 @@ export function SignInForm() {
                   onPress={() => {
                     // TODO: Navigate to forgot password screen
                   }}>
-                  <Text className="font-normal leading-4">Forgot your password?</Text>
+                  <Text className="font-normal leading-4">Quên mật khẩu?</Text>
                 </Button>
               </View>
               <Input
@@ -71,21 +76,23 @@ export function SignInForm() {
               />
             </View>
             <Button className="w-full" onPress={onSubmit}>
-              <Text>Continue</Text>
+              <Text>Đăng nhập</Text>
             </Button>
           </View>
-          <Text className="text-center text-sm">
-            Don&apos;t have an account?{' '}
+          <View className="flex-row justify-center items-center">
+            <Text className="text-center text-sm">Chưa có tài khoản?</Text>
             <Pressable
               onPress={() => {
-                // TODO: Navigate to sign up screen
+                router.replace('/sign-up');
               }}>
-              <Text className="text-sm underline underline-offset-4">Sign up</Text>
+              <Text className="text-sm underline underline-offset-4 ml-2">
+                Đăng ký
+              </Text>
             </Pressable>
-          </Text>
+          </View>
           <View className="flex-row items-center">
             <Separator className="flex-1" />
-            <Text className="text-muted-foreground px-4 text-sm">or</Text>
+            <Text className="text-muted-foreground px-4 text-sm">hoặc</Text>
             <Separator className="flex-1" />
           </View>
           <SocialConnections />

@@ -1,10 +1,14 @@
 {
   "cli": {
-    "version": ">= 10.2.4"
+    "version": ">= 10.2.4",
+    "appVersionSource": "remote"
   },
   "build": {
-    "development": {
-      "developmentClient": true,
+    "simulator": {
+      "ios": {
+        "simulator": true
+      },
+      "developmentClient": false,
       "distribution": "internal"
     },
     "preview": {
@@ -12,7 +16,9 @@
       "channel": "preview"
     },
     "production": {
-      "channel": "production"
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {

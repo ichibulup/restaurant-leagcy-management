@@ -20,7 +20,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "dev.expo.gorthenburg",
       "usesAppleSignIn": false,
-      "bundledAssets": false
+      "bundledAssets": false,
+      "config": {
+        "googleMapsApiKey": "EXPO_PUBLIC_GOOGLE_MAP_API_KEY"
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "edgeToEdgeEnabled": true,

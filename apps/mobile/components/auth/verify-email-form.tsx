@@ -27,17 +27,18 @@ export function VerifyEmailForm() {
     <View className="gap-6">
       <Card className="border-border/0 sm:border-border pb-4 shadow-none sm:shadow-sm sm:shadow-black/5">
         <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Verify your email</CardTitle>
+          <CardTitle className="text-center text-xl sm:text-left">Xác thực email</CardTitle>
           <CardDescription className="text-center sm:text-left">
-            Enter the verification code sent to m@example.com
+            Nhập mã xác thực gửi về email của bạn
           </CardDescription>
         </CardHeader>
         <CardContent className="gap-6">
           <View className="gap-6">
             <View className="gap-1.5">
-              <Label htmlFor="code">Verification code</Label>
+              <Label htmlFor="code">Mã xác thực</Label>
               <Input
                 id="code"
+                placeholder="Nhập mã xác thực"
                 autoCapitalize="none"
                 returnKeyType="send"
                 keyboardType="numeric"
@@ -54,7 +55,7 @@ export function VerifyEmailForm() {
                   restartCountdown();
                 }}>
                 <Text className="text-center text-xs">
-                  Didn&apos;t receive the code? Resend{' '}
+                  Không nhận được mã? Gửi lại{' '}
                   {countdown > 0 ? (
                     <Text className="text-xs" style={TABULAR_NUMBERS_STYLE}>
                       ({countdown})
@@ -65,7 +66,7 @@ export function VerifyEmailForm() {
             </View>
             <View className="gap-3">
               <Button className="w-full" onPress={onSubmit}>
-                <Text>Continue</Text>
+                <Text>Tiếp tục</Text>
               </Button>
               <Button
                 variant="link"
@@ -73,7 +74,7 @@ export function VerifyEmailForm() {
                 onPress={() => {
                   // TODO: Navigate to sign up screen
                 }}>
-                <Text>Cancel</Text>
+                <Text>Hủy</Text>
               </Button>
             </View>
           </View>

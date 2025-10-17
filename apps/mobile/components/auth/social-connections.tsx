@@ -15,24 +15,34 @@ const SOCIAL_CONNECTION_STRATEGIES = [
     useTint: false,
   },
   {
-    type: 'oauth_github',
-    source: { uri: 'https://img.clerk.com/static/github.png?width=160' },
-    useTint: true,
+    type: 'oauth_facebook',
+    source: { uri: 'https://img.clerk.com/static/facebook.png?width=160' },
+    useTint: false,
   },
+  // {
+  //   type: 'oauth_microsoft',
+  //   source: { uri: 'https://img.clerk.com/static/microsoft.png?width=160' },
+  //   useTint: false,
+  // },
+  // {
+  //   type: 'oauth_github',
+  //   source: { uri: 'https://img.clerk.com/static/github.png?width=160' },
+  //   useTint: true,
+  // },
 ];
 
 export function SocialConnections() {
   const { colorScheme } = useColorScheme();
 
   return (
-    <View className="gap-2 sm:flex-row sm:gap-3">
+    <View className="flex-row gap-2 justify-center items-center">
       {SOCIAL_CONNECTION_STRATEGIES.map((strategy) => {
         return (
           <Button
             key={strategy.type}
             variant="outline"
             size="sm"
-            className="sm:flex-1"
+            className="flex-1"
             onPress={() => {
               // TODO: Authenticate with social provider and navigate to protected screen if successful
             }}>
