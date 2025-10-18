@@ -3,7 +3,7 @@ import { useRouter, Stack } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { ArrowLeft, Menu, SquarePen } from 'lucide-react-native';
+import { ArrowLeft, Home, Menu, SquarePen } from 'lucide-react-native';
 
 export default function AuthLayout() {
   const router = useRouter();
@@ -32,16 +32,15 @@ export default function AuthLayout() {
                   <Text className="text-lg font-semibold text-foreground"></Text>
                 </View>
                 <Button
-                  // onPress={toggleDrawer}
-                  disabled
+                  onPress={() => router.replace("/(main)")}
                   size="icon"
                   variant="ghost"
                   className="rounded-full p-4"
                 >
-                  {/*<Icon*/}
-                  {/*  as={SquarePen}*/}
-                  {/*  className="size-6"*/}
-                  {/*/>*/}
+                  <Icon
+                    as={Home}
+                    className="size-6"
+                  />
                 </Button>
               </View>
             </View>

@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.17.1",
-    "@supabase/supabase-js": "^2.75.0",
+    "@supabase/supabase-js": "^2.75.1",
     "@vercel/node": "^5.4.0",
     "axios": "^1.12.2",
     "body-parser": "^2.2.0",
@@ -52,7 +52,7 @@
     "@types/module-alias": "^2.0.4",
     "@types/morgan": "^1.9.10",
     "@types/multer": "^2.0.0",
-    "@types/node": "^24.8.0",
+    "@types/node": "^24.8.1",
     "@types/nodemailer": "^7.0.2",
     "@types/pluralize": "^0.0.33",
     "concurrently": "^9.2.1",

@@ -26,6 +26,7 @@ export function SignUpForm() {
 
   function onSubmit() {
     // TODO: Submit form and navigate to protected screen if successful
+    router.replace('/(auth)/sign-up/verify-email');
   }
 
   return (

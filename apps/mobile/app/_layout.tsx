@@ -2,7 +2,7 @@ import '@/global.css';
 
 import React, { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import * as Notifications from 'expo-notifications';
+// import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { NAV_THEME } from '@/lib/theme';
@@ -19,12 +19,11 @@ export {
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
-  useNotificationObserver();
+  // useNotificationObserver();
 
   return (
     <ThemeProvider value={NAV_THEME[colorScheme ?? 'dark']}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-      {/* <Stack /> */}
       <Routes />
       <PortalHost />
     </ThemeProvider>
@@ -33,30 +32,30 @@ export default function RootLayout() {
 
 SplashScreen.preventAutoHideAsync();
 
-function useNotificationObserver() {
-  useEffect(() => {
-    function redirect(notification: Notifications.Notification) {
-      const url: any = notification.request.content.data?.url;
-      if (typeof url === 'string') {
-        // @ts-ignore
-        router.push(url);
-      }
-    }
-
-    const response = Notifications.getLastNotificationResponse();
-    if (response?.notification) {
-      redirect(response.notification);
-    }
-
-    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-      redirect(response.notification);
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-}
+// function useNotificationObserver() {
+//   useEffect(() => {
+//     function redirect(notification: Notifications.Notification) {
+//       const url: any = notification.request.content.data?.url;
+//       if (typeof url === 'string') {
+//         // @ts-ignore
+//         router.push(url);
+//       }
+//     }
+//
+//     const response = Notifications.getLastNotificationResponse();
+//     if (response?.notification) {
+//       redirect(response.notification);
+//     }
+//
+//     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+//       redirect(response.notification);
+//     });
+//
+//     return () => {
+//       subscription.remove();
+//     };
+//   }, []);
+// }
 
 function Routes() {
   const { isSignedIn, isLoaded } = {
@@ -75,18 +74,81 @@ function Routes() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'none',
+      }}
+    >
       {/* Screens only shown when the user is NOT signed in */}
       <Stack.Protected guard={!isSignedIn}>
-        <Stack.Screen name="(auth)/sign-in" options={SIGN_IN_SCREEN_OPTIONS} />
-        <Stack.Screen name="(auth)/sign-up" options={SIGN_UP_SCREEN_OPTIONS} />
-        <Stack.Screen name="(auth)/reset-password" options={DEFAULT_AUTH_SCREEN_OPTIONS} />
-        <Stack.Screen name="(auth)/forgot-password" options={DEFAULT_AUTH_SCREEN_OPTIONS} />
+        {/*<Stack.Screen*/}
+        {/*  name="(auth)"*/}
+        {/*  options={{*/}
+        {/*    headerShown: false,*/}
+        {/*  }}*/}
+        {/*/>*/}
+        <Stack.Screen
+          name="(auth)/sign-in"
+          options={{
+            headerShown: false,
+            title: 'Sign in',
+          }}
+        />
+        <Stack.Screen
+          name="(auth)/sign-up"
+          options={{
+            presentation: 'modal',
+            title: '',
+            headerTransparent: true,
+            gestureEnabled: false,
+          } as const}
+        />
+        <Stack.Screen
+          name="(auth)/reset-password"
+          options={{
+            title: '',
+            headerShadowVisible: false,
+            headerTransparent: true,
+          }}
+        />
+        <Stack.Screen
+          name="(auth)/forgot-password"
+          options={{
+            title: '',
+            headerShadowVisible: false,
+            headerTransparent: true,
+          }}
+        />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="(shared)"/>
+      </Stack.Protected>
+
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="(test)"/>
       </Stack.Protected>
 
       {/* Screens only shown when the user IS signed in */}
       <Stack.Protected guard={isSignedIn}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(main)"/>
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(customer)"/>
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(deliver)"/>
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(protected)"/>
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(settings)"/>
       </Stack.Protected>
 
       {/* Screens outside the guards are accessible to everyone (e.g. not found) */}

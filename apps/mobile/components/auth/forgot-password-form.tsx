@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -12,8 +13,11 @@ import { Text } from '@/components/ui/text';
 import { View } from 'react-native';
 
 export function ForgotPasswordForm() {
+  const router = useRouter();
+
   function onSubmit() {
     // TODO: Submit form and navigate to reset password screen if successful
+    router.replace('/(auth)/sign-up/verify-email');
   }
 
   return (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useRouter } from 'expo-router';
 import { Label } from '@/components/ui/label';
@@ -13,7 +13,12 @@ import {
   ArrowLeft,
   ChevronRight,
   EllipsisVertical,
-  LogOut
+  KeyRound,
+  Lock,
+  LogOut,
+  MapPin,
+  ScanFace,
+  User,
 } from 'lucide-react-native';
 
 // import {
@@ -48,12 +53,12 @@ export default function GeneralSetting() {
         position="sides"
         iconLeft={ArrowLeft}
         actionLeft={() => router.back()}
-        iconRight={EllipsisVertical}
-      ></HeaderStack>
-      <View className="p-4">
+        iconRight={LogOut}
+      />
+      <ScrollView className="p-4">
         <View className="mb-4 gap-4">
-          <Label className="font-normal text-sm text-muted-foreground uppercase">
-            Switch
+          <Label className="font-normal text-muted-foreground">
+            Cài đặt cá nhân
           </Label>
           <View className="gap-2">
             <View
@@ -78,15 +83,90 @@ export default function GeneralSetting() {
             <TouchableOpacity
               className="flex-row justify-between w-full py-2"
               // variant="ghost"
+              onPress={() => router.push('/(settings)/information-setting')}
             >
-              <Text>Japtor</Text>
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={User} size={24} />
+                </View>
+                <Text>Thông tin cá nhân</Text>
+              </View>
+              <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-row justify-between w-full py-2"
+              // variant="ghost"
+              // onPress={() => router.push('/(settings)/change-password')}
+            >
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={MapPin} size={24} />
+                </View>
+                <Text>Địa chỉ</Text>
+              </View>
+              <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-row justify-between w-full py-2"
+              // variant="ghost"
+              // onPress={() => router.push('/(settings)/change-password')}
+            >
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={KeyRound} size={24} />
+                </View>
+                <Text>Đổi mật khẩu</Text>
+              </View>
               <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
             </TouchableOpacity>
           </View>
         </View>
         <View className="mb-4 gap-4">
           <Label className="font-normal text-sm text-muted-foreground uppercase">
-            Japtor asdasdasdasdasdq
+            Cài đặt An toàn - Bảo mật
+          </Label>
+          <View className="gap-2">
+            <TouchableOpacity
+              className="flex-row justify-between w-full py-2"
+              onPress={() => router.push('/(auth)/change-password')}
+            >
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={ScanFace} size={24} />
+                </View>
+                <Text>Cài đặt FaceID</Text>
+              </View>
+              <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-row justify-between w-full py-2"
+              // onPress={() => router.push('/(settings)/change-password')}
+            >
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={Lock} size={24} />
+                </View>
+                <Text>Đổi mật khẩu</Text>
+              </View>
+              <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="flex-row justify-between w-full py-2"
+              // onPress={() => router.push('/(settings)/change-password')}
+            >
+              <View className="flex-row items-center gap-2">
+                <View className="justify-center items-center h-9 w-9 rounded-full border border-border bg-background">
+                  <Icon as={KeyRound} size={24} />
+                </View>
+                <Text>Đổi mật khẩu</Text>
+              </View>
+              <Icon as={ChevronRight} size={24} className="text-muted-foreground" />
+            </TouchableOpacity>
+          </View>
+        </View>
+        <View className="mb-4 gap-4">
+          <Label className="font-normal text-sm text-muted-foreground uppercase">
+            Cài đặt dịch vụ
           </Label>
           <View className="gap-2">
             <TouchableOpacity
@@ -119,7 +199,7 @@ export default function GeneralSetting() {
             Đăng xuất
           </Text>
         </Button>
-      </View>
+      </ScrollView>
     </>
   )
 }

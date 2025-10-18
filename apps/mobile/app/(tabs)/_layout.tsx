@@ -35,6 +35,7 @@ import {
   Search,
   Menu
 } from "lucide-react-native";
+import { useNotifications } from '@/hooks/notification-context';
 
 export default function TabsLayout() {
   return (
@@ -69,6 +70,7 @@ export default function TabsLayout() {
 function DrawerComponent() {
   const { colorScheme } = useColorScheme();
   const navigation = useNavigation();
+  const { unreadCount } = useNotifications();
 
   const toggleDrawer = () => {
     navigation.dispatch(DrawerActions.toggleDrawer());
@@ -198,6 +200,7 @@ function DrawerComponent() {
           options={{
             title: 'Thông báo',
             tabBarIcon: ({ color }) => <Icon as={Bell} color={color} size={24} />,
+            tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
           }}
         />
         <Tabs.Screen

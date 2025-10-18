@@ -38,33 +38,36 @@ import {
   MessageCircle,
   UtensilsCrossed,
 } from "lucide-react-native";
+import { NotificationProvider, useNotifications } from '@/hooks/notification-context';
 
 export default function MainLayout() {
   return (
     <>
-      <Drawer.Navigator
-        drawerContent={DrawerMainContent}
-        screenOptions={{
-          // header: () => <DrawerContent />,
-          headerShown: false,
-          // swipeEnabled: true,
-          // swipeEdgeWidth: 50,
+      <NotificationProvider>
+        <Drawer.Navigator
+          drawerContent={DrawerMainContent}
+          screenOptions={{
+            // header: () => <DrawerContent />,
+            headerShown: false,
+            // swipeEnabled: true,
+            // swipeEdgeWidth: 50,
 
-          // drawerIcon: ({ color, size }) => (
-          //   <Button>
-          //     <Icon as={Home} color={color} size={size} />
-          //   </Button>
-          // ),
-        }}
-      >
-        <Drawer.Screen
-          name="pro"
-          component={DrawerComponent}
-          options={{
-
+            // drawerIcon: ({ color, size }) => (
+            //   <Button>
+            //     <Icon as={Home} color={color} size={size} />
+            //   </Button>
+            // ),
           }}
-        />
-      </Drawer.Navigator>
+        >
+          <Drawer.Screen
+            name="pro"
+            component={DrawerComponent}
+            options={{
+
+            }}
+          />
+        </Drawer.Navigator>
+      </NotificationProvider>
     </>
   );
 }
@@ -72,6 +75,7 @@ export default function MainLayout() {
 function DrawerComponent() {
   const { colorScheme } = useColorScheme();
   const navigation = useNavigation();
+  const { unreadCount } = useNotifications();
 
   const toggleDrawer = () => {
     navigation.dispatch(DrawerActions.toggleDrawer());
@@ -134,7 +138,7 @@ function DrawerComponent() {
 
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].foreground,
+          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].destructive,
           tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
           // tabBarShowLabel: false,
           animation: "shift",
@@ -168,10 +172,10 @@ function DrawerComponent() {
           options={{
             title: 'Trang chủ',
             tabBarIcon: ({ color }) => <Icon as={Home} color={color} size={24} />,
-            tabBarBadgeStyle: {
-              // backgroundColor: 'red',
-              color: 'white',
-            },
+            // tabBarBadgeStyle: {
+            //   // backgroundColor: 'red',
+            //   color: 'white',
+            // },
             tabBarBadge: 1,
           }}
         />
@@ -201,7 +205,7 @@ function DrawerComponent() {
           options={{
             title: 'Thông báo',
             tabBarIcon: ({ color }) => <Icon as={Bell} color={color} size={24} />,
-          }}
+            tabBarBadge: unreadCount > 0 ? unreadCount : undefined,          }}
         />
         <Tabs.Screen
           name="profile"

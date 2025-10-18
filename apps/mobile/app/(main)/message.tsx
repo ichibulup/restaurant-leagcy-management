@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { ChatItem } from '@/components/element/conversation';
 import { SearchBar } from '@/components/element/search-bar';
+import { HeaderDrawer } from '@/components/layout/header';
 
 export default function MessageScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,41 +171,47 @@ export default function MessageScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          header: () => (
-            <View className="bg-background pt-16 pb-4 px-4 border-b border-border">
-              <View className="flex-row items-center justify-between gap-3">
-                <Button
-                  // onPress={toggleDrawer}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
-                  <Icon
-                    as={Menu}
-                    className="size-6"
-                  />
-                </Button>
-                <View className="flex-1 justify-center items-center">
-                  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>
-                </View>
-                <Button
-                  // onPress={toggleDrawer}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
-                  <Icon
-                    as={SquarePen}
-                    className="size-6"
-                  />
-                </Button>
-              </View>
-            </View>
-          ),
-        }}
+      {/*<Stack.Screen*/}
+      {/*  options={{*/}
+      {/*    headerShown: true,*/}
+      {/*    header: () => (*/}
+      {/*      <View className="bg-background pt-16 pb-4 px-4 border-b border-border">*/}
+      {/*        <View className="flex-row items-center justify-between gap-3">*/}
+      {/*          <Button*/}
+      {/*            // onPress={toggleDrawer}*/}
+      {/*            size="icon"*/}
+      {/*            variant="ghost"*/}
+      {/*            className="rounded-full p-4"*/}
+      {/*          >*/}
+      {/*            <Icon*/}
+      {/*              as={Menu}*/}
+      {/*              className="size-6"*/}
+      {/*            />*/}
+      {/*          </Button>*/}
+      {/*          <View className="flex-1 justify-center items-center">*/}
+      {/*            <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
+      {/*          </View>*/}
+      {/*          <Button*/}
+      {/*            // onPress={toggleDrawer}*/}
+      {/*            size="icon"*/}
+      {/*            variant="ghost"*/}
+      {/*            className="rounded-full p-4"*/}
+      {/*          >*/}
+      {/*            <Icon*/}
+      {/*              as={SquarePen}*/}
+      {/*              className="size-6"*/}
+      {/*            />*/}
+      {/*          </Button>*/}
+      {/*        </View>*/}
+      {/*      </View>*/}
+      {/*    ),*/}
+      {/*  }}*/}
+      {/*/>*/}
+      <HeaderDrawer
+        title="Tin nhắn"
+        position="right"
+        icon={SquarePen}
+        action={() => {}}
       />
       {/*<SafeAreaView className="flex-1 bg-background">*/}
       <ScrollView className="flex-1">

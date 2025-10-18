@@ -1,8 +1,12 @@
 import { Stack } from 'expo-router';
 
-const SCREEN_OPTIONS = {
-  headerShown: false,
-};
 export default function SignUpLayout() {
-  return <Stack screenOptions={SCREEN_OPTIONS} />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_bottom',
+      }}
+    />
+  );
 }

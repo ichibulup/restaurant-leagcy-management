@@ -47,12 +47,17 @@ export function ChatType({
   )
 }
 
-export function ChatItem() {
+export function ChatItem({
+  title,
+  icon,
+  color,
+  onPress,
+}: ChatItemProps) {
   const [type, setType] = useState(3);
 
   return (
     <>
-      <View className="flex-row items-center justify-between h-20 px-4 bg-background">
+      <TouchableOpacity className="flex-row items-center justify-between h-20 px-4 bg-background">
         <View className="flex-row flex-1 items-center gap-4">
           <View className="">
             <Avatar
@@ -67,7 +72,12 @@ export function ChatItem() {
             <View className="bg-green-600 aspect-square w-4 h-4 absolute bottom-0 right-0 border-2 border-background rounded-full"/>
           </View>
           <View className="flex-1">
-            <Text className="text-lg font-normal">Japtor</Text>
+            <View className="flex-row justify-between items-center">
+              <Text className="text-lg font-normal">Japtor</Text>
+              <Text className="text-xs text-muted-foreground text-right">
+                2:30 PM
+              </Text>
+            </View>
             <Text className="text-sm text-muted-foreground">
               Last message preview...
             </Text>
@@ -92,7 +102,7 @@ export function ChatItem() {
             <View className="bg-blue-600 aspect-square w-4 h-4 border-2 border-background rounded-full"/>
           )}
         </View>
-      </View>
+      </TouchableOpacity>
     </>
   )
 }
