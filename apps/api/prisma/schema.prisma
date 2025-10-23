@@ -6,7 +6,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  // output   = "./generated"
 }
 
 datasource db {
@@ -26,8 +25,8 @@ enum AuthProvider {
   facebook
   apple
   microsoft
-  email // dự phòng cho password/email
-  phone // dự phòng OTP phone
+  email
+  phone
 }
 
 enum UserStatus {
@@ -51,11 +50,11 @@ enum UserActivityStatus {
 
 enum UserRole {
   customer
-  staff // nội bộ restaurant
-  manager // quản lý restaurant
-  admin // quản trị tổ chức/chuỗi
-  superAdmin // quyền hệ thống
-  deliver // shipper (không phải staff nội bộ)
+  staff
+  manager
+  admin
+  superAdmin
+  delivery // (fix từ "deliver")
 }
 
 enum OrganizationRole {
@@ -138,6 +137,22 @@ enum PaymentStatus {
   processing
   cancelled
   refunded
+}
+
+enum RefundStatus {
+  processing
+  completed
+  failed
+  cancelled
+}
+
+enum PaymentIntentStatus {
+  created
+  requiresAction
+  processing
+  succeeded
+  cancelled
+  failed
 }
 
 enum RestaurantStaffRole {
@@ -432,6 +447,12 @@ enum AuditAction {
   deactivate
 }
 
+enum DevicePlatform {
+  ios
+  android
+  web
+}
+
 /**
  * =========================
  * CORE ORGANIZATION / ACCESS
@@ -442,6 +463,7 @@ model User {
   id              String             @id @default(uuid())
   username        String?            @unique
   email           String             @unique
+  emailNormalized String             @unique
   firstName       String?
   lastName        String?
   fullName        String?
@@ -451,7 +473,7 @@ model User {
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
   status          UserStatus         @default(active)
-  role            UserRole           @default(customer) // global role (admin/superAdmin đầy đủ)
+  role            UserRole           @default(customer)
   activityStatus  UserActivityStatus @default(available)
   isOnline        Boolean            @default(false)
   lastActivityAt  DateTime?
@@ -460,15 +482,13 @@ model User {
   updatedAt       DateTime           @updatedAt
   dateOfBirth     DateTime?
   gender          String?
-  loyaltyPoints   Int                @default(0)
-  totalOrders     Int                @default(0)
-  totalSpent      Decimal            @default(0) @db.Decimal(14, 2)
 
-  passwordHash String?
-  lastSignInAt DateTime?
+  loyaltyPoints Int       @default(0)
+  totalOrders   Int       @default(0)
+  totalSpent    Decimal   @default(0) @db.Decimal(14, 2)
+  // Supabase-auth managed: không lưu password/passkeys/... trong public
+  lastSignInAt  DateTime?
 
-  hasImage                  Boolean   @default(false)
-  passwordEnabled           Boolean   @default(false)
   twoFactorEnabled          Boolean   @default(false)
   totpEnabled               Boolean   @default(false)
   backupCodeEnabled         Boolean   @default(false)
@@ -491,37 +511,36 @@ model User {
   passkeys           Json?
 
   // Relations
-  addresses               Address[]
-  organizationsOwned      Organization[]           @relation("organizations_owner")
-  organizationMemberships OrganizationMembership[]
-  restaurantsManaged      Restaurant[]             @relation("restaurants_manager")
-  restaurantStaffRoles    RestaurantUserRole[] // staff/manager roles per restaurant
-  conversationsAsCustomer Conversation[]           @relation("conversations_customer")
-  conversationsAsStaff    Conversation[]           @relation("conversations_staff")
-  messagesSent            Message[]
-  orders                  Order[]                  @relation("orders_customer")
-  orderStatusHistory      OrderStatusHistory[]
-  reservations            Reservation[]            @relation("reservations_customer")
-  reviews                 Review[]                 @relation("reviews_customer")
-  notifications           Notification[]
-  paymentsProcessed       Payment[]                @relation("payments_processed_by")
-  userStatistics          UserStatistics?
-  voucherUsages           VoucherUsage[]
-  staffSchedules          StaffSchedule[]          @relation("staff_schedules_staff")
-  staffAttendance         StaffAttendance[]        @relation("staff_attendance_staff")
-  tableOrdersStaffed      TableOrder[]             @relation("table_orders_staff")
-
-  userIdentities UserIdentity[]
-  // Delivery
-  deliveryStaff  DeliveryStaff?
-
-  // Supply/Warehouse authoring
+  addresses                 Address[]
+  organizationsOwned        Organization[]           @relation("organizations_owner")
+  organizationMemberships   OrganizationMembership[]
+  restaurantsManaged        Restaurant[]             @relation("restaurants_manager")
+  restaurantStaffRoles      RestaurantUserRole[]
+  conversationsAsCustomer   Conversation[]           @relation("conversations_customer")
+  conversationsAsStaff      Conversation[]           @relation("conversations_staff")
+  messagesSent              Message[]
+  orders                    Order[]                  @relation("orders_customer")
+  orderStatusHistory        OrderStatusHistory[]
+  reservations              Reservation[]            @relation("reservations_customer")
+  reviews                   Review[]                 @relation("reviews_customer")
+  notifications             Notification[]
+  paymentsProcessed         Payment[]                @relation("payments_processed_by")
+  userStatistics            UserStatistics?
+  voucherUsages             VoucherUsage[]
+  staffSchedules            StaffSchedule[]          @relation("staff_schedules_staff")
+  staffAttendance           StaffAttendance[]        @relation("staff_attendance_staff")
+  tableOrdersStaffed        TableOrder[]             @relation("table_orders_staff")
+  userIdentities            UserIdentity[]
+  deliveryStaff             DeliveryStaff?
   purchaseOrders            PurchaseOrder[]
-  warehouseReceiptsCreated  WarehouseReceipt[] @relation("warehouse_receipts_created_by")
-  warehouseReceiptsApproved WarehouseReceipt[] @relation("warehouse_receipts_approved_by")
-  warehouseIssuesCreated    WarehouseIssue[]   @relation("warehouse_issues_created_by")
-  warehouseIssuesApproved   WarehouseIssue[]   @relation("warehouse_issues_approved_by")
-  // Delivery                  Delivery[]
+  warehouseReceiptsCreated  WarehouseReceipt[]       @relation("warehouse_receipts_created_by")
+  warehouseReceiptsApproved WarehouseReceipt[]       @relation("warehouse_receipts_approved_by")
+  warehouseIssuesCreated    WarehouseIssue[]         @relation("warehouse_issues_created_by")
+  warehouseIssuesApproved   WarehouseIssue[]         @relation("warehouse_issues_approved_by")
+  deviceTokens              DeviceToken[]
+  Cart                      Cart[]
+
+  @@index([email])
 }
 
 model UserIdentity {
@@ -552,14 +571,11 @@ model Organization {
   updatedAt   DateTime @updatedAt
   logoUrl     String?
 
-  // optional identity mapping
-  clerkId   String? @unique
-  clerkSlug String? @unique
-
   owner       User                     @relation("organizations_owner", fields: [ownerId], references: [id])
   chains      RestaurantChain[]
   restaurants Restaurant[]
   memberships OrganizationMembership[]
+  Supplier    Supplier[]
 }
 
 model OrganizationMembership {
@@ -606,6 +622,7 @@ model Restaurant {
   openingHours   Json?
   status         RestaurantStatus @default(active)
   managerId      String?
+  timezone       String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -615,7 +632,7 @@ model Restaurant {
 
   // Relations
   menus                 Menu[]
-  menuItems             MenuItem[] // denormal view via Menus too (optional)
+  menuItems             MenuItem[]
   tables                Table[]
   reservations          Reservation[]
   tableOrders           TableOrder[]
@@ -633,29 +650,27 @@ model Restaurant {
   inventoryTransactions InventoryTransaction[]
   warehouses            Warehouse[]
   kpiMetrics            KpiMetric[]
-
-  // Supply chain & warehouse
-  suppliers         Supplier[]
-  purchaseOrders    PurchaseOrder[]
-  warehouseReceipts WarehouseReceipt[]
-  warehouseIssues   WarehouseIssue[]
-  inventoryBalances InventoryBalance[]
-
-  // Delivery
-  deliveries    Delivery[]
-  deliveryZones DeliveryZone[]
+  suppliers             Supplier[]
+  purchaseOrders        PurchaseOrder[]
+  warehouseReceipts     WarehouseReceipt[]
+  warehouseIssues       WarehouseIssue[]
+  inventoryBalances     InventoryBalance[]
+  deliveries            Delivery[]
+  deliveryZones         DeliveryZone[]
+  taxRates              TaxRate[]
+  carts                 Cart[]
+  retailProducts        RetailProduct[]
+  OptionGroup           OptionGroup[]
+  WarehouseTransfer     WarehouseTransfer[]
 
   @@unique([organizationId, code])
 }
 
 /**
  * =========================
- * ACCESS WITHIN RESTAURANT
- * (internal staff membership)
+ * ACCESS WITHIN RESTAURANT (internal staff membership)
  * =========================
  */
-
-/// Gán user vào restaurant như nhân sự nội bộ (staff/manager/chef…)
 model RestaurantUserRole {
   id           String              @id @default(uuid())
   restaurantId String
@@ -688,6 +703,10 @@ model Address {
   district       String
   city           String
   country        String   @default("Vietnam")
+  lat            Decimal? @db.Decimal(10, 7)
+  lng            Decimal? @db.Decimal(10, 7)
+  tag            String? // home, work...
+  note           String?
   isDefault      Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -730,21 +749,22 @@ model Message {
 
 /**
  * =========================
- * MENU / CATEGORY / MENU ITEM / RECIPES
+ * MENU / CATEGORY / MENU ITEM / RECIPES (+ Options)
  * =========================
  */
 
 model Category {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  slug         String   @unique
+  slug         String    @unique
   description  String?
-  displayOrder Int      @default(0)
+  displayOrder Int       @default(0)
   imageUrl     String?
-  isActive     Boolean  @default(true)
+  isActive     Boolean   @default(true)
   parentId     String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children  Category[] @relation("CategoryHierarchy")
@@ -767,31 +787,37 @@ model Menu {
 }
 
 model MenuItem {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   restaurantId    String
   menuId          String
   categoryId      String?
+  slug            String?
   name            String
   description     String?
-  price           Decimal  @db.Decimal(12, 2)
+  price           Decimal   @db.Decimal(12, 2)
   imageUrl        String?
-  isAvailable     Boolean  @default(true)
-  displayOrder    Int      @default(0)
-  isFeatured      Boolean  @default(false)
+  isAvailable     Boolean   @default(true)
+  displayOrder    Int       @default(0)
+  isFeatured      Boolean   @default(false)
   allergens       String[]
   calories        Int?
   dietaryInfo     String[]
   preparationTime Int?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  menu       Menu        @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  category   Category?   @relation(fields: [categoryId], references: [id])
-  recipes    Recipe[]
-  orderItems OrderItem[]
-  reviews    Review[]
+  restaurant        Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menu              Menu                  @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  category          Category?             @relation(fields: [categoryId], references: [id])
+  recipes           Recipe[]
+  orderItems        OrderItem[]
+  reviews           Review[]
+  optionLinks       MenuItemOptionGroup[]
+  PromotionMenuItem PromotionMenuItem[]
+  CartItem          CartItem[]
 
+  @@unique([restaurantId, slug])
   @@index([restaurantId])
   @@index([menuId])
   @@index([categoryId])
@@ -826,6 +852,57 @@ model RecipeIngredient {
 
   recipe        Recipe        @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+}
+
+/**
+ * Options / Modifiers cho món
+ */
+model OptionGroup {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  required     Boolean  @default(false)
+  minSelect    Int?
+  maxSelect    Int?
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items      Option[]
+  menuLinks  MenuItemOptionGroup[]
+
+  @@index([restaurantId])
+}
+
+model Option {
+  id           String   @id @default(uuid())
+  groupId      String
+  name         String
+  priceDelta   Decimal  @default(0) @db.Decimal(12, 2)
+  isAvailable  Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  group           OptionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  OrderItemOption OrderItemOption[]
+  CartItemOption  CartItemOption[]
+}
+
+model MenuItemOptionGroup {
+  id           String @id @default(uuid())
+  menuItemId   String
+  groupId      String
+  displayOrder Int    @default(0)
+
+  menuItem MenuItem    @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  group    OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, groupId])
+  @@index([menuItemId])
+  @@index([groupId])
 }
 
 /**
@@ -870,6 +947,8 @@ model Reservation {
 
   table        Table       @relation(fields: [tableId], references: [id], onDelete: Cascade)
   customer     User?       @relation("reservations_customer", fields: [customerId], references: [id])
+  // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  // restaurantId String?
   Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
@@ -891,6 +970,8 @@ model TableOrder {
   table        Table       @relation(fields: [tableId], references: [id], onDelete: Cascade)
   order        Order?      @relation(fields: [orderId], references: [id])
   staff        User?       @relation("table_orders_staff", fields: [staffId], references: [id])
+  // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  // restaurantId String?
   Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
@@ -905,25 +986,31 @@ model TableOrder {
  */
 
 model Order {
-  id             String        @id @default(uuid())
-  orderCode      String        @unique
-  restaurantId   String
-  customerId     String
-  addressId      String?
-  orderType      OrderType     @default(dineIn)
-  status         OrderStatus   @default(pending)
-  paymentStatus  PaymentStatus @default(pending)
-  totalAmount    Decimal       @db.Decimal(14, 2)
-  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
-  taxAmount      Decimal       @default(0) @db.Decimal(10, 2)
-  deliveryFee    Decimal       @default(0) @db.Decimal(10, 2)
-  finalAmount    Decimal       @db.Decimal(14, 2)
-  estimatedTime  Int?
-  notes          String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                   String        @id @default(uuid())
+  orderCode            String        @unique
+  restaurantId         String
+  customerId           String
+  addressId            String?
+  orderType            OrderType     @default(dineIn)
+  status               OrderStatus   @default(pending)
+  paymentStatus        PaymentStatus @default(pending)
+  totalAmount          Decimal       @db.Decimal(14, 2)
+  discountAmount       Decimal       @default(0) @db.Decimal(10, 2)
+  taxAmount            Decimal       @default(0) @db.Decimal(10, 2)
+  serviceCharge        Decimal       @default(0) @db.Decimal(12, 2)
+  tipAmount            Decimal       @default(0) @db.Decimal(12, 2)
+  deliveryFee          Decimal       @default(0) @db.Decimal(10, 2)
+  finalAmount          Decimal       @db.Decimal(14, 2)
+  currency             String        @default("VND")
+  estimatedTime        Int?
+  estimatedTimeReadyAt DateTime?
+  promisedAt           DateTime?
+  deliveredAt          DateTime?
+  notes                String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
-  // delivery-related (no FK to deliveries; 1-1 will be in Delivery.orderId unique)
+  // delivery-related
   deliveryZoneId String?
   deliveryNotes  String?
   deliveryRating Int?
@@ -937,9 +1024,10 @@ model Order {
   reviews       Review[]
   tableOrders   TableOrder[]
   voucherUsages VoucherUsage[]
-  delivery      Delivery?            @relation("order_delivery") // back relation
-
-  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+  delivery      Delivery?            @relation("order_delivery")
+  deliveryZone  DeliveryZone?        @relation(fields: [deliveryZoneId], references: [id])
+  taxes         OrderTax?
+  paymentIntent PaymentIntent?
 
   @@index([restaurantId])
   @@index([customerId])
@@ -961,8 +1049,24 @@ model OrderItem {
   specialInstructions String?
   createdAt           DateTime      @default(now())
 
-  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+  order    Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem          @relation(fields: [menuItemId], references: [id])
+  options  OrderItemOption[]
+
+  @@index([orderId])
+}
+
+model OrderItemOption {
+  id          String  @id @default(uuid())
+  orderItemId String
+  optionId    String
+  priceDelta  Decimal @default(0) @db.Decimal(12, 2)
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  option    Option    @relation(fields: [optionId], references: [id])
+
+  @@index([orderItemId])
+  @@index([optionId])
 }
 
 model OrderStatusHistory {
@@ -984,6 +1088,7 @@ model Payment {
   id              String        @id @default(uuid())
   orderId         String
   amount          Decimal       @db.Decimal(14, 2)
+  currency        String        @default("VND")
   method          PaymentMethod
   status          PaymentStatus @default(pending)
   provider        String?
@@ -994,14 +1099,47 @@ model Payment {
   updatedAt       DateTime      @updatedAt
   processedById   String?
 
-  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  processedBy  User?       @relation("payments_processed_by", fields: [processedById], references: [id])
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  processedBy User?    @relation("payments_processed_by", fields: [processedById], references: [id])
+  refunds     Refund[]
+
+  // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  // restaurantId String?
   Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
   @@index([orderId])
   @@index([status])
   @@index([method])
+}
+
+model Refund {
+  id          String       @id @default(uuid())
+  paymentId   String
+  amount      Decimal      @db.Decimal(14, 2)
+  reason      String?
+  status      RefundStatus @default(processing)
+  providerRef String?
+  createdAt   DateTime     @default(now())
+  processedAt DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+model PaymentIntent {
+  id           String              @id @default(uuid())
+  orderId      String              @unique
+  provider     String
+  clientSecret String?
+  externalId   String?             @unique
+  status       PaymentIntentStatus
+  metadata     Json?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model Review {
@@ -1081,7 +1219,6 @@ model Promotion {
   description      String?
   type             PromotionType
   discountValue    Decimal       @db.Decimal(12, 2)
-  applicableItems  String[] // array of MenuItem IDs or SKUs
   conditions       Json?
   timeRestrictions Json?
   isActive         Boolean       @default(true)
@@ -1090,11 +1227,55 @@ model Promotion {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems  PromotionMenuItem[]
 
   @@index([restaurantId])
   @@index([isActive])
   @@index([startDate, endDate])
+}
+
+model PromotionMenuItem {
+  id          String @id @default(uuid())
+  promotionId String
+  menuItemId  String
+
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  menuItem  MenuItem  @relation(fields: [menuItemId], references: [id])
+
+  @@unique([promotionId, menuItemId])
+  @@index([menuItemId])
+}
+
+/**
+ * =========================
+ * TAX
+ * =========================
+ */
+model TaxRate {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  ratePct      Decimal  @db.Decimal(5, 2) // ví dụ 10.00 (%)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  OrderTax   OrderTax[]
+
+  @@index([restaurantId])
+  @@index([isActive])
+}
+
+model OrderTax {
+  id        String  @id @default(uuid())
+  orderId   String  @unique
+  taxRateId String
+  amount    Decimal @db.Decimal(12, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  taxRate TaxRate @relation(fields: [taxRateId], references: [id])
 }
 
 /**
@@ -1118,7 +1299,6 @@ model DeliveryStaff {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  // Quan hệ
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries Delivery[] @relation("delivery_staff_assign")
 
@@ -1138,6 +1318,8 @@ model Delivery {
   actualTimeMin    Int?
   deliveryFee      Decimal        @db.Decimal(10, 2)
   distanceKm       Decimal?       @db.Decimal(8, 2)
+  destLat          Decimal?       @db.Decimal(10, 7)
+  destLng          Decimal?       @db.Decimal(10, 7)
   notes            String?
   customerRating   Int?
   customerFeedback String?
@@ -1175,7 +1357,7 @@ model DeliveryZone {
   id            String   @id @default(uuid())
   restaurantId  String
   name          String
-  polygonGeo    Json // GeoJSON Polygon
+  polygonGeo    Json
   deliveryFee   Decimal  @db.Decimal(10, 2)
   minOrder      Decimal? @db.Decimal(10, 2)
   maxDistanceKm Decimal? @db.Decimal(8, 2)
@@ -1207,10 +1389,12 @@ model Warehouse {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  restaurant Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  balances   InventoryBalance[]
-  receipts   WarehouseReceipt[]
-  issues     WarehouseIssue[]
+  restaurant    Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  balances      InventoryBalance[]
+  receipts      WarehouseReceipt[]
+  issues        WarehouseIssue[]
+  transfersFrom WarehouseTransfer[] @relation("warehouse_transfer_from")
+  transfersTo   WarehouseTransfer[] @relation("warehouse_transfer_to")
 
   @@index([restaurantId])
   @@index([isActive])
@@ -1228,17 +1412,22 @@ model InventoryItem {
   expiryDate   DateTime?
   supplierName String?
   unitCost     Decimal?      @db.Decimal(10, 2)
+  sku          String?       @unique
+  barcode      String?
+  deletedAt    DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  restaurant         Restaurant             @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  transactions       InventoryTransaction[]
-  recipeIngredients  RecipeIngredient[]
-  supplierItems      SupplierItem[]
-  purchaseOrderItems PurchaseOrderItem[]
-  receiptItems       WarehouseReceiptItem[]
-  issueItems         WarehouseIssueItem[]
-  balances           InventoryBalance[]
+  restaurant            Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  transactions          InventoryTransaction[]
+  recipeIngredients     RecipeIngredient[]
+  supplierItems         SupplierItem[]
+  purchaseOrderItems    PurchaseOrderItem[]
+  receiptItems          WarehouseReceiptItem[]
+  issueItems            WarehouseIssueItem[]
+  balances              InventoryBalance[]
+  retailProducts        RetailProduct[]
+  WarehouseTransferItem WarehouseTransferItem[]
 
   @@index([restaurantId])
   @@index([quantity])
@@ -1300,21 +1489,23 @@ model InventoryBalance {
  */
 
 model Supplier {
-  id            String         @id @default(uuid())
-  restaurantId  String // supplier thuộc 1 restaurant (có thể nâng lên org/chain nếu muốn dùng chung)
-  name          String
-  contactPerson String?
-  email         String?
-  phone         String?
-  address       String?
-  taxCode       String?
-  paymentTerms  String?
-  rating        Decimal?       @db.Decimal(3, 2)
-  status        SupplierStatus @default(active)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id             String         @id @default(uuid())
+  organizationId String
+  restaurantId   String
+  name           String
+  contactPerson  String?
+  email          String?
+  phone          String?
+  address        String?
+  taxCode        String?
+  paymentTerms   String?
+  rating         Decimal?       @db.Decimal(3, 2)
+  status         SupplierStatus @default(active)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   restaurant        Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   supplierItems     SupplierItem[]
   purchaseOrders    PurchaseOrder[]
   warehouseReceipts WarehouseReceipt[]
@@ -1490,17 +1681,58 @@ model WarehouseIssueItem {
 
 /**
  * =========================
- * SCHEDULE / ATTENDANCE (Staff nội bộ)
+ * WAREHOUSE TRANSFER (kho -> kho)
+ * =========================
+ */
+model WarehouseTransfer {
+  id              String   @id @default(uuid())
+  restaurantId    String
+  fromWarehouseId String
+  toWarehouseId   String
+  transferNumber  String   @unique
+  status          String   @default("draft") // có thể đổi sang enum nếu cần
+  transferDate    DateTime
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  restaurant Restaurant              @relation(fields: [restaurantId], references: [id])
+  from       Warehouse               @relation("warehouse_transfer_from", fields: [fromWarehouseId], references: [id])
+  to         Warehouse               @relation("warehouse_transfer_to", fields: [toWarehouseId], references: [id])
+  items      WarehouseTransferItem[]
+
+  @@index([restaurantId])
+  @@index([fromWarehouseId])
+  @@index([toWarehouseId])
+}
+
+model WarehouseTransferItem {
+  id              String  @id @default(uuid())
+  transferId      String
+  inventoryItemId String
+  quantity        Decimal @db.Decimal(12, 2)
+  notes           String?
+
+  transfer      WarehouseTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem     @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([transferId])
+  @@index([inventoryItemId])
+}
+
+/**
+ * =========================
+ * SCHEDULE / ATTENDANCE
  * =========================
  */
 
 model StaffSchedule {
   id           String              @id @default(uuid())
-  staffId      String // userId (nội bộ)
+  staffId      String
   restaurantId String
-  shiftDate    DateTime // date-only semantics
+  shiftDate    DateTime
   shiftType    StaffShiftType
-  startTime    DateTime // time semantics
+  startTime    DateTime
   endTime      DateTime
   status       StaffScheduleStatus @default(scheduled)
   notes        String?
@@ -1699,4 +1931,118 @@ model UserStatistics {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([favoriteRestaurantId])
+}
+
+/**
+ * =========================
+ * STORAGE / ASSET / PUSH
+ * =========================
+ */
+
+model Asset {
+  id        String   @id @default(uuid())
+  bucket    String
+  path      String
+  mimeType  String?
+  sizeBytes Int?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([bucket, path])
+  @@index([bucket])
+}
+
+model DeviceToken {
+  id        String         @id @default(uuid())
+  userId    String
+  token     String         @unique
+  platform  DevicePlatform
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/**
+ * =========================
+ * MARKETPLACE (Chợ món & chợ nguyên liệu)
+ * =========================
+ */
+
+// Bán lẻ nguyên liệu từ kho (B2C)
+model RetailProduct {
+  id              String   @id @default(uuid())
+  inventoryItemId String
+  restaurantId    String?
+  name            String
+  slug            String   @unique
+  description     String?
+  imageUrls       String[]
+  price           Decimal  @db.Decimal(12, 2)
+  compareAtPrice  Decimal? @db.Decimal(12, 2)
+  isActive        Boolean  @default(true)
+  stockQty        Decimal? @db.Decimal(12, 2)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  restaurant    Restaurant?   @relation(fields: [restaurantId], references: [id])
+  CartItem      CartItem[]
+
+  @@index([restaurantId])
+  @@index([isActive])
+}
+
+// Giỏ hàng cho khách theo từng nhà hàng
+model Cart {
+  id           String   @id @default(uuid())
+  userId       String
+  restaurantId String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items      CartItem[]
+
+  @@unique([userId, restaurantId])
+}
+
+model CartItem {
+  id     String @id @default(uuid())
+  cartId String
+
+  // Chỉ được chọn MỘT trong hai: menuItemId HOẶC retailProductId
+  menuItemId      String?
+  retailProductId String?
+
+  quantity  Int     @default(1)
+  unitPrice Decimal @db.Decimal(12, 2)
+  notes     String?
+
+  cart          Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItem      MenuItem?      @relation(fields: [menuItemId], references: [id])
+  retailProduct RetailProduct? @relation(fields: [retailProductId], references: [id])
+
+  // Tuỳ chọn chỉ áp dụng cho món (MenuItem). Với RetailProduct thường không có options.
+  options CartItemOption[]
+
+  @@index([cartId])
+  @@index([menuItemId])
+  @@index([retailProductId])
+}
+
+model CartItemOption {
+  id         String  @id @default(uuid())
+  cartItemId String
+  optionId   String
+  priceDelta Decimal @default(0) @db.Decimal(12, 2)
+
+  cartItem CartItem @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
+  option   Option   @relation(fields: [optionId], references: [id])
+
+  @@index([cartItemId])
+  @@index([optionId])
 }

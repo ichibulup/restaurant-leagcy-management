@@ -11,9 +11,9 @@ import fs from 'fs';
 import http, { createServer } from "http";
 
 /* ROUTE IMPORTS */
-import authRoutes from "@/routes/auth-route";
-import mfaRoutes from "@/routes/mfa-route";
-import adminRoutes from "@/routes/admin-route";
+import authRoutes from "@/routes/auth";
+import mfaRoutes from "@/routes/mfa";
+import adminRoutes from "@/routes/admin";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
