@@ -17,7 +17,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 // import { appGlobal } from "@/constants/constants";
 import { AppSidebarProps } from "@/constants/interfaces"
 

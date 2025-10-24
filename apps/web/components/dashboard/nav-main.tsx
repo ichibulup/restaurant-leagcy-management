@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link"
 import {
   type LucideIcon,
-  ChevronRight,
+  ChevronRight, Dot,
 } from "lucide-react";
 
 import {
@@ -20,10 +20,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
-  // SidebarMenuSubButton,
-  // SidebarMenuSubItem,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar
-} from "@/components/ui/sidebar";
+} from "@/components/elements/sidebar";
+import { Badge } from "@/components/elements/badge";
+import { cn } from "@/lib/utils";
 
 interface NavMainItem {
   title: string;
@@ -110,38 +112,78 @@ export function NavMain({ items }: NavMainProps) {
                     height: isOpen && hasSubMenu ? "auto" : 0,
                     opacity: isOpen && hasSubMenu ? 1 : 0,
                   }}
-                  transition={{ 
-                    duration: 0.3, 
+                  transition={{
+                    duration: 0.3,
                     ease: "easeInOut",
                     height: { type: "tween", duration: 0.3 },
                     opacity: { duration: 0.2, delay: isOpen ? 0.1 : 0 }
                   }}
-                  style={{ 
+                  style={{
                     overflow: "hidden"
                   }}
                 >
                   {hasSubMenu && (
                     <SidebarMenuSub>
-                      {item.items?.map((subItem: { title: string; url: string }, sIdx: number) => (
-                        <SidebarMenuItem key={`${item.title}-${subItem.title}-${subItem.url}-${sIdx}`}>
-                          <SidebarMenuButton
-                            tooltip={{
-                              children: subItem.title,
-                              hidden: false,
-                            }}
-                            onClick={() => {
-                              setOpen(true);
-                            }}
+                      {item.items?.map((subItem, sIdx) => (
+                        <SidebarMenuSubItem key={`${item.title}-${subItem.title}-${subItem.url}-${sIdx}`}>
+                          <SidebarMenuSubButton
+                            asChild
                             isActive={isSubMenuActive(subItem)}
+                            onClick={() => setOpen(true)}
+                            className="h-9"
                           >
-                            <Link href={subItem.url}>
-                              <span>{subItem.title}</span>
+                            {/*<Link href={subItem.url}>*/}
+                            {/*  <span*/}
+                            {/*    className="w-2 h-2 p-2 bg-muted-foreground rounded-full active:text-destructive"*/}
+                            {/*  />*/}
+                            {/*  <span>{subItem.title}</span>*/}
+                            {/*</Link>*/}
+                            <Link
+                              href={subItem.url}
+                              // className="flex items-center h-4 "
+                            >
+                              <span className="w-4 h-4 flex justify-center items-center">
+                                <span
+                                  className={cn(
+                                    "w-2 h-2 rounded-full",
+                                    isSubMenuActive(subItem)
+                                      ? "bg-professional-main"
+                                      : "bg-muted-foreground border border-background"
+                                  )}
+                                />
+                              </span>
+                              {/*<Badge*/}
+                              {/*  className="w-4 h-4 p-0 bg-destructive rounded-full active:text-destructive"*/}
+                              {/*/>*/}
+                              <span className="text-sm text-foreground">{subItem.title}</span>
                             </Link>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                       ))}
                     </SidebarMenuSub>
                   )}
+                  {/*{hasSubMenu && (*/}
+                  {/*  <SidebarMenuSub>*/}
+                  {/*    {item.items?.map((subItem: { title: string; url: string }, sIdx: number) => (*/}
+                  {/*      <SidebarMenuItem key={`${item.title}-${subItem.title}-${subItem.url}-${sIdx}`}>*/}
+                  {/*        <SidebarMenuButton*/}
+                  {/*          tooltip={{*/}
+                  {/*            children: subItem.title,*/}
+                  {/*            hidden: false,*/}
+                  {/*          }}*/}
+                  {/*          onClick={() => {*/}
+                  {/*            setOpen(true);*/}
+                  {/*          }}*/}
+                  {/*          isActive={isSubMenuActive(subItem)}*/}
+                  {/*        >*/}
+                  {/*          <Link href={subItem.url}>*/}
+                  {/*            <span>{subItem.title}</span>*/}
+                  {/*          </Link>*/}
+                  {/*        </SidebarMenuButton>*/}
+                  {/*      </SidebarMenuItem>*/}
+                  {/*    ))}*/}
+                  {/*  </SidebarMenuSub>*/}
+                  {/*)}*/}
                 </motion.div>
               </SidebarMenuItem>
             </Collapsible>

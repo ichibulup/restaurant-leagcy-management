@@ -20,7 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 import { Switch } from "@/components/ui/switch"
 import { appGlobal } from "@/constants/constants"
 

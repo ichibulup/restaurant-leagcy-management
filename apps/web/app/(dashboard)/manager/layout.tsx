@@ -8,7 +8,7 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 import { appGlobal, managerSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/utils/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"

@@ -31,7 +31,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 import { Button } from "@/components/ui/button";
 import { AppSidebarUserProps } from "@/constants/interfaces"
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
@@ -68,7 +68,7 @@ export function DropdownUser({
     <>
       <DropdownMenuLabel className="p-0 font-normal">
         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-          <Avatar className="h-8 w-8 rounded-md">
+          <Avatar className="h-9 w-9 rounded-md">
             <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
             <AvatarFallback className="rounded-md">JG</AvatarFallback>
             {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
@@ -84,25 +84,25 @@ export function DropdownUser({
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem>
+        <DropdownMenuItem className="h-9">
           <BadgeCheck className="mr-2 h-4 w-4" />
           <Link href="/settings/information">Tài khoản</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem className="h-9">
           <CreditCard className="mr-2 h-4 w-4" />
           Thanh toán
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem className="h-9">
           <Bell className="mr-2 h-4 w-4" />
           Thông báo
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem className="h-9">
           <Bolt className="mr-2 h-4 w-4" />
           <Link href="/settings">Cài đặt</Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
+      <DropdownMenuItem className="h-9" onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
         <LogOut className="mr-2 h-4 w-4" />
         {/*{isLoggingOut ? 'Logging out...' : 'Log out'}*/}
         Đăng xuất
@@ -176,11 +176,11 @@ export function NavUser({
                   {size === "lg" ? (
                     <SidebarMenuButton
                       size="lg"
-                      className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                      className="h-[52px] data-[active=true]:bg-professional-main/24 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                     >
-                      <Avatar className="h-8 w-8 rounded-md">
+                      <Avatar className="h-9 w-9 rounded-md">
                         <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                        <AvatarFallback className="rounded-md">JG</AvatarFallback>
+                        <AvatarFallback className="bg-professional-main rounded-md">JG</AvatarFallback>
                         {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
                         {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
                       </Avatar>
@@ -197,7 +197,7 @@ export function NavUser({
                       size="lg"
                       className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground md:h-8 md:p-0"
                     >
-                      <Avatar className="h-8 w-8 rounded-md">
+                      <Avatar className="h-9 w-9 rounded-md">
                         <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
                         <AvatarFallback className="rounded-md">JG</AvatarFallback>
                         {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
