@@ -66,7 +66,7 @@ export function CartButton() {
             {/* Add more notification items */}
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
+          <DropdownMenuItem className="h-9">
             Xem tất cả
             <DropdownMenuShortcut>⇧⌘A</DropdownMenuShortcut>
           </DropdownMenuItem>

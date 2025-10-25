@@ -27,15 +27,17 @@ import {
   useSidebar,
 } from "@/components/elements/sidebar"
 
-export function NavProjects({
-  projects,
-}: {
+interface NavProjectsProps {
   projects: {
     name: string
     url: string
     icon: LucideIcon
   }[]
-}) {
+}
+
+export function NavProjects({
+  projects,
+}: NavProjectsProps) {
   const { isMobile } = useSidebar()
 
   return (
@@ -79,7 +81,7 @@ export function NavProjects({
             </DropdownMenu>
           </SidebarMenuItem>
         ))}
-        <SidebarMenuItem>
+        <SidebarMenuItem>{/* className="flex justify-center items-center" */}
           <SidebarMenuButton className="text-sidebar-foreground/70">
             <MoreHorizontal className="text-sidebar-foreground/70" />
             <span>More</span>

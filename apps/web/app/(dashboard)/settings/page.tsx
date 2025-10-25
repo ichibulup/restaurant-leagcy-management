@@ -30,10 +30,21 @@ import {
   TrendingUp,
   ShoppingBag
 } from "lucide-react";
-import { useUser } from "@clerk/nextjs";
 
 export default function SettingsPage() {
-  const { user } = useUser();
+  const { user } = {
+    user: {
+      username: "jp",
+      fullName: "Dashboard",
+      emailAddresses: [
+        {
+          emailAddress: "Email",
+        }
+      ],
+      imageUrl: "/images/logo.png",
+      createdAt: new Date(),
+    }
+  }
 
   // Mock data cho thống kê khách hàng - thông tin nhà hàng
   const customerStats = {

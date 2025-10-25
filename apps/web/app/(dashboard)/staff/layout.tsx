@@ -2,20 +2,29 @@
 
 import React, { ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useUser } from "@clerk/nextjs"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 import { appGlobal, staffSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/utils/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 
 export default function StaffLayout({ children }: { children: ReactNode } ) {
-  const { user } = useUser()
+  const { user } = {
+    user: {
+      fullName: "Dashboard",
+      emailAddresses: [
+        {
+          emailAddress: "Email",
+        }
+      ],
+      imageUrl: "/images/logo.png",
+    }
+  }
   const pathname = usePathname()
   const router = useRouter()
   

@@ -1,17 +1,8 @@
 "use client"
 
+import React, { JSX } from "react";
 import Link from "next/link"
 import { useRouter } from "next/navigation";
-import {
-  BadgeCheck,
-  Bell,
-  ChevronsUpDown,
-  CreditCard,
-  LogOut,
-  Sparkles,
-  Bolt
-} from "lucide-react"
-
 import {
   Avatar,
   AvatarFallback,
@@ -33,24 +24,38 @@ import {
   useSidebar,
 } from "@/components/elements/sidebar"
 import { Button } from "@/components/ui/button";
+
+import {
+  BadgeCheck,
+  Bell,
+  ChevronsUpDown,
+  CreditCard,
+  LogOut,
+  Sparkles,
+  Bolt
+} from "lucide-react"
+
 import { AppSidebarUserProps } from "@/constants/interfaces"
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 // import { UserResource } from "@clerk/types";
 
-export function DropdownUser({
-  user
-}: {
+interface NavUserDropdownProps {
   user: {
-    id: string
-    username: string
-    fullName: string
-    emailAddresses: {
-      id: string
+    id?: string
+    username?: string
+    fullName?: string
+    email?: string
+    role?: string
+    emailAddresses?: {
       emailAddress: string
     }[]
-    imageUrl: string
+    imageUrl?: string
   } | null | undefined
-}) {
+}
+
+export function NavUserDropdown({
+  user
+}: NavUserDropdownProps): JSX.Element {
   // const { signOut } = useClerk();
   const router = useRouter();
 
@@ -84,26 +89,26 @@ export function DropdownUser({
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem className="h-9">
-          <BadgeCheck className="mr-2 h-4 w-4" />
+        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+          <BadgeCheck className="h-4 w-4" />
           <Link href="/settings/information">Tài khoản</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9">
-          <CreditCard className="mr-2 h-4 w-4" />
+        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+          <CreditCard className="h-4 w-4" />
           Thanh toán
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9">
-          <Bell className="mr-2 h-4 w-4" />
+        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+          <Bell className="h-4 w-4" />
           Thông báo
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9">
-          <Bolt className="mr-2 h-4 w-4" />
+        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+          <Bolt className="h-4 w-4" />
           <Link href="/settings">Cài đặt</Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem className="h-9" onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
-        <LogOut className="mr-2 h-4 w-4" />
+      <DropdownMenuItem className="h-9 gap-3 p-[10px]" onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
+        <LogOut className="h-4 w-4" />
         {/*{isLoggingOut ? 'Logging out...' : 'Log out'}*/}
         Đăng xuất
       </DropdownMenuItem>
@@ -163,7 +168,7 @@ export function NavUser({
               align={align}
               sideOffset={4}
             >
-              <DropdownUser user={user} />
+              <NavUserDropdown user={user} />
             </DropdownMenuContent>
           </DropdownMenu>
         </>
@@ -176,7 +181,7 @@ export function NavUser({
                   {size === "lg" ? (
                     <SidebarMenuButton
                       size="lg"
-                      className="h-[52px] data-[active=true]:bg-professional-main/24 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                      className="h-14 data-[active=true]:bg-professional-main/24 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
                         <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
@@ -233,7 +238,7 @@ export function NavUser({
                   align={align}
                   sideOffset={4}
                 >
-                  <DropdownUser user={user} />
+                  <NavUserDropdown user={user} />
                 </DropdownMenuContent>
               </DropdownMenu>
             </SidebarMenuItem>

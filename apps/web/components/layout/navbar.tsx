@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -63,10 +63,11 @@ import {
   Heart
 } from "lucide-react";
 import { SearchBarHolder } from "@/components/elements/search-bar";
-import { NavUser } from "@/components/dashboard/nav-user";
+import { NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
 import { navigation, appGlobal } from "@/constants/constants";
 import { CartButton } from "@/components/elements/cart";
 import { NotifyButton } from "@/components/elements/notify";
+import { SearchDialog } from "@/components/elements/search-bar";
 
 export function Navbar() {
   const { user } = {
@@ -88,6 +89,24 @@ export function Navbar() {
   };
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
+  const [openSearch, setOpenSearch] = useState(false);
+  // const [showIntro, setShowIntro] = useState(true);
+  // const ticking = useRef(false);
+  //
+  // useEffect(() => {
+  //   const onScroll = () => {
+  //     if (ticking.current) return;
+  //     ticking.current = true;
+  //     requestAnimationFrame(() => {
+  //       const atTop = window.scrollY <= 8;     // ngưỡng nhỏ để đỡ giật
+  //       setShowIntro(atTop);
+  //       ticking.current = false;
+  //     });
+  //   };
+  //   onScroll(); // sync lần đầu
+  //   window.addEventListener("scroll", onScroll, { passive: true });
+  //   return () => window.removeEventListener("scroll", onScroll);
+  // }, []);
 
   const handleLogout = async () => {
     try {
@@ -102,6 +121,18 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="bg-professional-main text-white py-2">
+      {/*<div*/}
+      {/*  data-show={showIntro}*/}
+      {/*  aria-hidden={!showIntro}*/}
+      {/*  className={[*/}
+      {/*    "bg-professional-main text-white overflow-hidden py-2",*/}
+      {/*    // transition mượt*/}
+      {/*    "transition-[max-height,opacity] duration-300 ease-out",*/}
+      {/*    // Ẩn: max-h-0 + opacity-0; Hiện: max-h-[48px] + opacity-100*/}
+      {/*    "data-[show=false]:max-h-0 data-[show=false]:opacity-0",*/}
+      {/*    "data-[show=true]:max-h-[48px] data-[show=true]:opacity-100",*/}
+      {/*  ].join(" ")}*/}
+      {/*>*/}
         <div className="container mx-auto px-6">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-6">
@@ -278,16 +309,20 @@ export function Navbar() {
 
           {/* Search */}
           <div className="ml-auto flex items-center space-x-2">
-            <div className="hidden lg:flex">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search..."
-                  className="w-[200px] pl-8"
-                />
-              </div>
-            </div>
+            {/*<div className="hidden lg:flex">*/}
+            {/*  <div className="relative">*/}
+            {/*    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />*/}
+            {/*    <Input*/}
+            {/*      type="search"*/}
+            {/*      placeholder="Search..."*/}
+            {/*      className="w-[200px] pl-8"*/}
+            {/*    />*/}
+            {/*  </div>*/}
+            {/*</div>*/}
+            <Button variant="ghost" size="icon" onClick={() => setOpenSearch(true)}>
+              <Search className="h-4 w-4" />
+            </Button>
+            <SearchDialog open={openSearch} onOpenChange={setOpenSearch} />
             {/* <SearchBarHolder /> */}
 
             {/* Language */}
@@ -446,43 +481,44 @@ export function Navbar() {
                     align="end"
                     sideOffset={4}
                   >
-                    <DropdownMenuLabel className="p-0 font-normal">
-                      <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                        <Avatar className="h-8 w-8 rounded-md">
-                          <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                          <AvatarFallback className="rounded-md">JG</AvatarFallback>
-                        </Avatar>
-                        <div className="grid flex-1 text-left text-sm leading-tight">
-                          <span className="truncate font-medium">{user?.username || user?.fullName}</span>
-                          <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>
-                        </div>
-                      </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem>
-                        <BadgeCheck className="mr-2 h-4 w-4" />
-                        <Link href="/settings/information">Tài khoản</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        Thanh toán
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Bell className="mr-2 h-4 w-4" />
-                        Thông báo
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Bolt className="mr-2 h-4 w-4" />
-                        <Link href="/settings">Cài đặt</Link>
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
-                      <LogOut className="mr-2 h-4 w-4" />
-                      {/*{isLoggingOut ? 'Logging out...' : 'Log out'}*/}
-                      Đăng xuất
-                    </DropdownMenuItem>
+                    <NavUserDropdown user={user}/>
+                  {/*  <DropdownMenuLabel className="p-0 font-normal">*/}
+                  {/*    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">*/}
+                  {/*      <Avatar className="h-8 w-8 rounded-md">*/}
+                  {/*        <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />*/}
+                  {/*        <AvatarFallback className="rounded-md">JG</AvatarFallback>*/}
+                  {/*      </Avatar>*/}
+                  {/*      <div className="grid flex-1 text-left text-sm leading-tight">*/}
+                  {/*        <span className="truncate font-medium">{user?.username || user?.fullName}</span>*/}
+                  {/*        <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>*/}
+                  {/*      </div>*/}
+                  {/*    </div>*/}
+                  {/*  </DropdownMenuLabel>*/}
+                  {/*  <DropdownMenuSeparator />*/}
+                  {/*  <DropdownMenuGroup>*/}
+                  {/*    <DropdownMenuItem>*/}
+                  {/*      <BadgeCheck className="mr-2 h-4 w-4" />*/}
+                  {/*      <Link href="/settings/information">Tài khoản</Link>*/}
+                  {/*    </DropdownMenuItem>*/}
+                  {/*    <DropdownMenuItem>*/}
+                  {/*      <CreditCard className="mr-2 h-4 w-4" />*/}
+                  {/*      Thanh toán*/}
+                  {/*    </DropdownMenuItem>*/}
+                  {/*    <DropdownMenuItem>*/}
+                  {/*      <Bell className="mr-2 h-4 w-4" />*/}
+                  {/*      Thông báo*/}
+                  {/*    </DropdownMenuItem>*/}
+                  {/*    <DropdownMenuItem>*/}
+                  {/*      <Bolt className="mr-2 h-4 w-4" />*/}
+                  {/*      <Link href="/settings">Cài đặt</Link>*/}
+                  {/*    </DropdownMenuItem>*/}
+                  {/*  </DropdownMenuGroup>*/}
+                  {/*  <DropdownMenuSeparator />*/}
+                  {/*  <DropdownMenuItem onClick={handleLogout}>/!*   disabled={isLoggingOut} *!/*/}
+                  {/*    <LogOut className="mr-2 h-4 w-4" />*/}
+                  {/*    /!*{isLoggingOut ? 'Logging out...' : 'Log out'}*!/*/}
+                  {/*    Đăng xuất*/}
+                  {/*  </DropdownMenuItem>*/}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>

@@ -17,10 +17,9 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/ui/sidebar"
+} from "@/components/elements/sidebar"
 import { ModeToggle } from "@/components/elements/mode-toggle"
 import { appGlobal, settingsSidebar } from "@/constants/constants"
-import { useUser } from "@clerk/nextjs"
 import { createBreadcrumbs } from "@/utils/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
@@ -28,7 +27,17 @@ import { Copyright } from "@/components/layout/copyright"
 // import { useRouter } from "next/navigation";
 
 export default function SettingsLayout({ children }: { children: ReactNode } ) {
-  const { user } = useUser()
+  const { user } = {
+    user: {
+      fullName: "Dashboard",
+      emailAddresses: [
+        {
+          emailAddress: "Email",
+        }
+      ],
+      imageUrl: "/images/logo.png",
+    }
+  }
   const pathname = usePathname()
   
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)

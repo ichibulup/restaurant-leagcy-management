@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { BoxIcon, MoonStar, Moon, Sun, Monitor } from "lucide-react"
+import { MoonStar, Moon, Sun, Monitor } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function ModeToggle({
@@ -67,16 +67,25 @@ export function ModeToggle({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setTheme("light")}>
-            <Sun className="mr-2 h-4 w-4" />
+          <DropdownMenuItem
+            onClick={() => setTheme("light")}
+            className="h-9 gap-3 p-[10px]"
+          >
+            <Sun className="h-4 w-4" />
             Light
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme("dark")}>
-            <Moon className="mr-2 h-4 w-4" />
+          <DropdownMenuItem
+            onClick={() => setTheme("dark")}
+            className="h-9 gap-3 p-[10px]"
+          >
+            <Moon className="h-4 w-4" />
             Dark
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme("system")}>
-            <Monitor className="mr-2 h-4 w-4" />
+          <DropdownMenuItem
+            onClick={() => setTheme("system")}
+            className="h-9 gap-3 p-[10px]"
+          >
+            <Monitor className="h-4 w-4" />
             System
           </DropdownMenuItem>
         </DropdownMenuContent>
