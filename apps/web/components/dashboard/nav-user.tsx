@@ -89,25 +89,25 @@ export function NavUserDropdown({
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+        <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <BadgeCheck className="h-4 w-4" />
           <Link href="/settings/information">Tài khoản</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+        <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <CreditCard className="h-4 w-4" />
           Thanh toán
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+        <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <Bell className="h-4 w-4" />
           Thông báo
         </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-[10px]">
+        <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <Bolt className="h-4 w-4" />
           <Link href="/settings">Cài đặt</Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem className="h-9 gap-3 p-[10px]" onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
+      <DropdownMenuItem className="h-9 gap-3 p-2.5" onClick={handleLogout}>{/*   disabled={isLoggingOut} */}
         <LogOut className="h-4 w-4" />
         {/*{isLoggingOut ? 'Logging out...' : 'Log out'}*/}
         Đăng xuất

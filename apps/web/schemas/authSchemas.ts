@@ -28,7 +28,7 @@ const emailSchema = z.string()
 
 // === PASSWORD VALIDATION ===
 const passwordSchema = z.string()
-  .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
+  .min(12, 'Mật khẩu phải có ít nhất 12 ký tự')
   .max(128, 'Mật khẩu không được vượt quá 128 ký tự')
   .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, 
     'Mật khẩu phải chứa ít nhất: 1 chữ thường, 1 chữ hoa, 1 số và 1 ký tự đặc biệt');
@@ -59,9 +59,10 @@ const phoneSchema = z.string()
   );
 
 // === ENUMS ===
-export const UserRoleEnum = z.enum(['user', 'admin', 'manager', 'staff']);
-export const UserStatusEnum = z.enum(['active', 'inactive', 'suspended', 'pending']);
+export const UserRoleEnum = z.enum(['customer', 'staff', 'manager', 'admin', 'superAdmin', 'delivery']);
+export const UserStatusEnum = z.enum(['active', 'inactive', 'banned', 'suspended', 'pendingVerification', 'locked', 'onLeave']);
 export const GenderEnum = z.enum(['male', 'female', 'other', 'prefer_not_to_say']);
+export const AuthProviderEnum = z.enum(['google', 'facebook', 'apple', 'microsoft', 'email', 'phone']);
 
 // === BASE SCHEMAS ===
 
@@ -80,55 +81,55 @@ export const loginSchema = z.object({
   password: z.string()
     .min(1, 'Mật khẩu không được để trống')
     .max(128, 'Mật khẩu không được vượt quá 128 ký tự'),
-  remember_me: z.boolean().default(false)
+  remember_me: z.boolean()
 });
 
 // Register Schema
 export const registerSchema = z.object({
-  first_name: nameSchema,
-  last_name: nameSchema,
-  username: usernameSchema,
+  firstName: nameSchema,
+  lastName: nameSchema,
+  username: usernameSchema.optional(),
   email: emailSchema,
   password: passwordSchema,
-  confirm_password: z.string(),
-  phone_number: phoneSchema,
-  phone_code: z.string().min(1).default('+84'),
-  terms_accepted: z.boolean()
+  confirmPassword: z.string(),
+  phoneNumber: phoneSchema.optional(),
+  phoneCode: z.string().min(1).default('+84').optional(),
+  termsAccepted: z.boolean()
     .refine((val) => val === true, 'Bạn phải đồng ý với điều khoản sử dụng'),
-  newsletter_subscription: z.boolean().optional().default(false)
-}).refine((data) => data.password === data.confirm_password, {
+  newsletterSubscription: z.boolean().optional().default(false)
+}).refine((data) => data.password === data.confirmPassword, {
   message: "Xác nhận mật khẩu không khớp",
-  path: ["confirm_password"]
+  path: ["confirmPassword"]
 });
 
 // Update Profile Schema
 export const updateProfileSchema = z.object({
-  first_name: nameSchema,
-  last_name: nameSchema,
-  username: usernameSchema,
-  email: emailSchema,
-  phone_number: phoneSchema,
-  phone_code: z.string().min(1).default('+84'),
+  firstName: nameSchema.optional(),
+  lastName: nameSchema.optional(),
+  username: usernameSchema.optional(),
+  email: emailSchema.optional(),
+  phoneNumber: phoneSchema.optional(),
+  phoneCode: z.string().min(1).default('+84'),
   bio: z.string()
     .max(500, 'Tiểu sử không được vượt quá 500 ký tự')
     .optional(),
-  date_of_birth: z.string()
+  dateOfBirth: z.string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh phải có định dạng YYYY-MM-DD')
     .optional(),
   gender: GenderEnum.optional(),
-  avatar_url: z.string().url('URL avatar không hợp lệ').optional(),
-  cover_url: z.string().url('URL cover không hợp lệ').optional()
+  avatarUrl: z.string().url('URL avatar không hợp lệ').optional(),
+  coverUrl: z.string().url('URL cover không hợp lệ').optional()
 });
 
 // Change Password Schema
 export const changePasswordSchema = z.object({
-  current_password: z.string()
+  currentPassword: z.string()
     .min(1, 'Mật khẩu hiện tại không được để trống'),
-  new_password: passwordSchema,
-  confirm_new_password: z.string()
-}).refine((data) => data.new_password === data.confirm_new_password, {
+  newPassword: passwordSchema,
+  confirmNewPassword: z.string()
+}).refine((data) => data.newPassword === data.confirmNewPassword, {
   message: "Xác nhận mật khẩu mới không khớp",
-  path: ["confirm_new_password"]
+  path: ["confirmNewPassword"]
 });
 
 // Forgot Password Schema
@@ -139,43 +140,43 @@ export const forgotPasswordSchema = z.object({
 // Reset Password Schema
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Token không hợp lệ'),
-  new_password: passwordSchema,
-  confirm_password: z.string()
-}).refine((data) => data.new_password === data.confirm_password, {
+  newPassword: passwordSchema,
+  confirmPassword: z.string()
+}).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Xác nhận mật khẩu không khớp",
-  path: ["confirm_password"]
+  path: ["confirmPassword"]
 });
 
 // Create User Schema (Admin only)
 export const createUserSchema = z.object({
-  first_name: nameSchema,
-  last_name: nameSchema,
-  username: usernameSchema,
+  firstName: nameSchema,
+  lastName: nameSchema,
+  username: usernameSchema.optional(),
   email: emailSchema,
   password: passwordSchema,
-  phone_number: phoneSchema,
-  phone_code: z.literal('+84').default('+84'),
-  role: UserRoleEnum.default('user'),
+  phoneNumber: phoneSchema.optional(),
+  phoneCode: z.literal('+84').default('+84'),
+  role: UserRoleEnum.default('customer'),
   status: UserStatusEnum.default('active'),
   bio: z.string().max(500).optional(),
-  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   gender: GenderEnum.optional()
 });
 
 // Update User Schema (Admin only)
 export const updateUserSchema = z.object({
-  first_name: nameSchema.optional(),
-  last_name: nameSchema.optional(),
+  firstName: nameSchema.optional(),
+  lastName: nameSchema.optional(),
   username: usernameSchema.optional(),
   email: emailSchema.optional(),
-  phone_number: phoneSchema.optional(),
+  phoneNumber: phoneSchema.optional(),
   role: UserRoleEnum.optional(),
   status: UserStatusEnum.optional(),
   bio: z.string().max(500).optional(),
-  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   gender: GenderEnum.optional(),
-  avatar_url: z.string().url().optional(),
-  cover_url: z.string().url().optional()
+  avatarUrl: z.string().url().optional(),
+  coverUrl: z.string().url().optional()
 });
 
 // === TYPE EXPORTS ===

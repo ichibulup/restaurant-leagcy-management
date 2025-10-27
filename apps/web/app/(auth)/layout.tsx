@@ -4,13 +4,14 @@ import React, { ReactNode, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GalleryVerticalEnd } from "lucide-react";
+import "./page.css";
 
 export default function AuthLayout({
   children,
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const [layout] = useState(1);
+  const [layout] = useState(0);
 
   return (
     <>
@@ -19,6 +20,18 @@ export default function AuthLayout({
           <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
             <div className="flex w-full max-w-sm flex-col gap-6">
               {children}
+            </div>
+          </div>
+        </>
+      ) : layout === 2 ? (
+        <>
+          <div className="authentication-wrapper authentication-basic min-h-screen bg-gray-50 flex items-center justify-center p-4">
+            <div className="authentication-inner w-full max-w-md">
+              
+              {/* Form Content */}
+              <div className="space-y-4">
+                {children}
+              </div>
             </div>
           </div>
         </>
@@ -45,8 +58,8 @@ export default function AuthLayout({
                       alt="Gorth Inc."
                       width={64}
                       height={64}
-                      // className="rounded-full"
-                      // className="invert-[0.8] dark:invert-0"
+                    // className="rounded-full"
+                    // className="invert-[0.8] dark:invert-0"
                     />
                   </div>
                   Gorth Inc.
@@ -73,7 +86,7 @@ export default function AuthLayout({
             </div>
           </div>
         </>
-      ) : layout === 2 ? (
+      ) : layout === 4 ? (
         <>
           <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
             <div className="flex w-full max-w-sm flex-col gap-6">

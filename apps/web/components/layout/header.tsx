@@ -1,8 +1,12 @@
+"use client"
+
 import { Button } from '@/components/ui/button'
-// import { SignInButton, SignUpButton, SignedIn, SignedOut, UserButton } from '@clerk/nextjs'
+import { useAuth } from '@/hooks/use-auth'
 import Link from 'next/link'
 
 export function Header() {
+  const { user, signOut } = useAuth()
+
   return (
     <header className="flex h-16 items-center justify-between gap-4 border-b px-4">
       <Link href="/" className="flex items-center gap-x-4">
@@ -15,17 +19,25 @@ export function Header() {
         <span className="font-semibold">Acme Co.</span>
       </Link>
       <div className="flex items-center gap-x-4">
-        {/*<SignedOut>*/}
-        {/*  <SignInButton>*/}
-        {/*    <Button variant="ghost">Sign in</Button>*/}
-        {/*  </SignInButton>*/}
-        {/*  <SignUpButton>*/}
-        {/*    <Button>Sign up</Button>*/}
-        {/*  </SignUpButton>*/}
-        {/*</SignedOut>*/}
-        {/*<SignedIn>*/}
-        {/*  <UserButton />*/}
-        {/*</SignedIn>*/}
+        {!user ? (
+          <>
+            <Link href="/sign-in">
+              <Button variant="ghost">Sign in</Button>
+            </Link>
+            <Link href="/sign-up">
+              <Button>Sign up</Button>
+            </Link>
+          </>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {user.user_metadata?.full_name || user.email}
+            </span>
+            <Button variant="ghost" onClick={() => signOut()}>
+              Sign out
+            </Button>
+          </div>
+        )}
       </div>
     </header>
   )

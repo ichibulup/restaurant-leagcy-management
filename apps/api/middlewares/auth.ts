@@ -1,11 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
-import { readAuthCookies, setAuthCookiesFromSession } from "@/middlewares/token-cookie";
+import { readAuthCookies, setAuthCookiesFromSession } from "@/middlewares/token";
 import { Auth } from "@/services/auth";
 import { UserRole, RestaurantStaffRole } from "@prisma/client";
 import { User } from "@/services/user";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 
-const COOKIE_DOMAIN = process.env.AUTH_COOKIE_DOMAIN || undefined;
+const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {

@@ -7,13 +7,65 @@ const DecimalLike = z.union([z.number(), z.string()]).refine((v) => {
 }, { message: "Expected a finite number or numeric string" });
 
 /** Enums (local) */
-const UserStatus = z.enum(["active","inactive","banned","suspended","pendingVerification","locked","onLeave"]);
-const UserActivityStatus = z.enum(["available","busy","doNotDisturb","away","offline","invisible"]);
-const UserRole = z.enum(["customer","staff","manager","admin","superAdmin","delivery"]);
-const ConversationType = z.enum(["support","feedback","complaint","inquiry"]);
-const ConversationStatus = z.enum(["active","resolved","closed"]);
-const MessageType = z.enum(["text","image","file","system"]);
-const DevicePlatform = z.enum(["ios","android","web"]);
+export const AuthProvider = z.enum([
+  "google",
+  "facebook",
+  "apple",
+  "microsoft",
+  "github",
+  "discord",
+  "email",
+  "phone",
+  "magicLink",
+]);
+
+export const UserStatus = z.enum([
+  "active",
+  "inactive",
+  "banned",
+  "suspended",
+  "pendingVerification",
+  "locked",
+  "onLeave",
+]);
+
+export const UserActivityStatus = z.enum([
+  "available",
+  "busy",
+  "doNotDisturb",
+  "away",
+  "offline",
+  "invisible",
+]);
+
+export const UserRole = z.enum([
+  "customer",
+  "staff",
+  "manager",
+  "admin",
+  "superAdmin",
+  "delivery",
+  "supplier",
+  "warehouse",
+]);
+
+export const RestaurantStaffRole = z.enum([
+  "staff",
+  "manager",
+  "chef",
+  "cashier",
+  "security",
+  "cleaner",
+  "supervisor",
+  "sousChef",
+  "waiter",
+  "host",
+]);
+
+export const ConversationType = z.enum(["support", "feedback", "complaint", "inquiry"]);
+export const ConversationStatus = z.enum(["active", "resolved", "closed"]);
+export const MessageType = z.enum(["text", "image", "file", "system"]);
+export const DevicePlatform = z.enum(["ios", "android", "web", "desktop"]);
 
 // Dùng cho cập nhật hồ sơ người dùng
 export const updateProfileSchema = z.object({
@@ -31,15 +83,13 @@ export const updateProfileSchema = z.object({
 
 export const setGlobalRoleSchema = z.object({
   userId: z.string().uuid(),
-  role: z.enum(["customer","staff","manager","admin","superAdmin","deliver"]),
+  role: UserRole,
 });
 
 export const addRestaurantRoleSchema = z.object({
   restaurantId: z.string().uuid(),
   userId: z.string().uuid(),
-  role: z.enum([
-    "staff","manager","chef","cashier","security","cleaner","supervisor","sousChef","waiter","host",
-  ]),
+  role: RestaurantStaffRole,
   hourlyRate: z.number().optional(),
 });
 
@@ -51,7 +101,7 @@ export const removeRestaurantRoleSchema = z.object({
 // Dùng khi đồng bộ từ Supabase user
 export const supabaseIdentitySchema = z.object({
   provider: z.string().min(1),
-  id: z.string().optional(), // một số bản Supabase để ở identity_data.sub
+  id: z.string().optional(),
   user_id: z.string().optional(),
   identity_data: z
     .object({
@@ -68,22 +118,63 @@ export const supabaseIdentitySchema = z.object({
 
 export const syncFromSupabaseSchema = z.object({
   id: z.string().uuid(),
+
+  // Email / phone
   email: z.string().email().nullable().optional(),
-  user_metadata: z
+  phone: z.string().nullable().optional(),
+
+  // Meta (hai cách gọi cũ/mới đều hỗ trợ)
+  user_metadata: z.record(z.string(), z.any()).optional(),
+  raw_user_meta_data: z.record(z.string(), z.any()).optional(),
+  app_metadata: z.record(z.string(), z.any()).optional(),
+  raw_app_meta_data: z
     .object({
-      email: z.string().email().optional(),
-      full_name: z.string().optional(),
-      name: z.string().optional(),
-      first_name: z.string().optional(),
-      last_name: z.string().optional(),
-      avatar_url: z.string().url().optional(),
+      provider: z.string().optional(),
+      providers: z.array(z.string()).optional(),
     })
     .partial()
     .optional(),
+
+  providers: z.array(z.string()).optional(),
+
+  // Thời gian xác thực (Supabase có thể trả key khác nhau)
   email_confirmed_at: z.string().datetime().nullable().optional(),
+  confirmed_at: z.string().datetime().nullable().optional(),
+  confirmation_sent_at: z.string().datetime().nullable().optional(),
+
+  // Các timestamp khác
+  created_at: z.string().datetime().nullable().optional(),
+  updated_at: z.string().datetime().nullable().optional(),
+  last_sign_in_at: z.string().datetime().nullable().optional(),
+  invited_at: z.string().datetime().nullable().optional(),
+  banned_until: z.string().datetime().nullable().optional(),
+
+  // Flags
+  is_anonymous: z.boolean().optional(),
+  is_sso_user: z.boolean().optional(),
+
+  // Identities
   identities: z.array(supabaseIdentitySchema).optional(),
-  app_metadata: z.record(z.string(), z.any()).optional(),
 });
+
+// export const syncFromSupabaseSchema = z.object({
+//   id: z.string().uuid(),
+//   email: z.string().email().nullable().optional(),
+//   user_metadata: z
+//     .object({
+//       email: z.string().email().optional(),
+//       full_name: z.string().optional(),
+//       name: z.string().optional(),
+//       first_name: z.string().optional(),
+//       last_name: z.string().optional(),
+//       avatar_url: z.string().url().optional(),
+//     })
+//     .partial()
+//     .optional(),
+//   email_confirmed_at: z.string().datetime().nullable().optional(),
+//   identities: z.array(supabaseIdentitySchema).optional(),
+//   app_metadata: z.record(z.string(), z.any()).optional(),
+// });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type SetGlobalRoleInput = z.infer<typeof setGlobalRoleSchema>;
@@ -111,33 +202,77 @@ export type SyncFromSupabaseInput = z.infer<typeof syncFromSupabaseSchema>;
  */
 export const UserSchema = z.object({
   id: z.string().uuid(),
-  username: z.string().min(1).max(100).optional(),
+  username: z.string().min(1).max(100).nullable().optional(),
   email: z.string().email(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  fullName: z.string().optional(),
-  phoneCode: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  avatarUrl: z.string().url().optional(),
+  emailNormalized: z.string().email(), // server sẽ normalize lowercase
+  firstName: z.string().nullable().optional(),
+  lastName: z.string().nullable().optional(),
+  fullName: z.string().nullable().optional(),
+  phoneCode: z.string().nullable().optional(),
+  phoneNumber: z.string().nullable().optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+
   emailVerifiedAt: z.date().nullable().optional(),
   phoneVerifiedAt: z.date().nullable().optional(),
+
   status: UserStatus.default("active"),
   role: UserRole.default("customer"),
   activityStatus: UserActivityStatus.default("available"),
   isOnline: z.boolean().default(false),
   lastActivityAt: z.date().nullable().optional(),
   lastSeenAt: z.date().nullable().optional(),
+
   createdAt: z.date(),
   updatedAt: z.date(),
   dateOfBirth: z.date().nullable().optional(),
-  gender: z.string().optional(),
+  gender: z.string().nullable().optional(),
   lastSignInAt: z.date().nullable().optional(),
-  publicMetadata: z.any().optional(),
-  privateMetadata: z.any().optional(),
+
+  loyaltyPoints: z.number().int().default(0),
+  totalOrders: z.number().int().default(0),
+  totalSpent: DecimalLike.default(0),
+
+  // Supabase integration
+  supabaseUserId: z.string().uuid().nullable().optional(),
+  providers: z.array(AuthProvider).default([]),
+  lastProvider: AuthProvider.nullable().optional(),
+
+  // Security & permissions
+  twoFactorEnabled: z.boolean().default(false),
+  totpEnabled: z.boolean().default(false),
+  backupCodeEnabled: z.boolean().default(false),
+  banned: z.boolean().default(false),
+  locked: z.boolean().default(false),
+  lockoutExpiresInSeconds: z.number().int().nullable().optional(),
+  deleteSelfEnabled: z.boolean().default(true),
+  createOrganizationEnabled: z.boolean().default(false),
+  createOrganizationsLimit: z.number().int().nullable().optional(),
+  legalAcceptedAt: z.date().nullable().optional(),
+
+  // Metadata
+  publicMetadata: z.record(z.string(), z.any()).nullable().optional(),
+  privateMetadata: z.record(z.string(), z.any()).nullable().optional(),
+  unsafeMetadata: z.record(z.string(), z.any()).nullable().optional(),
+  emailAddresses: z.any().nullable().optional(),
+  phoneNumbers: z.any().nullable().optional(),
+  web3Wallets: z.any().nullable().optional(),
+  externalAccounts: z.any().nullable().optional(),
+  enterpriseAccounts: z.any().nullable().optional(),
+  passkeys: z.any().nullable().optional(),
+
+  // Legacy-compat
+  hasImage: z.boolean().default(false),
+  imageUrl: z.string().url().nullable().optional(),
+  passwordEnabled: z.boolean().default(false),
+  twoFactorSecret: z.string().nullable().optional(),
+  backupCodes: z.any().nullable().optional(),
 });
 
+/** Server-side: dữ liệu client gửi lên để tạo mới.
+ *  Lưu ý: emailNormalized/supabaseUserId/providers/lastProvider… do server set.
+ */
 export const CreateUserSchema = z.object({
-  id: z.string().uuid(), // từ Supabase auth
+  id: z.string().uuid(), // Supabase auth ID
   email: z.string().email(),
   username: z.string().min(1).max(100).optional(),
   firstName: z.string().optional(),
@@ -146,65 +281,44 @@ export const CreateUserSchema = z.object({
   phoneCode: z.string().optional(),
   phoneNumber: z.string().optional(),
   avatarUrl: z.string().url().optional(),
+
   status: UserStatus.optional(),
   role: UserRole.optional(),
   activityStatus: UserActivityStatus.optional(),
+
   emailVerifiedAt: z.date().optional(),
   phoneVerifiedAt: z.date().optional(),
   dateOfBirth: z.date().optional(),
   gender: z.string().optional(),
-  publicMetadata: z.any().optional(),
-  privateMetadata: z.any().optional(),
+
+  publicMetadata: z.record(z.string(), z.any()).optional(),
+  privateMetadata: z.record(z.string(), z.any()).optional(),
+  unsafeMetadata: z.record(z.string(), z.any()).optional(),
 });
 
+/** Server-side: cập nhật một phần hồ sơ. Các field không cho client sửa thì bỏ. */
 export const UpdateUserSchema = z.object({
   id: z.string().uuid(),
-  username: z.string().min(1).max(100).optional(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  fullName: z.string().optional(),
-  phoneCode: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  avatarUrl: z.string().url().optional(),
+  username: z.string().min(1).max(100).nullable().optional(),
+  firstName: z.string().nullable().optional(),
+  lastName: z.string().nullable().optional(),
+  fullName: z.string().nullable().optional(),
+  phoneCode: z.string().nullable().optional(),
+  phoneNumber: z.string().nullable().optional(),
+  avatarUrl: z.string().url().nullable().optional(),
+
   status: UserStatus.optional(),
   role: UserRole.optional(),
   activityStatus: UserActivityStatus.optional(),
+
   emailVerifiedAt: z.date().nullable().optional(),
   phoneVerifiedAt: z.date().nullable().optional(),
   dateOfBirth: z.date().nullable().optional(),
-  gender: z.string().optional(),
-  publicMetadata: z.any().optional(),
-  privateMetadata: z.any().optional(),
-});
+  gender: z.string().nullable().optional(),
 
-/** ===== UserIdentity ===== */
-const AuthProvider = z.enum(["google","facebook","apple","microsoft","email","phone"]);
-
-export const UserIdentitySchema = z.object({
-  id: z.string().uuid(),
-  userId: z.string().uuid(),
-  provider: AuthProvider,
-  providerUserId: z.string(),
-  email: z.string().email().optional(),
-  emailVerified: z.boolean().optional(),
-  raw: z.any().optional(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export const CreateUserIdentitySchema = z.object({
-  userId: z.string().uuid(),
-  provider: AuthProvider,
-  providerUserId: z.string(),
-  email: z.string().email().optional(),
-  emailVerified: z.boolean().optional(),
-  raw: z.any().optional(),
-});
-export const UpdateUserIdentitySchema = z.object({
-  id: z.string().uuid(),
-  email: z.string().email().optional(),
-  emailVerified: z.boolean().optional(),
-  raw: z.any().optional(),
+  publicMetadata: z.record(z.string(), z.any()).nullable().optional(),
+  privateMetadata: z.record(z.string(), z.any()).nullable().optional(),
+  unsafeMetadata: z.record(z.string(), z.any()).nullable().optional(),
 });
 
 /** ===== Address ===== */

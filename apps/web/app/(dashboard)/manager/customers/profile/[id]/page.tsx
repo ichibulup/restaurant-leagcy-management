@@ -18,12 +18,10 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { useUser } from "@clerk/nextjs";
-// import { auth } from "@clerk/nextjs";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function CustomerProfile() {
-  const { user } = useUser();
-  // const { sessionClaims } = auth()
+  const { user } = useAuth();
 
   const customerStats = {
     totalReservations: 24,

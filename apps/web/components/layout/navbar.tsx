@@ -72,14 +72,14 @@ import { SearchDialog } from "@/components/elements/search-bar";
 export function Navbar() {
   const { user } = {
     user: {
-      imageUrl: '/logos/logo.png',
+      imageUrl: '/logos/icon.png',
       fullName: 'Admin',
       email: '',
       role: 'admin',
       username: "admin",
       emailAddresses: [
         {
-          emailAddress: "@@"
+          emailAddress: "@...@"
         }
       ]
     }

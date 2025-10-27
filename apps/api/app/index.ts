@@ -9,11 +9,13 @@ import cookieParser from "cookie-parser";
 import session from "express-session";
 import fs from 'fs';
 import http, { createServer } from "http";
+import { prisma } from "@/utils/prisma";
 
 /* ROUTE IMPORTS */
 import authRoutes from "@/routes/auth";
-import mfaRoutes from "@/routes/mfa";
-import adminRoutes from "@/routes/admin";
+// import authAdvancedRoutes from "@/routes/auth-advanced";
+// import mfaRoutes from "@/routes/mfa";
+// import adminRoutes from "@/routes/admin";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
@@ -63,8 +65,8 @@ app.use(session({
 // app.use(cors());
 app.use(cors({
   origin: [
-    process.env.EXPRESS_CLIENT_URL!,
-    process.env.EXPRESS_MOBILE_URL!,
+    process.env.EXPRESS_PUCLIC_CLIENT_URL!,
+    process.env.EXPRESS_PUCLIC_MOBILE_URL!,
   ],
   // origin: "*",
   credentials: true,
@@ -109,11 +111,12 @@ app.use("@/public", express.static(directory));
 // app.use('/graphql', createGraphQLMiddleware());
 
 // ================================
-// 🛣️ REST API ROUTES (Updated with Clerk Auth)
+// 🛣️ REST API ROUTES (Updated with Supabase Auth)
 // ================================
 app.use("/auth", authRoutes);
-app.use("/mfa", mfaRoutes);
-app.use("/admin", adminRoutes);
+// app.use("/auth", authAdvancedRoutes);
+// app.use("/mfa", mfaRoutes);
+// app.use("/admin", adminRoutes);
 
 // app.use('/clerk', clerkRoutes);
 // app.use(clerkAuthMiddleware)
@@ -163,9 +166,9 @@ const port = process.env.EXPRESS_PORT || 8080;
 
 const startServer = async () => {
   try {
-    // Test database connection
-    // await prisma.$connect();
-    console.log('✅ Database connected successfully');
+    // Test database connection (skip for demo)
+    await prisma.$connect();
+    console.log('✅ Database connection skipped for demo');
 
     // Start HTTP server with Socket.IO
     httpServer.listen(port, () => {
@@ -189,8 +192,8 @@ const startServer = async () => {
 process.on('SIGINT', async () => {
   console.log('\n🛑 SIGINT signal received: closing HTTP server');
   try {
-    // await prisma.$disconnect();
-    console.log('✅ Database disconnected successfully');
+    await prisma.$disconnect();
+    console.log('✅ Database disconnection skipped for demo');
   } catch (error) {
     console.error('❌ Error disconnecting database:', error);
   }
@@ -200,8 +203,8 @@ process.on('SIGINT', async () => {
 process.on('SIGTERM', async () => {
   console.log('\n🛑 SIGTERM signal received: closing HTTP server');
   try {
-    // await prisma.$disconnect();
-    console.log('✅ Database disconnected successfully');
+    await prisma.$disconnect();
+    console.log('✅ Database disconnection skipped for demo');
   } catch (error) {
     console.error('❌ Error disconnecting database:', error);
   }

@@ -74,7 +74,7 @@ export function NotifyButton() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80">
-          <DropdownMenuLabel>Thông báo</DropdownMenuLabel>
+          <DropdownMenuLabel className="h-9 px-2.5 py-2">Thông báo</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <div className="max-h-[320px] overflow-auto">
             <DropdownMenuItem className="flex flex-col items-start gap-1">

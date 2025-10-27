@@ -2,7 +2,7 @@
 
 import React, { ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useUser } from "@clerk/nextjs"
+import { useAuth } from "@/hooks/use-auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
@@ -15,11 +15,26 @@ import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 
 export default function CustomerLayout({ children }: { children: ReactNode } ) {
-  const { user } = useUser()
+  const { user, loading } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
   
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
+  
+  // Show loading while checking auth
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+      </div>
+    )
+  }
+  
+  // Redirect if not authenticated
+  if (!user) {
+    router.push('/sign-in')
+    return null
+  }
   
   return (
     <SidebarProvider>
@@ -27,9 +42,9 @@ export default function CustomerLayout({ children }: { children: ReactNode } ) {
         sidebar={customerSidebar} 
         global={appGlobal} 
         user={{
-          name: user?.fullName,
-          email: user?.emailAddresses[0]?.emailAddress,
-          avatar: user?.imageUrl
+          name: user.user_metadata?.full_name || user.email,
+          email: user.email,
+          avatar: user.user_metadata?.avatar_url || user.user_metadata?.picture
         }}
       />
       <SidebarInset>

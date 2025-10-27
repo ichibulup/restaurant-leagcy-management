@@ -18,7 +18,7 @@ import {
   TableDataColumn
 } from "@/constants/interfaces";
 
-const baseQueryWithClerk: BaseQueryFn<
+const baseQueryWithAuth: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
@@ -28,13 +28,17 @@ const baseQueryWithClerk: BaseQueryFn<
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
-        // Kiểm tra xem Clerk có sẵn không
-        // if (typeof window !== 'undefined' && window.Clerk?.session) {
-        //   const token = await window.Clerk.session.getToken();
-        //   if (token) {
-        //     headers.set("Authorization", `Bearer ${token}`);
-        //   }
-        // }
+        // Lấy access token từ cookies
+        if (typeof window !== 'undefined') {
+          const accessToken = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('access='))
+            ?.split('=')[1];
+          
+          if (accessToken) {
+            headers.set("Authorization", `Bearer ${accessToken}`);
+          }
+        }
       } catch (error) {
         console.warn('Không thể lấy token xác thực:', error);
       }
@@ -86,9 +90,12 @@ const baseQueryWithClerk: BaseQueryFn<
       isGraphQL: !!(errorData?.errors)
     });
 
-    // Chỉ hiển thị toast cho lỗi nghiêm trọng
+    // Chỉ hiển thị toast cho lỗi nghiêm trọng (không phải registration)
     if (typeof status === 'number' && status >= 400) {
-      toast.error(errorMessage);
+      // Không hiển thị toast cho registration để tránh double error
+      if (!args.url?.includes('/auth/register')) {
+        toast.error(errorMessage);
+      }
     }
   }
 
@@ -121,9 +128,10 @@ const baseQueryWithClerk: BaseQueryFn<
 
 
 export const api = createApi({
-  baseQuery: baseQueryWithClerk,
+  baseQuery: baseQueryWithAuth,
   reducerPath: "api",
   tagTypes: [
+    "Auth",
     "Users",
     "Restaurants",
     "Orders",
@@ -135,6 +143,169 @@ export const api = createApi({
     "Reservations"
   ],
   endpoints: (builder) => ({
+    // ========== AUTHENTICATION API ENDPOINTS ==========
+    // Login
+    login: builder.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
+      query: (data) => ({
+        url: "/auth/login",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Register
+    register: builder.mutation<any, {
+      firstName: string;
+      lastName: string;
+      username?: string;
+      email: string;
+      password: string;
+      confirmPassword: string;
+      phoneNumber?: string;
+      phoneCode?: string;
+      termsAccepted: boolean;
+      newsletterSubscription?: boolean;
+    }>({
+      query: (data) => ({
+        url: "/auth/register",
+        method: "POST",
+        body: {
+          email: data.email,
+          password: data.password,
+          username: data.username,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          metadata: {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            username: data.username,
+            phoneNumber: data.phoneNumber,
+            phoneCode: data.phoneCode,
+            newsletterSubscription: data.newsletterSubscription
+          }
+        },
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Logout
+    logout: builder.mutation<any, void>({
+      query: () => ({
+        url: "/auth/logout",
+        method: "POST",
+      }),
+      invalidatesTags: ["Auth", "Users"],
+    }),
+    
+    // Get current user
+    getMe: builder.query<any, void>({
+      query: () => "/auth/me",
+      providesTags: ["Auth"],
+    }),
+    
+    // Forgot password
+    forgotPassword: builder.mutation<any, { email: string }>({
+      query: (data) => ({
+        url: "/auth/forgot-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Reset password
+    resetPassword: builder.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
+      query: (data) => ({
+        url: "/auth/reset-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Change password
+    changePassword: builder.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
+      query: (data) => ({
+        url: "/auth/change-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Verify email
+    verifyEmail: builder.mutation<any, { email?: string; token?: string; token_hash?: string; type: string }>({
+      query: (data) => ({
+        url: "/auth/verify-email",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Resend verification email
+    resendVerificationEmail: builder.mutation<any, void>({
+      query: () => ({
+        url: "/auth/resend-verification",
+        method: "POST",
+      }),
+    }),
+    
+    // OAuth login
+    oauthLogin: builder.mutation<any, { provider: string; code?: string; state?: string }>({
+      query: (data) => ({
+        url: "/auth/oauth",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Update profile
+    updateProfile: builder.mutation<any, {
+      firstName?: string;
+      lastName?: string;
+      username?: string;
+      email?: string;
+      phoneNumber?: string;
+      phoneCode?: string;
+      bio?: string;
+      dateOfBirth?: string;
+      gender?: string;
+      avatarUrl?: string;
+      coverUrl?: string;
+    }>({
+      query: (data) => ({
+        url: "/auth/profile",
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Auth", "Users"],
+    }),
+    
+    // Get user sessions
+    getUserSessions: builder.query<any[], void>({
+      query: () => "/auth/sessions",
+      providesTags: ["Auth"],
+    }),
+    
+    // Revoke session
+    revokeSession: builder.mutation<any, { sessionId: string }>({
+      query: (data) => ({
+        url: "/auth/sessions/revoke",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Revoke all sessions
+    revokeAllSessions: builder.mutation<any, void>({
+      query: () => ({
+        url: "/auth/sessions/revoke-all",
+        method: "POST",
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
     // ========== GRAPHQL API ENDPOINTS ==========
     graphqlFirst: builder.query<any, any>({
       query: (data) => ({
@@ -1010,6 +1181,22 @@ export const api = createApi({
 });
 
 export const {
+  // Authentication API Hooks
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutMutation,
+  useGetMeQuery,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useChangePasswordMutation,
+  useVerifyEmailMutation,
+  useResendVerificationEmailMutation,
+  useOauthLoginMutation,
+  useUpdateProfileMutation,
+  useGetUserSessionsQuery,
+  useRevokeSessionMutation,
+  useRevokeAllSessionsMutation,
+
   // GraphQL API Hooks
   useGraphqlFirstQuery,
   useGraphqlSecondMutation,

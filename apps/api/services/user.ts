@@ -10,9 +10,198 @@ import {
   type SetGlobalRoleInput,
   type AddRestaurantRoleInput,
   type RemoveRestaurantRoleInput,
-  type SyncFromSupabaseInput,
+  type SyncFromSupabaseInput, UserStatus,
 } from "@/schemas/user";
 import { AuthProvider, UserRole, RestaurantStaffRole } from "@prisma/client";
+import { httpError } from "@/middlewares/error";
+
+export async function checkLoginAttempts(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) return true; // Allow attempt if user doesn't exist (don't reveal)
+
+  // Check if account is locked
+  if (user.locked && user.lockoutExpiresInSeconds) {
+    const lockoutExpiry = new Date(
+      user.updatedAt.getTime() + user.lockoutExpiresInSeconds * 1000
+    );
+    if (lockoutExpiry > new Date()) {
+      throw httpError(423, "Account is locked. Please try again later.");
+    } else {
+      // Unlock account
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { locked: false, lockoutExpiresInSeconds: null },
+      });
+    }
+  }
+
+  return true;
+}
+
+export async function recordFailedLogin(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) return;
+
+  // Get failed attempts from metadata
+  const metadata = (user.privateMetadata as any) || {};
+  const failedAttempts = (metadata.failedLoginAttempts || 0) + 1;
+  const maxAttempts = 5;
+
+  if (failedAttempts >= maxAttempts) {
+    // Lock account for 30 minutes
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        locked: true,
+        lockoutExpiresInSeconds: 30 * 60, // 30 minutes
+        privateMetadata: {
+          ...metadata,
+          failedLoginAttempts: 0,
+          lastLockoutAt: new Date().toISOString(),
+        },
+      },
+    });
+  } else {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        privateMetadata: {
+          ...metadata,
+          failedAttempts,
+          lastFailedAt: new Date().toISOString(),
+        },
+      },
+    });
+  }
+}
+
+export async function resetFailedLogins(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) return;
+
+  const metadata = (user.privateMetadata as any) || {};
+  if (metadata.failedLoginAttempts) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        privateMetadata: {
+          ...metadata,
+          failedLoginAttempts: 0,
+        },
+      },
+    });
+  }
+}
+
+export async function syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
+  try {
+    // Validate & normalize input
+    const u = syncFromSupabaseSchema.parse(raw);
+
+    const emailRaw: string | undefined =
+      u.email ?? (u.user_metadata?.email as string | undefined);
+    const safeEmail = (emailRaw ?? `${u.id}@auth.local`).trim();
+    const emailNormalized = safeEmail.toLowerCase();
+
+    const fullName =
+      (u.user_metadata?.full_name as string | undefined) ||
+      (u.user_metadata?.name as string | undefined) ||
+      [u.user_metadata?.first_name, u.user_metadata?.last_name]
+        .filter(Boolean)
+        .join(" ") ||
+      undefined;
+
+    const avatarUrl =
+      (u.user_metadata?.avatar_url as string | undefined) ?? undefined;
+
+    const emailVerifiedAt =
+      u.email_confirmed_at ? new Date(u.email_confirmed_at) : undefined;
+
+    const lastSignInAt =
+      u.last_sign_in_at ? new Date(u.last_sign_in_at) : new Date();
+
+    const lastProvider = mapProvider(
+      (u.app_metadata?.provider as string | undefined) ??
+      (u.user_metadata?.provider as string | undefined)
+    );
+
+    // Build providers list from identities + last provider
+    const providersSet = new Set<AuthProvider>();
+    if (Array.isArray(u.identities)) {
+      for (const ident of u.identities) {
+        const p = mapProvider(ident.provider as string | undefined);
+        if (p) providersSet.add(p);
+      }
+    }
+    if (lastProvider) providersSet.add(lastProvider);
+    const providers = Array.from(providersSet);
+
+    // Optional username/phone
+    const username =
+      (u.user_metadata?.preferred_username as string | undefined) ??
+      (u.user_metadata?.username as string | undefined) ??
+      undefined;
+
+    const phoneNumber = (u.phone as string | undefined) ?? undefined;
+
+    // Upsert vào public.User
+    const user = await prisma.user.upsert({
+      where: { id: u.id },
+      create: {
+        id: u.id,
+        supabaseUserId: u.id,
+        email: safeEmail,
+        emailNormalized,
+        username,
+        fullName,
+        avatarUrl,
+        phoneNumber,
+        emailVerifiedAt,
+        role: UserRole.customer,
+        status: UserStatus.enum.active,
+        activityStatus: undefined, // để default available
+        isOnline: false,
+        lastSignInAt,
+        publicMetadata: (u.user_metadata as object) ?? {},
+        externalAccounts: Array.isArray(u.identities)
+          ? { identities: u.identities }
+          : undefined,
+        providers, // gán trực tiếp khi create
+        lastProvider: lastProvider ?? undefined,
+      },
+      update: {
+        supabaseUserId: u.id,
+        email: safeEmail,
+        emailNormalized,
+        username,
+        fullName,
+        avatarUrl,
+        phoneNumber,
+        emailVerifiedAt,
+        lastSignInAt,
+        publicMetadata: (u.user_metadata as object) ?? {},
+        // chỉ cập nhật nếu có identities, để không xoá mất dữ liệu cũ
+        externalAccounts: Array.isArray(u.identities)
+          ? { identities: u.identities }
+          : undefined,
+        // với mảng enum phải dùng set khi update
+        providers: { set: providers },
+        lastProvider: lastProvider ?? undefined,
+      },
+    });
+
+    return user;
+  } catch (err) {
+    // Để service/controller phía trên bắt
+    throw err;
+  }
+}
 
 function mapProvider(p?: string): AuthProvider | null {
   if (!p) return null;
@@ -26,12 +215,17 @@ function mapProvider(p?: string): AuthProvider | null {
   return null;
 }
 
+function normalizeEmail(email: string): string {
+  return email.toLowerCase().trim();
+}
+
 export const User = {
   /** Upsert User + UserIdentity từ Supabase user (UUID giống nhau) */
   async syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
     try {
       const u = syncFromSupabaseSchema.parse(raw as any);
       const email = u.email ?? u.user_metadata?.email;
+      const normalizedEmail = normalizeEmail(email || "");
       const fullName =
         u.user_metadata?.full_name ||
         u.user_metadata?.name ||
@@ -40,65 +234,69 @@ export const User = {
       const avatarUrl = u.user_metadata?.avatar_url ?? undefined;
       const emailVerifiedAt = u.email_confirmed_at ? new Date(u.email_confirmed_at) : undefined;
 
-      const dbUser = await prisma.user.upsert({
-        where: { id: u.id },
-        create: {
-          id: u.id,
-          email: email ?? `unknown+${u.id}@example.local`,
-          fullName,
-          avatarUrl,
-          emailVerifiedAt,
-          role: UserRole.customer,
-          status: "active",
-          lastSignInAt: new Date(),
-          publicMetadata: u.user_metadata ?? {},
-          externalAccounts: u.identities ? { identities: u.identities } : undefined,
-          hasImage: !!avatarUrl,
-          passwordEnabled: (u.app_metadata as any)?.provider === "email",
-        },
-        update: {
-          email: email ?? undefined,
-          fullName,
-          avatarUrl,
-          emailVerifiedAt,
-          lastSignInAt: new Date(),
-          publicMetadata: u.user_metadata ?? {},
-          externalAccounts: u.identities ? { identities: u.identities } : undefined,
-          hasImage: !!avatarUrl,
-        },
-      });
-
-      // identities
-      for (const ident of u.identities ?? []) {
-        const provider = mapProvider(ident.provider);
-        if (!provider) continue;
-        const providerUserId =
-          ident.id || ident.user_id || ident.identity_data?.sub || undefined;
-        if (!providerUserId) continue;
-
-        const identEmail = ident.identity_data?.email ?? email ?? undefined;
-        const emailVerified =
-          ident.identity_data?.email_verified ??
-          (u.email_confirmed_at ? true : undefined);
-
-        await prisma.userIdentity.upsert({
-          where: { provider_providerUserId: { provider, providerUserId } },
+      // Use a single transaction to avoid multiple queries
+      const dbUser = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.upsert({
+          where: { id: u.id },
           create: {
-            userId: dbUser.id,
-            provider,
-            providerUserId,
-            email: identEmail,
-            emailVerified: emailVerified ?? undefined,
-            raw: ident as any,
+            id: u.id,
+            email: email ?? `unknown+${u.id}@example.local`,
+            emailNormalized: normalizedEmail || `unknown+${u.id}@example.local`,
+            fullName,
+            avatarUrl,
+            emailVerifiedAt,
+            role: UserRole.customer,
+            status: "active",
+            lastSignInAt: new Date(),
+            publicMetadata: u.user_metadata ?? {},
+            externalAccounts: u.identities ? { identities: u.identities } : undefined,
           },
           update: {
-            userId: dbUser.id,
-            email: identEmail ?? undefined,
-            emailVerified: emailVerified ?? undefined,
-            raw: ident as any,
+            email: email ?? undefined,
+            emailNormalized: normalizedEmail || undefined,
+            fullName,
+            avatarUrl,
+            emailVerifiedAt,
+            lastSignInAt: new Date(),
+            publicMetadata: u.user_metadata ?? {},
+            externalAccounts: u.identities ? { identities: u.identities } : undefined,
           },
         });
-      }
+
+        // Process identities in the same transaction
+        for (const ident of u.identities ?? []) {
+          const provider = mapProvider(ident.provider);
+          if (!provider) continue;
+          const providerUserId =
+            ident.id || ident.user_id || ident.identity_data?.sub || undefined;
+          if (!providerUserId) continue;
+
+          const identEmail = ident.identity_data?.email ?? email ?? undefined;
+          const emailVerified =
+            ident.identity_data?.email_verified ??
+            (u.email_confirmed_at ? true : undefined);
+
+          // await tx.userIdentity.upsert({
+          //   where: { provider_providerUserId: { provider, providerUserId } },
+          //   create: {
+          //     userId: user.id,
+          //     provider,
+          //     providerUserId,
+          //     email: identEmail,
+          //     emailVerified: emailVerified ?? undefined,
+          //     raw: ident as any,
+          //   },
+          //   update: {
+          //     userId: user.id,
+          //     email: identEmail,
+          //     emailVerified: emailVerified ?? undefined,
+          //     raw: ident as any,
+          //   },
+          // });
+        }
+
+        return user;
+      });
 
       return dbUser;
     } catch (err) {
