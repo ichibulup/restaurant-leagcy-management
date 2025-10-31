@@ -41,8 +41,17 @@ export function useAuth() {
   const [revokeSessionMutation] = useRevokeSessionMutation();
   const [revokeAllSessionsMutation] = useRevokeAllSessionsMutation();
 
-  // Get current user from Express API
-  const { data: meData, isLoading: isMeLoading, refetch: refetchMe } = useGetMeQuery();
+  // Check if we have access token in cookies before fetching /me
+  const hasAccessToken = typeof window !== 'undefined' && (
+    document.cookie.includes('access_token=') || 
+    document.cookie.includes('access=')
+  );
+
+  // Get current user from Express API - only if we have access token
+  const { data: meData, isLoading: isMeLoading, refetch: refetchMe } = useGetMeQuery(undefined, {
+    skip: !hasAccessToken // Skip query if no access token
+  });
+  
   // Only fetch sessions when needed, not on every mount
   const { data: sessionsData } = useGetUserSessionsQuery(undefined, {
     skip: !user // Only fetch when user is logged in
@@ -51,6 +60,13 @@ export function useAuth() {
   useEffect(() => {
     const getUser = async () => {
       try {
+        // Only refetch if we have access token
+        if (!hasAccessToken) {
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+        
         // Lấy user từ Express API
         const result = await refetchMe();
         if (result.data?.authenticated && result.data.user) {
@@ -201,11 +217,28 @@ export function useAuth() {
     }
   };
 
-  const verifyEmail = async (data: { email?: string; token?: string; token_hash?: string; type: string }) => {
+  const verifyEmail = async (data: { 
+    email?: string; 
+    token?: string; 
+    token_hash?: string; 
+    access_token?: string;
+    refresh_token?: string;
+    type: string 
+  }) => {
     try {
-      console.log('useAuth verifyEmail: Starting verification with data:', data);
+      console.log('useAuth verifyEmail: Starting verification with data:', {
+        hasEmail: !!data.email,
+        hasToken: !!data.token,
+        hasTokenHash: !!data.token_hash,
+        hasAccessToken: !!data.access_token,
+        hasRefreshToken: !!data.refresh_token,
+        type: data.type
+      });
       const result = await verifyEmailMutation(data).unwrap();
-      console.log('useAuth verifyEmail: Verification successful:', result);
+      console.log('useAuth verifyEmail: Verification successful:', {
+        hasUser: !!result.user,
+        hasSession: !!result.session
+      });
       if (result.user) {
         setUser(result.user);
         await refetchMe();

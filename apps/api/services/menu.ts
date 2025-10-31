@@ -1,0 +1,1225 @@
+import { PrismaClient } from '@prisma/client';
+import {
+  CreateMenu,
+  UpdateMenu,
+  MenuQuery,
+  CreateMenuItem,
+  UpdateMenuItem,
+  MenuItemQuery,
+  CreateRecipe,
+  UpdateRecipe,
+  CreateRecipeIngredient,
+  UpdateRecipeIngredient,
+  CreateOptionGroup,
+  UpdateOptionGroup,
+  CreateOption,
+  UpdateOption,
+  CreateMenuItemOptionGroup,
+  UpdateMenuItemOptionGroup,
+  BulkUpdateMenuItems,
+  BulkToggleAvailability,
+  FeaturedItemsQuery,
+} from '@/schemas/menu';
+
+const prisma = new PrismaClient();
+
+// =========================
+// MENU SERVICES
+// =========================
+
+/**
+ * Create a new menu
+ */
+export const createMenu = async (data: CreateMenu) => {
+  try {
+    // Check if restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: data.restaurantId }
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    const menu = await prisma.menu.create({
+      data: {
+        restaurantId: data.restaurantId,
+        name: data.name,
+        description: data.description,
+        isActive: data.isActive,
+        displayOrder: data.displayOrder,
+        imageUrl: data.imageUrl,
+      },
+      include: {
+        restaurant: true,
+        items: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+
+    return menu;
+  } catch (error) {
+    console.error('Error creating menu:', error);
+    throw new Error('Failed to create menu');
+  }
+};
+
+/**
+ * Get menu by ID
+ */
+export const getMenuById = async (id: string) => {
+  try {
+    const menu = await prisma.menu.findUnique({
+      where: { id },
+      include: {
+        restaurant: true,
+        items: {
+          include: {
+            category: true,
+            optionLinks: {
+              include: {
+                group: {
+                  include: {
+                    items: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            displayOrder: 'asc',
+          },
+        },
+      },
+    });
+
+    return menu;
+  } catch (error) {
+    console.error('Error getting menu by ID:', error);
+    throw new Error('Failed to get menu');
+  }
+};
+
+/**
+ * Get all menus with filtering and pagination
+ */
+export const getMenus = async (query: MenuQuery) => {
+  try {
+    const {
+      restaurantId,
+      isActive,
+      search,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (isActive !== undefined) {
+      where.isActive = isActive;
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [menus, total] = await Promise.all([
+      prisma.menu.findMany({
+        where,
+        include: {
+          restaurant: true,
+          items: {
+            include: {
+              category: true,
+            },
+          },
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.menu.count({ where }),
+    ]);
+
+    return {
+      data: menus,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting menus:', error);
+    throw new Error('Failed to get menus');
+  }
+};
+
+/**
+ * Update menu
+ */
+export const updateMenu = async (id: string, data: UpdateMenu) => {
+  try {
+    const menu = await prisma.menu.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        restaurant: true,
+        items: {
+          include: {
+            category: true,
+          },
+        },
+      },
+    });
+
+    return menu;
+  } catch (error) {
+    console.error('Error updating menu:', error);
+    throw new Error('Failed to update menu');
+  }
+};
+
+/**
+ * Delete menu
+ */
+export const deleteMenu = async (id: string) => {
+  try {
+    // Check if menu has items
+    const menuItemsCount = await prisma.menuItem.count({
+      where: { menuId: id },
+    });
+
+    if (menuItemsCount > 0) {
+      throw new Error('Cannot delete menu with items');
+    }
+
+    await prisma.menu.delete({
+      where: { id },
+    });
+
+    return { message: 'Menu deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting menu:', error);
+    throw new Error('Failed to delete menu');
+  }
+};
+
+// =========================
+// MENU ITEM SERVICES
+// =========================
+
+/**
+ * Create a new menu item
+ */
+export const createMenuItem = async (data: CreateMenuItem) => {
+  try {
+    // Check if restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: data.restaurantId }
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    // Check if menu exists
+    const menu = await prisma.menu.findUnique({
+      where: { id: data.menuId }
+    });
+
+    if (!menu) {
+      throw new Error('Menu not found');
+    }
+
+    // Check if category exists (if provided)
+    if (data.categoryId) {
+      const category = await prisma.category.findUnique({
+        where: { id: data.categoryId }
+      });
+
+      if (!category) {
+        throw new Error('Category not found');
+      }
+    }
+
+    const menuItem = await prisma.menuItem.create({
+      data: {
+        restaurantId: data.restaurantId,
+        menuId: data.menuId,
+        categoryId: data.categoryId,
+        slug: data.slug,
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        imageUrl: data.imageUrl,
+        isAvailable: data.isAvailable,
+        displayOrder: data.displayOrder,
+        isFeatured: data.isFeatured,
+        allergens: data.allergens,
+        calories: data.calories,
+        dietaryInfo: data.dietaryInfo,
+        preparationTime: data.preparationTime,
+      },
+      include: {
+        restaurant: true,
+        menu: true,
+        category: true,
+        optionLinks: {
+          include: {
+            group: {
+              include: {
+                items: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return menuItem;
+  } catch (error) {
+    console.error('Error creating menu item:', error);
+    throw new Error('Failed to create menu item');
+  }
+};
+
+/**
+ * Get menu item by ID
+ */
+export const getMenuItemById = async (id: string) => {
+  try {
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id },
+      include: {
+        restaurant: true,
+        menu: true,
+        category: true,
+        recipes: {
+          include: {
+            ingredients: {
+              include: {
+                inventoryItem: true,
+              },
+            },
+          },
+        },
+        optionLinks: {
+          include: {
+            group: {
+              include: {
+                items: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return menuItem;
+  } catch (error) {
+    console.error('Error getting menu item by ID:', error);
+    throw new Error('Failed to get menu item');
+  }
+};
+
+/**
+ * Get all menu items with filtering and pagination
+ */
+export const getMenuItems = async (query: MenuItemQuery) => {
+  try {
+    const {
+      restaurantId,
+      menuId,
+      categoryId,
+      isAvailable,
+      isFeatured,
+      search,
+      minPrice,
+      maxPrice,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (menuId) {
+      where.menuId = menuId;
+    }
+
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
+
+    if (isAvailable !== undefined) {
+      where.isAvailable = isAvailable;
+    }
+
+    if (isFeatured !== undefined) {
+      where.isFeatured = isFeatured;
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      where.price = {};
+      if (minPrice !== undefined) {
+        where.price.gte = minPrice;
+      }
+      if (maxPrice !== undefined) {
+        where.price.lte = maxPrice;
+      }
+    }
+
+    const [menuItems, total] = await Promise.all([
+      prisma.menuItem.findMany({
+        where,
+        include: {
+          restaurant: true,
+          menu: true,
+          category: true,
+          optionLinks: {
+            include: {
+              group: {
+                include: {
+                  items: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.menuItem.count({ where }),
+    ]);
+
+    return {
+      data: menuItems,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting menu items:', error);
+    throw new Error('Failed to get menu items');
+  }
+};
+
+/**
+ * Update menu item
+ */
+export const updateMenuItem = async (id: string, data: UpdateMenuItem) => {
+  try {
+    const menuItem = await prisma.menuItem.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        restaurant: true,
+        menu: true,
+        category: true,
+        optionLinks: {
+          include: {
+            group: {
+              include: {
+                items: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return menuItem;
+  } catch (error) {
+    console.error('Error updating menu item:', error);
+    throw new Error('Failed to update menu item');
+  }
+};
+
+/**
+ * Delete menu item (soft delete)
+ */
+export const deleteMenuItem = async (id: string) => {
+  try {
+    const menuItem = await prisma.menuItem.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
+
+    return menuItem;
+  } catch (error) {
+    console.error('Error deleting menu item:', error);
+    throw new Error('Failed to delete menu item');
+  }
+};
+
+/**
+ * Hard delete menu item
+ */
+export const hardDeleteMenuItem = async (id: string) => {
+  try {
+    await prisma.menuItem.delete({
+      where: { id },
+    });
+
+    return { message: 'Menu item permanently deleted' };
+  } catch (error) {
+    console.error('Error hard deleting menu item:', error);
+    throw new Error('Failed to permanently delete menu item');
+  }
+};
+
+// =========================
+// RECIPE SERVICES
+// =========================
+
+/**
+ * Create a new recipe
+ */
+export const createRecipe = async (data: CreateRecipe) => {
+  try {
+    // Check if menu item exists
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id: data.menuItemId }
+    });
+
+    if (!menuItem) {
+      throw new Error('Menu item not found');
+    }
+
+    const recipe = await prisma.recipe.create({
+      data: {
+        menuItemId: data.menuItemId,
+        name: data.name,
+        description: data.description,
+        instructions: data.instructions,
+        cookTime: data.cookTime,
+        prepTime: data.prepTime,
+        servingSize: data.servingSize,
+      },
+      include: {
+        menuItem: true,
+        ingredients: {
+          include: {
+            inventoryItem: true,
+          },
+        },
+      },
+    });
+
+    return recipe;
+  } catch (error) {
+    console.error('Error creating recipe:', error);
+    throw new Error('Failed to create recipe');
+  }
+};
+
+/**
+ * Get recipe by ID
+ */
+export const getRecipeById = async (id: string) => {
+  try {
+    const recipe = await prisma.recipe.findUnique({
+      where: { id },
+      include: {
+        menuItem: true,
+        ingredients: {
+          include: {
+            inventoryItem: true,
+          },
+        },
+      },
+    });
+
+    return recipe;
+  } catch (error) {
+    console.error('Error getting recipe by ID:', error);
+    throw new Error('Failed to get recipe');
+  }
+};
+
+/**
+ * Update recipe
+ */
+export const updateRecipe = async (id: string, data: UpdateRecipe) => {
+  try {
+    const recipe = await prisma.recipe.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        menuItem: true,
+        ingredients: {
+          include: {
+            inventoryItem: true,
+          },
+        },
+      },
+    });
+
+    return recipe;
+  } catch (error) {
+    console.error('Error updating recipe:', error);
+    throw new Error('Failed to update recipe');
+  }
+};
+
+/**
+ * Delete recipe
+ */
+export const deleteRecipe = async (id: string) => {
+  try {
+    await prisma.recipe.delete({
+      where: { id },
+    });
+
+    return { message: 'Recipe deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting recipe:', error);
+    throw new Error('Failed to delete recipe');
+  }
+};
+
+// =========================
+// RECIPE INGREDIENT SERVICES
+// =========================
+
+/**
+ * Create a new recipe ingredient
+ */
+export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
+  try {
+    // Check if recipe exists
+    const recipe = await prisma.recipe.findUnique({
+      where: { id: data.recipeId }
+    });
+
+    if (!recipe) {
+      throw new Error('Recipe not found');
+    }
+
+    // Check if inventory item exists
+    const inventoryItem = await prisma.inventoryItem.findUnique({
+      where: { id: data.inventoryItemId }
+    });
+
+    if (!inventoryItem) {
+      throw new Error('Inventory item not found');
+    }
+
+    const recipeIngredient = await prisma.recipeIngredient.create({
+      data: {
+        recipeId: data.recipeId,
+        inventoryItemId: data.inventoryItemId,
+        quantity: data.quantity,
+        unit: data.unit,
+        notes: data.notes,
+      },
+      include: {
+        recipe: true,
+        inventoryItem: true,
+      },
+    });
+
+    return recipeIngredient;
+  } catch (error) {
+    console.error('Error creating recipe ingredient:', error);
+    throw new Error('Failed to create recipe ingredient');
+  }
+};
+
+/**
+ * Update recipe ingredient
+ */
+export const updateRecipeIngredient = async (id: string, data: UpdateRecipeIngredient) => {
+  try {
+    const recipeIngredient = await prisma.recipeIngredient.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      include: {
+        recipe: true,
+        inventoryItem: true,
+      },
+    });
+
+    return recipeIngredient;
+  } catch (error) {
+    console.error('Error updating recipe ingredient:', error);
+    throw new Error('Failed to update recipe ingredient');
+  }
+};
+
+/**
+ * Delete recipe ingredient
+ */
+export const deleteRecipeIngredient = async (id: string) => {
+  try {
+    await prisma.recipeIngredient.delete({
+      where: { id },
+    });
+
+    return { message: 'Recipe ingredient deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting recipe ingredient:', error);
+    throw new Error('Failed to delete recipe ingredient');
+  }
+};
+
+// =========================
+// OPTION GROUP SERVICES
+// =========================
+
+/**
+ * Create a new option group
+ */
+export const createOptionGroup = async (data: CreateOptionGroup) => {
+  try {
+    // Check if restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: data.restaurantId }
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    const optionGroup = await prisma.optionGroup.create({
+      data: {
+        restaurantId: data.restaurantId,
+        name: data.name,
+        required: data.required,
+        minSelect: data.minSelect,
+        maxSelect: data.maxSelect,
+        displayOrder: data.displayOrder,
+        isActive: data.isActive,
+      },
+      include: {
+        restaurant: true,
+        items: true,
+      },
+    });
+
+    return optionGroup;
+  } catch (error) {
+    console.error('Error creating option group:', error);
+    throw new Error('Failed to create option group');
+  }
+};
+
+/**
+ * Get option group by ID
+ */
+export const getOptionGroupById = async (id: string) => {
+  try {
+    const optionGroup = await prisma.optionGroup.findUnique({
+      where: { id },
+      include: {
+        restaurant: true,
+        items: true,
+        menuLinks: {
+          include: {
+            menuItem: true,
+          },
+        },
+      },
+    });
+
+    return optionGroup;
+  } catch (error) {
+    console.error('Error getting option group by ID:', error);
+    throw new Error('Failed to get option group');
+  }
+};
+
+/**
+ * Update option group
+ */
+export const updateOptionGroup = async (id: string, data: UpdateOptionGroup) => {
+  try {
+    const optionGroup = await prisma.optionGroup.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        restaurant: true,
+        items: true,
+        menuLinks: {
+          include: {
+            menuItem: true,
+          },
+        },
+      },
+    });
+
+    return optionGroup;
+  } catch (error) {
+    console.error('Error updating option group:', error);
+    throw new Error('Failed to update option group');
+  }
+};
+
+/**
+ * Delete option group
+ */
+export const deleteOptionGroup = async (id: string) => {
+  try {
+    await prisma.optionGroup.delete({
+      where: { id },
+    });
+
+    return { message: 'Option group deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting option group:', error);
+    throw new Error('Failed to delete option group');
+  }
+};
+
+// =========================
+// OPTION SERVICES
+// =========================
+
+/**
+ * Create a new option
+ */
+export const createOption = async (data: CreateOption) => {
+  try {
+    // Check if option group exists
+    const optionGroup = await prisma.optionGroup.findUnique({
+      where: { id: data.groupId }
+    });
+
+    if (!optionGroup) {
+      throw new Error('Option group not found');
+    }
+
+    const option = await prisma.option.create({
+      data: {
+        groupId: data.groupId,
+        name: data.name,
+        priceDelta: data.priceDelta,
+        isAvailable: data.isAvailable,
+        displayOrder: data.displayOrder,
+      },
+      include: {
+        group: true,
+      },
+    });
+
+    return option;
+  } catch (error) {
+    console.error('Error creating option:', error);
+    throw new Error('Failed to create option');
+  }
+};
+
+/**
+ * Update option
+ */
+export const updateOption = async (id: string, data: UpdateOption) => {
+  try {
+    const option = await prisma.option.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        group: true,
+      },
+    });
+
+    return option;
+  } catch (error) {
+    console.error('Error updating option:', error);
+    throw new Error('Failed to update option');
+  }
+};
+
+/**
+ * Delete option
+ */
+export const deleteOption = async (id: string) => {
+  try {
+    await prisma.option.delete({
+      where: { id },
+    });
+
+    return { message: 'Option deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting option:', error);
+    throw new Error('Failed to delete option');
+  }
+};
+
+// =========================
+// MENU ITEM OPTION GROUP SERVICES
+// =========================
+
+/**
+ * Create a new menu item option group link
+ */
+export const createMenuItemOptionGroup = async (data: CreateMenuItemOptionGroup) => {
+  try {
+    // Check if menu item exists
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id: data.menuItemId }
+    });
+
+    if (!menuItem) {
+      throw new Error('Menu item not found');
+    }
+
+    // Check if option group exists
+    const optionGroup = await prisma.optionGroup.findUnique({
+      where: { id: data.groupId }
+    });
+
+    if (!optionGroup) {
+      throw new Error('Option group not found');
+    }
+
+    const menuItemOptionGroup = await prisma.menuItemOptionGroup.create({
+      data: {
+        menuItemId: data.menuItemId,
+        groupId: data.groupId,
+        displayOrder: data.displayOrder,
+      },
+      include: {
+        menuItem: true,
+        group: {
+          include: {
+            items: true,
+          },
+        },
+      },
+    });
+
+    return menuItemOptionGroup;
+  } catch (error) {
+    console.error('Error creating menu item option group:', error);
+    throw new Error('Failed to create menu item option group');
+  }
+};
+
+/**
+ * Update menu item option group
+ */
+export const updateMenuItemOptionGroup = async (id: string, data: UpdateMenuItemOptionGroup) => {
+  try {
+    const menuItemOptionGroup = await prisma.menuItemOptionGroup.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      include: {
+        menuItem: true,
+        group: {
+          include: {
+            items: true,
+          },
+        },
+      },
+    });
+
+    return menuItemOptionGroup;
+  } catch (error) {
+    console.error('Error updating menu item option group:', error);
+    throw new Error('Failed to update menu item option group');
+  }
+};
+
+/**
+ * Delete menu item option group
+ */
+export const deleteMenuItemOptionGroup = async (id: string) => {
+  try {
+    await prisma.menuItemOptionGroup.delete({
+      where: { id },
+    });
+
+    return { message: 'Menu item option group deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting menu item option group:', error);
+    throw new Error('Failed to delete menu item option group');
+  }
+};
+
+// =========================
+// BULK OPERATION SERVICES
+// =========================
+
+/**
+ * Bulk update menu items
+ */
+export const bulkUpdateMenuItems = async (data: BulkUpdateMenuItems) => {
+  try {
+    const { menuItemIds, updates } = data;
+
+    await prisma.menuItem.updateMany({
+      where: {
+        id: { in: menuItemIds },
+      },
+      data: {
+        ...updates,
+        updatedAt: new Date(),
+      },
+    });
+
+    return { message: `${menuItemIds.length} menu items updated successfully` };
+  } catch (error) {
+    console.error('Error bulk updating menu items:', error);
+    throw new Error('Failed to bulk update menu items');
+  }
+};
+
+/**
+ * Bulk toggle availability
+ */
+export const bulkToggleAvailability = async (data: BulkToggleAvailability) => {
+  try {
+    const { menuItemIds, isAvailable } = data;
+
+    await prisma.menuItem.updateMany({
+      where: {
+        id: { in: menuItemIds },
+      },
+      data: {
+        isAvailable,
+        updatedAt: new Date(),
+      },
+    });
+
+    return { message: `${menuItemIds.length} menu items availability updated` };
+  } catch (error) {
+    console.error('Error bulk toggling availability:', error);
+    throw new Error('Failed to bulk toggle availability');
+  }
+};
+
+/**
+ * Get featured items
+ */
+export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
+  try {
+    const { restaurantId, menuId, limit } = query;
+
+    const where: any = {
+      isFeatured: true,
+      isAvailable: true,
+    };
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (menuId) {
+      where.menuId = menuId;
+    }
+
+    const featuredItems = await prisma.menuItem.findMany({
+      where,
+      include: {
+        restaurant: true,
+        menu: true,
+        category: true,
+        optionLinks: {
+          include: {
+            group: {
+              include: {
+                items: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        displayOrder: 'asc',
+      },
+      take: limit,
+    });
+
+    return featuredItems;
+  } catch (error) {
+    console.error('Error getting featured items:', error);
+    throw new Error('Failed to get featured items');
+  }
+};
+
+// =========================
+// EXISTENCE CHECK SERVICES
+// =========================
+
+/**
+ * Check if restaurant exists
+ */
+export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true },
+    });
+    return !!restaurant;
+  } catch (error) {
+    console.error('Error checking restaurant existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if menu exists
+ */
+export const checkMenuExists = async (menuId: string): Promise<boolean> => {
+  try {
+    const menu = await prisma.menu.findUnique({
+      where: { id: menuId },
+      select: { id: true },
+    });
+    return !!menu;
+  } catch (error) {
+    console.error('Error checking menu existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if category exists
+ */
+export const checkCategoryExists = async (categoryId: string): Promise<boolean> => {
+  try {
+    const category = await prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { id: true },
+    });
+    return !!category;
+  } catch (error) {
+    console.error('Error checking category existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if menu item exists
+ */
+export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> => {
+  try {
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id: menuItemId },
+      select: { id: true },
+    });
+    return !!menuItem;
+  } catch (error) {
+    console.error('Error checking menu item existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if inventory item exists
+ */
+export const checkInventoryItemExists = async (inventoryItemId: string): Promise<boolean> => {
+  try {
+    const inventoryItem = await prisma.inventoryItem.findUnique({
+      where: { id: inventoryItemId },
+      select: { id: true },
+    });
+    return !!inventoryItem;
+  } catch (error) {
+    console.error('Error checking inventory item existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if option group exists
+ */
+export const checkOptionGroupExists = async (optionGroupId: string): Promise<boolean> => {
+  try {
+    const optionGroup = await prisma.optionGroup.findUnique({
+      where: { id: optionGroupId },
+      select: { id: true },
+    });
+    return !!optionGroup;
+  } catch (error) {
+    console.error('Error checking option group existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if option exists
+ */
+export const checkOptionExists = async (optionId: string): Promise<boolean> => {
+  try {
+    const option = await prisma.option.findUnique({
+      where: { id: optionId },
+      select: { id: true },
+    });
+    return !!option;
+  } catch (error) {
+    console.error('Error checking option existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if recipe exists
+ */
+export const checkRecipeExists = async (recipeId: string): Promise<boolean> => {
+  try {
+    const recipe = await prisma.recipe.findUnique({
+      where: { id: recipeId },
+      select: { id: true },
+    });
+    return !!recipe;
+  } catch (error) {
+    console.error('Error checking recipe existence:', error);
+    return false;
+  }
+};

@@ -19,8 +19,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "dev.expo.gorthenburg",
-      "usesAppleSignIn": false,
-      "bundledAssets": false,
+      "usesAppleSignIn": true,
       "config": {
         "googleMapsApiKey": "EXPO_PUBLIC_GOOGLE_MAP_API_KEY"
       },
@@ -34,8 +33,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "dev.expo.gorthenburg",
-      "useNextNotificationsApi": true
+      "package": "dev.expo.gorthenburg"
     },
     "web": {
       "bundler": "metro",
@@ -47,6 +45,7 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-notifications",
+      "expo-apple-authentication",
       [
         "expo-notifications",
         {

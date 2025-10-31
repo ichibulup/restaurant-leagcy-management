@@ -1,0 +1,1844 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import {
+  CreateOrder,
+  UpdateOrder,
+  OrderQuery,
+  CreateOrderItem,
+  UpdateOrderItem,
+  OrderItemQuery,
+  CreateOrderItemOption,
+  UpdateOrderItemOption,
+  CreateOrderStatusHistory,
+  OrderStatusHistoryQuery,
+  CreatePayment,
+  UpdatePayment,
+  PaymentQuery,
+  CreateRefund,
+  UpdateRefund,
+  RefundQuery,
+  CreatePaymentIntent,
+  UpdatePaymentIntent,
+  PaymentIntentQuery,
+  BulkUpdateOrderStatus,
+  BulkUpdateOrderItemCookingStatus,
+  BulkUpdatePaymentStatus,
+  OrderStatisticsQuery,
+  PaymentSummaryQuery,
+  OrderRevenueQuery,
+} from '@/schemas/order';
+
+const prisma = new PrismaClient();
+
+// =========================
+// ORDER SERVICES
+// =========================
+
+/**
+ * Create a new order
+ */
+export const createOrder = async (data: CreateOrder) => {
+  try {
+    // Check if restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: data.restaurantId }
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    // Check if customer exists
+    const customer = await prisma.user.findUnique({
+      where: { id: data.customerId }
+    });
+
+    if (!customer) {
+      throw new Error('Customer not found');
+    }
+
+    // Check if address exists (if provided)
+    if (data.addressId) {
+      const address = await prisma.address.findUnique({
+        where: { id: data.addressId }
+      });
+
+      if (!address) {
+        throw new Error('Address not found');
+      }
+    }
+
+    // Check if delivery zone exists (if provided)
+    if (data.deliveryZoneId) {
+      const deliveryZone = await prisma.deliveryZone.findUnique({
+        where: { id: data.deliveryZoneId }
+      });
+
+      if (!deliveryZone) {
+        throw new Error('Delivery zone not found');
+      }
+    }
+
+    // Generate unique order code
+    const orderCode = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+
+    const order = await prisma.order.create({
+      data: {
+        orderCode,
+        restaurantId: data.restaurantId,
+        customerId: data.customerId,
+        addressId: data.addressId,
+        orderType: data.orderType,
+        totalAmount: data.totalAmount,
+        discountAmount: data.discountAmount,
+        taxAmount: data.taxAmount,
+        serviceCharge: data.serviceCharge,
+        tipAmount: data.tipAmount,
+        deliveryFee: data.deliveryFee,
+        finalAmount: data.finalAmount,
+        currency: data.currency,
+        estimatedTime: data.estimatedTime,
+        estimatedTimeReadyAt: data.estimatedTimeReadyAt,
+        promisedAt: data.promisedAt,
+        notes: data.notes,
+        deliveryZoneId: data.deliveryZoneId,
+        deliveryNotes: data.deliveryNotes,
+      },
+      include: {
+        restaurant: true,
+        customer: true,
+        address: true,
+        items: {
+          include: {
+            menuItem: true,
+            options: {
+              include: {
+                option: true,
+              },
+            },
+          },
+        },
+        history: true,
+        payments: true,
+        deliveryZone: true,
+        tableOrders: true,
+        voucherUsages: true,
+        delivery: true,
+        taxes: true,
+        paymentIntent: true,
+      },
+    });
+
+    // Create initial status history
+    await prisma.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        status: 'pending',
+        notes: 'Order created',
+      },
+    });
+
+    return order;
+  } catch (error) {
+    console.error('Error creating order:', error);
+    throw new Error('Failed to create order');
+  }
+};
+
+/**
+ * Get order by ID
+ */
+export const getOrderById = async (id: string) => {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id },
+      include: {
+        restaurant: true,
+        customer: true,
+        address: true,
+        items: {
+          include: {
+            menuItem: true,
+            options: {
+              include: {
+                option: true,
+              },
+            },
+          },
+        },
+        history: {
+          include: {
+            user: true,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+        payments: {
+          include: {
+            refunds: true,
+          },
+        },
+        deliveryZone: true,
+        tableOrders: true,
+        voucherUsages: {
+          include: {
+            voucher: true,
+          },
+        },
+        delivery: true,
+        taxes: true,
+        paymentIntent: true,
+      },
+    });
+
+    return order;
+  } catch (error) {
+    console.error('Error getting order by ID:', error);
+    throw new Error('Failed to get order');
+  }
+};
+
+/**
+ * Get all orders with filtering and pagination
+ */
+export const getOrders = async (query: OrderQuery) => {
+  try {
+    const {
+      restaurantId,
+      customerId,
+      orderType,
+      status,
+      paymentStatus,
+      startDate,
+      endDate,
+      minAmount,
+      maxAmount,
+      search,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (customerId) {
+      where.customerId = customerId;
+    }
+
+    if (orderType) {
+      where.orderType = orderType;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (paymentStatus) {
+      where.paymentStatus = paymentStatus;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    if (minAmount !== undefined || maxAmount !== undefined) {
+      where.finalAmount = {};
+      if (minAmount !== undefined) {
+        where.finalAmount.gte = minAmount;
+      }
+      if (maxAmount !== undefined) {
+        where.finalAmount.lte = maxAmount;
+      }
+    }
+
+    if (search) {
+      where.OR = [
+        { orderCode: { contains: search, mode: 'insensitive' } },
+        { notes: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        include: {
+          restaurant: true,
+          customer: true,
+          address: true,
+          items: {
+            include: {
+              menuItem: true,
+            },
+          },
+          payments: true,
+          deliveryZone: true,
+          tableOrders: true,
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.order.count({ where }),
+    ]);
+
+    return {
+      data: orders,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting orders:', error);
+    throw new Error('Failed to get orders');
+  }
+};
+
+/**
+ * Update order
+ */
+export const updateOrder = async (id: string, data: UpdateOrder) => {
+  try {
+    const order = await prisma.order.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        restaurant: true,
+        customer: true,
+        address: true,
+        items: {
+          include: {
+            menuItem: true,
+            options: {
+              include: {
+                option: true,
+              },
+            },
+          },
+        },
+        history: true,
+        payments: true,
+        deliveryZone: true,
+        tableOrders: true,
+        voucherUsages: true,
+        delivery: true,
+        taxes: true,
+        paymentIntent: true,
+      },
+    });
+
+    return order;
+  } catch (error) {
+    console.error('Error updating order:', error);
+    throw new Error('Failed to update order');
+  }
+};
+
+/**
+ * Delete order
+ */
+export const deleteOrder = async (id: string) => {
+  try {
+    // Check if order has payments
+    const payments = await prisma.payment.count({
+      where: { orderId: id }
+    });
+
+    if (payments > 0) {
+      throw new Error('Cannot delete order with existing payments');
+    }
+
+    await prisma.order.delete({
+      where: { id },
+    });
+
+    return { message: 'Order deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting order:', error);
+    throw new Error('Failed to delete order');
+  }
+};
+
+// =========================
+// ORDER ITEM SERVICES
+// =========================
+
+/**
+ * Create a new order item
+ */
+export const createOrderItem = async (data: CreateOrderItem) => {
+  try {
+    // Check if order exists
+    const order = await prisma.order.findUnique({
+      where: { id: data.orderId }
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    // Check if menu item exists
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id: data.menuItemId }
+    });
+
+    if (!menuItem) {
+      throw new Error('Menu item not found');
+    }
+
+    const orderItem = await prisma.orderItem.create({
+      data: {
+        orderId: data.orderId,
+        menuItemId: data.menuItemId,
+        quantity: data.quantity,
+        unitPrice: data.unitPrice,
+        totalPrice: data.totalPrice,
+        cookingStatus: data.cookingStatus,
+        specialInstructions: data.specialInstructions,
+      },
+      include: {
+        order: true,
+        menuItem: true,
+        options: {
+          include: {
+            option: true,
+          },
+        },
+      },
+    });
+
+    return orderItem;
+  } catch (error) {
+    console.error('Error creating order item:', error);
+    throw new Error('Failed to create order item');
+  }
+};
+
+/**
+ * Get order item by ID
+ */
+export const getOrderItemById = async (id: string) => {
+  try {
+    const orderItem = await prisma.orderItem.findUnique({
+      where: { id },
+      include: {
+        order: true,
+        menuItem: true,
+        options: {
+          include: {
+            option: true,
+          },
+        },
+      },
+    });
+
+    return orderItem;
+  } catch (error) {
+    console.error('Error getting order item by ID:', error);
+    throw new Error('Failed to get order item');
+  }
+};
+
+/**
+ * Get all order items with filtering and pagination
+ */
+export const getOrderItems = async (query: OrderItemQuery) => {
+  try {
+    const {
+      orderId,
+      menuItemId,
+      cookingStatus,
+      startDate,
+      endDate,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (orderId) {
+      where.orderId = orderId;
+    }
+
+    if (menuItemId) {
+      where.menuItemId = menuItemId;
+    }
+
+    if (cookingStatus) {
+      where.cookingStatus = cookingStatus;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    const [orderItems, total] = await Promise.all([
+      prisma.orderItem.findMany({
+        where,
+        include: {
+          order: true,
+          menuItem: true,
+          options: {
+            include: {
+              option: true,
+            },
+          },
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.orderItem.count({ where }),
+    ]);
+
+    return {
+      data: orderItems,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting order items:', error);
+    throw new Error('Failed to get order items');
+  }
+};
+
+/**
+ * Update order item
+ */
+export const updateOrderItem = async (id: string, data: UpdateOrderItem) => {
+  try {
+    const orderItem = await prisma.orderItem.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      include: {
+        order: true,
+        menuItem: true,
+        options: {
+          include: {
+            option: true,
+          },
+        },
+      },
+    });
+
+    return orderItem;
+  } catch (error) {
+    console.error('Error updating order item:', error);
+    throw new Error('Failed to update order item');
+  }
+};
+
+/**
+ * Delete order item
+ */
+export const deleteOrderItem = async (id: string) => {
+  try {
+    await prisma.orderItem.delete({
+      where: { id },
+    });
+
+    return { message: 'Order item deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting order item:', error);
+    throw new Error('Failed to delete order item');
+  }
+};
+
+// =========================
+// ORDER ITEM OPTION SERVICES
+// =========================
+
+/**
+ * Create a new order item option
+ */
+export const createOrderItemOption = async (data: CreateOrderItemOption) => {
+  try {
+    // Check if order item exists
+    const orderItem = await prisma.orderItem.findUnique({
+      where: { id: data.orderItemId }
+    });
+
+    if (!orderItem) {
+      throw new Error('Order item not found');
+    }
+
+    // Check if option exists
+    const option = await prisma.option.findUnique({
+      where: { id: data.optionId }
+    });
+
+    if (!option) {
+      throw new Error('Option not found');
+    }
+
+    const orderItemOption = await prisma.orderItemOption.create({
+      data: {
+        orderItemId: data.orderItemId,
+        optionId: data.optionId,
+        priceDelta: data.priceDelta,
+      },
+      include: {
+        orderItem: true,
+        option: true,
+      },
+    });
+
+    return orderItemOption;
+  } catch (error) {
+    console.error('Error creating order item option:', error);
+    throw new Error('Failed to create order item option');
+  }
+};
+
+/**
+ * Update order item option
+ */
+export const updateOrderItemOption = async (id: string, data: UpdateOrderItemOption) => {
+  try {
+    const orderItemOption = await prisma.orderItemOption.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      include: {
+        orderItem: true,
+        option: true,
+      },
+    });
+
+    return orderItemOption;
+  } catch (error) {
+    console.error('Error updating order item option:', error);
+    throw new Error('Failed to update order item option');
+  }
+};
+
+/**
+ * Delete order item option
+ */
+export const deleteOrderItemOption = async (id: string) => {
+  try {
+    await prisma.orderItemOption.delete({
+      where: { id },
+    });
+
+    return { message: 'Order item option deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting order item option:', error);
+    throw new Error('Failed to delete order item option');
+  }
+};
+
+// =========================
+// ORDER STATUS HISTORY SERVICES
+// =========================
+
+/**
+ * Create a new order status history
+ */
+export const createOrderStatusHistory = async (data: CreateOrderStatusHistory) => {
+  try {
+    // Check if order exists
+    const order = await prisma.order.findUnique({
+      where: { id: data.orderId }
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    // Check if user exists (if provided)
+    if (data.changedByUserId) {
+      const user = await prisma.user.findUnique({
+        where: { id: data.changedByUserId }
+      });
+
+      if (!user) {
+        throw new Error('User not found');
+      }
+    }
+
+    const orderStatusHistory = await prisma.orderStatusHistory.create({
+      data: {
+        orderId: data.orderId,
+        status: data.status,
+        changedByUserId: data.changedByUserId,
+        notes: data.notes,
+      },
+      include: {
+        order: true,
+        user: true,
+      },
+    });
+
+    return orderStatusHistory;
+  } catch (error) {
+    console.error('Error creating order status history:', error);
+    throw new Error('Failed to create order status history');
+  }
+};
+
+/**
+ * Get all order status history with filtering and pagination
+ */
+export const getOrderStatusHistory = async (query: OrderStatusHistoryQuery) => {
+  try {
+    const {
+      orderId,
+      status,
+      changedByUserId,
+      startDate,
+      endDate,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (orderId) {
+      where.orderId = orderId;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (changedByUserId) {
+      where.changedByUserId = changedByUserId;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    const [orderStatusHistory, total] = await Promise.all([
+      prisma.orderStatusHistory.findMany({
+        where,
+        include: {
+          order: true,
+          user: true,
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.orderStatusHistory.count({ where }),
+    ]);
+
+    return {
+      data: orderStatusHistory,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting order status history:', error);
+    throw new Error('Failed to get order status history');
+  }
+};
+
+// =========================
+// PAYMENT SERVICES
+// =========================
+
+/**
+ * Create a new payment
+ */
+export const createPayment = async (data: CreatePayment) => {
+  try {
+    // Check if order exists
+    const order = await prisma.order.findUnique({
+      where: { id: data.orderId }
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    // Check if processed by user exists (if provided)
+    if (data.processedById) {
+      const user = await prisma.user.findUnique({
+        where: { id: data.processedById }
+      });
+
+      if (!user) {
+        throw new Error('User not found');
+      }
+    }
+
+    const payment = await prisma.payment.create({
+      data: {
+        orderId: data.orderId,
+        amount: data.amount,
+        currency: data.currency,
+        method: data.method,
+        status: data.status,
+        provider: data.provider,
+        transactionId: data.transactionId,
+        gatewayResponse: data.gatewayResponse,
+        processedById: data.processedById,
+        restaurantId: data.restaurantId || order.restaurantId,
+      },
+      include: {
+        order: true,
+        processedBy: true,
+        refunds: true,
+        Restaurant: true,
+      },
+    });
+
+    return payment;
+  } catch (error) {
+    console.error('Error creating payment:', error);
+    throw new Error('Failed to create payment');
+  }
+};
+
+/**
+ * Get payment by ID
+ */
+export const getPaymentById = async (id: string) => {
+  try {
+    const payment = await prisma.payment.findUnique({
+      where: { id },
+      include: {
+        order: true,
+        processedBy: true,
+        refunds: true,
+        Restaurant: true,
+      },
+    });
+
+    return payment;
+  } catch (error) {
+    console.error('Error getting payment by ID:', error);
+    throw new Error('Failed to get payment');
+  }
+};
+
+/**
+ * Get all payments with filtering and pagination
+ */
+export const getPayments = async (query: PaymentQuery) => {
+  try {
+    const {
+      orderId,
+      restaurantId,
+      method,
+      status,
+      startDate,
+      endDate,
+      minAmount,
+      maxAmount,
+      search,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (orderId) {
+      where.orderId = orderId;
+    }
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (method) {
+      where.method = method;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    if (minAmount !== undefined || maxAmount !== undefined) {
+      where.amount = {};
+      if (minAmount !== undefined) {
+        where.amount.gte = minAmount;
+      }
+      if (maxAmount !== undefined) {
+        where.amount.lte = maxAmount;
+      }
+    }
+
+    if (search) {
+      where.OR = [
+        { transactionId: { contains: search, mode: 'insensitive' } },
+        { provider: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [payments, total] = await Promise.all([
+      prisma.payment.findMany({
+        where,
+        include: {
+          order: true,
+          processedBy: true,
+          refunds: true,
+          Restaurant: true,
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.payment.count({ where }),
+    ]);
+
+    return {
+      data: payments,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting payments:', error);
+    throw new Error('Failed to get payments');
+  }
+};
+
+/**
+ * Update payment
+ */
+export const updatePayment = async (id: string, data: UpdatePayment) => {
+  try {
+    const payment = await prisma.payment.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        order: true,
+        processedBy: true,
+        refunds: true,
+        Restaurant: true,
+      },
+    });
+
+    return payment;
+  } catch (error) {
+    console.error('Error updating payment:', error);
+    throw new Error('Failed to update payment');
+  }
+};
+
+/**
+ * Delete payment
+ */
+export const deletePayment = async (id: string) => {
+  try {
+    // Check if payment has refunds
+    const refunds = await prisma.refund.count({
+      where: { paymentId: id }
+    });
+
+    if (refunds > 0) {
+      throw new Error('Cannot delete payment with existing refunds');
+    }
+
+    await prisma.payment.delete({
+      where: { id },
+    });
+
+    return { message: 'Payment deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting payment:', error);
+    throw new Error('Failed to delete payment');
+  }
+};
+
+// =========================
+// REFUND SERVICES
+// =========================
+
+/**
+ * Create a new refund
+ */
+export const createRefund = async (data: CreateRefund) => {
+  try {
+    // Check if payment exists
+    const payment = await prisma.payment.findUnique({
+      where: { id: data.paymentId }
+    });
+
+    if (!payment) {
+      throw new Error('Payment not found');
+    }
+
+    // Check if refund amount is valid
+    if (data.amount > Number(payment.amount)) {
+      throw new Error('Refund amount cannot exceed payment amount');
+    }
+
+    const refund = await prisma.refund.create({
+      data: {
+        paymentId: data.paymentId,
+        amount: data.amount,
+        reason: data.reason,
+        status: data.status,
+        providerRef: data.providerRef,
+      },
+      include: {
+        payment: true,
+      },
+    });
+
+    return refund;
+  } catch (error) {
+    console.error('Error creating refund:', error);
+    throw new Error('Failed to create refund');
+  }
+};
+
+/**
+ * Get refund by ID
+ */
+export const getRefundById = async (id: string) => {
+  try {
+    const refund = await prisma.refund.findUnique({
+      where: { id },
+      include: {
+        payment: true,
+      },
+    });
+
+    return refund;
+  } catch (error) {
+    console.error('Error getting refund by ID:', error);
+    throw new Error('Failed to get refund');
+  }
+};
+
+/**
+ * Get all refunds with filtering and pagination
+ */
+export const getRefunds = async (query: RefundQuery) => {
+  try {
+    const {
+      paymentId,
+      status,
+      startDate,
+      endDate,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (paymentId) {
+      where.paymentId = paymentId;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    const [refunds, total] = await Promise.all([
+      prisma.refund.findMany({
+        where,
+        include: {
+          payment: true,
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.refund.count({ where }),
+    ]);
+
+    return {
+      data: refunds,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting refunds:', error);
+    throw new Error('Failed to get refunds');
+  }
+};
+
+/**
+ * Update refund
+ */
+export const updateRefund = async (id: string, data: UpdateRefund) => {
+  try {
+    const refund = await prisma.refund.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      include: {
+        payment: true,
+      },
+    });
+
+    return refund;
+  } catch (error) {
+    console.error('Error updating refund:', error);
+    throw new Error('Failed to update refund');
+  }
+};
+
+/**
+ * Delete refund
+ */
+export const deleteRefund = async (id: string) => {
+  try {
+    await prisma.refund.delete({
+      where: { id },
+    });
+
+    return { message: 'Refund deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting refund:', error);
+    throw new Error('Failed to delete refund');
+  }
+};
+
+// =========================
+// PAYMENT INTENT SERVICES
+// =========================
+
+/**
+ * Create a new payment intent
+ */
+export const createPaymentIntent = async (data: CreatePaymentIntent) => {
+  try {
+    // Check if order exists
+    const order = await prisma.order.findUnique({
+      where: { id: data.orderId }
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    // Check if payment intent already exists for this order
+    const existingPaymentIntent = await prisma.paymentIntent.findUnique({
+      where: { orderId: data.orderId }
+    });
+
+    if (existingPaymentIntent) {
+      throw new Error('Payment intent already exists for this order');
+    }
+
+    const paymentIntent = await prisma.paymentIntent.create({
+      data: {
+        orderId: data.orderId,
+        provider: data.provider,
+        clientSecret: data.clientSecret,
+        externalId: data.externalId,
+        status: data.status,
+        metadata: data.metadata,
+      },
+      include: {
+        order: true,
+      },
+    });
+
+    return paymentIntent;
+  } catch (error) {
+    console.error('Error creating payment intent:', error);
+    throw new Error('Failed to create payment intent');
+  }
+};
+
+/**
+ * Get payment intent by ID
+ */
+export const getPaymentIntentById = async (id: string) => {
+  try {
+    const paymentIntent = await prisma.paymentIntent.findUnique({
+      where: { id },
+      include: {
+        order: true,
+      },
+    });
+
+    return paymentIntent;
+  } catch (error) {
+    console.error('Error getting payment intent by ID:', error);
+    throw new Error('Failed to get payment intent');
+  }
+};
+
+/**
+ * Get all payment intents with filtering and pagination
+ */
+export const getPaymentIntents = async (query: PaymentIntentQuery) => {
+  try {
+    const {
+      orderId,
+      provider,
+      status,
+      startDate,
+      endDate,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (orderId) {
+      where.orderId = orderId;
+    }
+
+    if (provider) {
+      where.provider = provider;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = startDate;
+      }
+      if (endDate) {
+        where.createdAt.lte = endDate;
+      }
+    }
+
+    const [paymentIntents, total] = await Promise.all([
+      prisma.paymentIntent.findMany({
+        where,
+        include: {
+          order: true,
+        },
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        skip,
+        take: limit,
+      }),
+      prisma.paymentIntent.count({ where }),
+    ]);
+
+    return {
+      data: paymentIntents,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting payment intents:', error);
+    throw new Error('Failed to get payment intents');
+  }
+};
+
+/**
+ * Update payment intent
+ */
+export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent) => {
+  try {
+    const paymentIntent = await prisma.paymentIntent.update({
+      where: { id },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: {
+        order: true,
+      },
+    });
+
+    return paymentIntent;
+  } catch (error) {
+    console.error('Error updating payment intent:', error);
+    throw new Error('Failed to update payment intent');
+  }
+};
+
+/**
+ * Delete payment intent
+ */
+export const deletePaymentIntent = async (id: string) => {
+  try {
+    await prisma.paymentIntent.delete({
+      where: { id },
+    });
+
+    return { message: 'Payment intent deleted successfully' };
+  } catch (error) {
+    console.error('Error deleting payment intent:', error);
+    throw new Error('Failed to delete payment intent');
+  }
+};
+
+// =========================
+// BULK OPERATION SERVICES
+// =========================
+
+/**
+ * Bulk update order status
+ */
+export const bulkUpdateOrderStatus = async (data: BulkUpdateOrderStatus) => {
+  try {
+    const { orderIds, status, notes, changedByUserId } = data;
+
+    // Validate all orders exist
+    const orders = await prisma.order.findMany({
+      where: { id: { in: orderIds } },
+      select: { id: true },
+    });
+
+    if (orders.length !== orderIds.length) {
+      throw new Error('One or more orders not found');
+    }
+
+    // Update orders
+    await prisma.order.updateMany({
+      where: { id: { in: orderIds } },
+      data: {
+        status,
+        updatedAt: new Date(),
+      },
+    });
+
+    // Create status history for each order
+    const historyData = orderIds.map(orderId => ({
+      orderId,
+      status,
+      changedByUserId,
+      notes,
+    }));
+
+    await prisma.orderStatusHistory.createMany({
+      data: historyData,
+    });
+
+    return { message: `${orderIds.length} orders status updated successfully` };
+  } catch (error) {
+    console.error('Error bulk updating order status:', error);
+    throw new Error('Failed to bulk update order status');
+  }
+};
+
+/**
+ * Bulk update order item cooking status
+ */
+export const bulkUpdateOrderItemCookingStatus = async (data: BulkUpdateOrderItemCookingStatus) => {
+  try {
+    const { orderItemIds, cookingStatus, notes } = data;
+
+    // Validate all order items exist
+    const orderItems = await prisma.orderItem.findMany({
+      where: { id: { in: orderItemIds } },
+      select: { id: true },
+    });
+
+    if (orderItems.length !== orderItemIds.length) {
+      throw new Error('One or more order items not found');
+    }
+
+    // Update order items
+    await prisma.orderItem.updateMany({
+      where: { id: { in: orderItemIds } },
+      data: {
+        cookingStatus,
+        ...(cookingStatus === 'ready' && { preparedAt: new Date() }),
+        ...(cookingStatus === 'served' && { servedAt: new Date() }),
+      },
+    });
+
+    return { message: `${orderItemIds.length} order items cooking status updated successfully` };
+  } catch (error) {
+    console.error('Error bulk updating order item cooking status:', error);
+    throw new Error('Failed to bulk update order item cooking status');
+  }
+};
+
+/**
+ * Bulk update payment status
+ */
+export const bulkUpdatePaymentStatus = async (data: BulkUpdatePaymentStatus) => {
+  try {
+    const { paymentIds, status, processedById } = data;
+
+    // Validate all payments exist
+    const payments = await prisma.payment.findMany({
+      where: { id: { in: paymentIds } },
+      select: { id: true },
+    });
+
+    if (payments.length !== paymentIds.length) {
+      throw new Error('One or more payments not found');
+    }
+
+    // Update payments
+    await prisma.payment.updateMany({
+      where: { id: { in: paymentIds } },
+      data: {
+        status,
+        processedById,
+        processedAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    return { message: `${paymentIds.length} payments status updated successfully` };
+  } catch (error) {
+    console.error('Error bulk updating payment status:', error);
+    throw new Error('Failed to bulk update payment status');
+  }
+};
+
+// =========================
+// SPECIAL QUERY SERVICES
+// =========================
+
+/**
+ * Get order statistics
+ */
+export const getOrderStatistics = async (query: OrderStatisticsQuery) => {
+  try {
+    const { restaurantId, startDate, endDate, groupBy } = query;
+
+    const where: any = {
+      createdAt: {
+        gte: startDate,
+        lte: endDate,
+      },
+    };
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    const orders = await prisma.order.findMany({
+      where,
+      select: {
+        id: true,
+        status: true,
+        orderType: true,
+        totalAmount: true,
+        finalAmount: true,
+        createdAt: true,
+      },
+    });
+
+    // Group by date
+    const groupedData: { [key: string]: any } = {};
+
+    orders.forEach(order => {
+      const date = new Date(order.createdAt);
+      let dateKey: string = '';
+
+      switch (groupBy) {
+        case 'day':
+          dateKey = date.toISOString().split('T')[0] || '';
+          break;
+        case 'week':
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          dateKey = weekStart.toISOString().split('T')[0] || '';
+          break;
+        case 'month':
+          dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          break;
+        default:
+          dateKey = date.toISOString().split('T')[0] || '';
+      }
+
+      if (!groupedData[dateKey]) {
+        groupedData[dateKey] = {
+          date: dateKey,
+          totalOrders: 0,
+          totalRevenue: 0,
+          completedOrders: 0,
+          cancelledOrders: 0,
+          ordersByType: {
+            dineIn: 0,
+            takeaway: 0,
+            delivery: 0,
+          },
+        };
+      }
+
+      groupedData[dateKey].totalOrders++;
+      groupedData[dateKey].totalRevenue += Number(order.finalAmount);
+
+      if (order.status === 'completed') {
+        groupedData[dateKey].completedOrders++;
+      } else if (order.status === 'cancelled') {
+        groupedData[dateKey].cancelledOrders++;
+      }
+
+      groupedData[dateKey].ordersByType[order.orderType]++;
+    });
+
+    return Object.values(groupedData);
+  } catch (error) {
+    console.error('Error getting order statistics:', error);
+    throw new Error('Failed to get order statistics');
+  }
+};
+
+/**
+ * Get payment summary
+ */
+export const getPaymentSummary = async (query: PaymentSummaryQuery) => {
+  try {
+    const { restaurantId, startDate, endDate, method } = query;
+
+    const where: any = {
+      createdAt: {
+        gte: startDate,
+        lte: endDate,
+      },
+    };
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (method) {
+      where.method = method;
+    }
+
+    const payments = await prisma.payment.findMany({
+      where,
+      select: {
+        id: true,
+        amount: true,
+        method: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    const summary = {
+      totalPayments: payments.length,
+      totalAmount: payments.reduce((sum, payment) => sum + Number(payment.amount), 0),
+      successfulPayments: payments.filter(p => p.status === 'completed').length,
+      failedPayments: payments.filter(p => p.status === 'failed').length,
+      pendingPayments: payments.filter(p => p.status === 'pending').length,
+      paymentsByMethod: {} as { [key: string]: number },
+      paymentsByStatus: {} as { [key: string]: number },
+    };
+
+    payments.forEach(payment => {
+      // Count by method
+      if (!summary.paymentsByMethod[payment.method]) {
+        summary.paymentsByMethod[payment.method] = 0;
+      }
+      summary.paymentsByMethod[payment.method] = (summary.paymentsByMethod[payment.method] || 0) + 1;
+
+      // Count by status
+      if (!summary.paymentsByStatus[payment.status]) {
+        summary.paymentsByStatus[payment.status] = 0;
+      }
+      summary.paymentsByStatus[payment.status] = (summary.paymentsByStatus[payment.status] || 0) + 1;
+    });
+
+    return summary;
+  } catch (error) {
+    console.error('Error getting payment summary:', error);
+    throw new Error('Failed to get payment summary');
+  }
+};
+
+/**
+ * Get order revenue
+ */
+export const getOrderRevenue = async (query: OrderRevenueQuery) => {
+  try {
+    const { restaurantId, startDate, endDate, orderType } = query;
+
+    const where: any = {
+      createdAt: {
+        gte: startDate,
+        lte: endDate,
+      },
+      status: 'completed',
+    };
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (orderType) {
+      where.orderType = orderType;
+    }
+
+    const orders = await prisma.order.findMany({
+      where,
+      select: {
+        id: true,
+        orderType: true,
+        totalAmount: true,
+        finalAmount: true,
+        discountAmount: true,
+        taxAmount: true,
+        serviceCharge: true,
+        tipAmount: true,
+        deliveryFee: true,
+        createdAt: true,
+      },
+    });
+
+    const revenue = {
+      totalRevenue: orders.reduce((sum, order) => sum + Number(order.finalAmount), 0),
+      totalOrders: orders.length,
+      averageOrderValue: orders.length > 0 ? orders.reduce((sum, order) => sum + Number(order.finalAmount), 0) / orders.length : 0,
+      totalDiscount: orders.reduce((sum, order) => sum + Number(order.discountAmount), 0),
+      totalTax: orders.reduce((sum, order) => sum + Number(order.taxAmount), 0),
+      totalServiceCharge: orders.reduce((sum, order) => sum + Number(order.serviceCharge), 0),
+      totalTip: orders.reduce((sum, order) => sum + Number(order.tipAmount), 0),
+      totalDeliveryFee: orders.reduce((sum, order) => sum + Number(order.deliveryFee), 0),
+      revenueByType: {
+        dineIn: 0,
+        takeaway: 0,
+        delivery: 0,
+      },
+    };
+
+    orders.forEach(order => {
+      revenue.revenueByType[order.orderType] += Number(order.finalAmount);
+    });
+
+    return revenue;
+  } catch (error) {
+    console.error('Error getting order revenue:', error);
+    throw new Error('Failed to get order revenue');
+  }
+};
+
+// =========================
+// EXISTENCE CHECK SERVICES
+// =========================
+
+/**
+ * Check if restaurant exists
+ */
+export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true },
+    });
+    return !!restaurant;
+  } catch (error) {
+    console.error('Error checking restaurant existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if user exists
+ */
+export const checkUserExists = async (userId: string): Promise<boolean> => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    return !!user;
+  } catch (error) {
+    console.error('Error checking user existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if address exists
+ */
+export const checkAddressExists = async (addressId: string): Promise<boolean> => {
+  try {
+    const address = await prisma.address.findUnique({
+      where: { id: addressId },
+      select: { id: true },
+    });
+    return !!address;
+  } catch (error) {
+    console.error('Error checking address existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if menu item exists
+ */
+export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> => {
+  try {
+    const menuItem = await prisma.menuItem.findUnique({
+      where: { id: menuItemId },
+      select: { id: true },
+    });
+    return !!menuItem;
+  } catch (error) {
+    console.error('Error checking menu item existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if option exists
+ */
+export const checkOptionExists = async (optionId: string): Promise<boolean> => {
+  try {
+    const option = await prisma.option.findUnique({
+      where: { id: optionId },
+      select: { id: true },
+    });
+    return !!option;
+  } catch (error) {
+    console.error('Error checking option existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if order exists
+ */
+export const checkOrderExists = async (orderId: string): Promise<boolean> => {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true },
+    });
+    return !!order;
+  } catch (error) {
+    console.error('Error checking order existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if order item exists
+ */
+export const checkOrderItemExists = async (orderItemId: string): Promise<boolean> => {
+  try {
+    const orderItem = await prisma.orderItem.findUnique({
+      where: { id: orderItemId },
+      select: { id: true },
+    });
+    return !!orderItem;
+  } catch (error) {
+    console.error('Error checking order item existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if payment exists
+ */
+export const checkPaymentExists = async (paymentId: string): Promise<boolean> => {
+  try {
+    const payment = await prisma.payment.findUnique({
+      where: { id: paymentId },
+      select: { id: true },
+    });
+    return !!payment;
+  } catch (error) {
+    console.error('Error checking payment existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if payment intent exists
+ */
+export const checkPaymentIntentExists = async (paymentIntentId: string): Promise<boolean> => {
+  try {
+    const paymentIntent = await prisma.paymentIntent.findUnique({
+      where: { id: paymentIntentId },
+      select: { id: true },
+    });
+    return !!paymentIntent;
+  } catch (error) {
+    console.error('Error checking payment intent existence:', error);
+    return false;
+  }
+};

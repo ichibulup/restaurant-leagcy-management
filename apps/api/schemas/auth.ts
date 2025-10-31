@@ -46,10 +46,17 @@ export const verifyEmailHashSchema = z.object({
   type: z.enum(["email", "recovery", "invite", "email_change"]).default("email"),
 });
 
-// Combined schema for both token and hash verification
+export const verifyEmailAccessTokenSchema = z.object({
+  access_token: z.string().min(1),
+  refresh_token: z.string().optional(),
+  type: z.enum(["email", "recovery", "invite", "email_change"]).default("email"),
+});
+
+// Combined schema for all verification methods
 export const verifyEmailCombinedSchema = z.union([
   verifyEmailSchema,
-  verifyEmailHashSchema
+  verifyEmailHashSchema,
+  verifyEmailAccessTokenSchema
 ]);
 
 // export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;

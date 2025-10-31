@@ -1,0 +1,1269 @@
+import { PrismaClient, Prisma } from '@prisma/client';
+import {
+  CreateOrganization,
+  UpdateOrganization,
+  OrganizationQuery,
+  CreateOrganizationMembership,
+  UpdateOrganizationMembership,
+  OrganizationMembershipQuery,
+  CreateRestaurantChain,
+  UpdateRestaurantChain,
+  RestaurantChainQuery,
+  CreateRestaurantUserRole,
+  UpdateRestaurantUserRole,
+  RestaurantUserRoleQuery,
+  BulkAddMembers,
+  BulkUpdateMemberRoles,
+  BulkAddStaff,
+  TransferOwnership,
+} from '@/schemas/organization';
+
+const prisma = new PrismaClient();
+
+// =========================
+// ORGANIZATION SERVICES
+// =========================
+
+/**
+ * Create a new organization
+ */
+export const createOrganization = async (data: CreateOrganization) => {
+  try {
+    const organization = await prisma.organization.create({
+      data: {
+        name: data.name,
+        code: data.code,
+        description: data.description || null,
+        ownerId: data.ownerId,
+        logoUrl: data.logoUrl || null,
+      },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        _count: {
+          select: {
+            chains: true,
+            restaurants: true,
+            memberships: true,
+          },
+        },
+      },
+    });
+
+    return organization;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('Organization code already exists');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('Owner not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get organization by ID
+ */
+export const getOrganizationById = async (id: string) => {
+  try {
+    const organization = await prisma.organization.findUnique({
+      where: { id },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        chains: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            logoUrl: true,
+            createdAt: true,
+          },
+        },
+        memberships: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            chains: true,
+            restaurants: true,
+            memberships: true,
+          },
+        },
+      },
+    });
+
+    if (!organization) {
+      throw new Error('Organization not found');
+    }
+
+    return organization;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get all organizations with filtering and pagination
+ */
+export const getOrganizations = async (query: OrganizationQuery) => {
+  try {
+    const { page, limit, sortBy, sortOrder, ownerId, search } = query;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.OrganizationWhereInput = {};
+
+    if (ownerId) {
+      where.ownerId = ownerId;
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { code: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [organizations, total] = await Promise.all([
+      prisma.organization.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          owner: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+          _count: {
+            select: {
+              chains: true,
+              restaurants: true,
+              memberships: true,
+            },
+          },
+        },
+      }),
+      prisma.organization.count({ where }),
+    ]);
+
+    return {
+      data: organizations,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update organization
+ */
+export const updateOrganization = async (id: string, data: UpdateOrganization) => {
+  try {
+    const organization = await prisma.organization.update({
+      where: { id },
+      data: {
+        name: data.name,
+        code: data.code,
+        description: data.description !== undefined ? data.description || null : undefined,
+        logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
+      },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        _count: {
+          select: {
+            chains: true,
+            restaurants: true,
+            memberships: true,
+          },
+        },
+      },
+    });
+
+    return organization;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('Organization code already exists');
+      }
+      if (error.code === 'P2025') {
+        throw new Error('Organization not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Delete organization
+ */
+export const deleteOrganization = async (id: string) => {
+  try {
+    await prisma.organization.delete({
+      where: { id },
+    });
+
+    return { message: 'Organization deleted successfully' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Organization not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Transfer organization ownership
+ */
+export const transferOwnership = async (data: TransferOwnership) => {
+  try {
+    const { organizationId, newOwnerId } = data;
+
+    // Check if new owner exists
+    const newOwner = await prisma.user.findUnique({
+      where: { id: newOwnerId },
+    });
+
+    if (!newOwner) {
+      throw new Error('New owner not found');
+    }
+
+    // Check if new owner is a member
+    const membership = await prisma.organizationMembership.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId,
+          userId: newOwnerId,
+        },
+      },
+    });
+
+    if (!membership) {
+      throw new Error('New owner must be a member of the organization');
+    }
+
+    // Update organization owner
+    const organization = await prisma.organization.update({
+      where: { id: organizationId },
+      data: {
+        ownerId: newOwnerId,
+      },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return organization;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Organization not found');
+      }
+    }
+    throw error;
+  }
+};
+
+// =========================
+// ORGANIZATION MEMBERSHIP SERVICES
+// =========================
+
+/**
+ * Create organization membership
+ */
+export const createOrganizationMembership = async (data: CreateOrganizationMembership) => {
+  try {
+    const membership = await prisma.organizationMembership.create({
+      data: {
+        organizationId: data.organizationId,
+        userId: data.userId,
+        role: data.role,
+        joinedAt: data.joinedAt || null,
+        invitedAt: data.invitedAt || null,
+      },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            logoUrl: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return membership;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('User is already a member of this organization');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('Organization or user not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get membership by ID
+ */
+export const getOrganizationMembershipById = async (id: string) => {
+  try {
+    const membership = await prisma.organizationMembership.findUnique({
+      where: { id },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            logoUrl: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    if (!membership) {
+      throw new Error('Membership not found');
+    }
+
+    return membership;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get organization memberships with filtering
+ */
+export const getOrganizationMemberships = async (query: OrganizationMembershipQuery) => {
+  try {
+    const { page, limit, sortBy, sortOrder, organizationId, userId, role } = query;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.OrganizationMembershipWhereInput = {};
+
+    if (organizationId) {
+      where.organizationId = organizationId;
+    }
+
+    if (userId) {
+      where.userId = userId;
+    }
+
+    if (role) {
+      where.role = role;
+    }
+
+    const [memberships, total] = await Promise.all([
+      prisma.organizationMembership.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          organization: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              logoUrl: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      }),
+      prisma.organizationMembership.count({ where }),
+    ]);
+
+    return {
+      data: memberships,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update organization membership
+ */
+export const updateOrganizationMembership = async (id: string, data: UpdateOrganizationMembership) => {
+  try {
+    const membership = await prisma.organizationMembership.update({
+      where: { id },
+      data: {
+        role: data.role,
+        joinedAt: data.joinedAt !== undefined ? data.joinedAt || null : undefined,
+        invitedAt: data.invitedAt !== undefined ? data.invitedAt || null : undefined,
+      },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            logoUrl: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return membership;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Membership not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Delete organization membership
+ */
+export const deleteOrganizationMembership = async (id: string) => {
+  try {
+    await prisma.organizationMembership.delete({
+      where: { id },
+    });
+
+    return { message: 'Membership deleted successfully' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Membership not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Bulk add members to organization
+ */
+export const bulkAddMembers = async (data: BulkAddMembers) => {
+  try {
+    const { organizationId, members } = data;
+
+    // Verify organization exists
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!organization) {
+      throw new Error('Organization not found');
+    }
+
+    // Create memberships
+    const memberships = await prisma.$transaction(
+      members.map((member) =>
+        prisma.organizationMembership.create({
+          data: {
+            organizationId,
+            userId: member.userId,
+            role: member.role,
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        })
+      )
+    );
+
+    return {
+      added: memberships.length,
+      memberships,
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('One or more users are already members');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('One or more users not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Bulk update member roles
+ */
+export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
+  try {
+    const { organizationId, updates } = data;
+
+    const updatedMemberships = await prisma.$transaction(
+      updates.map((update) =>
+        prisma.organizationMembership.update({
+          where: {
+            organizationId_userId: {
+              organizationId,
+              userId: update.userId,
+            },
+          },
+          data: {
+            role: update.role,
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        })
+      )
+    );
+
+    return {
+      updated: updatedMemberships.length,
+      memberships: updatedMemberships,
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('One or more memberships not found');
+      }
+    }
+    throw error;
+  }
+};
+
+// =========================
+// RESTAURANT CHAIN SERVICES
+// =========================
+
+/**
+ * Create restaurant chain
+ */
+export const createRestaurantChain = async (data: CreateRestaurantChain) => {
+  try {
+    const chain = await prisma.restaurantChain.create({
+      data: {
+        name: data.name,
+        description: data.description || null,
+        logoUrl: data.logoUrl || null,
+        organizationId: data.organizationId,
+      },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+        _count: {
+          select: {
+            restaurants: true,
+          },
+        },
+      },
+    });
+
+    return chain;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2003') {
+        throw new Error('Organization not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant chain by ID
+ */
+export const getRestaurantChainById = async (id: string) => {
+  try {
+    const chain = await prisma.restaurantChain.findUnique({
+      where: { id },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+        restaurants: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            address: true,
+            status: true,
+            createdAt: true,
+          },
+        },
+        _count: {
+          select: {
+            restaurants: true,
+          },
+        },
+      },
+    });
+
+    if (!chain) {
+      throw new Error('Restaurant chain not found');
+    }
+
+    return chain;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant chains with filtering
+ */
+export const getRestaurantChains = async (query: RestaurantChainQuery) => {
+  try {
+    const { page, limit, sortBy, sortOrder, organizationId, search } = query;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.RestaurantChainWhereInput = {};
+
+    if (organizationId) {
+      where.organizationId = organizationId;
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [chains, total] = await Promise.all([
+      prisma.restaurantChain.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          organization: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            },
+          },
+          _count: {
+            select: {
+              restaurants: true,
+            },
+          },
+        },
+      }),
+      prisma.restaurantChain.count({ where }),
+    ]);
+
+    return {
+      data: chains,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update restaurant chain
+ */
+export const updateRestaurantChain = async (id: string, data: UpdateRestaurantChain) => {
+  try {
+    const chain = await prisma.restaurantChain.update({
+      where: { id },
+      data: {
+        name: data.name,
+        description: data.description !== undefined ? data.description || null : undefined,
+        logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
+      },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+        _count: {
+          select: {
+            restaurants: true,
+          },
+        },
+      },
+    });
+
+    return chain;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant chain not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Delete restaurant chain
+ */
+export const deleteRestaurantChain = async (id: string) => {
+  try {
+    await prisma.restaurantChain.delete({
+      where: { id },
+    });
+
+    return { message: 'Restaurant chain deleted successfully' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant chain not found');
+      }
+    }
+    throw error;
+  }
+};
+
+// =========================
+// RESTAURANT USER ROLE SERVICES
+// =========================
+
+/**
+ * Create restaurant user role
+ */
+export const createRestaurantUserRole = async (data: CreateRestaurantUserRole) => {
+  try {
+    const role = await prisma.restaurantUserRole.create({
+      data: {
+        restaurantId: data.restaurantId,
+        userId: data.userId,
+        role: data.role,
+        status: data.status,
+        hourlyRate: data.hourlyRate ? new Prisma.Decimal(data.hourlyRate) : null,
+        joinedAt: data.joinedAt,
+        leftAt: data.leftAt || null,
+      },
+      include: {
+        restaurant: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            address: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return {
+      ...role,
+      hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('User already has a role in this restaurant');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('Restaurant or user not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant user role by ID
+ */
+export const getRestaurantUserRoleById = async (id: string) => {
+  try {
+    const role = await prisma.restaurantUserRole.findUnique({
+      where: { id },
+      include: {
+        restaurant: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            address: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    if (!role) {
+      throw new Error('Restaurant user role not found');
+    }
+
+    return {
+      ...role,
+      hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant user roles with filtering
+ */
+export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => {
+  try {
+    const { page, limit, sortBy, sortOrder, restaurantId, userId, role, status } = query;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.RestaurantUserRoleWhereInput = {};
+
+    if (restaurantId) {
+      where.restaurantId = restaurantId;
+    }
+
+    if (userId) {
+      where.userId = userId;
+    }
+
+    if (role) {
+      where.role = role;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    const [roles, total] = await Promise.all([
+      prisma.restaurantUserRole.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          restaurant: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              address: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      }),
+      prisma.restaurantUserRole.count({ where }),
+    ]);
+
+    return {
+      data: roles.map(role => ({
+        ...role,
+        hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update restaurant user role
+ */
+export const updateRestaurantUserRole = async (id: string, data: UpdateRestaurantUserRole) => {
+  try {
+    const role = await prisma.restaurantUserRole.update({
+      where: { id },
+      data: {
+        role: data.role,
+        status: data.status,
+        hourlyRate: data.hourlyRate !== undefined ? (data.hourlyRate ? new Prisma.Decimal(data.hourlyRate) : null) : undefined,
+        leftAt: data.leftAt !== undefined ? data.leftAt || null : undefined,
+      },
+      include: {
+        restaurant: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            address: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return {
+      ...role,
+      hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant user role not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Delete restaurant user role
+ */
+export const deleteRestaurantUserRole = async (id: string) => {
+  try {
+    await prisma.restaurantUserRole.delete({
+      where: { id },
+    });
+
+    return { message: 'Restaurant user role deleted successfully' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant user role not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Bulk add staff to restaurant
+ */
+export const bulkAddStaff = async (data: BulkAddStaff) => {
+  try {
+    const { restaurantId, staff } = data;
+
+    // Verify restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    // Create staff roles
+    const roles = await prisma.$transaction(
+      staff.map((member) =>
+        prisma.restaurantUserRole.create({
+          data: {
+            restaurantId,
+            userId: member.userId,
+            role: member.role,
+            hourlyRate: member.hourlyRate ? new Prisma.Decimal(member.hourlyRate) : null,
+            joinedAt: new Date(),
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        })
+      )
+    );
+
+    return {
+      added: roles.length,
+      staff: roles.map(role => ({
+        ...role,
+        hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+      })),
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('One or more users already have roles in this restaurant');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('One or more users not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get organization statistics
+ */
+export const getOrganizationStatistics = async (organizationId: string) => {
+  try {
+    const [
+      totalChains,
+      totalRestaurants,
+      totalMembers,
+      activeMembers,
+      recentMembers,
+    ] = await Promise.all([
+      prisma.restaurantChain.count({
+        where: { organizationId },
+      }),
+      prisma.restaurant.count({
+        where: { organizationId },
+      }),
+      prisma.organizationMembership.count({
+        where: { organizationId },
+      }),
+      prisma.organizationMembership.count({
+        where: {
+          organizationId,
+          joinedAt: { not: null },
+        },
+      }),
+      prisma.organizationMembership.findMany({
+        where: { organizationId },
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      totalChains,
+      totalRestaurants,
+      totalMembers,
+      activeMembers,
+      pendingMembers: totalMembers - activeMembers,
+      recentMembers,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant staff statistics
+ */
+export const getRestaurantStaffStatistics = async (restaurantId: string) => {
+  try {
+    const [
+      totalStaff,
+      activeStaff,
+      staffByRole,
+      recentStaff,
+    ] = await Promise.all([
+      prisma.restaurantUserRole.count({
+        where: { restaurantId },
+      }),
+      prisma.restaurantUserRole.count({
+        where: {
+          restaurantId,
+          status: 'active',
+        },
+      }),
+      prisma.restaurantUserRole.groupBy({
+        by: ['role'],
+        where: { restaurantId },
+        _count: true,
+      }),
+      prisma.restaurantUserRole.findMany({
+        where: { restaurantId },
+        take: 5,
+        orderBy: { joinedAt: 'desc' },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      totalStaff,
+      activeStaff,
+      inactiveStaff: totalStaff - activeStaff,
+      staffByRole: staffByRole.map(item => ({
+        role: item.role,
+        count: item._count,
+      })),
+      recentStaff: recentStaff.map(role => ({
+        ...role,
+        hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
+      })),
+    };
+  } catch (error) {
+    throw error;
+  }
+};

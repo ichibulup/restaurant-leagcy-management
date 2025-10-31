@@ -322,54 +322,54 @@ export const UpdateUserSchema = z.object({
 });
 
 /** ===== Address ===== */
-export const AddressSchema = z.object({
-  id: z.string().uuid(),
-  userId: z.string().uuid(),
-  recipientName: z.string(),
-  recipientPhone: z.string(),
-  streetAddress: z.string(),
-  ward: z.string().optional(),
-  district: z.string(),
-  city: z.string(),
-  country: z.string().default("Vietnam"),
-  lat: DecimalLike.nullable().optional(),
-  lng: DecimalLike.nullable().optional(),
-  tag: z.string().optional(),
-  note: z.string().optional(),
-  isDefault: z.boolean().default(false),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-export const CreateAddressSchema = z.object({
-  userId: z.string().uuid(),
-  recipientName: z.string(),
-  recipientPhone: z.string(),
-  streetAddress: z.string(),
-  ward: z.string().optional(),
-  district: z.string(),
-  city: z.string(),
-  country: z.string().default("Vietnam").optional(),
-  lat: DecimalLike.optional(),
-  lng: DecimalLike.optional(),
-  tag: z.string().optional(),
-  note: z.string().optional(),
-  isDefault: z.boolean().optional(),
-});
-export const UpdateAddressSchema = z.object({
-  id: z.string().uuid(),
-  recipientName: z.string().optional(),
-  recipientPhone: z.string().optional(),
-  streetAddress: z.string().optional(),
-  ward: z.string().optional(),
-  district: z.string().optional(),
-  city: z.string().optional(),
-  country: z.string().optional(),
-  lat: DecimalLike.nullable().optional(),
-  lng: DecimalLike.nullable().optional(),
-  tag: z.string().optional(),
-  note: z.string().optional(),
-  isDefault: z.boolean().optional(),
-});
+// export const AddressSchema = z.object({
+//   id: z.string().uuid(),
+//   userId: z.string().uuid(),
+//   recipientName: z.string(),
+//   recipientPhone: z.string(),
+//   streetAddress: z.string(),
+//   ward: z.string().optional(),
+//   district: z.string(),
+//   city: z.string(),
+//   country: z.string().default("Vietnam"),
+//   lat: DecimalLike.nullable().optional(),
+//   lng: DecimalLike.nullable().optional(),
+//   tag: z.string().optional(),
+//   note: z.string().optional(),
+//   isDefault: z.boolean().default(false),
+//   createdAt: z.date(),
+//   updatedAt: z.date(),
+// });
+// export const CreateAddressSchema = z.object({
+//   userId: z.string().uuid(),
+//   recipientName: z.string(),
+//   recipientPhone: z.string(),
+//   streetAddress: z.string(),
+//   ward: z.string().optional(),
+//   district: z.string(),
+//   city: z.string(),
+//   country: z.string().default("Vietnam").optional(),
+//   lat: DecimalLike.optional(),
+//   lng: DecimalLike.optional(),
+//   tag: z.string().optional(),
+//   note: z.string().optional(),
+//   isDefault: z.boolean().optional(),
+// });
+// export const UpdateAddressSchema = z.object({
+//   id: z.string().uuid(),
+//   recipientName: z.string().optional(),
+//   recipientPhone: z.string().optional(),
+//   streetAddress: z.string().optional(),
+//   ward: z.string().optional(),
+//   district: z.string().optional(),
+//   city: z.string().optional(),
+//   country: z.string().optional(),
+//   lat: DecimalLike.nullable().optional(),
+//   lng: DecimalLike.nullable().optional(),
+//   tag: z.string().optional(),
+//   note: z.string().optional(),
+//   isDefault: z.boolean().optional(),
+// });
 
 /** ===== Conversation / Message ===== */
 export const ConversationSchema = z.object({
@@ -447,3 +447,146 @@ export const UpdateDeviceTokenSchema = z.object({
   token: z.string().min(10).optional(),
   platform: DevicePlatform.optional(),
 });
+
+// =========================
+// ADDRESS SCHEMAS
+// =========================
+
+/**
+ * Base Address Schema matching Prisma model
+ */
+export const AddressSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+  recipientName: z.string(),
+  recipientPhone: z.string(),
+  streetAddress: z.string(),
+  ward: z.string().nullable(),
+  district: z.string(),
+  city: z.string(),
+  country: z.string(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  tag: z.string().nullable(),
+  note: z.string().nullable(),
+  isDefault: z.boolean(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export type Address = z.infer<typeof AddressSchema>;
+
+/**
+ * Create Address Schema with validation
+ */
+export const CreateAddressSchema = z.object({
+  userId: z.string().uuid('Invalid user ID'),
+  recipientName: z
+    .string()
+    .min(1, 'Recipient name is required')
+    .max(100, 'Recipient name too long'),
+  recipientPhone: z
+    .string()
+    .min(10, 'Phone number must be at least 10 digits')
+    .max(15, 'Phone number too long')
+    .regex(/^[0-9+\-() ]+$/, 'Invalid phone number format'),
+  streetAddress: z
+    .string()
+    .min(1, 'Street address is required')
+    .max(200, 'Street address too long'),
+  ward: z.string().max(100, 'Ward name too long').optional(),
+  district: z
+    .string()
+    .min(1, 'District is required')
+    .max(100, 'District name too long'),
+  city: z.string().min(1, 'City is required').max(100, 'City name too long'),
+  country: z.string().max(100, 'Country name too long').default('Vietnam'),
+  lat: z
+    .number()
+    .min(-90, 'Latitude must be between -90 and 90')
+    .max(90, 'Latitude must be between -90 and 90')
+    .optional(),
+  lng: z
+    .number()
+    .min(-180, 'Longitude must be between -180 and 180')
+    .max(180, 'Longitude must be between -180 and 180')
+    .optional(),
+  tag: z
+    .string()
+    .max(50, 'Tag too long')
+    .regex(/^[a-z0-9-]+$/, 'Tag must contain only lowercase letters, numbers, and hyphens')
+    .optional(),
+  note: z.string().max(500, 'Note too long').optional(),
+  isDefault: z.boolean().default(false),
+});
+
+export type CreateAddress = z.infer<typeof CreateAddressSchema>;
+
+/**
+ * Update Address Schema - all fields optional
+ */
+export const UpdateAddressSchema = z.object({
+  recipientName: z
+    .string()
+    .min(1, 'Recipient name is required')
+    .max(100, 'Recipient name too long')
+    .optional(),
+  recipientPhone: z
+    .string()
+    .min(10, 'Phone number must be at least 10 digits')
+    .max(15, 'Phone number too long')
+    .regex(/^[0-9+\-() ]+$/, 'Invalid phone number format')
+    .optional(),
+  streetAddress: z
+    .string()
+    .min(1, 'Street address is required')
+    .max(200, 'Street address too long')
+    .optional(),
+  ward: z.string().max(100, 'Ward name too long').optional(),
+  district: z
+    .string()
+    .min(1, 'District is required')
+    .max(100, 'District name too long')
+    .optional(),
+  city: z.string().min(1, 'City is required').max(100, 'City name too long').optional(),
+  country: z.string().max(100, 'Country name too long').optional(),
+  lat: z
+    .number()
+    .min(-90, 'Latitude must be between -90 and 90')
+    .max(90, 'Latitude must be between -90 and 90')
+    .optional(),
+  lng: z
+    .number()
+    .min(-180, 'Longitude must be between -180 and 180')
+    .max(180, 'Longitude must be between -180 and 180')
+    .optional(),
+  tag: z
+    .string()
+    .max(50, 'Tag too long')
+    .regex(/^[a-z0-9-]+$/, 'Tag must contain only lowercase letters, numbers, and hyphens')
+    .optional(),
+  note: z.string().max(500, 'Note too long').optional(),
+  isDefault: z.boolean().optional(),
+});
+
+export type UpdateAddress = z.infer<typeof UpdateAddressSchema>;
+
+/**
+ * Address Query Schema for filtering and pagination
+ */
+export const AddressQuerySchema = z.object({
+  userId: z.string().uuid('Invalid user ID').optional(),
+  city: z.string().optional(),
+  district: z.string().optional(),
+  tag: z.string().optional(),
+  isDefault: z.coerce.boolean().optional(),
+  search: z.string().optional(), // Search in recipientName, streetAddress, district, city
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z
+    .enum(['recipientName', 'city', 'district', 'isDefault', 'createdAt', 'updatedAt'])
+    .default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export type AddressQuery = z.infer<typeof AddressQuerySchema>;

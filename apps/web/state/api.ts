@@ -90,10 +90,26 @@ const baseQueryWithAuth: BaseQueryFn<
       isGraphQL: !!(errorData?.errors)
     });
 
-    // Chỉ hiển thị toast cho lỗi nghiêm trọng (không phải registration)
+    // Chỉ hiển thị toast cho lỗi nghiêm trọng
     if (typeof status === 'number' && status >= 400) {
-      // Không hiển thị toast cho registration để tránh double error
-      if (!args.url?.includes('/auth/register')) {
+      // Danh sách các endpoint không hiển thị toast
+      const silentEndpoints = [
+        '/auth/register',
+        '/auth/me', // Không show toast cho /me vì sẽ gọi nhiều lần
+      ];
+      
+      const shouldShowToast = !silentEndpoints.some(endpoint => 
+        (args as any)?.url?.includes?.(endpoint) || 
+        (typeof args === 'string' && args.includes(endpoint))
+      );
+      
+      // Đặc biệt không show toast cho 401 của /auth/me
+      const is401OnMe = status === 401 && (
+        (args as any)?.url?.includes?.('/auth/me') ||
+        (typeof args === 'string' && args.includes('/auth/me'))
+      );
+      
+      if (shouldShowToast && !is401OnMe) {
         toast.error(errorMessage);
       }
     }
@@ -232,7 +248,14 @@ export const api = createApi({
     }),
     
     // Verify email
-    verifyEmail: builder.mutation<any, { email?: string; token?: string; token_hash?: string; type: string }>({
+    verifyEmail: builder.mutation<any, { 
+      email?: string; 
+      token?: string; 
+      token_hash?: string; 
+      access_token?: string;
+      refresh_token?: string;
+      type: string 
+    }>({
       query: (data) => ({
         url: "/auth/verify-email",
         method: "POST",

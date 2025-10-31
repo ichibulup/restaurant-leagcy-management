@@ -29,23 +29,92 @@ export function VerifyEmailForm() {
     if (!isClient) return; // Wait for client-side hydration
     
     const handleVerifyEmail = async () => {
-      // Supabase sends different parameters in the URL
+      // Supabase sends different parameters depending on verification method
       const token = searchParams.get("token") || searchParams.get("access_token");
       const type = searchParams.get("type");
       const email = searchParams.get("email");
       const hash = searchParams.get("hash");
       const refreshToken = searchParams.get("refresh_token");
+      const code = searchParams.get("code"); // OTP code from email link
 
       console.log('URL parameters:', {
-        token,
+        token: !!token,
         type,
         email,
-        hash,
-        refreshToken,
+        hash: !!hash,
+        refreshToken: !!refreshToken,
+        code: !!code,
         allParams: Object.fromEntries(searchParams.entries())
       });
 
-      // Check if we have the required parameters
+      // **PRIORITY 1: Handle OTP code from email (most common)**
+      if (code) {
+        console.log('✅ Found OTP code in URL - proceeding with token_hash verification');
+        try {
+          const { error } = await verifyEmail({ 
+            token_hash: code,
+            type: type || 'email'
+          });
+
+          if (error) {
+            console.error('❌ OTP code verification error:', error);
+            setError(error.message);
+            setIsLoading(false);
+            return;
+          }
+
+          console.log('✅ Email verification successful with OTP code');
+          setIsVerified(true);
+          toast.success("Email đã được xác thực thành công!");
+          
+          // Redirect to dashboard after 2 seconds
+          setTimeout(() => {
+            router.push("/dashboard");
+          }, 2000);
+          return;
+        } catch (err) {
+          console.error('❌ OTP code verification failed:', err);
+          setError("Có lỗi xảy ra khi xác thực email");
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // **PRIORITY 2: Supabase magic link with access_token and refresh_token**
+      if (token && refreshToken) {
+        console.log('✅ Found access_token and refresh_token in URL - proceeding with verification');
+        try {
+          const { error } = await verifyEmail({ 
+            access_token: token,
+            refresh_token: refreshToken,
+            type: type || 'email'
+          });
+
+          if (error) {
+            console.error('❌ Verification error:', error);
+            setError(error.message);
+            setIsLoading(false);
+            return;
+          }
+
+          console.log('✅ Email verification successful');
+          setIsVerified(true);
+          toast.success("Email đã được xác thực thành công!");
+          
+          // Redirect to dashboard after 2 seconds
+          setTimeout(() => {
+            router.push("/dashboard");
+          }, 2000);
+          return;
+        } catch (err) {
+          console.error('❌ Verification failed:', err);
+          setError("Có lỗi xảy ra khi xác thực email");
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // Check if we have the required parameters for other verification methods
       if (!token && !hash) {
         setError("Liên kết xác thực không hợp lệ");
         setIsLoading(false);
@@ -56,19 +125,8 @@ export function VerifyEmailForm() {
       const verificationType = type || 'email';
 
       try {
-        console.log('Verifying email with:', { email, token, type: verificationType });
+        console.log('Verifying email with:', { email, token: !!token, hash: !!hash, type: verificationType });
         
-        // For development: if token is 'dev123', simulate successful verification
-        if (token === 'dev123') {
-          console.log('Development mode: simulating successful verification');
-          setIsVerified(true);
-          toast.success("Email đã được xác thực thành công! (Development mode)");
-          setTimeout(() => {
-            router.push("/dashboard");
-          }, 3000);
-          return;
-        }
-
         // If we have hash (Supabase format), try to verify with API
         if (hash) {
           console.log('Using hash verification via API');
@@ -90,14 +148,14 @@ export function VerifyEmailForm() {
             toast.success("Email đã được xác thực thành công!");
             setTimeout(() => {
               router.push("/dashboard");
-            }, 3000);
+            }, 2000);
             return;
           } catch (hashErr) {
             console.error('Hash verification failed:', hashErr);
           }
         }
         
-        // Fallback to API verification
+        // Fallback to API verification with token and email
         if (email && token) {
           const { error } = await verifyEmail({ email, token, type: verificationType });
 
@@ -110,10 +168,10 @@ export function VerifyEmailForm() {
           setIsVerified(true);
           toast.success("Email đã được xác thực thành công!");
           
-          // Redirect to dashboard after 3 seconds
+          // Redirect to dashboard after 2 seconds
           setTimeout(() => {
             router.push("/dashboard");
-          }, 3000);
+          }, 2000);
         } else {
           setError("Thiếu thông tin xác thực");
           setIsLoading(false);

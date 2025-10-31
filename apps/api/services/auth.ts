@@ -6,8 +6,16 @@ import {
   revokeSessionSchema,
 } from "@/schemas/auth";
 import {
-  registerSchema, loginSchema, logoutSchema, forgotSchema,
-  resetSchema, verifyEmailSchema, verifyEmailHashSchema, startOAuthSchema, oauthCallbackSchema,
+  registerSchema,
+  loginSchema,
+  logoutSchema,
+  forgotSchema,
+  resetSchema,
+  verifyEmailSchema,
+  verifyEmailHashSchema,
+  verifyEmailAccessTokenSchema,
+  startOAuthSchema,
+  oauthCallbackSchema,
 } from "@/schemas/auth";
 import { makeSupabaseForToken, supabase } from "@/utils/supabase/client";
 import { supabaseAdmin } from "@/utils/supabase/admin";
@@ -208,25 +216,121 @@ export const Auth = {
 
   async verifyEmail(input: unknown) {
     try {
-      // Try to parse as hash verification first
-      if ((input as any).token_hash) {
+      // Try to parse as access_token verification first (Supabase email format)
+      if ((input as any).access_token) {
+        const { access_token, refresh_token, type } = verifyEmailAccessTokenSchema.parse(input);
+        console.log('🔍 Verifying with access_token:', { 
+          hasAccessToken: !!access_token, 
+          hasRefreshToken: !!refresh_token, 
+          type 
+        });
+        
+        // Create a session with the access_token and refresh_token
+        const { data, error } = await supabase.auth.setSession({
+          access_token,
+          refresh_token: refresh_token || ''
+        });
+        
+        if (error) {
+          console.error('❌ Session creation failed:', error.message);
+          throw httpError(400, error.message);
+        }
+
+        console.log('✅ Session created successfully:', { 
+          hasUser: !!data.user, 
+          hasSession: !!data.session,
+          userEmailConfirmed: data.user?.email_confirmed_at,
+          sessionAccessToken: !!data.session?.access_token,
+          sessionRefreshToken: !!data.session?.refresh_token
+        });
+
+        if (data.user) {
+          // Sync user to database and update email verification status
+          const dbUser = await User.syncFromSupabase(data.user);
+          console.log('✅ User synced to database:', dbUser.email);
+          
+          // Ensure email is marked as verified in our database
+          if (data.user.email_confirmed_at) {
+            await User.updateProfile({
+              userId: dbUser.id,
+              emailVerified: new Date(data.user.email_confirmed_at),
+            } as any);
+            console.log('✅ Email verification status updated in database');
+          }
+        }
+
+        return { user: data.user, session: data.session };
+      }
+      // Try to parse as hash verification
+      else if ((input as any).token_hash) {
         const { token_hash, type } = verifyEmailHashSchema.parse(input);
+        console.log('🔍 Verifying with token_hash:', { type });
+        
         const { data, error } = await supabase.auth.verifyOtp({
           token_hash,
           type
         });
-        if (error) throw httpError(400, error.message);
+        
+        if (error) {
+          console.error('❌ Hash verification failed:', error.message);
+          throw httpError(400, error.message);
+        }
 
-        if (data.user) await User.syncFromSupabase(data.user);
+        console.log('✅ Hash verification successful:', {
+          hasUser: !!data.user,
+          hasSession: !!(data as any).session,
+          userEmailConfirmed: data.user?.email_confirmed_at
+        });
 
+        if (data.user) {
+          // Sync user and update verification status
+          const dbUser = await User.syncFromSupabase(data.user);
+          console.log('✅ User synced to database:', dbUser.email);
+          
+          // Ensure email is marked as verified in our database
+          if (data.user.email_confirmed_at) {
+            await User.updateProfile({
+              userId: dbUser.id,
+              emailVerified: new Date(data.user.email_confirmed_at),
+            } as any);
+            console.log('✅ Email verification status updated in database');
+          }
+        }
+
+        // Return session from verifyOtp response
         return { user: data.user, session: (data as any).session ?? null };
       } else {
         // Fallback to token verification
         const { email, token, type } = verifyEmailSchema.parse(input);
+        console.log('🔍 Verifying with email and token:', { email, type });
+        
         const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
-        if (error) throw httpError(400, error.message);
+        
+        if (error) {
+          console.error('❌ Token verification failed:', error.message);
+          throw httpError(400, error.message);
+        }
 
-        if (data.user) await User.syncFromSupabase(data.user);
+        console.log('✅ Token verification successful:', {
+          hasUser: !!data.user,
+          hasSession: !!(data as any).session,
+          userEmailConfirmed: data.user?.email_confirmed_at
+        });
+
+        if (data.user) {
+          // Sync user and update verification status
+          const dbUser = await User.syncFromSupabase(data.user);
+          console.log('✅ User synced to database:', dbUser.email);
+          
+          // Ensure email is marked as verified in our database
+          if (data.user.email_confirmed_at) {
+            await User.updateProfile({
+              userId: dbUser.id,
+              emailVerified: new Date(data.user.email_confirmed_at),
+            } as any);
+            console.log('✅ Email verification status updated in database');
+          }
+        }
 
         return { user: data.user, session: (data as any).session ?? null };
       }
