@@ -136,7 +136,7 @@ export const getSupplierByIdController = async (req: Request, res: Response) => 
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier ID format',
@@ -217,7 +217,7 @@ export const updateSupplierController = async (req: Request, res: Response) => {
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier ID format',
@@ -260,7 +260,7 @@ export const deleteSupplierController = async (req: Request, res: Response) => {
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier ID format',
@@ -360,7 +360,7 @@ export const getSupplierItemByIdController = async (req: Request, res: Response)
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier item ID format',
@@ -441,7 +441,7 @@ export const updateSupplierItemController = async (req: Request, res: Response) 
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier item ID format',
@@ -475,7 +475,7 @@ export const deleteSupplierItemController = async (req: Request, res: Response) 
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid supplier item ID format',
@@ -582,7 +582,7 @@ export const getPurchaseOrderByIdController = async (req: Request, res: Response
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order ID format',
@@ -670,7 +670,7 @@ export const updatePurchaseOrderController = async (req: Request, res: Response)
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order ID format',
@@ -704,7 +704,7 @@ export const deletePurchaseOrderController = async (req: Request, res: Response)
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order ID format',
@@ -786,7 +786,7 @@ export const getPurchaseOrderItemByIdController = async (req: Request, res: Resp
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order item ID format',
@@ -867,7 +867,7 @@ export const updatePurchaseOrderItemController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order item ID format',
@@ -901,7 +901,7 @@ export const deletePurchaseOrderItemController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid purchase order item ID format',

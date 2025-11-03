@@ -156,7 +156,18 @@ export const api = createApi({
     "Recipes",
     "Inventory",
     "Table",
-    "Reservations"
+    "Reservations",
+    "Promotions",
+    "Vouchers",
+    "Analytics",
+    "Delivery",
+    "Feedback",
+    "Finance",
+    "Marketplace",
+    "Notifications",
+    "Organizations",
+    "Supply",
+    "Wallet"
   ],
   endpoints: (builder) => ({
     // ========== AUTHENTICATION API ENDPOINTS ==========
@@ -1200,6 +1211,392 @@ export const api = createApi({
     //   },
     // }),
 
+    // ========== NOTIFICATION API ENDPOINTS ==========
+    getAllNotifications: builder.query<any[], void>({
+      query: () => "/notifications",
+      providesTags: ["Notifications"],
+    }),
+    getNotificationById: builder.query<any, string>({
+      query: (id) => `/notifications/${id}`,
+      providesTags: ["Notifications"],
+    }),
+    getMyNotifications: builder.query<any[], void>({
+      query: () => "/notifications/me",
+      providesTags: ["Notifications"],
+    }),
+    markNotificationAsRead: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/notifications/${id}/read`,
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Notifications"],
+    }),
+    markAllNotificationsAsRead: builder.mutation<any, void>({
+      query: () => ({
+        url: "/notifications/read-all",
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Notifications"],
+    }),
+    deleteNotification: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/notifications/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Notifications"],
+    }),
+
+    // ========== ORGANIZATION API ENDPOINTS ==========
+    getAllOrganizations: builder.query<any[], void>({
+      query: () => "/organizations",
+      providesTags: ["Organizations"],
+    }),
+    getOrganizationById: builder.query<any, string>({
+      query: (id) => `/organizations/${id}`,
+      providesTags: ["Organizations"],
+    }),
+    createOrganization: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/organizations",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Organizations"],
+    }),
+    updateOrganization: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/organizations/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Organizations"],
+    }),
+    deleteOrganization: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/organizations/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Organizations"],
+    }),
+    getOrganizationMembers: builder.query<any[], string>({
+      query: (id) => `/organizations/${id}/members`,
+      providesTags: ["Organizations"],
+    }),
+    addOrganizationMember: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/organizations/${id}/members`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Organizations"],
+    }),
+    removeOrganizationMember: builder.mutation<any, { orgId: string; memberId: string }>({
+      query: ({ orgId, memberId }) => ({
+        url: `/organizations/${orgId}/members/${memberId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Organizations"],
+    }),
+
+    // ========== SUPPLY API ENDPOINTS ==========
+    getAllSupplies: builder.query<any[], void>({
+      query: () => "/supplies",
+      providesTags: ["Supply"],
+    }),
+    getSupplyById: builder.query<any, string>({
+      query: (id) => `/supplies/${id}`,
+      providesTags: ["Supply"],
+    }),
+    createSupply: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/supplies",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    updateSupply: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/supplies/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    deleteSupply: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/supplies/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    getSuppliers: builder.query<any[], void>({
+      query: () => "/supplies/suppliers",
+      providesTags: ["Supply"],
+    }),
+    createSupplier: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/supplies/suppliers",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    getPurchaseOrders: builder.query<any[], void>({
+      query: () => "/supplies/purchase-orders",
+      providesTags: ["Supply"],
+    }),
+    createPurchaseOrder: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/supplies/purchase-orders",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+
+    // ========== ANALYTICS API ENDPOINTS ==========
+    getDashboardAnalytics: builder.query<any, void>({
+      query: () => "/analytics/dashboard",
+      providesTags: ["Analytics"],
+    }),
+    getSalesAnalytics: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/analytics/sales",
+        params,
+      }),
+      providesTags: ["Analytics"],
+    }),
+    getRevenueAnalytics: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/analytics/revenue",
+        params,
+      }),
+      providesTags: ["Analytics"],
+    }),
+    getCustomerAnalytics: builder.query<any, void>({
+      query: () => "/analytics/customers",
+      providesTags: ["Analytics"],
+    }),
+    getProductPerformance: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/analytics/product-performance",
+        params,
+      }),
+      providesTags: ["Analytics"],
+    }),
+    getInventoryAnalytics: builder.query<any, void>({
+      query: () => "/analytics/inventory",
+      providesTags: ["Analytics"],
+    }),
+    getStaffPerformance: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/analytics/staff-performance",
+        params,
+      }),
+      providesTags: ["Analytics"],
+    }),
+
+    // ========== DELIVERY API ENDPOINTS ==========
+    getAllDeliveries: builder.query<any[], void>({
+      query: () => "/deliveries",
+      providesTags: ["Delivery"],
+    }),
+    getDeliveryById: builder.query<any, string>({
+      query: (id) => `/deliveries/${id}`,
+      providesTags: ["Delivery"],
+    }),
+    createDelivery: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/deliveries",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Delivery"],
+    }),
+    updateDelivery: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/deliveries/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Delivery"],
+    }),
+    updateDeliveryStatus: builder.mutation<any, { id: string; status: string }>({
+      query: ({ id, status }) => ({
+        url: `/deliveries/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Delivery"],
+    }),
+    assignDeliveryDriver: builder.mutation<any, { id: string; driverId: string }>({
+      query: ({ id, driverId }) => ({
+        url: `/deliveries/${id}/assign`,
+        method: "PATCH",
+        body: { driverId },
+      }),
+      invalidatesTags: ["Delivery"],
+    }),
+    trackDelivery: builder.query<any, string>({
+      query: (id) => `/deliveries/${id}/track`,
+      providesTags: ["Delivery"],
+    }),
+    getDeliveryDrivers: builder.query<any[], void>({
+      query: () => "/deliveries/drivers",
+      providesTags: ["Delivery"],
+    }),
+
+    // ========== FEEDBACK API ENDPOINTS ==========
+    getAllFeedbacks: builder.query<any[], void>({
+      query: () => "/feedbacks",
+      providesTags: ["Feedback"],
+    }),
+    getFeedbackById: builder.query<any, string>({
+      query: (id) => `/feedbacks/${id}`,
+      providesTags: ["Feedback"],
+    }),
+    createFeedback: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/feedbacks",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Feedback"],
+    }),
+    updateFeedback: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/feedbacks/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Feedback"],
+    }),
+    deleteFeedback: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/feedbacks/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Feedback"],
+    }),
+    getRestaurantFeedbacks: builder.query<any[], string>({
+      query: (restaurantId) => `/feedbacks/restaurant/${restaurantId}`,
+      providesTags: ["Feedback"],
+    }),
+    getMenuItemFeedbacks: builder.query<any[], string>({
+      query: (menuItemId) => `/feedbacks/menu-item/${menuItemId}`,
+      providesTags: ["Feedback"],
+    }),
+    respondToFeedback: builder.mutation<any, { id: string; response: string }>({
+      query: ({ id, response }) => ({
+        url: `/feedbacks/${id}/respond`,
+        method: "POST",
+        body: { response },
+      }),
+      invalidatesTags: ["Feedback"],
+    }),
+
+    // ========== FINANCE API ENDPOINTS ==========
+    getAllTransactions: builder.query<any[], void>({
+      query: () => "/finance/transactions",
+      providesTags: ["Finance"],
+    }),
+    getTransactionById: builder.query<any, string>({
+      query: (id) => `/finance/transactions/${id}`,
+      providesTags: ["Finance"],
+    }),
+    createTransaction: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/finance/transactions",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Finance"],
+    }),
+    getFinancialReports: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/finance/reports",
+        params,
+      }),
+      providesTags: ["Finance"],
+    }),
+    getRevenueSummary: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/finance/revenue-summary",
+        params,
+      }),
+      providesTags: ["Finance"],
+    }),
+    getExpenseSummary: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/finance/expense-summary",
+        params,
+      }),
+      providesTags: ["Finance"],
+    }),
+    getProfitMargin: builder.query<any, Record<string, any> | void>({
+      query: (params) => ({
+        url: "/finance/profit-margin",
+        params,
+      }),
+      providesTags: ["Finance"],
+    }),
+    exportFinancialReport: builder.mutation<any, { format: string; params?: any }>({
+      query: ({ format, params }) => ({
+        url: `/finance/export/${format}`,
+        method: "POST",
+        body: params,
+      }),
+    }),
+
+    // ========== MARKETPLACE API ENDPOINTS ==========
+    getAllMarketplaceItems: builder.query<any[], void>({
+      query: () => "/marketplace",
+      providesTags: ["Marketplace"],
+    }),
+    getMarketplaceItemById: builder.query<any, string>({
+      query: (id) => `/marketplace/${id}`,
+      providesTags: ["Marketplace"],
+    }),
+    searchMarketplace: builder.query<any[], Record<string, any>>({
+      query: (params) => ({
+        url: "/marketplace/search",
+        params,
+      }),
+      providesTags: ["Marketplace"],
+    }),
+    createMarketplaceListing: builder.mutation<any, any>({
+      query: (data) => ({
+        url: "/marketplace/listings",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Marketplace"],
+    }),
+    updateMarketplaceListing: builder.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/marketplace/listings/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Marketplace"],
+    }),
+    deleteMarketplaceListing: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/marketplace/listings/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Marketplace"],
+    }),
+    getMyListings: builder.query<any[], void>({
+      query: () => "/marketplace/my-listings",
+      providesTags: ["Marketplace"],
+    }),
+    getFeaturedListings: builder.query<any[], void>({
+      query: () => "/marketplace/featured",
+      providesTags: ["Marketplace"],
+    }),
+
   }),
 });
 
@@ -1249,6 +1646,12 @@ export const {
   useCreateOrderMutation,
   useUpdateOrderMutation,
   useDeleteOrderMutation,
+  useGetMyOrdersQuery,
+  useGetCurrentOrderQuery,
+  useGetRestaurantOrdersQuery,
+  useGetPendingOrdersQuery,
+  useGetRestaurantDashboardQuery,
+  useGetOrderByCodeQuery,
 
   // Categories
   useGetAllCategoriesQuery,
@@ -1313,6 +1716,86 @@ export const {
   useUpdateReservationMutation,
   useUpdateReservationStatusMutation,
   useDeleteReservationMutation,
+
+  // Notification API Hooks
+  useGetAllNotificationsQuery,
+  useGetNotificationByIdQuery,
+  useGetMyNotificationsQuery,
+  useMarkNotificationAsReadMutation,
+  useMarkAllNotificationsAsReadMutation,
+  useDeleteNotificationMutation,
+
+  // Organization API Hooks
+  useGetAllOrganizationsQuery,
+  useGetOrganizationByIdQuery,
+  useCreateOrganizationMutation,
+  useUpdateOrganizationMutation,
+  useDeleteOrganizationMutation,
+  useGetOrganizationMembersQuery,
+  useAddOrganizationMemberMutation,
+  useRemoveOrganizationMemberMutation,
+
+  // Supply API Hooks
+  useGetAllSuppliesQuery,
+  useGetSupplyByIdQuery,
+  useCreateSupplyMutation,
+  useUpdateSupplyMutation,
+  useDeleteSupplyMutation,
+  useGetSuppliersQuery,
+  useCreateSupplierMutation,
+  useGetPurchaseOrdersQuery,
+  useCreatePurchaseOrderMutation,
+
+  // Analytics API Hooks
+  useGetDashboardAnalyticsQuery,
+  useGetSalesAnalyticsQuery,
+  useGetRevenueAnalyticsQuery,
+  useGetCustomerAnalyticsQuery,
+  useGetProductPerformanceQuery,
+  useGetInventoryAnalyticsQuery,
+  useGetStaffPerformanceQuery,
+  useGetOrderStatsQuery,
+  useGetOrderAnalyticsQuery,
+
+  // Delivery API Hooks
+  useGetAllDeliveriesQuery,
+  useGetDeliveryByIdQuery,
+  useCreateDeliveryMutation,
+  useUpdateDeliveryMutation,
+  useUpdateDeliveryStatusMutation,
+  useAssignDeliveryDriverMutation,
+  useTrackDeliveryQuery,
+  useGetDeliveryDriversQuery,
+
+  // Feedback API Hooks
+  useGetAllFeedbacksQuery,
+  useGetFeedbackByIdQuery,
+  useCreateFeedbackMutation,
+  useUpdateFeedbackMutation,
+  useDeleteFeedbackMutation,
+  useGetRestaurantFeedbacksQuery,
+  useGetMenuItemFeedbacksQuery,
+  useRespondToFeedbackMutation,
+
+  // Finance API Hooks
+  useGetAllTransactionsQuery,
+  useGetTransactionByIdQuery,
+  useCreateTransactionMutation,
+  useGetFinancialReportsQuery,
+  useGetRevenueSummaryQuery,
+  useGetExpenseSummaryQuery,
+  useGetProfitMarginQuery,
+  useExportFinancialReportMutation,
+
+  // Marketplace API Hooks
+  useGetAllMarketplaceItemsQuery,
+  useGetMarketplaceItemByIdQuery,
+  useSearchMarketplaceQuery,
+  useCreateMarketplaceListingMutation,
+  useUpdateMarketplaceListingMutation,
+  useDeleteMarketplaceListingMutation,
+  useGetMyListingsQuery,
+  useGetFeaturedListingsQuery,
 
   // useUpdateUserMutation,
   // useCreateCourseMutation,

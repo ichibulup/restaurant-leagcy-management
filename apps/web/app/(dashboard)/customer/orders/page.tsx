@@ -1,79 +1,45 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Star, Search, Clock, MapPin, RefreshCw, Eye } from "lucide-react"
+import { Star, Search, Clock, MapPin, RefreshCw, Eye, AlertCircle, Loader2, Package } from "lucide-react"
 import Link from "next/link"
+import { useGetMyOrdersQuery } from "@/state/api"
+import { useState, useMemo } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 export default function CustomerOrdersPage() {
-  const orders = [
-    {
-      id: "ORD-156",
-      date: "2025-08-22",
-      time: "14:30",
-      items: [
-        { name: "Phở bò", quantity: 1, price: 65000 },
-        { name: "Cà phê sữa", quantity: 1, price: 25000 }
-      ],
-      total: 90000,
-      status: "completed",
-      rating: 5,
-      deliveryType: "dine-in",
-      table: "Bàn 05",
-      restaurant: "Waddles - Hai Bà Trưng"
-    },
-    {
-      id: "ORD-142", 
-      date: "2025-08-21",
-      time: "12:15",
-      items: [
-        { name: "Cơm tấm", quantity: 1, price: 45000 },
-        { name: "Trà sữa", quantity: 1, price: 30000 }
-      ],
-      total: 75000,
-      status: "completed",
-      rating: 4,
-      deliveryType: "delivery",
-      address: "123 Nguyễn Du, Hai Bà Trưng",
-      restaurant: "Waddles - Hai Bà Trưng"
-    },
-    {
-      id: "ORD-128",
-      date: "2025-08-19", 
-      time: "18:45",
-      items: [
-        { name: "Bánh mì thịt", quantity: 2, price: 35000 },
-        { name: "Nước ngọt", quantity: 2, price: 15000 }
-      ],
-      total: 100000,
-      status: "completed", 
-      rating: 5,
-      deliveryType: "takeaway",
-      restaurant: "Waddles - Hai Bà Trưng"
-    },
-    {
-      id: "ORD-115",
-      date: "2025-08-18",
-      time: "13:20",
-      items: [
-        { name: "Bún bò Huế", quantity: 1, price: 55000 },
-        { name: "Chè ba màu", quantity: 1, price: 20000 }
-      ],
-      total: 75000,
-      status: "cancelled",
-      rating: null,
-      deliveryType: "dine-in",
-      table: "Bàn 12", 
-      restaurant: "Waddles - Hai Bà Trưng"
-    }
-  ]
+  // API Hooks
+  const { data: orders = [], isLoading, error, refetch } = useGetMyOrdersQuery()
 
+  // State
+  const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("all")
+  const [timeFilter, setTimeFilter] = useState("all")
+  const [selectedOrder, setSelectedOrder] = useState<any>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+
+  // Helper Functions
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed': return 'default'
-      case 'cancelled': return 'destructive' 
+      case 'cancelled': return 'destructive'
       case 'pending': return 'secondary'
+      case 'preparing': return 'outline'
+      case 'ready': return 'secondary'
+      case 'delivered': return 'default'
       default: return 'outline'
     }
   }
@@ -83,6 +49,9 @@ export default function CustomerOrdersPage() {
       case 'completed': return 'Hoàn thành'
       case 'cancelled': return 'Đã hủy'
       case 'pending': return 'Đang xử lý'
+      case 'preparing': return 'Đang chuẩn bị'
+      case 'ready': return 'Sẵn sàng'
+      case 'delivered': return 'Đã giao'
       default: return status
     }
   }
@@ -96,6 +65,136 @@ export default function CustomerOrdersPage() {
     }
   }
 
+  const getRelativeTime = (date: Date | string): string => {
+    const now = new Date()
+    const orderDate = new Date(date)
+    const diffInDays = Math.floor((now.getTime() - orderDate.getTime()) / (1000 * 60 * 60 * 24))
+    
+    if (diffInDays === 0) return "Hôm nay"
+    if (diffInDays === 1) return "Hôm qua"
+    if (diffInDays < 7) return `${diffInDays} ngày trước`
+    if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} tuần trước`
+    return `${Math.floor(diffInDays / 30)} tháng trước`
+  }
+
+  // Filtered Orders
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order: any) => {
+      // Search filter
+      const searchLower = searchTerm.toLowerCase()
+      const matchesSearch = 
+        searchTerm === "" ||
+        order.orderCode?.toLowerCase().includes(searchLower) ||
+        order.id?.toString().includes(searchLower) ||
+        order.orderItems?.some((item: any) => 
+          item.menuItem?.name?.toLowerCase().includes(searchLower)
+        )
+
+      // Status filter
+      const matchesStatus = statusFilter === "all" || order.status === statusFilter
+
+      // Delivery type filter  
+      const matchesDeliveryType = 
+        deliveryTypeFilter === "all" || 
+        order.deliveryType === deliveryTypeFilter
+
+      // Time filter
+      let matchesTime = true
+      if (timeFilter !== "all") {
+        const orderDate = new Date(order.createdAt)
+        const now = new Date()
+        
+        if (timeFilter === "today") {
+          matchesTime = orderDate.toDateString() === now.toDateString()
+        } else if (timeFilter === "week") {
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+          matchesTime = orderDate >= weekAgo
+        } else if (timeFilter === "month") {
+          matchesTime = 
+            orderDate.getMonth() === now.getMonth() && 
+            orderDate.getFullYear() === now.getFullYear()
+        }
+      }
+
+      return matchesSearch && matchesStatus && matchesDeliveryType && matchesTime
+    })
+  }, [orders, searchTerm, statusFilter, deliveryTypeFilter, timeFilter])
+
+  // Stats
+  const stats = useMemo(() => {
+    const totalOrders = orders.length
+    const completedOrders = orders.filter((o: any) => o.status === "completed")
+    const totalSpent = completedOrders.reduce((acc: number, o: any) => acc + (o.totalAmount || 0), 0)
+    
+    const ordersWithRating = orders.filter((o: any) => o.rating)
+    const avgRating = ordersWithRating.length > 0
+      ? ordersWithRating.reduce((acc: number, o: any) => acc + o.rating, 0) / ordersWithRating.length
+      : 0
+
+    return {
+      totalOrders,
+      avgRating: avgRating.toFixed(1),
+      totalSpent
+    }
+  }, [orders])
+
+  // Loading State
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <Skeleton className="h-9 w-64 mb-2" />
+          <Skeleton className="h-5 w-96" />
+        </div>
+
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-40" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-10 w-full" />
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-6 w-32 mb-2" />
+                <Skeleton className="h-4 w-64" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-32 w-full" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // Error State
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl font-bold">Lịch sử đơn hàng</h2>
+          <p className="text-muted-foreground">Xem lại các đơn hàng đã đặt</p>
+        </div>
+        
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>Không thể tải danh sách đơn hàng. Vui lòng thử lại.</span>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Thử lại
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -107,7 +206,7 @@ export default function CustomerOrdersPage() {
           </p>
         </div>
         <Button asChild>
-          <Link href="/customer/orders/reorder">Đặt lại món cũ</Link>
+          <Link href="/customer">Đặt món mới</Link>
         </Button>
       </div>
 
@@ -117,14 +216,19 @@ export default function CustomerOrdersPage() {
           <CardTitle>Tìm kiếm và lọc</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-4">
-            <div className="flex-1">
+          <div className="flex gap-4 flex-wrap">
+            <div className="flex-1 min-w-[200px]">
               <div className="relative">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Tìm kiếm theo mã đơn, món ăn..." className="pl-8" />
+                <Input 
+                  placeholder="Tìm kiếm theo mã đơn, món ăn..." 
+                  className="pl-8"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
               </div>
             </div>
-            <Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Trạng thái" />
               </SelectTrigger>
@@ -133,9 +237,11 @@ export default function CustomerOrdersPage() {
                 <SelectItem value="completed">Hoàn thành</SelectItem>
                 <SelectItem value="cancelled">Đã hủy</SelectItem>
                 <SelectItem value="pending">Đang xử lý</SelectItem>
+                <SelectItem value="preparing">Đang chuẩn bị</SelectItem>
+                <SelectItem value="ready">Sẵn sàng</SelectItem>
               </SelectContent>
             </Select>
-            <Select>
+            <Select value={deliveryTypeFilter} onValueChange={setDeliveryTypeFilter}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Loại đơn" />
               </SelectTrigger>
@@ -146,7 +252,7 @@ export default function CustomerOrdersPage() {
                 <SelectItem value="takeaway">Mang về</SelectItem>
               </SelectContent>
             </Select>
-            <Select>
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Thời gian" />
               </SelectTrigger>
@@ -162,102 +268,134 @@ export default function CustomerOrdersPage() {
       </Card>
 
       {/* Orders List */}
-      <div className="grid gap-4">
-        {orders.map((order) => (
-          <Card key={order.id}>
-            <CardHeader>
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle className="text-lg">{order.id}</CardTitle>
-                  <CardDescription>
-                    {new Date(order.date).toLocaleDateString('vi-VN', {
-                      year: 'numeric',
-                      month: 'long', 
-                      day: 'numeric'
-                    })} • {order.time} • {getDeliveryTypeText(order.deliveryType)}
-                  </CardDescription>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <Badge variant={getStatusColor(order.status)}>
-                    {getStatusText(order.status)}
-                  </Badge>
-                  {order.rating && (
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-3 w-3 ${
-                            i < order.rating! ? 'text-yellow-400 fill-current' : 'text-gray-300'
-                          }`}
-                        />
-                      ))}
+      {filteredOrders.length > 0 ? (
+        <div className="grid gap-4">
+          {filteredOrders.map((order: any) => {
+            const orderDate = new Date(order.createdAt)
+            const orderTime = orderDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            
+            return (
+              <Card key={order.id}>
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="text-lg">{order.orderCode || order.id}</CardTitle>
+                      <CardDescription>
+                        {orderDate.toLocaleDateString('vi-VN', {
+                          year: 'numeric',
+                          month: 'long', 
+                          day: 'numeric'
+                        })} • {orderTime} • {getDeliveryTypeText(order.deliveryType || 'dine-in')}
+                      </CardDescription>
                     </div>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {/* Restaurant & Location */}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  <span>{order.restaurant}</span>
-                  {order.table && <span>• {order.table}</span>}
-                  {order.address && <span>• {order.address}</span>}
-                </div>
-
-                {/* Order Items */}
-                <div className="space-y-2">
-                  <h4 className="font-medium">Món đã gọi:</h4>
-                  <div className="space-y-1">
-                    {order.items.map((item, index) => (
-                      <div key={index} className="flex justify-between text-sm">
-                        <span>{item.quantity}x {item.name}</span>
-                        <span>{item.price.toLocaleString('vi-VN')}₫</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="border-t pt-2">
-                    <div className="flex justify-between font-medium">
-                      <span>Tổng cộng:</span>
-                      <span>{order.total.toLocaleString('vi-VN')}₫</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-2 pt-2">
-                  <Button size="sm" variant="outline" className="flex-1">
-                    <Eye className="h-4 w-4 mr-1" />
-                    Chi tiết
-                  </Button>
-                  
-                  {order.status === 'completed' && (
-                    <>
-                      <Button size="sm" variant="outline" className="flex-1">
-                        <RefreshCw className="h-4 w-4 mr-1" />
-                        Đặt lại
-                      </Button>
-                      {!order.rating && (
-                        <Button size="sm" className="flex-1">
-                          <Star className="h-4 w-4 mr-1" />
-                          Đánh giá
-                        </Button>
+                    <div className="flex flex-col items-end gap-2">
+                      <Badge variant={getStatusColor(order.status)}>
+                        {getStatusText(order.status)}
+                      </Badge>
+                      {order.rating && (
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-3 w-3 ${
+                                i < order.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       )}
-                    </>
-                  )}
-                  
-                  {order.status === 'pending' && (
-                    <Button size="sm" variant="destructive" className="flex-1">
-                      Hủy đơn
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {/* Restaurant & Location */}
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <MapPin className="h-4 w-4" />
+                      <span>{order.restaurant?.name || "Nhà hàng"}</span>
+                      {order.table?.tableNumber && <span>• Bàn {order.table.tableNumber}</span>}
+                      {order.deliveryAddress && <span>• {order.deliveryAddress}</span>}
+                    </div>
+
+                    {/* Order Items */}
+                    <div className="space-y-2">
+                      <h4 className="font-medium">Món đã gọi:</h4>
+                      <div className="space-y-1">
+                        {order.orderItems?.map((item: any, index: number) => (
+                          <div key={index} className="flex justify-between text-sm">
+                            <span>{item.quantity}x {item.menuItem?.name || "Món ăn"}</span>
+                            <span>{((item.menuItem?.price || 0) * item.quantity).toLocaleString('vi-VN')}₫</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="border-t pt-2 space-y-1">
+                        {order.discount > 0 && (
+                          <div className="flex justify-between text-sm text-muted-foreground">
+                            <span>Giảm giá:</span>
+                            <span>-{order.discount.toLocaleString('vi-VN')}₫</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-medium">
+                          <span>Tổng cộng:</span>
+                          <span>{(order.totalAmount || 0).toLocaleString('vi-VN')}₫</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex gap-2 pt-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="flex-1"
+                        onClick={() => {
+                          setSelectedOrder(order)
+                          setDetailsOpen(true)
+                        }}
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Chi tiết
+                      </Button>
+                      
+                      {order.status === 'completed' && (
+                        <>
+                          <Button size="sm" variant="outline" className="flex-1" asChild>
+                            <Link href="/customer">
+                              <RefreshCw className="h-4 w-4 mr-1" />
+                              Đặt lại
+                            </Link>
+                          </Button>
+                          {!order.rating && (
+                            <Button size="sm" className="flex-1">
+                              <Star className="h-4 w-4 mr-1" />
+                              Đánh giá
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Package className="h-16 w-16 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium mb-2">Không tìm thấy đơn hàng</h3>
+            <p className="text-sm text-muted-foreground text-center mb-4">
+              {searchTerm || statusFilter !== "all" || deliveryTypeFilter !== "all" || timeFilter !== "all"
+                ? "Thử thay đổi bộ lọc để xem thêm kết quả"
+                : "Bạn chưa có đơn hàng nào"}
+            </p>
+            <Button asChild>
+              <Link href="/customer">Đặt món ngay</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Summary Stats */}
       <div className="grid gap-4 md:grid-cols-3">
@@ -267,7 +405,7 @@ export default function CustomerOrdersPage() {
               <Clock className="h-5 w-5 text-blue-500" />
               <div>
                 <p className="text-sm font-medium">Tổng đơn hàng</p>
-                <p className="text-2xl font-bold">{orders.length}</p>
+                <p className="text-2xl font-bold">{stats.totalOrders}</p>
               </div>
             </div>
           </CardContent>
@@ -278,10 +416,7 @@ export default function CustomerOrdersPage() {
               <Star className="h-5 w-5 text-yellow-500" />
               <div>
                 <p className="text-sm font-medium">Đánh giá trung bình</p>
-                <p className="text-2xl font-bold">
-                  {(orders.filter(o => o.rating).reduce((acc, o) => acc + o.rating!, 0) / 
-                    orders.filter(o => o.rating).length || 0).toFixed(1)}
-                </p>
+                <p className="text-2xl font-bold">{stats.avgRating}</p>
               </div>
             </div>
           </CardContent>
@@ -293,15 +428,126 @@ export default function CustomerOrdersPage() {
               <div>
                 <p className="text-sm font-medium">Tổng chi tiêu</p>
                 <p className="text-2xl font-bold">
-                  {orders.filter(o => o.status === 'completed')
-                    .reduce((acc, o) => acc + o.total, 0)
-                    .toLocaleString('vi-VN')}₫
+                  {stats.totalSpent.toLocaleString('vi-VN')}₫
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {/* Order Details Dialog */}
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chi tiết đơn hàng</DialogTitle>
+            <DialogDescription>
+              Mã đơn: {selectedOrder?.orderCode || selectedOrder?.id}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedOrder && (
+            <div className="space-y-4">
+              {/* Status & Time */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Trạng thái</p>
+                  <Badge variant={getStatusColor(selectedOrder.status)}>
+                    {getStatusText(selectedOrder.status)}
+                  </Badge>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-muted-foreground">Thời gian đặt</p>
+                  <p className="font-medium">
+                    {new Date(selectedOrder.createdAt).toLocaleString('vi-VN')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Restaurant Info */}
+              <div className="border-t pt-4">
+                <p className="text-sm font-medium mb-2">Thông tin nhà hàng</p>
+                <div className="space-y-1 text-sm">
+                  <p><span className="text-muted-foreground">Nhà hàng:</span> {selectedOrder.restaurant?.name || "N/A"}</p>
+                  <p><span className="text-muted-foreground">Địa chỉ:</span> {selectedOrder.restaurant?.address || "N/A"}</p>
+                  {selectedOrder.table && (
+                    <p><span className="text-muted-foreground">Bàn:</span> {selectedOrder.table.tableNumber}</p>
+                  )}
+                  {selectedOrder.deliveryAddress && (
+                    <p><span className="text-muted-foreground">Địa chỉ giao hàng:</span> {selectedOrder.deliveryAddress}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Order Items */}
+              <div className="border-t pt-4">
+                <p className="text-sm font-medium mb-2">Món đã gọi</p>
+                <div className="space-y-2">
+                  {selectedOrder.orderItems?.map((item: any, index: number) => (
+                    <div key={index} className="flex justify-between text-sm">
+                      <span>{item.quantity}x {item.menuItem?.name || "Món ăn"}</span>
+                      <span>{((item.menuItem?.price || 0) * item.quantity).toLocaleString('vi-VN')}₫</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Payment Info */}
+              <div className="border-t pt-4">
+                <p className="text-sm font-medium mb-2">Thanh toán</p>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Tạm tính:</span>
+                    <span>{((selectedOrder.totalAmount || 0) + (selectedOrder.discount || 0)).toLocaleString('vi-VN')}₫</span>
+                  </div>
+                  {selectedOrder.discount > 0 && (
+                    <div className="flex justify-between text-green-600">
+                      <span>Giảm giá:</span>
+                      <span>-{selectedOrder.discount.toLocaleString('vi-VN')}₫</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-medium text-base pt-2 border-t">
+                    <span>Tổng cộng:</span>
+                    <span>{(selectedOrder.totalAmount || 0).toLocaleString('vi-VN')}₫</span>
+                  </div>
+                  <div className="flex justify-between pt-1">
+                    <span className="text-muted-foreground">Phương thức:</span>
+                    <span>{selectedOrder.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              {selectedOrder.notes && (
+                <div className="border-t pt-4">
+                  <p className="text-sm font-medium mb-2">Ghi chú</p>
+                  <p className="text-sm text-muted-foreground">{selectedOrder.notes}</p>
+                </div>
+              )}
+
+              {/* Rating */}
+              {selectedOrder.rating && (
+                <div className="border-t pt-4">
+                  <p className="text-sm font-medium mb-2">Đánh giá của bạn</p>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`h-4 w-4 ${
+                          i < selectedOrder.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  {selectedOrder.review && (
+                    <p className="text-sm text-muted-foreground mt-2">{selectedOrder.review}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

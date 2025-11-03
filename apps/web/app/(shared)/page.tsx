@@ -1,7 +1,10 @@
-import Image from "next/image";
+"use client";
+
+import React from "react";
 import Link from "next/link";
-import { BarChart3, ChefHat, Clock, Users } from "lucide-react";
-import { appGlobal } from "@/constants/constants";
+import Image from "next/image";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -9,8 +12,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  ArrowRight,
+  Users,
+  ShoppingCart,
+  Package,
+  Smartphone,
+  Globe,
+  Shield,
+  BarChart3,
+  ChefHat,
+  Clock,
+  Zap
+} from "lucide-react";
+import { appGlobal } from "@/constants/constants";
 
-export default function Home() {
+export default function HomePage() {
   const features = [
     {
       icon: ChefHat,
@@ -287,5 +304,279 @@ export default function Home() {
         </footer>
       </div>
     </>
+  );
+}
+
+export function Home() {
+  const { user } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Image
+                src="/logos/logo.png"
+                alt="Restaurant Chain Management"
+                width={40}
+                height={40}
+              />
+              <span className="text-xl font-bold">Restaurant Chain Management</span>
+            </div>
+            <div className="flex items-center space-x-4">
+              {user ? (
+                <Button asChild>
+                  <Link href="/dashboard">Dashboard</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button variant="ghost" asChild>
+                    <Link href="/sign-in">Đăng nhập</Link>
+                  </Button>
+                  <Button asChild>
+                    <Link href="/sign-up">Đăng ký</Link>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="py-20">
+        <div className="container mx-auto px-4 text-center">
+          <h1 className="text-4xl md:text-6xl font-bold mb-6">
+            Hệ thống quản lý chuỗi nhà hàng
+            <span className="text-primary"> đa nền tảng</span>
+          </h1>
+          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            Quản lý toàn diện chuỗi nhà hàng với công nghệ hiện đại,
+            tích hợp đặt hàng, thanh toán, giao hàng và quản lý kho.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {user ? (
+              <Button size="lg" asChild>
+                <Link href="/dashboard">
+                  Vào Dashboard
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button size="lg" asChild>
+                  <Link href="/sign-up">
+                    Bắt đầu ngay
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button size="lg" variant="outline" asChild>
+                  <Link href="/sign-in">Đăng nhập</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 bg-muted/50">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+              Tính năng nổi bật
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Hệ thống được thiết kế để đáp ứng mọi nhu cầu quản lý nhà hàng hiện đại
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <Card>
+              <CardHeader>
+                <Users className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Quản lý người dùng</CardTitle>
+                <CardDescription>
+                  Phân quyền chi tiết cho khách hàng, nhân viên, quản lý và admin
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <ShoppingCart className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Đặt hàng & Thanh toán</CardTitle>
+                <CardDescription>
+                  Hệ thống đặt hàng trực tuyến với nhiều phương thức thanh toán
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Package className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Quản lý kho</CardTitle>
+                <CardDescription>
+                  Theo dõi tồn kho, nhập xuất hàng và quản lý chuỗi cung ứng
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Smartphone className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Ứng dụng di động</CardTitle>
+                <CardDescription>
+                  Theo dõi đơn hàng real-time trên ứng dụng Expo
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Globe className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Web Dashboard</CardTitle>
+                <CardDescription>
+                  Giao diện web hiện đại cho quản lý và báo cáo
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Shield className="h-8 w-8 text-primary mb-2" />
+                <CardTitle>Bảo mật cao</CardTitle>
+                <CardDescription>
+                  Xác thực Supabase với mã hóa end-to-end
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Technology Stack */}
+      <section className="py-20">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+              Công nghệ hiện đại
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Được xây dựng với các công nghệ tiên tiến nhất
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Zap className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="font-semibold">Next.js 15</h3>
+              <p className="text-sm text-muted-foreground">React Framework</p>
+            </div>
+
+            <div className="text-center">
+              <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Shield className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="font-semibold">Supabase</h3>
+              <p className="text-sm text-muted-foreground">Backend & Auth</p>
+            </div>
+
+            <div className="text-center">
+              <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Smartphone className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="font-semibold">Expo</h3>
+              <p className="text-sm text-muted-foreground">Mobile App</p>
+            </div>
+
+            <div className="text-center">
+              <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Package className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="font-semibold">Prisma</h3>
+              <p className="text-sm text-muted-foreground">Database ORM</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-primary text-primary-foreground">
+        <div className="container mx-auto px-4 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            Sẵn sàng bắt đầu?
+          </h2>
+          <p className="text-xl mb-8 max-w-2xl mx-auto opacity-90">
+            Tham gia cùng hàng nghìn nhà hàng đã tin tưởng sử dụng hệ thống của chúng tôi
+          </p>
+          {!user && (
+            <Button size="lg" variant="secondary" asChild>
+              <Link href="/sign-up">
+                Tạo tài khoản miễn phí
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t py-12">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <Image
+                  src="/logos/logo.png"
+                  alt="Restaurant Chain Management"
+                  width={32}
+                  height={32}
+                />
+                <span className="font-bold">Restaurant Chain Management</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Hệ thống quản lý chuỗi nhà hàng đa nền tảng hiện đại
+              </p>
+            </div>
+
+            <div>
+              <h3 className="font-semibold mb-4">Sản phẩm</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link href="#" className="hover:text-primary">Web Dashboard</Link></li>
+                <li><Link href="#" className="hover:text-primary">Mobile App</Link></li>
+                <li><Link href="#" className="hover:text-primary">API</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="font-semibold mb-4">Hỗ trợ</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link href="#" className="hover:text-primary">Tài liệu</Link></li>
+                <li><Link href="#" className="hover:text-primary">Liên hệ</Link></li>
+                <li><Link href="#" className="hover:text-primary">FAQ</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="font-semibold mb-4">Pháp lý</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link href="#" className="hover:text-primary">Điều khoản</Link></li>
+                <li><Link href="#" className="hover:text-primary">Bảo mật</Link></li>
+                <li><Link href="#" className="hover:text-primary">Cookie</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
+            <p>&copy; 2024 Restaurant Chain Management System. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }

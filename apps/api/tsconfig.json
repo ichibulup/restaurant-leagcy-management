@@ -40,7 +40,7 @@
 
     "moduleResolution": "nodenext",
     "esModuleInterop": true,
-    // "allowSyntheticDefaultImports": true,
+    "allowSyntheticDefaultImports": true,
     // "types": ["node"],
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,

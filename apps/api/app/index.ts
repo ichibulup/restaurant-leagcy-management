@@ -16,14 +16,39 @@ import authRoutes from "@/routes/auth";
 // import authAdvancedRoutes from "@/routes/auth-advanced";
 // import mfaRoutes from "@/routes/mfa";
 // import adminRoutes from "@/routes/admin";
+import userRoutes from "@/routes/user";
+import notificationRoutes from "@/routes/notification";
+import organizationRoutes from "@/routes/organization";
+import restaurantRoutes from "@/routes/restaurant";
+import inventoryRoutes from "@/routes/inventory";
+import supplyRoutes from "@/routes/supply";
+import categoryRoutes from "@/routes/category";
+import menuRoutes from "@/routes/menu";
+import marketplaceRoutes from "@/routes/marketplace";
+import deliveryRoutes from "@/routes/delivery";
+import orderRoutes from "@/routes/order";
+import financeRoutes from "@/routes/finance";
+import walletRoutes from "@/routes/wallet";
+import promotionRoutes from "@/routes/promotion";
+import feedbackRoutes from "@/routes/feedback";
+import analyticsRoutes from "@/routes/analytics";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
 // ================================
 
 /* CONFIGURATIONS */
-dotenv.config();
+dotenv.config({
+  path: ".env.local",
+  override: true,
+  debug: false,
+  // processEnv: {},
+});
 // dotenv.config({ path: ".env.local" });
+// const originalLog = console.log;
+// console.log = () => {};
+// dotenv.config();
+// console.log = originalLog;
 
 const app: Express = express();
 
@@ -113,37 +138,41 @@ app.use("@/public", express.static(directory));
 // ================================
 // 🛣️ REST API ROUTES (Updated with Supabase Auth)
 // ================================
-app.use("/auth", authRoutes);
+// app.use("/auth", authRoutes);
 // app.use("/auth", authAdvancedRoutes);
 // app.use("/mfa", mfaRoutes);
 // app.use("/admin", adminRoutes);
 
-// app.use('/clerk', clerkRoutes);
-// app.use(clerkAuthMiddleware)
-
-// app.use("/auth", authRoutes); // Keep for backwards compatibility
+app.use("/auth", authRoutes); // Keep for backwards compatibility
 // app.use("/payment", paymentRoutes); // Payment hooks từ providers
-// app.use("/category", categoryRoutes); // Public category access
-// app.use('/menu', menuRoutes); // Public menu viewing
-// app.use('/recipe', recipeRoutes); // Private recipe viewing
-// app.use('/inventory', inventoryRoutes); // Private inventory viewing
-// app.use('/table', tableRoutes); // Public table viewing
 // app.use('/reservation', reservationRoutes); // Public table viewing
 // app.use('/upload', uploadRoutes); // File uploads
 
 // Protected routes (require Clerk authentication)
 // app.use("/product", productRoutes);
-// app.use("/voucher", voucherRoutes);
 // app.use("/task", taskRoutes);
-// app.use('/users', userRoutes);
-// app.use('/restaurant', restaurantRoutes);
-// app.use('/orders', orderRoutes);
 // app.use('/chat', chatRoutes);
 // app.use('/rls', rlsTestRoutes); // RLS testing routes (simple)
-// app.use("/notification", notificationRoutes);
 // app.use("/purchase", purchaseRoutes)
 // app.use("/graphql", graphqlRoutes);
 // app.use("/graphql", createGraphQLMiddleware);
+
+app.use("/user", userRoutes)
+app.use("/notification", notificationRoutes)
+app.use("/organization", organizationRoutes)
+app.use("/restaurant", restaurantRoutes)
+app.use("/inventory", inventoryRoutes)
+app.use("/supply", supplyRoutes)
+app.use("/category", categoryRoutes)
+app.use("/menu", menuRoutes)
+app.use("/marketplace", marketplaceRoutes)
+app.use("/delivery", deliveryRoutes)
+app.use("/order", orderRoutes)
+app.use("/finance", financeRoutes)
+app.use("/wallet", walletRoutes)
+app.use("/promotion", promotionRoutes)
+app.use("/feedback", feedbackRoutes)
+app.use("/analytics", analyticsRoutes)
 
 app.get('/', (
   req: Request,
@@ -168,7 +197,7 @@ const startServer = async () => {
   try {
     // Test database connection (skip for demo)
     await prisma.$connect();
-    console.log('✅ Database connection skipped for demo');
+    // console.log('✅ Database connection skipped for demo');
 
     // Start HTTP server with Socket.IO
     httpServer.listen(port, () => {

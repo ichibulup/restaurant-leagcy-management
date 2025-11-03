@@ -1,11 +1,11 @@
 import WebSocket from 'ws';
-import dotenv from 'dotenv';
+// import dotenv from 'dotenv';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 // Polyfill WebSocket cho Node (bắt buộc để Realtime hoạt động)
 (globalThis as any).WebSocket = WebSocket;
 
-dotenv.config();
+// dotenv.config(); // Đã được config ở app/index.ts
 
 const {
   EXPRESS_PUBLIC_SUPABASE_URL,

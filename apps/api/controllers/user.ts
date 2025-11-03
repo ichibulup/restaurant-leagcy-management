@@ -1,6 +1,14 @@
 import type { Request, Response } from 'express';
 import { validate } from 'uuid';
-import * as customerService from '@/services/customer';
+import {
+  createAddress as createAddressService,
+  getAddressById as getAddressByIdService,
+  getAddresses as getAddressesService,
+  updateAddress as updateAddressService,
+  deleteAddress as deleteAddressService,
+  setDefaultAddress as setDefaultAddressService,
+  getDefaultAddress as getDefaultAddressService,
+} from '@/services/user';
 import {
   CreateAddressSchema,
   UpdateAddressSchema,
@@ -36,7 +44,7 @@ export const createAddress = async (req: Request, res: Response) => {
       });
     }
 
-    const address = await customerService.createAddress(validation.data);
+    const address = await createAddressService(validation.data);
 
     return res.status(201).json({
       success: true,
@@ -70,7 +78,7 @@ export const getAddressById = async (req: Request, res: Response) => {
       });
     }
 
-    const address = await customerService.getAddressById(id);
+    const address = await getAddressByIdService(id);
 
     if (!address) {
       return res.status(404).json({
@@ -110,7 +118,7 @@ export const getAddresses = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await customerService.getAddresses(validation.data);
+    const result = await getAddressesService(validation.data);
 
     return res.status(200).json({
       success: true,
@@ -163,7 +171,7 @@ export const updateAddress = async (req: Request, res: Response) => {
       });
     }
 
-    const address = await customerService.updateAddress(id, validation.data);
+    const address = await updateAddressService(id, validation.data);
 
     return res.status(200).json({
       success: true,
@@ -172,7 +180,7 @@ export const updateAddress = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error('Error in updateAddress controller:', error);
-    
+
     if (error.message === 'Address not found') {
       return res.status(404).json({
         success: false,
@@ -205,7 +213,7 @@ export const deleteAddress = async (req: Request, res: Response) => {
       });
     }
 
-    await customerService.deleteAddress(id);
+    await deleteAddressService(id);
 
     return res.status(200).json({
       success: true,
@@ -238,7 +246,7 @@ export const setDefaultAddress = async (req: Request, res: Response) => {
       });
     }
 
-    const address = await customerService.setDefaultAddress(id);
+    const address = await setDefaultAddressService(id);
 
     return res.status(200).json({
       success: true,
@@ -280,7 +288,7 @@ export const getDefaultAddress = async (req: Request, res: Response) => {
       });
     }
 
-    const address = await customerService.getDefaultAddress(userId);
+    const address = await getDefaultAddressService(userId);
 
     if (!address) {
       return res.status(404).json({

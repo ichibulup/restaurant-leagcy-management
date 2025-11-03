@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
 import crypto from "crypto"
-import moment from "moment";
-import qs from "qs";
+// import moment from "moment";
+// import qs from "qs";
 import axios from "axios";
-import dotenv from "dotenv";
+// import dotenv from "dotenv";
 
-dotenv.config()
+import { formatDate, stringifyQuery } from "@/utils/general/formatters";
+
+// dotenv.config() // Đã được config ở app/index.ts
 
 export async function momoPayment(
   req: Request,
@@ -13,19 +15,19 @@ export async function momoPayment(
 ) {
   //https://developers.momo.vn/#/docs/en/aiov2/?id=payment-method
   //parameters
-  const accessKey = process.env.MOMO_ACCESS_KEY!;
-  const secretKey = process.env.MOMO_SECRET_KEY!;
+  const accessKey = process.env.EXPRESS_MOMO_ACCESS_KEY!;
+  const secretKey = process.env.EXPRESS_MOMO_SECRET_KEY!;
   const orderInfo = 'Japtor';
-  const partnerCode = process.env.MOMO_PARTNER_CODE!;
-  const partnerName = process.env.MOMO_PARTNER_NAME!;
-  const redirectUrl = process.env.MOMO_REDIRECT_URL!;
+  const partnerCode = process.env.EXPRESS_MOMO_PARTNER_CODE!;
+  const partnerName = process.env.EXPRESS_MOMO_PARTNER_NAME!;
+  const redirectUrl = process.env.EXPRESS_MOMO_REDIRECT_URL!;
   const ipnUrl = 'https://e09874c04a05.ngrok-free.app/payment/momo/callback';
   const requestType = "payWithMethod";
   const amount = '50000';
   const orderId = partnerCode + new Date().getTime();
   const requestId = orderId;
   const extraData = '';
-  const paymentCode = process.env.MOMO_PAYMENT_CODE!;
+  const paymentCode = process.env.EXPRESS_MOMO_PAYMENT_CODE!;
   const orderGroupId = '';
   const autoCapture = true;
   const lang = 'vi';
@@ -99,10 +101,10 @@ export async function momoTransactionStatus(
   res: Response
 ) {
   const { orderId } = req.body;
-  const accessKey = process.env.MOMO_ACCESS_KEY!;
-  const secretKey = process.env.MOMO_SECRET_KEY!;
-  const partnerCode = process.env.MOMO_PARTNER_CODE!;
-  const partnerName = process.env.MOMO_PARTNER_NAME!;
+  const accessKey = process.env.EXPRESS_MOMO_ACCESS_KEY!;
+  const secretKey = process.env.EXPRESS_MOMO_SECRET_KEY!;
+  const partnerCode = process.env.EXPRESS_MOMO_PARTNER_CODE!;
+  const partnerName = process.env.EXPRESS_MOMO_PARTNER_NAME!;
 
   const rawSignature = `accessKey=${accessKey}&orderId=${orderId}&partnerCode=${partnerCode}&requestId=${orderId}`
 
@@ -140,13 +142,13 @@ export async function zalopayPayment(
   req: Request,
   res: Response
 ) {
-  const app_id = process.env.ZLP_MERCHANT_APP_ID;
-  const key1 = process.env.ZLP_MERCHANT_KEY1;
-  const key2 = process.env.ZLP_MERCHANT_KEY2;
-  const endpoint = process.env.ZLP_MERCHANT_ENDPOINT;
-  const gateway_endpoint = process.env.ZLP_MERCHANT_GATEWAY_ENDPOINT;
-  const callback_url = process.env.ZLP_MERCHANT_CALLBACK_URL;
-  const redirect_url = process.env.ZLP_REDIRECT_URL;
+  const app_id = process.env.EXPRESS_ZALOPAY_MERCHANT_APP_ID;
+  const key1 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY1;
+  const key2 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY2;
+  const endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_ENDPOINT;
+  const gateway_endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_GATEWAY_ENDPOINT;
+  const callback_url = process.env.EXPRESS_ZALOPAY_MERCHANT_CALLBACK_URL;
+  const redirect_url = process.env.EXPRESS_ZALOPAY_MERCHANT_REDIRECT_URL;
 
   const embed_data = {
     //sau khi hoàn tất thanh toán sẽ đi vào link này (thường là link web thanh toán thành công của mình)
@@ -158,7 +160,8 @@ export async function zalopayPayment(
 
   const order = {
     app_id: app_id,
-    app_trans_id: `${moment().format('YYMMDD')}_${transID}`, // translation missing: vi.docs.shared.sample_code.comments.app_trans_id
+    // app_trans_id: `${moment().format('YYMMDD')}_${transID}`, // translation missing: vi.docs.shared.sample_code.comments.app_trans_id
+    app_trans_id: `${formatDate(new Date(), 'YYMMDD')}_${transID}`, // translation missing: vi.docs.shared.sample_code.comments.app_trans_id
     app_user: 'user123',
     app_time: Date.now(), // miliseconds
     item: JSON.stringify(items),
@@ -196,7 +199,7 @@ export async function zalopayPayment(
     .digest('hex');
 
   try {
-    const result = await axios.post(process.env.ZLP_MERCHANT_ENDPOINT!, null, { params: order });
+    const result = await axios.post(process.env.EXPRESS_ZALOPAY_MERCHANT_ENDPOINT!, null, { params: order });
 
     return res.status(200).json(result.data);
   } catch (error) {
@@ -214,11 +217,11 @@ export async function zalopayCallback(
     return;
   }
 
-  const app_id = process.env.ZLP_MERCHANT_APP_ID;
-  const key1 = process.env.ZLP_MERCHANT_KEY1;
-  const key2 = process.env.ZLP_MERCHANT_KEY2;
-  const endpoint = process.env.ZLP_MERCHANT_ENDPOINT;
-  const gateway_endpoint = process.env.ZLP_MERCHANT_GATEWAY_ENDPOINT;
+  const app_id = process.env.EXPRESS_ZALOPAY_MERCHANT_APP_ID;
+  const key1 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY1;
+  const key2 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY2;
+  const endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_ENDPOINT;
+  const gateway_endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_GATEWAY_ENDPOINT;
 
   let result = {
     return_code: -1,
@@ -279,11 +282,11 @@ export async function zalopayCheckStatus(
   const app_trans_id = req.params.id;
   // const { app_trans_id } = req.body;
 
-  const app_id = process.env.ZLP_MERCHANT_APP_ID;
-  const key1 = process.env.ZLP_MERCHANT_KEY1;
-  const key2 = process.env.ZLP_MERCHANT_KEY2;
-  const endpoint = process.env.ZLP_MERCHANT_ENDPOINT;
-  const gateway_endpoint = process.env.ZLP_MERCHANT_GATEWAY_ENDPOINT;
+  const app_id = process.env.EXPRESS_ZALOPAY_MERCHANT_APP_ID;
+  const key1 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY1;
+  const key2 = process.env.EXPRESS_ZALOPAY_MERCHANT_KEY2;
+  const endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_ENDPOINT;
+  const gateway_endpoint = process.env.EXPRESS_ZALOPAY_MERCHANT_GATEWAY_ENDPOINT;
 
   let postData = {
     app_id,
@@ -305,7 +308,8 @@ export async function zalopayCheckStatus(
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
-    data: qs.stringify(postData),
+    // data: qs.stringify(postData),
+    data: stringifyQuery(postData),
   };
 
   try {
@@ -341,7 +345,8 @@ export async function vnpayPayment(
     process.env.TZ = 'Asia/Ho_Chi_Minh';
 
     const date = new Date();
-    const createDate = moment(date).format('YYYYMMDDHHmmss');
+    // const createDate = moment(date).format('YYYYMMDDHHmmss');
+    const createDate = formatDate(date, 'YYYYMMDDHHmmss');
 
     const ipAddr = req.headers['x-forwarded-for'] ||
       req.connection.remoteAddress ||
@@ -362,7 +367,8 @@ export async function vnpayPayment(
       });
     }
 
-    const orderId = moment(date).format('DDHHmmss');
+    // const orderId = moment(date).format('DDHHmmss');
+    const orderId = formatDate(date, 'DDHHmmss');
     const amount = req.body.amount || 100000;
     const bankCode = req.body.bankCode || '';
     const orderInfo = req.body.orderInfo || 'Thanh toan don hang';

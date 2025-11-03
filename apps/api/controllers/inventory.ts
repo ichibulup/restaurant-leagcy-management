@@ -146,7 +146,7 @@ export const getWarehouseByIdController = async (req: Request, res: Response) =>
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse ID format',
@@ -220,7 +220,7 @@ export const updateWarehouseController = async (req: Request, res: Response) => 
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse ID format',
@@ -263,7 +263,7 @@ export const deleteWarehouseController = async (req: Request, res: Response) => 
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse ID format',
@@ -347,7 +347,7 @@ export const getInventoryItemByIdController = async (req: Request, res: Response
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory item ID format',
@@ -421,7 +421,7 @@ export const updateInventoryItemController = async (req: Request, res: Response)
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory item ID format',
@@ -464,7 +464,7 @@ export const deleteInventoryItemController = async (req: Request, res: Response)
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory item ID format',
@@ -564,7 +564,7 @@ export const getInventoryTransactionByIdController = async (req: Request, res: R
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory transaction ID format',
@@ -645,7 +645,7 @@ export const updateInventoryTransactionController = async (req: Request, res: Re
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory transaction ID format',
@@ -679,7 +679,7 @@ export const deleteInventoryTransactionController = async (req: Request, res: Re
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory transaction ID format',
@@ -786,7 +786,7 @@ export const getInventoryBalanceByIdController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory balance ID format',
@@ -874,7 +874,7 @@ export const updateInventoryBalanceController = async (req: Request, res: Respon
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory balance ID format',
@@ -908,7 +908,7 @@ export const deleteInventoryBalanceController = async (req: Request, res: Respon
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid inventory balance ID format',
@@ -1015,7 +1015,7 @@ export const getWarehouseTransferByIdController = async (req: Request, res: Resp
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse transfer ID format',
@@ -1103,7 +1103,7 @@ export const updateWarehouseTransferController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse transfer ID format',
@@ -1137,7 +1137,7 @@ export const deleteWarehouseTransferController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse transfer ID format',
@@ -1219,7 +1219,7 @@ export const updateWarehouseTransferItemController = async (req: Request, res: R
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse transfer item ID format',
@@ -1253,7 +1253,7 @@ export const deleteWarehouseTransferItemController = async (req: Request, res: R
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse transfer item ID format',
@@ -1378,7 +1378,7 @@ export const getWarehouseReceiptByIdController = async (req: Request, res: Respo
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse receipt ID format',
@@ -1466,7 +1466,7 @@ export const updateWarehouseReceiptController = async (req: Request, res: Respon
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse receipt ID format',
@@ -1537,7 +1537,7 @@ export const deleteWarehouseReceiptController = async (req: Request, res: Respon
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse receipt ID format',
@@ -1619,7 +1619,7 @@ export const updateWarehouseReceiptItemController = async (req: Request, res: Re
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse receipt item ID format',
@@ -1653,7 +1653,7 @@ export const deleteWarehouseReceiptItemController = async (req: Request, res: Re
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse receipt item ID format',
@@ -1760,7 +1760,7 @@ export const getWarehouseIssueByIdController = async (req: Request, res: Respons
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse issue ID format',
@@ -1841,7 +1841,7 @@ export const updateWarehouseIssueController = async (req: Request, res: Response
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse issue ID format',
@@ -1894,7 +1894,7 @@ export const deleteWarehouseIssueController = async (req: Request, res: Response
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse issue ID format',
@@ -1976,7 +1976,7 @@ export const updateWarehouseIssueItemController = async (req: Request, res: Resp
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse issue item ID format',
@@ -2010,7 +2010,7 @@ export const deleteWarehouseIssueItemController = async (req: Request, res: Resp
     const { id } = req.params;
 
     // Validate UUID
-    if (!validate(id)) {
+    if (!id || !validate(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid warehouse issue item ID format',

@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import dotenv from "dotenv";
+// import dotenv from "dotenv";
 import {
   Auth as AuthService,
   AuthAdvanced,
@@ -26,7 +26,7 @@ import { supabase } from "@/utils/supabase/client";
 import { supabaseAdmin } from "@/utils/supabase/admin";
 import { httpError } from "@/middlewares/error";
 
-dotenv.config();
+// dotenv.config(); // Đã được config ở app/index.ts
 const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
 
 export async function register(
