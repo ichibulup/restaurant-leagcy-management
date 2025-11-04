@@ -1652,6 +1652,7 @@ export const {
   useGetPendingOrdersQuery,
   useGetRestaurantDashboardQuery,
   useGetOrderByCodeQuery,
+  useCancelOrderMutation,
 
   // Categories
   useGetAllCategoriesQuery,

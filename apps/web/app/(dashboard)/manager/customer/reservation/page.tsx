@@ -65,34 +65,16 @@ import {
 import { toast } from 'sonner';
 
 // Import form components and API hooks
-import { ReservationForm } from '@/components/forms';
-import { DeleteConfirmDialog } from '@/components/forms';
-import { useGetReservationsQuery, useCreateReservationMutation, useUpdateReservationMutation, useDeleteReservationMutation, useUpdateReservationStatusMutation } from '@/state/api';
-
-interface Reservation {
-  id: string;
-  customer_id: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email: string;
-  reservation_date: string;
-  reservation_time: string;
-  party_size: number;
-  table_number: string;
-  status: 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
-  special_requests: string;
-  occasion: string;
-  deposit_amount: number;
-  deposit_paid: boolean;
-  estimated_duration: number;
-  actual_arrival_time?: string;
-  actual_departure_time?: string;
-  total_bill?: number;
-  discount_applied?: number;
-  staff_notes: string;
-  created_at: string;
-  updated_at: string;
-}
+import { ReservationForm } from '@/components/form/mock/restaurant';
+import { ConfirmDialog } from '@/components/elements/confirm-dialog';
+import {
+  useGetReservationsQuery,
+  useCreateReservationMutation,
+  useUpdateReservationMutation,
+  useDeleteReservationMutation,
+  useUpdateReservationStatusMutation
+} from '@/state/api';
+import { Reservation } from "@/constants/interfaces"
 
 // Mock data for tables and customers (in real app, these would come from API)
 const tables = [
@@ -143,25 +125,30 @@ export default function ReservationsPage() {
   const [updateReservationStatus] = useUpdateReservationStatusMutation();
 
   const filteredReservations = reservations.filter((reservation: Reservation) => {
-    const matchesSearch = reservation.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         reservation.customer_phone.includes(searchTerm) ||
-                         reservation.table_number.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = selectedStatus === 'all' || reservation.status === selectedStatus;
-    const matchesDate = selectedDate === '' || reservation.reservation_date === selectedDate;
-    const matchesTable = selectedTable === 'all' || reservation.table_number === selectedTable;
+    const matchesSearch = (
+      (reservation.customerName || '').toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (reservation.customerPhone || '').toString().includes(searchTerm) ||
+      ((reservation as any).tableNumber || '').toString().toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    const matchesStatus = selectedStatus === 'all' || reservation.status === (selectedStatus as Reservation['status']);
+    const matchesDate = selectedDate === '' || (reservation.reservationDate ? new Date(reservation.reservationDate).toISOString().split('T')[0] === selectedDate : false);
+    const matchesTable = selectedTable === 'all' || (reservation as any).tableNumber === selectedTable;
     return matchesSearch && matchesStatus && matchesDate && matchesTable;
   });
 
   const getReservationStats = () => {
     const total = reservations.length;
     const today = new Date().toISOString().split('T')[0];
-    const todayReservations = reservations.filter((r: Reservation) => r.reservation_date === today).length;
+    const todayReservations = reservations.filter((r: Reservation) => {
+      const d = r.reservationDate ? new Date(r.reservationDate).toISOString().split('T')[0] : '';
+      return d === today;
+    }).length;
     const confirmed = reservations.filter((r: Reservation) => r.status === 'confirmed').length;
-    const checkedIn = reservations.filter((r: Reservation) => r.status === 'checked_in').length;
+    const checkedIn = reservations.filter((r: Reservation) => r.status === 'checked_in' || r.status === 'seated').length;
     const pending = reservations.filter((r: Reservation) => r.status === 'pending').length;
     const totalRevenue = reservations
-      .filter((r: Reservation) => r.status === 'completed' && r.total_bill)
-      .reduce((sum, r) => sum + (r.total_bill || 0), 0);
+      .filter((r: Reservation) => r.status === 'completed' && (r as any).totalBill)
+      .reduce((sum, r) => sum + ((r as any).totalBill || 0), 0);
     
     return { total, todayReservations, confirmed, checkedIn, pending, totalRevenue };
   };
@@ -208,21 +195,21 @@ export default function ReservationsPage() {
     }).format(amount);
   };
 
-  const formatTime = (time: string) => {
-    return time.slice(0, 5); // HH:MM
+  const formatTime = (time: string | undefined) => {
+    return time ? time.toString().slice(0, 5) : '';
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
+  const formatDate = (dateString?: string | Date) => {
+    return dateString ? new Date(dateString).toLocaleDateString('vi-VN') : '';
   };
 
-  const formatDateTime = (dateTimeString: string) => {
-    return new Date(dateTimeString).toLocaleString('vi-VN');
+  const formatDateTime = (dateTimeString?: string | Date) => {
+    return dateTimeString ? new Date(dateTimeString).toLocaleString('vi-VN') : '';
   };
 
-  const calculateDuration = (arrivalTime: string, departureTime: string) => {
-    const arrival = new Date(arrivalTime);
-    const departure = new Date(departureTime);
+  const calculateDuration = (arrivalTime: string | Date, departureTime: string | Date) => {
+    const arrival = new Date(arrivalTime as string | Date);
+    const departure = new Date(departureTime as string | Date);
     const diffMs = departure.getTime() - arrival.getTime();
     const diffMins = Math.round(diffMs / (1000 * 60));
     const hours = Math.floor(diffMins / 60);
@@ -456,14 +443,14 @@ export default function ReservationsPage() {
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarFallback>
-                          {reservation.customer_name.split(' ').map(n => n.charAt(0)).join('')}
+                          { (reservation.customerName || '').split(' ').map((n: string) => n.charAt(0)).join('') }
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-semibold">{reservation.customer_name}</div>
+                        <div className="font-semibold">{reservation.customerName}</div>
                         <div className="text-sm text-muted-foreground flex items-center gap-2">
                           <Phone className="w-3 h-3" />
-                          {reservation.customer_phone}
+                          {reservation.customerPhone}
                         </div>
                       </div>
                     </div>
@@ -472,11 +459,11 @@ export default function ReservationsPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1">
                         <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(reservation.reservation_date)}</span>
+                        <span className="text-sm">{formatDate(reservation.reservationDate)}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm font-medium">{formatTime(reservation.reservation_time)}</span>
+                        <span className="text-sm font-medium">{formatTime((reservation as any).reservationTime)}</span>
                       </div>
                     </div>
                   </TableCell>
@@ -484,19 +471,19 @@ export default function ReservationsPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1">
                         <Utensils className="w-3 h-3 text-muted-foreground" />
-                        <span className="font-medium">{reservation.table_number}</span>
+                        <span className="font-medium">{(reservation as any).tableNumber || reservation.tableId}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm">{reservation.party_size} người</span>
+                        <span className="text-sm">{reservation.partySize} người</span>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    {reservation.occasion && (
+                    {(reservation as any).occasion && (
                       <div className="flex items-center gap-2">
-                        {getOccasionIcon(reservation.occasion)}
-                        <span className="text-sm">{reservation.occasion}</span>
+                        {getOccasionIcon((reservation as any).occasion)}
+                        <span className="text-sm">{(reservation as any).occasion}</span>
                       </div>
                     )}
                   </TableCell>
@@ -504,11 +491,11 @@ export default function ReservationsPage() {
                     {getStatusBadge(reservation.status)}
                   </TableCell>
                   <TableCell>
-                    {reservation.deposit_amount > 0 ? (
+                    {(reservation as any).depositAmount > 0 ? (
                       <div className="space-y-1">
-                        <div className="text-sm font-medium">{formatCurrency(reservation.deposit_amount)}</div>
-                        <Badge variant={reservation.deposit_paid ? "default" : "destructive"} className="text-xs">
-                          {reservation.deposit_paid ? "Đã thanh toán" : "Chưa thanh toán"}
+                        <div className="text-sm font-medium">{formatCurrency((reservation as any).depositAmount)}</div>
+                        <Badge variant={(reservation as any).depositPaid ? "default" : "destructive"} className="text-xs">
+                          {(reservation as any).depositPaid ? "Đã thanh toán" : "Chưa thanh toán"}
                         </Badge>
                       </div>
                     ) : (
@@ -519,22 +506,22 @@ export default function ReservationsPage() {
                     <div className="text-sm space-y-1">
                       <div className="flex items-center gap-1">
                         <Timer className="w-3 h-3 text-muted-foreground" />
-                        <span>Dự kiến: {reservation.estimated_duration}p</span>
+                        <span>Dự kiến: {(reservation as any).estimatedDuration}p</span>
                       </div>
-                      {reservation.actual_arrival_time && reservation.actual_departure_time && (
+                      {(reservation as any).actualArrivalTime && (reservation as any).actualDepartureTime && (
                         <div className="text-green-600">
-                          Thực tế: {calculateDuration(reservation.actual_arrival_time, reservation.actual_departure_time)}
+                          Thực tế: {calculateDuration((reservation as any).actualArrivalTime, (reservation as any).actualDepartureTime)}
                         </div>
                       )}
                     </div>
                   </TableCell>
                   <TableCell>
-                    {reservation.total_bill ? (
+                    {(reservation as any).totalBill ? (
                       <div className="space-y-1">
-                        <div className="font-semibold">{formatCurrency(reservation.total_bill)}</div>
-                        {reservation.discount_applied && reservation.discount_applied > 0 && (
+                        <div className="font-semibold">{formatCurrency((reservation as any).totalBill)}</div>
+                        {(reservation as any).discountApplied && (reservation as any).discountApplied > 0 && (
                           <div className="text-xs text-green-600">
-                            Giảm: {formatCurrency(reservation.discount_applied)}
+                            Giảm: {formatCurrency((reservation as any).discountApplied)}
                           </div>
                         )}
                       </div>
@@ -657,11 +644,11 @@ export default function ReservationsPage() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
         title="Xóa đặt bàn"
-        description={`Bạn có chắc chắn muốn xóa đặt bàn của ${deletingReservation?.customer_name}?`}
+        description={`Bạn có chắc chắn muốn xóa đặt bàn của ${deletingReservation?.customerName}?`}
         onConfirm={() => {
           if (deletingReservation) {
             deleteReservation(deletingReservation.id)

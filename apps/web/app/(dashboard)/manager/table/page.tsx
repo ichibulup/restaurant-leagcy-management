@@ -39,10 +39,9 @@ import {
 import { toast } from 'sonner'
 
 // Import form components and services
-import { TableForm } from '@/components/forms';
-import { DeleteConfirmDialog } from '@/components/forms';
+import { TableForm } from '@/components/form/mock/restaurant';
+import { ConfirmDialog } from '@/components/elements/confirm-dialog';
 import { useAppDispatch } from '@/state/redux';
-import { fetchTables, createTable, updateTable, deleteTable } from '@/services/tableServices';
 import { TableDataColumn } from "@/constants/interfaces"
 import { useGetAllTablesQuery } from '@/state/api'
 import { StatsBox } from "@/components/elements/stats-box";
@@ -526,14 +525,14 @@ export default function TablesPage() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <DeleteConfirmDialog
+      <ConfirmDialog
         trigger={<div style={{ display: 'none' }} />}
         title="Xóa bàn"
         description={`Bạn có chắc chắn muốn xóa "${deletingTable?.table_number}"?`}
         onConfirm={async () => {
           if (deletingTable) {
             try {
-              await deleteTable(dispatch, deletingTable.id)
+              // await deleteTable(dispatch, deletingTable.id)
               handleDeleteSuccess()
             } catch (error) {
               toast.error('Có lỗi xảy ra khi xóa bàn!')

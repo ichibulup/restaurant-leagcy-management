@@ -48,45 +48,10 @@ import {
 import { toast } from 'sonner';
 
 // Import form components and API hooks
-import { PromotionForm, VoucherForm } from '@/components/forms';
-import { DeleteConfirmDialog } from '@/components/forms';
+import { PromotionForm, VoucherForm } from '@/components/form/mock/promotion';
+import { ConfirmDialog } from '@/components/elements/confirm-dialog';
 // import { useGetPromotionsQuery, useCreatePromotionMutation, useUpdatePromotionMutation, useDeletePromotionMutation, useGetVouchersQuery, useCreateVoucherMutation, useUpdateVoucherMutation, useDeleteVoucherMutation } from '@/state/api';
-
-interface Promotion {
-  id: string;
-  name: string;
-  description: string;
-  promotion_type: 'percentage' | 'fixed_amount' | 'buy_one_get_one' | 'combo';
-  discount_value: number;
-  min_order_value?: number;
-  max_discount?: number;
-  start_date: string;
-  end_date: string;
-  is_active: boolean;
-  usage_limit?: number;
-  used_count: number;
-  applicable_menus: string[];
-  created_at: string;
-  updated_at: string;
-}
-
-interface Voucher {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  discount_type: 'percentage' | 'fixed_amount';
-  discount_value: number;
-  min_order_value?: number;
-  max_discount?: number;
-  start_date: string;
-  end_date: string;
-  is_active: boolean;
-  usage_limit?: number;
-  used_count: number;
-  created_at: string;
-  updated_at: string;
-}
+import { Promotion, Voucher } from "@/constants/interfaces"
 
 export default function PromotionsPage() {
   const [searchTerm, setSearchTerm] = useState('');

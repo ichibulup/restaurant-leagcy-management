@@ -625,7 +625,7 @@ export default function MenusPage() {
           <MenuForm
             mode="create"
             restaurantId="5dc89877-8c0b-482d-a71d-609d6e14cb9e"
-            onSuccess={handleFormSuccess}
+            // onSuccess={handleFormSuccess}
             onCancel={() => setIsCreateDialogOpen(false)}
             submitText="Tạo mới"
             isLoading={isCreating}
@@ -648,9 +648,9 @@ export default function MenusPage() {
               initialValues={{
                 ...editingMenu,
                 description: editingMenu.description || undefined,
-                image_url: editingMenu.image_url || undefined
+                imageUrl: editingMenu.image_url || undefined
               }}
-              onSuccess={handleFormSuccess}
+              // onSuccess={handleFormSuccess}
               onCancel={() => {
                 setIsEditDialogOpen(false);
                 setEditingMenu(null);

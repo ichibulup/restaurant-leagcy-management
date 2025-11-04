@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { 
+import {
   Plus,
   Search,
   Filter,
@@ -29,8 +29,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { 
-  useGetAllOrdersQuery, 
+import {
+  useGetAllOrdersQuery,
   useGetOrderStatsQuery,
   useUpdateOrderMutation,
   useDeleteOrderMutation,
@@ -39,32 +39,12 @@ import {
 import { toast } from "sonner"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
+import { Order } from "@/constants/interfaces"
 
-interface Order {
-  id: string
-  orderNumber?: string
-  orderCode?: string
-  customerName?: string
-  customer?: { name: string; phone?: string }
-  table?: string
-  tableId?: string
-  tableName?: string
-  items?: any[]
-  orderItems?: any[]
-  totalAmount: number
-  total?: number
-  status: string
-  orderTime?: string
-  createdAt?: string
-  paymentMethod?: string
-  notes?: string
-  specialRequests?: string
-}
-
-export default function OrdersPage() {
+export default function OrderPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  
+
   const { data: orders = [], isLoading, error, refetch } = useGetAllOrdersQuery()
   const { data: stats, isLoading: isLoadingStats } = useGetOrderStatsQuery()
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation()
@@ -73,22 +53,22 @@ export default function OrdersPage() {
 
   // Filter orders
   const filteredOrders = orders.filter((order: Order) => {
-    const matchesSearch = searchQuery === "" || 
+    const matchesSearch = searchQuery === "" ||
       (order.orderNumber || order.orderCode || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (order.customerName || order.customer?.name || "").toLowerCase().includes(searchQuery.toLowerCase())
-    
+
     const matchesStatus = statusFilter === "all" || order.status === statusFilter
-    
+
     return matchesSearch && matchesStatus
   })
   // Filter orders
   const filteredOrders = orders.filter((order: Order) => {
-    const matchesSearch = searchQuery === "" || 
+    const matchesSearch = searchQuery === "" ||
       (order.orderNumber || order.orderCode || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (order.customerName || order.customer?.name || "").toLowerCase().includes(searchQuery.toLowerCase())
-    
+
     const matchesStatus = statusFilter === "all" || order.status === statusFilter
-    
+
     return matchesSearch && matchesStatus
   })
 
@@ -115,7 +95,7 @@ export default function OrdersPage() {
 
   const handleDeleteOrder = async (orderId: string) => {
     if (!confirm("Bạn có chắc chắn muốn xóa đơn hàng này?")) return
-    
+
     try {
       await deleteOrder(orderId).unwrap()
       refetch()
@@ -146,7 +126,7 @@ export default function OrdersPage() {
 
   const getPaymentMethodBadge = (method?: string) => {
     if (!method) return <Badge variant="outline">Chưa xác định</Badge>
-    
+
     switch (method.toLowerCase()) {
       case "cash":
       case "tiền mặt":
@@ -220,8 +200,8 @@ export default function OrdersPage() {
       <div className="flex items-center gap-4">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Tìm kiếm đơn hàng..." 
+          <Input
+            placeholder="Tìm kiếm đơn hàng..."
             className="pl-8"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -296,11 +276,11 @@ export default function OrdersPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.totalRevenue 
+              {stats?.totalRevenue
                 ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(stats.totalRevenue)
                 : new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                    orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0)
-                  )
+                  orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0)
+                )
               }
             </div>
             <p className="text-xs text-muted-foreground">
@@ -315,12 +295,12 @@ export default function OrdersPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.averageOrderValue 
+              {stats?.averageOrderValue
                 ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(stats.averageOrderValue)
                 : orders.length > 0
                   ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                      orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0) / orders.length
-                    )
+                    orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0) / orders.length
+                  )
                   : '0₫'
               }
             </div>
@@ -345,7 +325,7 @@ export default function OrdersPage() {
               <ClipboardList className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">Không có đơn hàng</h3>
               <p className="text-muted-foreground">
-                {searchQuery || statusFilter !== "all" 
+                {searchQuery || statusFilter !== "all"
                   ? "Không tìm thấy đơn hàng nào phù hợp với bộ lọc"
                   : "Chưa có đơn hàng nào được tạo"
                 }
@@ -410,8 +390,8 @@ export default function OrdersPage() {
                       </div>
                       <div className="flex gap-2">
                         {order.status === "pending" && (
-                          <Button 
-                            size="sm" 
+                          <Button
+                            size="sm"
                             variant="outline"
                             onClick={() => handleUpdateOrderStatus(order.id, "confirmed")}
                             disabled={isUpdating}
@@ -421,7 +401,7 @@ export default function OrdersPage() {
                           </Button>
                         )}
                         {(order.status === "confirmed" || order.status === "preparing") && (
-                          <Button 
+                          <Button
                             size="sm"
                             onClick={() => handleUpdateOrderStatus(order.id, "ready")}
                             disabled={isUpdating}
@@ -450,7 +430,7 @@ export default function OrdersPage() {
                             <DollarSign className="mr-2 h-4 w-4" />
                             Thanh toán
                           </DropdownMenuItem>
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             className="text-red-600"
                             onClick={() => handleCancelOrder(order.id)}
                             disabled={isCancelling}
@@ -458,7 +438,7 @@ export default function OrdersPage() {
                             <XCircle className="mr-2 h-4 w-4" />
                             Hủy đơn
                           </DropdownMenuItem>
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             className="text-red-600"
                             onClick={() => handleDeleteOrder(order.id)}
                             disabled={isDeleting}
