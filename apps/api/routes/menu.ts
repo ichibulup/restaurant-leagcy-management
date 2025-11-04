@@ -51,45 +51,26 @@ import {
 const router = Router();
 
 // =========================
-// MENU ROUTES
-// =========================
-
-// Create a new menu
-router.post('/menus', createMenu);
-
-// Get all menus with filtering and pagination
-router.get('/menus', getMenus);
-
-// Get menu by ID
-router.get('/menus/:id', getMenuById);
-
-// Update menu
-router.put('/menus/:id', updateMenu);
-
-// Delete menu
-router.delete('/menus/:id', deleteMenu);
-
-// =========================
 // MENU ITEM ROUTES
 // =========================
 
 // Create a new menu item
-router.post('/menu-items', createMenuItem);
+router.post('/items', createMenuItem);
 
 // Get all menu items with filtering and pagination
-router.get('/menu-items', getMenuItems);
+router.get('/items', getMenuItems);
 
 // Get menu item by ID
-router.get('/menu-items/:id', getMenuItemById);
+router.get('/items/:id', getMenuItemById);
 
 // Update menu item
-router.put('/menu-items/:id', updateMenuItem);
+router.put('/items/:id', updateMenuItem);
 
 // Delete menu item (soft delete)
-router.delete('/menu-items/:id', deleteMenuItem);
+router.delete('/items/:id', deleteMenuItem);
 
 // Hard delete menu item
-router.delete('/menu-items/:id/hard', hardDeleteMenuItem);
+router.delete('/items/:id/hard', hardDeleteMenuItem);
 
 // =========================
 // RECIPE ROUTES
@@ -167,12 +148,31 @@ router.delete('/menu-item-option-groups/:id', deleteMenuItemOptionGroup);
 // =========================
 
 // Bulk update menu items
-router.patch('/menu-items/bulk-update', bulkUpdateMenuItems);
+router.patch('/items/bulk-update', bulkUpdateMenuItems);
 
 // Bulk toggle availability
-router.patch('/menu-items/bulk-toggle-availability', bulkToggleAvailability);
+router.patch('/items/bulk-toggle-availability', bulkToggleAvailability);
 
 // Get featured items
-router.get('/menu-items/featured', getFeaturedItems);
+router.get('/items/featured', getFeaturedItems);
+
+// =========================
+// MENU ROUTES
+// =========================
+
+// Create a new menu
+router.post('/', createMenu);
+
+// Get all menus with filtering and pagination
+router.get('/', getMenus);
+
+// Get menu by ID
+router.get('/:id', getMenuById);
+
+// Update menu
+router.put('/:id', updateMenu);
+
+// Delete menu
+router.delete('/:id', deleteMenu);
 
 export default router;

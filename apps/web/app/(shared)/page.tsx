@@ -76,6 +76,13 @@ export default function HomePage() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/manager">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Manager
+                </Button>
+              </Link>
               {/*<SignedOut>*/}
               {/*  <Button asChild size="lg" className="text-lg px-8 py-3">*/}
               {/*    <Link href="/sign-up">Bắt đầu miễn phí</Link>*/}
@@ -210,7 +217,7 @@ export default function HomePage() {
         <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
           <Image
             className="dark:invert"
-            src="/next.svg"
+            src="/default/next.svg"
             alt="Next.js logo"
             width={180}
             height={38}
@@ -238,7 +245,7 @@ export default function HomePage() {
             >
               <Image
                 className="dark:invert"
-                src="/vercel.svg"
+                src="/default/vercel.svg"
                 alt="Vercel logomark"
                 width={20}
                 height={20}
@@ -264,7 +271,7 @@ export default function HomePage() {
           >
             <Image
               aria-hidden
-              src="/file.svg"
+              src="/default/file.svg"
               alt="File icon"
               width={16}
               height={16}
@@ -279,7 +286,7 @@ export default function HomePage() {
           >
             <Image
               aria-hidden
-              src="/window.svg"
+              src="/default/window.svg"
               alt="Window icon"
               width={16}
               height={16}
@@ -294,7 +301,7 @@ export default function HomePage() {
           >
             <Image
               aria-hidden
-              src="/globe.svg"
+              src="/default/globe.svg"
               alt="Globe icon"
               width={16}
               height={16}

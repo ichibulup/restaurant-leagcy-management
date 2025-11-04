@@ -1,4 +1,4 @@
-import { SocialConnections } from '@/components/auth/social-connections';
+import { SocialConnections } from '@/components/form/auth/social-connections';
 import { Button } from '@/components/ui/button';
 import {
   Card,

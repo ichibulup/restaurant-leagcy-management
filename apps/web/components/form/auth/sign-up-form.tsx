@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SocialConnections } from "@/components/auth/social-connections";
+import { SocialConnections } from "@/components/form/auth/social-connections";
 import { registerSchema, type RegisterInput } from "@/schemas/authSchemas";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -106,7 +106,7 @@ export function SignUpForm() {
       <Card>
         <CardHeader className="space-y-1">
           <div className="flex flex-col items-center gap-2">
-            <Link href="/" className="flex flex-col items-center gap-2 font-medium">
+            <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
               <div className="flex size-24 items-center justify-center rounded-md">
                 <Image
                   src="/logos/logo.png"

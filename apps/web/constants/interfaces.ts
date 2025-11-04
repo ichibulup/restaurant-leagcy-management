@@ -288,14 +288,14 @@ export interface CategoryDataColumn {
   name: string
   slug: string
   description?: string | null
-  created_at: string
-  display_order: number
-  image_url?: string | null
-  is_active: boolean
-  parent_id?: string | null
-  updated_at: string
-  parent_category?: CategoryDataColumnShortly| null
-  child_categories: CategoryDataColumn[] | [],
+  createdAt: string
+  displayOrder: number
+  imageUrl?: string | null
+  isActive: boolean
+  parentId?: string | null
+  updatedAt: string
+  parentCategory?: CategoryDataColumnShortly | null
+  childCategories: CategoryDataColumn[] | [],
   // menu_items_count: number
   _count?: {
     menu_items: number
@@ -631,24 +631,24 @@ export interface MenuInterface {
 // 10. Menu Item Interface
 export interface MenuItemInterface {
   id: string;
-  menu_id: string;
+  menuId: string;
   name: string;
   description?: string;
   price: number;
-  image_url?: string;
-  is_available: boolean;
-  created_at: string;
-  updated_at: string;
-  category_id?: string;
+  imageUrl?: string;
+  isAvailable: boolean;
+  createdAt: string;
+  updatedAt: string;
+  categoryId?: string;
   allergens: string[];
   calories?: number;
-  dietary_info: string[];
-  display_order: number;
-  is_featured: boolean;
-  preparation_time?: number;
+  dietaryInfo: string[];
+  displayOrder: number;
+  isFeatured: boolean;
+  preparationTime?: number;
   category?: CategoryInterface;
   menu?: MenuInterface;
-  order_items?: OrderItemInterface[];
+  orderItems?: OrderItemInterface[];
   recipes?: RecipeInterface[];
   reviews?: ReviewInterface[];
 }

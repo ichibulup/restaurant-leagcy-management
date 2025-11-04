@@ -59,6 +59,25 @@ export function useAuth() {
 
   useEffect(() => {
     const getUser = async () => {
+      // Debug shortcut: allow bypassing auth in development by setting
+      // NEXT_PUBLIC_DEBUG_AUTH=true in your .env.local. Optionally provide
+      // NEXT_PUBLIC_DEBUG_ROLES="manager,staff,customer" to set roles.
+      if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_DEBUG_AUTH === "true") {
+        const rolesEnv = process.env.NEXT_PUBLIC_DEBUG_ROLES || '';
+        const roles = rolesEnv.split(',').map((r) => r.trim()).filter(Boolean);
+        setUser({
+          id: 'debug-user',
+          email: 'debug@example.com',
+          user_metadata: {
+            full_name: 'Debug User',
+            avatar_url: undefined,
+            roles,
+          },
+        } as unknown as User);
+        setLoading(false);
+        return;
+      }
+
       try {
         // Only refetch if we have access token
         if (!hasAccessToken) {

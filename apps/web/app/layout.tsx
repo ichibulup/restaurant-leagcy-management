@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Provider from "@/state/providers";
+// import Provider from "@/state/providers";
 import { ThemeProvider } from "next-themes";
-import { ToasterProvider } from "@/components/layout/toaster-provider";
+import { Provider as StoreProvider }  from "@/components/providers/store";
+import { ToasterProvider } from "@/components/providers/toaster";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,11 +27,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    // suppressHydrationWarning: theme class (dark/light) may be added on the client
+    // by next-themes which can cause a mismatch with the server-rendered HTML.
+    // We suppress the hydration warning here and recommend using a cookie-based
+    // theme strategy or an inline theme script for a full fix.
+    // <html lang="vi" suppressHydrationWarning>
+    <html
+      lang="vi"
+      // className="dark"
+      // style={{ colorScheme: "dark" }}
+      suppressHydrationWarning
+    >
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-      <Provider>
+      <StoreProvider>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -40,7 +51,7 @@ export default function RootLayout({
           {children}
           <ToasterProvider />
         </ThemeProvider>
-      </Provider>
+      </StoreProvider>
       </body>
     </html>
   );

@@ -20,6 +20,7 @@ export default function ManagerPage() {
   const customerGrowth = useAnimatedPercentage(1.801, 1, 1000)
   const salesGrowth = useAnimatedPercentage(0.19, 1, 1200)
   const userGrowth = useAnimatedPercentage(0.021, 1, 1400)
+
   return (
     <div className="flex-1 space-y-4 p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">

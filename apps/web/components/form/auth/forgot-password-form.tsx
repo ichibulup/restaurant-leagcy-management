@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
         <Card>
           <CardHeader className="space-y-1">
             <div className="flex flex-col items-center gap-2">
-              <Link href="/" className="flex flex-col items-center gap-2 font-medium">
+              <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
                 <div className="flex size-24 items-center justify-center rounded-md">
                   <img
                     src="/logos/logo.png"
@@ -131,7 +131,7 @@ export function ForgotPasswordForm() {
       <Card>
         <CardHeader className="space-y-1">
           <div className="flex flex-col items-center gap-2">
-            <Link href="/" className="flex flex-col items-center gap-2 font-medium">
+            <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
               <div className="flex size-24 items-center justify-center rounded-md">
                 <img
                   src="/logos/logo.png"

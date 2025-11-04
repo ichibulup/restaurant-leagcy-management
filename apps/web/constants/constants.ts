@@ -97,10 +97,10 @@ export const appGlobal = {
   zalo: "https://zalo.me/0123456789",
   facebook: "https://www.facebook.com/gorth.org",
   instagram: "https://www.instagram.com/gorth.org",
-  twitter: "https://www.twitter.com/gorth_org",
-  youtube: "https://www.youtube.com/gorth_org",
-  github: "https://www.github.com/gorth_org",
-  twitch: "https://www.twitch.tv/gorth_org",
+  twitter: "https://www.twitter.com/gorth.org",
+  youtube: "https://www.youtube.com/gorth.org",
+  github: "https://www.github.com/gorth.org",
+  twitch: "https://www.twitch.tv/gorth.org",
   copyright: "Bản quyền © Gorth Inc. 2020 - " + (new Date().getFullYear()) + " Bảo lưu mọi quyền.",
   pro: "Copyright © &copy; 2020 - " + new Date().getFullYear() + " Gorth Inc. All rights reserved.",
   copyleft: "Bản quyền © Waddles Corp. 2020 - " + new Date().getFullYear() + " Cung cấp bởi Gorth Inc.",
@@ -234,63 +234,213 @@ export const footer = {
     {
       title: "Khám phá",
       items: [
-        { name: "Trang chủ", icon: Home, color: "#", href: "/customer" },
-        { name: "Thực đơn", icon: MenuSquare, color: "#", href: "/customer/menu" },
-        { name: "Đặt bàn", icon: Calendar, color: "#", href: "/customer/booking" },
-        { name: "Thư viện ảnh", icon: GalleryVerticalEnd, color: "#", href: "/customer/gallery" },
-        { name: "Blog ẩm thực", icon: Book, color: "#", href: "/customer/blog" }
+        {
+          name: "Trang chủ",
+          icon: Home,
+          color: "#",
+          href: "/customer"
+        },
+        {
+          name: "Thực đơn",
+          icon: MenuSquare,
+          color: "#",
+          href: "/customer/menu"
+        },
+        {
+          name: "Đặt bàn",
+          icon: Calendar,
+          color: "#",
+          href: "/customer/booking"
+        },
+        {
+          name: "Thư viện ảnh",
+          icon: GalleryVerticalEnd,
+          color: "#",
+          href: "/customer/gallery"
+        },
+        {
+          name: "Blog ẩm thực",
+          icon: Book,
+          color: "#",
+          href: "/customer/blog"
+        }
       ]
     },
     {
       title: "Dịch vụ",
       items: [
-        { name: "Đặt bàn online", icon: Calendar, color: "#", href: "/customer/booking" },
-        { name: "Giao hàng tận nơi", icon: Truck, color: "#", href: "#" },
-        { name: "Tổ chức tiệc", icon: PartyPopper, color: "#", href: "#" },
-        { name: "Buffet cuối tuần", icon: UtensilsCrossed, color: "#", href: "#" },
-        { name: "Menu doanh nghiệp", icon: Briefcase, color: "#", href: "#" }
+        {
+          name: "Đặt bàn online",
+          icon: Calendar,
+          color: "#",
+          href: "/customer/booking"
+        },
+        {
+          name: "Giao hàng tận nơi",
+          icon: Truck,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Tổ chức tiệc",
+          icon: PartyPopper,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Buffet cuối tuần",
+          icon: UtensilsCrossed,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Menu doanh nghiệp",
+          icon: Briefcase,
+          color: "#",
+          href: "#"
+        }
       ]
     },
     {
       title: "Hỗ trợ",
       items: [
-        { name: "Liên hệ", icon: Mail, color: "#", href: "/contact" },
-        { name: "Câu hỏi thường gặp", icon: HelpCircle, color: "#", href: "#" },
-        { name: "Chính sách đặt bàn", icon: FileText, color: "#", href: "#" },
-        { name: "Đánh giá của bạn", icon: Star, color: "#", href: "/customer/reviews" },
-        { name: "Góp ý & Khiếu nại", icon: MessageSquare, color: "#", href: "/customer/contact" }
+        {
+          name: "Liên hệ",
+          icon: Mail,
+          color: "#",
+          href: "/contact"
+        },
+        {
+          name: "Câu hỏi thường gặp",
+          icon: HelpCircle,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách đặt bàn",
+          icon: FileText,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Đánh giá của bạn",
+          icon: Star,
+          color: "#",
+          href: "/customer/reviews"
+        },
+        {
+          name: "Góp ý & Khiếu nại",
+          icon: MessageSquare,
+          color: "#",
+          href: "/customer/contact"
+        }
       ]
     },
     {
       title: "Phương thức thanh toán",
       items: [
-        { name: "Chuyển khoản ngân hàng", icon: CircleDollarSign, color: "#", href: "#" },
-        { name: "Tiền mặt", icon: Banknote, color: "#", href: "#" },
-        { name: "Thẻ ATM", icon: CreditCard, color: "#", href: "#" },
-        { name: "PayPal", icon: Wallet, color: "#", href: "#" }
+        {
+          name: "Chuyển khoản ngân hàng",
+          icon: CircleDollarSign,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Tiền mặt",
+          icon: Banknote,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Thẻ ATM",
+          icon: CreditCard,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "PayPal",
+          icon: Wallet,
+          color: "#",
+          href: "#"
+        }
       ]
     },
     {
       title: "Chính sách & Thông tin",
       items: [
-        { name: "Chính sách bảo hành", icon: CircleCheck, color: "#", href: "#" },
-        { name: "Chính sách đổi trả", icon: RefreshCw, color: "#", href: "#" },
-        { name: "Chính sách vận chuyển", icon: Package, color: "#", href: "#" },
-        { name: "Chính sách bảo mật", icon: ShieldCheck, color: "#", href: "#" },
-        { name: "Chính sách thanh toán", icon: Wallet, color: "#", href: "#" },
-        { name: "Chính sách kiểm tra", icon: Expand, color: "#", href: "#" },
-        { name: "Hướng dẫn mua hàng online", icon: Globe, color: "#", href: "#" },
-        { name: "Về chúng tôi", icon: Info, color: "#", href: "/about" }
+        {
+          name: "Chính sách bảo hành",
+          icon: CircleCheck,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách đổi trả",
+          icon: RefreshCw,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách vận chuyển",
+          icon: Package,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách bảo mật",
+          icon: ShieldCheck,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách thanh toán",
+          icon: Wallet,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Chính sách kiểm tra",
+          icon: Expand,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Hướng dẫn mua hàng online",
+          icon: Globe,
+          color: "#",
+          href: "#"
+        },
+        {
+          name: "Về chúng tôi",
+          icon: Info,
+          color: "#",
+          href: "/about"
+        }
       ]
     },
     {
       title: "Mạng xã hội",
       items: [
-        { name: "Github", icon: Github, color: "#9032ac", href: "https://github.com/goraria" },
-        { name: "Facebook", icon: Facebook, color: "#0068ff", href: "#" },
-        { name: "Youtube", icon: Youtube, color: "#fe080a", href: "#" },
-        { name: "Twitter", icon: Twitter, color: "#249ef0", href: "#" },
-        { name: "Instagram", icon: Instagram, color: "#e73495", href: "#" },
+        {
+          name: "Github",
+          icon: Github,
+          color: "#9032ac", href: "https://github.com/goraria" },
+        {
+          name: "Facebook",
+          icon: Facebook,
+          color: "#0068ff", href: "#" },
+        {
+          name: "Youtube",
+          icon: Youtube,
+          color: "#fe080a", href: "#" },
+        {
+          name: "Twitter",
+          icon: Twitter,
+          color: "#249ef0", href: "#" },
+        {
+          name: "Instagram",
+          icon: Instagram,
+          color: "#e73495", href: "#" },
       ]
     }
   ],
@@ -457,22 +607,22 @@ export const managerSidebar = {
         {
           title: "Danh sách món",
           describe: "All menu items",
-          url: "/manager/menu-items",
+          url: "/manager/menu-item",
         },
         {
           title: "Phân loại",
           describe: "Categories management",
-          url: "/manager/menu-items/categories",
+          url: "/manager/menu-item/category",
         },
         {
           title: "Giá cả",
           describe: "Pricing management",
-          url: "/manager/menu-items/pricing",
+          url: "/manager/menu-item/pricing",
         },
         {
           title: "Tình trạng",
           describe: "Availability status",
-          url: "/manager/menu-items/status",
+          url: "/manager/menu-item/status",
         },
       ],
     },
@@ -744,6 +894,187 @@ export const managerSidebar = {
       name: "Hỗ trợ khách hàng",
       url: "/manager/support/chat",
       icon: MessageSquare,
+    },
+  ],
+}
+
+export const administratorSidebar = {
+  user: {
+    name: "japtor",
+    email: "japtor@gorth.org",
+    avatar: "/avatars/waddles.jpeg",
+  },
+  route: "/administrator",
+  role: "Quản trị hệ thống",
+  teams: [
+    {
+      name: "Gorth Inc.",
+      logo: GalleryVerticalEnd,
+      plan: "Enterprise",
+    },
+    {
+      name: "Goraria Corp.",
+      logo: AudioWaveform,
+      plan: "Startup",
+    },
+    {
+      name: "Waddles Corp.",
+      logo: Command,
+      plan: "Free",
+    },
+  ],
+  navMain: [
+    {
+      title: "Quản trị hệ thống",
+      describe: "System administration tasks",
+      url: "#",
+      icon: ShieldCheck,
+      items: [
+        {
+          title: "Chỉnh sửa nhà hàng",
+          describe: "Edit restaurant details",
+          url: "/administrator/restaurants",
+        },
+        {
+          title: "Chỉnh sửa tổ chức",
+          describe: "Manage organizations",
+          url: "/administrator/organizations",
+        },
+        {
+          title: "Quản lý người dùng",
+          describe: "User and role management",
+          url: "/administrator/users",
+        },
+      ],
+    },
+    {
+      title: "Cài đặt tài khoản",
+      describe: "Account settings and preferences (admin)",
+      url: "/administrator/settings/account",
+      icon: User,
+      items: [
+        {
+          title: "Thông tin cá nhân",
+          describe: "Personal information",
+          url: "/administrator/settings/account/profile"
+        },
+        {
+          title: "Thông tin liên hệ",
+          describe: "Contact information",
+          url: "/administrator/settings/account/contact"
+        },
+        {
+          title: "Bảo mật",
+          describe: "Security settings",
+          url: "/administrator/settings/account/security"
+        },
+        {
+          title: "Quyền riêng tư",
+          describe: "Privacy settings",
+          url: "/administrator/settings/account/privacy"
+        },
+      ],
+    },
+    {
+      title: "Cài đặt nhà hàng",
+      describe: "Restaurant configuration and setup (admin)",
+      url: "/administrator/settings/restaurant",
+      icon: Building,
+      items: [
+        {
+          title: "Thông tin cơ bản",
+          describe: "Basic restaurant info",
+          url: "/administrator/settings/restaurant/info"
+        },
+        {
+          title: "Giờ hoạt động",
+          describe: "Operating hours",
+          url: "/administrator/settings/restaurant/hours"
+        },
+        {
+          title: "Vị trí",
+          describe: "Location settings",
+          url: "/administrator/settings/restaurant/location"
+        },
+        {
+          title: "Hình ảnh",
+          describe: "Restaurant images",
+          url: "/administrator/settings/restaurant/images"
+        },
+      ],
+    },
+    {
+      title: "Thông báo",
+      describe: "Notification preferences (admin)",
+      url: "/administrator/settings/notifications",
+      icon: MessageSquare,
+      items: [
+        {
+          title: "Thông báo email",
+          describe: "Email notifications",
+          url: "/administrator/settings/notifications/email"
+        },
+        {
+          title: "Thông báo SMS",
+          describe: "SMS notifications",
+          url: "/administrator/settings/notifications/sms"
+        },
+        {
+          title: "Thông báo push",
+          describe: "Push notifications",
+          url: "/administrator/settings/notifications/push"
+        },
+        {
+          title: "Tùy chỉnh",
+          describe: "Custom notifications",
+          url: "/administrator/settings/notifications/custom"
+        },
+      ],
+    },
+    {
+      title: "Tích hợp",
+      describe: "Third-party integrations (admin)",
+      url: "/administrator/settings/integrations",
+      icon: Package,
+      items: [
+        {
+          title: "API Keys",
+          describe: "API key management",
+          url: "/administrator/settings/integrations/api"
+        },
+        {
+          title: "Webhook",
+          describe: "Webhook configuration",
+          url: "/administrator/settings/integrations/webhook"
+        },
+        {
+          title: "Ứng dụng bên thứ ba",
+          describe: "Third-party apps",
+          url: "/administrator/settings/integrations/apps"
+        },
+        {
+          title: "Đồng bộ dữ liệu",
+          describe: "Data synchronization",
+          url: "/administrator/settings/integrations/sync"
+        },
+      ],
+    },
+  ],
+  projects: [
+    {
+      name: "Restaurant Analytics",
+      url: "#",
+      icon: BarChart3,
+    },
+    {
+      name: "Customer Support",
+      url: "#",
+      icon: MessageSquare,
+    },
+    {
+      name: "Staff Management",
+      url: "#",
+      icon: Users,
     },
   ],
 }

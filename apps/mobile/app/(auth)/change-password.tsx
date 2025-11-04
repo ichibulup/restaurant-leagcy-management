@@ -1,4 +1,4 @@
-import { ChangePasswordForm } from '@/components/auth/change-password-form';
+import { ChangePasswordForm } from '@/components/form/auth/change-password-form';
 import * as React from 'react';
 import { ScrollView, View } from 'react-native';
 

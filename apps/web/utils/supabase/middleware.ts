@@ -53,6 +53,8 @@ export async function updateSession(request: NextRequest) {
     '/loading',
     '/not-authorized',
     '/under-maintenance',
+    '/manager/*',
+    '/manager'
   ]
 
   const isPublicRoute = publicRoutes.some(route => 

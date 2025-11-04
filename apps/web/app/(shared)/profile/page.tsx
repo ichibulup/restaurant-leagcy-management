@@ -3,7 +3,7 @@
 import React from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { AuthGuard } from "@/components/auth/auth-guard";
-import { UserMenu } from "@/components/auth/user-menu";
+import { UserMenu } from "@/components/form/auth/user-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

@@ -1,4 +1,4 @@
-import { VerifyEmailForm } from "@/components/auth/verify-email-form";
+import { VerifyEmailForm } from "@/components/form/auth/verify-email-form";
 
 export default function VerifyEmailPage() {
   return <VerifyEmailForm />;

@@ -73,7 +73,11 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     // Tạo store instance nếu chưa có
     storeRef.current = makeStore();
     // Thiết lập listeners cho RTK Query (cho caching, invalidation, polling, ...)
-    setupListeners(storeRef.current.dispatch);
+    // Chỉ chạy trên client (tránh lỗi `window is not defined` khi SSR)
+    if (typeof window !== 'undefined') {
+      setupListeners(storeRef.current.dispatch);
+    }
+    // setupListeners(storeRef.current.dispatch);
   }
 
   return <Provider store={storeRef.current}>{children}</Provider>;

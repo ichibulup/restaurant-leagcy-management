@@ -32,7 +32,7 @@ import { Image, ScrollView, TouchableOpacity, View, FlatList, Dimensions } from 
 import { appGlobal, restaurantColors, quickActions } from '@/constants/constants';
 
 import { ThemeToggle } from '@/components/element/theme-toggle';
-import { UserMenu } from '@/components/auth/user-menu';
+import { UserMenu } from '@/components/form/auth/user-menu';
 import { Icon } from "@/components/ui/icon";
 import { HeaderDrawer, HeaderStack } from '@/components/layout/header';
 
