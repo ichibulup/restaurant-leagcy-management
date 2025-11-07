@@ -9,7 +9,8 @@ import cookieParser from "cookie-parser";
 import session from "express-session";
 import fs from 'fs';
 import http, { createServer } from "http";
-import { prisma } from "@/utils/prisma";
+import prisma from "@/utils/prisma";
+// import { prisma } from "@/utils/prisma";
 
 /* ROUTE IMPORTS */
 import authRoutes from "@/routes/auth";
