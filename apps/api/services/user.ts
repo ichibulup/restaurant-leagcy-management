@@ -1,4 +1,3 @@
-import { prisma } from "@/utils/prisma";
 import type { User as SupaUser } from "@supabase/supabase-js";
 import {
   updateProfileSchema,
@@ -16,8 +15,16 @@ import {
   type AddressQuery,
   type Address,
 } from "@/schemas/user";
-import { Prisma, AuthProvider, UserRole, RestaurantStaffRole } from "@prisma/client";
+import {
+  PrismaClient,
+  Prisma,
+  AuthProvider,
+  UserRole,
+  RestaurantStaffRole
+} from "@prisma/client";
 import { httpError } from "@/middlewares/error";
+
+const prisma = new PrismaClient();
 
 export async function checkLoginAttempts(email: string) {
   const user = await prisma.user.findUnique({
