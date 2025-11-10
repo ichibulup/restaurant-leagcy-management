@@ -46,7 +46,7 @@
 //   }
 
 //   // Super admins have higher limits
-//   if (user.role === "superAdmin") {
+//   if (user.role === "master") {
 //     return next(); // No rate limiting for super admins
 //   }
 

@@ -72,7 +72,7 @@ import {
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import Image from "next/image";
-import { formatCurrency } from "@/utils/format-utils";
+import { formatCurrency } from "@/lib/general/old/format-utils";
 import { Switch } from "@/components/ui/switch";
 import { MenuItemDataColumn, StatsBoxProps, MenuItemInterface } from "@/constants/interfaces";
 import { StatsBox } from "@/components/elements/stats-box";

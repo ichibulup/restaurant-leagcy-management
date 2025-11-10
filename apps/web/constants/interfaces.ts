@@ -1306,7 +1306,7 @@ export enum UserRole {
   staff = "staff",
   manager = "manager",
   admin = "admin",
-  superAdmin = "superAdmin",
+  master = "master",
   deliver = "deliver",
 }
 

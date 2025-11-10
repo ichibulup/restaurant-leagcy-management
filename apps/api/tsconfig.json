@@ -13,11 +13,11 @@
     // See also https://aka.ms/tsconfig/module
     "module": "nodenext",
     "target": "ES2022",
+    // "types": ["node"],
     // "types": [],
     // For nodejs:
     "lib": ["esnext", "DOM"],
     // "lib": ["esnext"],
-    // "types": ["node"],
     // and npm install -D @types/node
 
     // Other Outputs
@@ -41,7 +41,6 @@
     "moduleResolution": "nodenext",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "types": ["node"],
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "experimentalDecorators": true,
@@ -66,6 +65,6 @@
 
     // "ignoreDeprecations": "6.0"
   },
-  "include": ["**/*.ts", ".express/types/**/*.ts", "express-env.d.ts", "types/**/*.d.ts"],
+  "include": ["**/*.ts", ".express/types/**/*.ts", "express-env.d.ts"],
   "exclude": ["node_modules", ".express"]
 }

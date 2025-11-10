@@ -59,7 +59,7 @@ const phoneSchema = z.string()
   );
 
 // === ENUMS ===
-export const UserRoleEnum = z.enum(['customer', 'staff', 'manager', 'admin', 'superAdmin', 'delivery']);
+export const UserRoleEnum = z.enum(['customer', 'staff', 'manager', 'admin', 'master', 'delivery']);
 export const UserStatusEnum = z.enum(['active', 'inactive', 'banned', 'suspended', 'pendingVerification', 'locked', 'onLeave']);
 export const GenderEnum = z.enum(['male', 'female', 'other', 'prefer_not_to_say']);
 export const AuthProviderEnum = z.enum(['google', 'facebook', 'apple', 'microsoft', 'email', 'phone']);

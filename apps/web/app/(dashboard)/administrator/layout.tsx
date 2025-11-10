@@ -1,7 +1,7 @@
 import React, { JSX } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { usePathname, useRouter } from "next/navigation";
-import { createBreadcrumbs } from "@/utils/breadcrumb-utils";
+import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils";
 import { appGlobal, administratorSidebar, } from "@/constants/constants";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/elements/sidebar";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";

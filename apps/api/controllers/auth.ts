@@ -22,8 +22,8 @@ import {
   registerSchema
 } from "@/schemas/auth";
 import { User } from "@/services/user";
-import { supabase } from "@/utils/supabase/client";
-import { supabaseAdmin } from "@/utils/supabase/admin";
+import { supabase } from "@/lib/supabase/client";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { httpError } from "@/middlewares/error";
 
 // dotenv.config(); // Đã được config ở app/index.ts

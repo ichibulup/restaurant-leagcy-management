@@ -3,7 +3,7 @@ import { readAuthCookies, setAuthCookiesFromSession } from "@/middlewares/token"
 import { Auth } from "@/services/auth";
 import { UserRole, RestaurantStaffRole } from "@prisma/client";
 import { User } from "@/services/user";
-import { supabaseAdmin } from "@/utils/supabase/admin";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
 
@@ -23,7 +23,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
 export type WithAuthOptions = {
   /** Yêu cầu global role (optional) */
-  role?: UserRole[]; // ví dụ: [UserRole.admin, UserRole.superAdmin]
+  role?: UserRole[]; // ví dụ: [UserRole.admin, UserRole.master]
   /** Yêu cầu role trong restaurant (optional) */
   restaurantRole?: RestaurantStaffRole[];
   /** Tùy biến cách lấy restaurantId từ request */

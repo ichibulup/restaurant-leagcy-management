@@ -26,7 +26,7 @@ import {
   ChevronRight
 } from "lucide-react"
 import { useGetMyOrdersQuery, useGetCurrentOrderQuery } from "@/state/api"
-import { formatCurrency } from "@/lib/utils/general/formatters"
+import { formatCurrency } from "@/lib/utils/formatters"
 import { toast } from "sonner"
 
 interface OrderItem {

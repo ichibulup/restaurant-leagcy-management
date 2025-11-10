@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication'
-import { supabase } from '@/utils/supabase/client'
+import { supabase } from '@/lib/supabase/client'
 
 import { Button } from '@/components/ui/button';
 

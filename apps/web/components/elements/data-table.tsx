@@ -98,7 +98,7 @@ import {
   X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { formatCurrency } from "@/utils/general/format-utils"
+import { formatCurrency } from "@/lib/general/format-utils"
 import {
   DataTableProps,
   DataTableColumnHeaderProps,

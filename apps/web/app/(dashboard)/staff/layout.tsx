@@ -10,7 +10,7 @@ import {
   SidebarTrigger,
 } from "@/components/elements/sidebar"
 import { appGlobal, staffSidebar } from "@/constants/constants"
-import { createBreadcrumbs } from "@/utils/breadcrumb-utils"
+import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 

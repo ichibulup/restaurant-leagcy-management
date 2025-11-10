@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { applyRlsAll } from "@/utils/supabase/rls";
-import { enableRealtimeForAllPublicTables } from "@/utils/supabase/realtime";
+import { applyRlsAll } from "@/lib/supabase/rls";
+import { enableRealtimeForAllPublicTables } from "@/lib/supabase/realtime";
 
 const prisma = new PrismaClient();
 

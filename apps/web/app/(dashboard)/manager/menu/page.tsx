@@ -53,7 +53,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { MenuForm } from '@/components/elements/form-data';
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
 import { useAppDispatch } from '@/state/redux';
-import { formatCurrency } from "@/utils/format-utils";
+import { formatCurrency } from "@/lib/general/old/format-utils";
 import { MenuDataColumn, StatsBoxProps, MenuInterface } from "@/constants/interfaces";
 import {
   useGetAllMenusQuery,

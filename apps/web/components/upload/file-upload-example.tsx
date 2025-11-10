@@ -5,7 +5,7 @@ import { FileUpload } from './file-upload';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { type UploadResponse } from '@/utils/supabase/upload';
+import { type UploadResponse } from '@/lib/supabase/supabase/upload';
 
 export function FileUploadExample() {
   const [uploadedFiles, setUploadedFiles] = useState<UploadResponse[]>([]);

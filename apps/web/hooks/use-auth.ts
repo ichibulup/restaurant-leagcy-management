@@ -19,7 +19,7 @@ import {
   useRevokeSessionMutation,
   useRevokeAllSessionsMutation,
 } from '@/state/api';
-import { createClient } from '@/utils/supabase/client';
+import { createClient } from '@/lib/supabase/supabase/client';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);

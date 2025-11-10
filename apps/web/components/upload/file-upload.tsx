@@ -16,7 +16,7 @@ import {
   AlertCircle,
   Loader2
 } from 'lucide-react';
-import { uploadFile, validateFile, formatFileSize, type UploadResponse } from '@/utils/supabase/upload';
+import { uploadFile, validateFile, formatFileSize, type UploadResponse } from '@/lib/supabase/supabase/upload';
 import { toast } from 'sonner';
 
 interface FileUploadProps {

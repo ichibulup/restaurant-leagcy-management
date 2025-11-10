@@ -57,7 +57,7 @@ import {
 } from "@/components/elements/data-table"
 import { InventoryItemForm } from "@/components/elements/form-data"
 import { IngredientDataColumn, InventoryItemInterface, StatsBoxProps } from '@/constants/interfaces'
-import { formatCurrency } from "@/utils/format-utils";
+import { formatCurrency } from "@/lib/general/old/format-utils";
 import {
   useGetAllInventoryItemsQuery,
   useCreateInventoryItemMutation,

@@ -17,8 +17,8 @@ import {
   startOAuthSchema,
   oauthCallbackSchema,
 } from "@/schemas/auth";
-import { makeSupabaseForToken, supabase } from "@/utils/supabase/client";
-import { supabaseAdmin } from "@/utils/supabase/admin";
+import { makeSupabaseForToken, supabase } from "@/lib/supabase/client";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { User } from "@/services/user";
 import jwt from "jsonwebtoken";
 import { PrismaClient, AuthProvider } from "@prisma/client";
@@ -1213,7 +1213,7 @@ export const AuthAdvanced = {
     try {
       // Verify admin has permission
       const admin = await prisma.user.findUnique({ where: { id: adminId } });
-      if (!admin || admin.role !== "superAdmin") {
+      if (!admin || admin.role !== "master") {
         throw httpError(403, "Only super admins can impersonate");
       }
 

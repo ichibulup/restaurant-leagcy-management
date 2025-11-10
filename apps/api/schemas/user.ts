@@ -43,7 +43,7 @@ export const UserRole = z.enum([
   "staff",
   "manager",
   "admin",
-  "superAdmin",
+  "master",
   "delivery",
   "supplier",
   "warehouse",

@@ -1,7 +1,7 @@
 import { Webhook } from "svix"
 import { WebhookEvent } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
-import { createAdminSupabaseClient } from "@/utils/supabase/admin";
+import { createAdminSupabaseClient } from "@/lib/supabase/supabase/admin";
 import { v4 as uuidv4 } from 'uuid';
 
 // Test endpoint để kiểm tra API hoạt động

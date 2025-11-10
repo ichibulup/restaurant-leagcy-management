@@ -57,7 +57,7 @@ enum UserRole {
   staff
   manager
   admin
-  superAdmin
+  master
   delivery
   supplier
   warehouse
@@ -488,12 +488,12 @@ enum StorageBucket {
 
 model User {
   // Supabase Auth ID (primary key)
-  id              String             @id @default(uuid())
-  
+  id String @id @default(uuid())
+
   // Basic Info
-  username        String?            @unique
-  email           String             @unique
-  emailNormalized String             @unique
+  username        String?   @unique
+  email           String    @unique
+  emailNormalized String    @unique
   firstName       String?
   lastName        String?
   fullName        String?
@@ -502,30 +502,30 @@ model User {
   avatarUrl       String?
   emailVerifiedAt DateTime?
   phoneVerifiedAt DateTime?
-  
+
   // User Status & Role
-  status          UserStatus         @default(active)
-  role            UserRole           @default(customer)
-  activityStatus  UserActivityStatus @default(available)
-  isOnline        Boolean            @default(false)
-  lastActivityAt  DateTime?
-  lastSeenAt      DateTime?
-  
+  status         UserStatus         @default(active)
+  role           UserRole           @default(customer)
+  activityStatus UserActivityStatus @default(available)
+  isOnline       Boolean            @default(false)
+  lastActivityAt DateTime?
+  lastSeenAt     DateTime?
+
   // Personal Info
-  dateOfBirth     DateTime?
-  gender          String?
-  
+  dateOfBirth DateTime?
+  gender      String?
+
   // Business Metrics
-  loyaltyPoints   Int       @default(0)
-  totalOrders     Int       @default(0)
-  totalSpent      Decimal   @default(0) @db.Decimal(14, 2)
-  lastSignInAt    DateTime?
-  
+  loyaltyPoints Int       @default(0)
+  totalOrders   Int       @default(0)
+  totalSpent    Decimal   @default(0) @db.Decimal(14, 2)
+  lastSignInAt  DateTime?
+
   // Supabase Auth Integration
-  supabaseUserId  String?            @unique // Link to Supabase auth.users.id
-  providers       AuthProvider[]     @default([]) // Array of auth providers used
-  lastProvider    AuthProvider?      // Last used provider
-  
+  supabaseUserId String?        @unique // Link to Supabase auth.users.id
+  providers      AuthProvider[] @default([]) // Array of auth providers used
+  lastProvider   AuthProvider? // Last used provider
+
   // Security & Permissions
   twoFactorEnabled          Boolean   @default(false)
   totpEnabled               Boolean   @default(false)
@@ -537,7 +537,7 @@ model User {
   createOrganizationEnabled Boolean   @default(false)
   createOrganizationsLimit  Int?
   legalAcceptedAt           DateTime?
-  
+
   // Metadata (Supabase compatible)
   publicMetadata     Json?
   privateMetadata    Json?
@@ -548,17 +548,17 @@ model User {
   externalAccounts   Json?
   enterpriseAccounts Json?
   passkeys           Json?
-  
+
   // Legacy compatibility fields
-  hasImage         Boolean  @default(false)
-  imageUrl         String?
-  passwordEnabled  Boolean  @default(false)
-  twoFactorSecret  String?
-  backupCodes      Json?
-  
+  hasImage        Boolean @default(false)
+  imageUrl        String?
+  passwordEnabled Boolean @default(false)
+  twoFactorSecret String?
+  backupCodes     Json?
+
   // Timestamps
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
   addresses                 Address[]
@@ -1363,25 +1363,25 @@ model Delivery {
   customerRating   Int?
   customerFeedback String?
   deliveryPhoto    String?
-  
+
   // Real-time tracking for mobile app
-  currentLat       Decimal?       @db.Decimal(10, 7)
-  currentLng       Decimal?       @db.Decimal(10, 7)
+  currentLat       Decimal?  @db.Decimal(10, 7)
+  currentLng       Decimal?  @db.Decimal(10, 7)
   lastLocationAt   DateTime?
-  isTrackingActive Boolean        @default(true)
-  trackingCode     String?        @unique // For customer to track delivery
-  
+  isTrackingActive Boolean   @default(true)
+  trackingCode     String?   @unique // For customer to track delivery
+
   // Delivery route and timing
-  routePolyline    String?        // Encoded polyline for route
+  routePolyline    String? // Encoded polyline for route
   estimatedArrival DateTime?
   actualArrival    DateTime?
-  
+
   // Customer notifications
   customerNotifiedAt DateTime?
   staffNotifiedAt    DateTime?
-  
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   order         Order              @relation("order_delivery", fields: [orderId], references: [id], onDelete: Cascade)
   restaurant    Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -1998,28 +1998,28 @@ model UserStatistics {
  */
 
 model Asset {
-  id          String        @id @default(uuid())
-  bucket      StorageBucket
-  path        String
-  fileName    String
+  id           String        @id @default(uuid())
+  bucket       StorageBucket
+  path         String
+  fileName     String
   originalName String
-  mimeType    String?
-  fileType    FileType?
-  sizeBytes   Int?
-  width       Int?          // For images
-  height      Int?          // For images
-  duration    Int?          // For videos/audio (seconds)
-  isPublic    Boolean       @default(false)
-  createdBy   String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  mimeType     String?
+  fileType     FileType?
+  sizeBytes    Int?
+  width        Int? // For images
+  height       Int? // For images
+  duration     Int? // For videos/audio (seconds)
+  isPublic     Boolean       @default(false)
+  createdBy    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   // Supabase Storage integration
-  supabasePath    String?   @unique // Full path in Supabase Storage
-  supabaseFileId  String?   @unique // Supabase file ID
-  cdnUrl          String?   // CDN URL for public access
-  signedUrl       String?   // Temporary signed URL
-  expiresAt       DateTime? // For signed URLs
+  supabasePath   String?   @unique // Full path in Supabase Storage
+  supabaseFileId String?   @unique // Supabase file ID
+  cdnUrl         String? // CDN URL for public access
+  signedUrl      String? // Temporary signed URL
+  expiresAt      DateTime? // For signed URLs
 
   // Relations
   createdByUser User? @relation("assets_created_by", fields: [createdBy], references: [id])
@@ -2053,50 +2053,50 @@ model DeviceToken {
 
 // Marketplace: Bán lẻ nguyên liệu từ kho (B2C) + Món ăn từ nhà hàng
 model RetailProduct {
-  id              String   @id @default(uuid())
-  inventoryItemId String?
-  restaurantId    String?
-  menuItemId      String?  // For restaurant food items
-  name            String
-  slug            String   @unique
-  description     String?
+  id               String   @id @default(uuid())
+  inventoryItemId  String?
+  restaurantId     String?
+  menuItemId       String? // For restaurant food items
+  name             String
+  slug             String   @unique
+  description      String?
   shortDescription String?
-  imageUrls       String[]
-  price           Decimal  @db.Decimal(12, 2)
-  compareAtPrice  Decimal? @db.Decimal(12, 2)
-  costPrice       Decimal? @db.Decimal(12, 2) // For profit calculation
-  isActive        Boolean  @default(true)
-  stockQty        Decimal? @db.Decimal(12, 2)
-  
+  imageUrls        String[]
+  price            Decimal  @db.Decimal(12, 2)
+  compareAtPrice   Decimal? @db.Decimal(12, 2)
+  costPrice        Decimal? @db.Decimal(12, 2) // For profit calculation
+  isActive         Boolean  @default(true)
+  stockQty         Decimal? @db.Decimal(12, 2)
+
   // Product categorization
-  category        String?
-  tags            String[]
-  allergens       String[]
-  dietaryInfo     String[]
-  calories        Int?
-  weight          Decimal? @db.Decimal(8, 2) // In grams
-  unit            String?  // piece, kg, liter, etc.
-  
+  category    String?
+  tags        String[]
+  allergens   String[]
+  dietaryInfo String[]
+  calories    Int?
+  weight      Decimal? @db.Decimal(8, 2) // In grams
+  unit        String? // piece, kg, liter, etc.
+
   // Marketplace specific
-  isFeatured      Boolean  @default(false)
-  isBestSeller    Boolean  @default(false)
-  rating          Decimal? @db.Decimal(3, 2)
-  reviewCount     Int      @default(0)
-  soldCount       Int      @default(0)
-  
+  isFeatured   Boolean  @default(false)
+  isBestSeller Boolean  @default(false)
+  rating       Decimal? @db.Decimal(3, 2)
+  reviewCount  Int      @default(0)
+  soldCount    Int      @default(0)
+
   // Delivery info
   isDeliverable   Boolean  @default(true)
-  deliveryTimeMin Int?     // Estimated delivery time
+  deliveryTimeMin Int? // Estimated delivery time
   minOrderQty     Decimal? @db.Decimal(8, 2)
   maxOrderQty     Decimal? @db.Decimal(8, 2)
-  
+
   // SEO & Marketing
   metaTitle       String?
   metaDescription String?
   keywords        String[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id])
   restaurant    Restaurant?    @relation(fields: [restaurantId], references: [id])
@@ -2118,20 +2118,20 @@ model RetailProduct {
 model Cart {
   id           String   @id @default(uuid())
   userId       String
-  restaurantId String?  // Optional for marketplace items
-  sessionId    String?  // For guest users
+  restaurantId String? // Optional for marketplace items
+  sessionId    String? // For guest users
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  
+
   // Cart totals (calculated)
-  subtotal     Decimal  @default(0) @db.Decimal(14, 2)
-  taxAmount    Decimal  @default(0) @db.Decimal(12, 2)
-  deliveryFee  Decimal  @default(0) @db.Decimal(10, 2)
-  totalAmount  Decimal  @default(0) @db.Decimal(14, 2)
-  
+  subtotal    Decimal @default(0) @db.Decimal(14, 2)
+  taxAmount   Decimal @default(0) @db.Decimal(12, 2)
+  deliveryFee Decimal @default(0) @db.Decimal(10, 2)
+  totalAmount Decimal @default(0) @db.Decimal(14, 2)
+
   // Cart metadata
-  itemCount    Int      @default(0)
-  lastActivity DateTime @default(now())
+  itemCount    Int       @default(0)
+  lastActivity DateTime  @default(now())
   expiresAt    DateTime? // For guest carts
 
   user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -2151,15 +2151,15 @@ model CartItem {
   menuItemId      String?
   retailProductId String?
 
-  quantity  Int     @default(1)
-  unitPrice Decimal @db.Decimal(12, 2)
+  quantity   Int     @default(1)
+  unitPrice  Decimal @db.Decimal(12, 2)
   totalPrice Decimal @db.Decimal(12, 2) // quantity * unitPrice + options
-  notes     String?
-  
+  notes      String?
+
   // Item metadata
   itemName  String? // Cached for performance
   itemImage String? // Cached for performance
-  
+
   // Special instructions
   specialInstructions String?
   isGift              Boolean @default(false)
