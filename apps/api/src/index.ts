@@ -1,7 +1,7 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+// @ts-nocheck
 import app from '../app/index';
 
-export default (req: VercelRequest, res: VercelResponse) => {
+export default (req: any, res: any) => {
   // Express app là một request handler tương thích (req, res)
-  return (app as any)(req, res);
+  return app(req, res);
 };

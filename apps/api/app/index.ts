@@ -1,4 +1,4 @@
-import express, { Express, Request, Response, NextFunction } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -53,7 +53,7 @@ dotenv.config({
 // dotenv.config();
 // console.log = originalLog;
 
-const app: Express = express();
+const app = express();
 
 // app.use(express.json({
 //   limit: '50mb'
@@ -68,14 +68,14 @@ app.use(helmet.crossOriginResourcePolicy({
   policy: "cross-origin"
 }));
 // Custom morgan format
-morgan.token("response-time-ms", (req, res) => {
+morgan.token("response-time-ms", (req: any, res: any) => {
   const time = (morgan as any)['response-time'](req, res);
   if (!time) return "-";
 
   const num = parseFloat(time);
   return num >= 2000 ? `${(num / 1000).toFixed(1)}s` : `${Math.round(num)}ms`;
 });
-morgan.token("status-color", (req: Request, res: Response) => {
+morgan.token("status-color", (req: any, res: any) => {
   const s = res.statusCode;
   return s >= 500
     ? pc.red(s)

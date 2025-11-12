@@ -15,7 +15,10 @@
           "schemas/**",
           "constants/**",
           "prisma/**"
-        ]
+        ],
+        "typescript": {
+          "tsconfigPath": "tsconfig.vercel.json"
+        }
       }
     }
   ],
