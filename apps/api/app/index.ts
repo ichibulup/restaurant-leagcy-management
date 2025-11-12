@@ -211,10 +211,7 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
-app.get('/', (
-  req: Request,
-  res: Response
-) => {
+app.get('/', (req: any, res: any) => {
   res.send('Professor Synapse API is running');
 });
 
