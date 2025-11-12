@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import bodyParser from 'body-parser';
 import cookieParser from "cookie-parser";
 import session from "express-session";
+import pc from 'picocolors'
 import fs from 'fs';
 import http, { createServer } from "http";
 import prisma from "@/lib/prisma";
@@ -43,6 +44,7 @@ dotenv.config({
   path: ".env.local",
   override: true,
   debug: false,
+  quiet: true
   // processEnv: {},
 });
 // dotenv.config({ path: ".env.local" });
@@ -65,7 +67,41 @@ app.use(helmet());
 app.use(helmet.crossOriginResourcePolicy({
   policy: "cross-origin"
 }));
-app.use(morgan("common"));
+// Custom morgan format
+morgan.token("response-time-ms", (req, res) => {
+  const time = (morgan as any)['response-time'](req, res);
+  if (!time) return "-";
+
+  const num = parseFloat(time);
+  return num >= 2000 ? `${(num / 1000).toFixed(1)}s` : `${Math.round(num)}ms`;
+});
+morgan.token("status-color", (req: Request, res: Response) => {
+  const s = res.statusCode;
+  return s >= 500
+    ? pc.red(s)
+    : s >= 400
+      ? pc.yellow(s)
+      : s >= 300
+        ? pc.cyan(s)
+        : pc.green(s);
+});
+app.use(morgan(` :method :url :status-color in :response-time-ms ${pc.dim(`(HTTP/:http-version, date: [:date[clf]], content-length: :res[content-length])`)}`)); // , process: :response-time-ms, :user-agent, :remote-addr, :remote-user, HTTP/:http-version, :referrer
+// app.use(morgan('common'));
+// app.use((req: Request, res: Response, next: NextFunction) => {
+//   const startTime = Date.now();
+  
+//   res.on('finish', () => {
+//     const duration = Date.now() - startTime;
+//     const method = req.method;
+//     const url = req.url;
+//     const status = res.statusCode;
+//     const durationMs = `${duration}ms`;
+    
+//     console.log(`${method} ${url} ${status} in ${durationMs}`);
+//   });
+  
+//   next();
+// });
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({
   extended: false
@@ -195,6 +231,8 @@ const httpServer = http.createServer(app);
 const port = process.env.EXPRESS_PORT || 8080;
 
 const startServer = async () => {
+  const startTime = Date.now();
+  
   try {
     // Test database connection (skip for demo)
     await prisma.$connect();
@@ -202,45 +240,67 @@ const startServer = async () => {
 
     // Start HTTP server with Socket.IO
     httpServer.listen(port, () => {
-      console.log('🚀=====================================🚀');
-      console.log(`🌟 Waddles Restaurant API v1.0.0`);
-      console.log(`🌐 Server running at: http://localhost:${port}`);
-      console.log(`📡 GraphQL endpoint: http://localhost:${port}/graphql`);
-      console.log(`💬 Socket.IO Chat: ws://localhost:${port}`);
-      console.log(`🔧 Environment: ${process.env.EXPRESS_ENV || 'development'}`);
-      console.log(`📚 GraphQL Playground: ${process.env.EXPRESS_ENV !== 'production' ? 'Enabled' : 'Disabled'}`);
-      console.log('🚀=====================================🚀');
+      const readyTime = Date.now() - startTime;
+      const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
+      
+      // console.log('🚀=====================================🚀');
+      // console.log(`🌟 Waddles Restaurant API v1.0.0`);
+
+      // console.log()
+      // console.log(`   ▲ Express.js 5.1.0 (Nodemon)`)
+      // console.log(`   - Local:        http://localhost:${port}`);
+      // console.log(`   - Network:      http://192.168.1.1:${port}`);
+      // console.log(`   - Environments: .env.local`)
+      // console.log()
+      // console.log(` ✓ Starting...`)
+      // console.log(` ✓ Ready in 0ms`)
+      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`)
+
+      // console.log(`📡 GraphQL endpoint: http://localhost:${port}/graphql`);
+      // console.log(`💬 Socket.IO Chat: ws://localhost:${port}`);
+      // console.log(`🔧 Environment: ${process.env.EXPRESS_ENV || 'development'}`);
+      // console.log(`📚 GraphQL Playground: ${process.env.EXPRESS_ENV !== 'production' ? 'Enabled' : 'Disabled'}`);
+      // console.log('🚀=====================================🚀');
     });
 
   } catch (error) {
-    console.error('❌ Failed to start server:', error);
+    // console.error('❌ Failed to start server:', error);
     process.exit(1);
   }
 };
 
 // Graceful shutdown handlers
 process.on('SIGINT', async () => {
-  console.log('\n🛑 SIGINT signal received: closing HTTP server');
+  // console.log('\n🛑 SIGINT signal received: closing HTTP server');
   try {
     await prisma.$disconnect();
-    console.log('✅ Database disconnection skipped for demo');
+    // console.log('✅ Database disconnection skipped for demo');
   } catch (error) {
-    console.error('❌ Error disconnecting database:', error);
+    // console.error('❌ Error disconnecting database:', error);
   }
+  // Remove nodemon started flag file
+  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
+  // if (fs.existsSync(startedFile)) {
+  //   fs.unlinkSync(startedFile);
+  // }
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
-  console.log('\n🛑 SIGTERM signal received: closing HTTP server');
+  // console.log('\n🛑 SIGTERM signal received: closing HTTP server');
   try {
     await prisma.$disconnect();
-    console.log('✅ Database disconnection skipped for demo');
+    // console.log('✅ Database disconnection skipped for demo');
   } catch (error) {
-    console.error('❌ Error disconnecting database:', error);
+    // console.error('❌ Error disconnecting database:', error);
   }
+  // Remove nodemon started flag file
+  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
+  // if (fs.existsSync(startedFile)) {
+  //   fs.unlinkSync(startedFile);
+  // }
   process.exit(0);
 });
-
 // Start the server
 startServer();
 

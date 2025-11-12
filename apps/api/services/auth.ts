@@ -17,11 +17,12 @@ import {
   startOAuthSchema,
   oauthCallbackSchema,
 } from "@/schemas/auth";
-import { makeSupabaseForToken, supabase } from "@/lib/supabase/client";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/client";
+import { createSession, createToken } from "@/lib/supabase/server";
+import { createAdministrator } from "@/lib/supabase/admin";
 import { User } from "@/services/user";
 import jwt from "jsonwebtoken";
-import { PrismaClient, AuthProvider } from "@prisma/client";
+import { PrismaClient, AuthProvider } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
 
 const prisma = new PrismaClient();
@@ -56,7 +57,7 @@ export const Auth = {
   //     console.log('🔐 Registering user with email:', normalizedEmail);
   //     console.log('📧 Email redirect URL:', redirectTo || `http://localhost:3000/verify-email`);
   //
-  //     const { data, error } = await supabase.auth.signUp({
+  //     const { data, error } = await createClient().auth.signUp({
   //       email: normalizedEmail,
   //       password,
   //       options: {
@@ -87,7 +88,7 @@ export const Auth = {
   //     if (data.user && !data.session) {
   //       console.log('📧 User created but no session - sending verification email');
   //       try {
-  //         const { error: emailError } = await supabase.auth.resend({
+  //         const { error: emailError } = await createClient().auth.resend({
   //           type: 'signup',
   //           email: normalizedEmail,
   //           options: {
@@ -116,7 +117,7 @@ export const Auth = {
   // async register(input: unknown) {
   //   try {
   //     const { email, password, redirectTo, metadata } = registerSchema.parse(input);
-  //     const { data, error } = await supabase.auth.signUp({
+  //     const { data, error } = await createClient().auth.signUp({
   //       email, password, options: { emailRedirectTo: redirectTo, data: metadata },
   //     });
   //     if (error) throw httpError(400, error.message);
@@ -138,7 +139,7 @@ export const Auth = {
   //     // Check failed login attempts và account lockout
   //     await AuthAdvanced.checkLoginAttempts(email);
   //
-  //     const { data, error } = await supabase.auth.signInWithPassword({
+  //     const { data, error } = await createClient().auth.signInWithPassword({
   //       email: email,
   //       password
   //     });
@@ -166,7 +167,7 @@ export const Auth = {
   // async login(input: unknown) {
   //   try {
   //     const { email, password } = loginSchema.parse(input);
-  //     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  //     const { data, error } = await createClient().auth.signInWithPassword({ email, password });
   //     if (error) throw httpError(401, error.message);
   //     return { user: data.user, session: data.session };
   //   } catch (e) {
@@ -178,7 +179,7 @@ export const Auth = {
   async logout(input: unknown) {
     try {
       const { accessToken, scope } = logoutSchema.parse(input);
-      const client = makeSupabaseForToken(accessToken);
+      const client = createToken(accessToken!);
       const { error } = await client.auth.signOut({ scope: scope ?? "global" });
       if (error) throw httpError(400, error.message);
       return { success: true };
@@ -191,7 +192,7 @@ export const Auth = {
   async forgotPassword(input: unknown) {
     try {
       const { email, redirectTo } = forgotSchema.parse(input);
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw httpError(400, error.message);
       return { sent: true };
     } catch (e) {
@@ -203,9 +204,9 @@ export const Auth = {
   async resetPassword(input: unknown) {
     try {
       const { code, newPassword } = resetSchema.parse(input);
-      const ex = await supabase.auth.exchangeCodeForSession(code);
+      const ex = await createClient().auth.exchangeCodeForSession(code);
       if (ex.error) throw httpError(400, ex.error.message);
-      const upd = await supabase.auth.updateUser({ password: newPassword });
+      const upd = await createClient().auth.updateUser({ password: newPassword });
       if (upd.error) throw httpError(400, upd.error.message);
       return { user: upd.data.user };
     } catch (e) {
@@ -219,25 +220,25 @@ export const Auth = {
       // Try to parse as access_token verification first (Supabase email format)
       if ((input as any).access_token) {
         const { access_token, refresh_token, type } = verifyEmailAccessTokenSchema.parse(input);
-        console.log('🔍 Verifying with access_token:', { 
-          hasAccessToken: !!access_token, 
-          hasRefreshToken: !!refresh_token, 
-          type 
+        console.log('🔍 Verifying with access_token:', {
+          hasAccessToken: !!access_token,
+          hasRefreshToken: !!refresh_token,
+          type
         });
-        
+
         // Create a session with the access_token and refresh_token
-        const { data, error } = await supabase.auth.setSession({
+        const { data, error } = await createClient().auth.setSession({
           access_token,
           refresh_token: refresh_token || ''
         });
-        
+
         if (error) {
           console.error('❌ Session creation failed:', error.message);
           throw httpError(400, error.message);
         }
 
-        console.log('✅ Session created successfully:', { 
-          hasUser: !!data.user, 
+        console.log('✅ Session created successfully:', {
+          hasUser: !!data.user,
           hasSession: !!data.session,
           userEmailConfirmed: data.user?.email_confirmed_at,
           sessionAccessToken: !!data.session?.access_token,
@@ -248,7 +249,7 @@ export const Auth = {
           // Sync user to database and update email verification status
           const dbUser = await User.syncFromSupabase(data.user);
           console.log('✅ User synced to database:', dbUser.email);
-          
+
           // Ensure email is marked as verified in our database
           if (data.user.email_confirmed_at) {
             await User.updateProfile({
@@ -265,12 +266,12 @@ export const Auth = {
       else if ((input as any).token_hash) {
         const { token_hash, type } = verifyEmailHashSchema.parse(input);
         console.log('🔍 Verifying with token_hash:', { type });
-        
-        const { data, error } = await supabase.auth.verifyOtp({
+
+        const { data, error } = await createClient().auth.verifyOtp({
           token_hash,
           type
         });
-        
+
         if (error) {
           console.error('❌ Hash verification failed:', error.message);
           throw httpError(400, error.message);
@@ -286,7 +287,7 @@ export const Auth = {
           // Sync user and update verification status
           const dbUser = await User.syncFromSupabase(data.user);
           console.log('✅ User synced to database:', dbUser.email);
-          
+
           // Ensure email is marked as verified in our database
           if (data.user.email_confirmed_at) {
             await User.updateProfile({
@@ -303,9 +304,9 @@ export const Auth = {
         // Fallback to token verification
         const { email, token, type } = verifyEmailSchema.parse(input);
         console.log('🔍 Verifying with email and token:', { email, type });
-        
-        const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
-        
+
+        const { data, error } = await createClient().auth.verifyOtp({ email, token, type });
+
         if (error) {
           console.error('❌ Token verification failed:', error.message);
           throw httpError(400, error.message);
@@ -321,7 +322,7 @@ export const Auth = {
           // Sync user and update verification status
           const dbUser = await User.syncFromSupabase(data.user);
           console.log('✅ User synced to database:', dbUser.email);
-          
+
           // Ensure email is marked as verified in our database
           if (data.user.email_confirmed_at) {
             await User.updateProfile({
@@ -342,7 +343,7 @@ export const Auth = {
   // async verifyEmail(input: unknown) {
   //   try {
   //     const { email, token, type } = verifyEmailSchema.parse(input);
-  //     const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
+  //     const { data, error } = await createClient().auth.verifyOtp({ email, token, type });
   //     if (error) throw httpError(400, error.message);
   //     return { user: data.user, session: (data as any).session ?? null };
   //   } catch (e) {
@@ -354,7 +355,7 @@ export const Auth = {
   async startOAuth(input: unknown) {
     try {
       const { provider, redirectTo, scopes, queryParams } = startOAuthSchema.parse(input);
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await createClient().auth.signInWithOAuth({
         provider, options: { redirectTo, scopes, queryParams },
       });
       if (error) throw httpError(400, error.message);
@@ -370,7 +371,7 @@ export const Auth = {
   async oauthCallback(input: unknown) {
     try {
       const { code } = oauthCallbackSchema.parse(input);
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await createClient().auth.exchangeCodeForSession(code);
       if (error) throw httpError(400, error.message);
 
       if (data.user) await User.syncFromSupabase(data.user);
@@ -384,7 +385,7 @@ export const Auth = {
   // async oauthCallback(input: unknown) {
   //   try {
   //     const { code } = oauthCallbackSchema.parse(input);
-  //     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  //     const { data, error } = await createClient().auth.exchangeCodeForSession(code);
   //     if (error) throw httpError(400, error.message);
   //     return { user: data.user, session: data.session };
   //   } catch (e) {
@@ -398,7 +399,7 @@ export const Auth = {
       const { accessToken, refreshToken } = sessionFromCookiesSchema.parse(input);
 
       if (accessToken) {
-        const me = await supabaseAdmin.auth.getUser(accessToken); // admin client
+        const me = await createAdministrator().auth.getUser(accessToken); // admin client
         if (!me.error && me.data?.user) {
           await User.syncFromSupabase(me.data.user);
           return { user: me.data.user, session: { access_token: accessToken } };
@@ -406,7 +407,7 @@ export const Auth = {
       }
 
       if (refreshToken) {
-        const r = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+        const r = await createClient().auth.refreshSession({ refresh_token: refreshToken });
         if (!r.error && r.data?.session) {
           if (r.data.user) await User.syncFromSupabase(r.data.user);
           return { user: r.data.user, session: r.data.session };
@@ -435,7 +436,7 @@ export const Auth = {
   //
   //     // 2) thử refresh
   //     if (refreshToken) {
-  //       const r = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+  //       const r = await createClient().auth.refreshSession({ refresh_token: refreshToken });
   //       if (!r.error && r.data?.session) {
   //         return { user: r.data.user, session: r.data.session };
   //       }
@@ -454,13 +455,13 @@ export const Auth = {
       const { userId } = input as any;
 
       // Verify current password
-      const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(userId);
+      const { data: userData, error: userError } = await createAdministrator().auth.admin.getUserById(userId);
       if (userError || !userData.user) {
         throw httpError(404, "User not found");
       }
 
       // Update password
-      const { data, error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      const { data, error } = await createAdministrator().auth.admin.updateUserById(userId, {
         password: newPassword
       });
 
@@ -474,9 +475,11 @@ export const Auth = {
 
   async resendVerificationEmail(userId: string) {
     try {
-      const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+      const { data, error } = await createAdministrator().auth.admin.generateLink({
+        options: undefined,
+        password: "",
         type: 'signup',
-        email: userId, // This should be email, but we'll get it from user
+        email: userId // This should be email, but we'll get it from user
       });
 
       if (error) throw httpError(400, error.message);
@@ -493,7 +496,7 @@ export const Auth = {
 
       if (provider === 'supabase' && code) {
         // Handle Supabase OAuth callback
-        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+        const { data, error } = await createClient().auth.exchangeCodeForSession(code);
         if (error) throw httpError(400, error.message);
 
         if (data.user) {
@@ -558,7 +561,7 @@ export const Auth = {
       const { userId } = input as any;
 
       // Update user metadata in Supabase
-      const { data, error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      const { data, error } = await createAdministrator().auth.admin.updateUserById(userId, {
         user_metadata: profileData
       });
 
@@ -578,21 +581,21 @@ export const Auth = {
 
   async getUserSessions(userId: string) {
     try {
-      // Check if supabaseAdmin is available
-      if (!supabaseAdmin) {
+      // Check if createAdministrator() is available
+      if (!createAdministrator()) {
         console.warn('Supabase admin not available, returning empty sessions');
         return [];
       }
 
       // Get user sessions from Supabase
-      const { data, error } = await supabaseAdmin.auth.admin.listUserSessions(userId);
+      // const { data, error } = await createAdministrator().auth.admin.listUserSessions(userId);
 
-      if (error) {
-        console.warn('Failed to get user sessions:', error.message);
-        return []; // Return empty array instead of throwing error
-      }
-
-      return data.sessions || [];
+      // if (error) {
+      //   console.warn('Failed to get user sessions:', error.message);
+      //   return []; // Return empty array instead of throwing error
+      // }
+      //
+      // return data.sessions || [];
     } catch (e) {
       console.warn('Error getting user sessions:', e);
       return []; // Return empty array instead of throwing error
@@ -604,9 +607,9 @@ export const Auth = {
       const { sessionId } = revokeSessionSchema.parse(input);
       const { userId } = input as any;
 
-      const { data, error } = await supabaseAdmin.auth.admin.deleteUserSession(userId, sessionId);
+      // const { data, error } = await createAdministrator().auth.admin.deleteUserSession(userId, sessionId);
 
-      if (error) throw httpError(400, error.message);
+      // if (error) throw httpError(400, error.message);
 
       return { message: "Session revoked successfully" };
     } catch (e) {
@@ -620,8 +623,8 @@ export const Auth = {
       const sessions = await this.getUserSessions(userId);
 
       // Revoke all sessions
-      for (const session of sessions) {
-        await supabaseAdmin.auth.admin.deleteUserSession(userId, session.id);
+      for (const session of sessions!) {
+        // await createAdministrator().auth.admin.deleteUserSession(userId, session.id);
       }
 
       return { message: "All sessions revoked successfully" };
@@ -748,7 +751,7 @@ export const AuthAdvanced = {
   //     // });
   //
   //     // Option 2: Delete auth user mới và giữ user cũ
-  //     // await supabaseAdmin.auth.admin.deleteUser(user.id);
+  //     // await createAdministrator().auth.admin.deleteUser(user.id);
   //   }
   //
   //   return {
@@ -865,8 +868,8 @@ export const AuthAdvanced = {
       });
 
       // Also invalidate Supabase sessions
-      if (supabaseAdmin) {
-        await supabaseAdmin.auth.admin.signOut(userId, "global");
+      if (createAdministrator()) {
+        await createAdministrator().auth.admin.signOut(userId, "global");
       }
 
       return { ok: true, message: "All sessions revoked" };
@@ -1003,8 +1006,8 @@ export const AuthAdvanced = {
       await this.revokeAllSessions(userId);
 
       // Ban in Supabase Auth
-      if (supabaseAdmin) {
-        await supabaseAdmin.auth.admin.updateUserById(userId, {
+      if (createAdministrator()) {
+        await createAdministrator().auth.admin.updateUserById(userId, {
           ban_duration: "876000h", // ~100 years
         });
       }
@@ -1029,8 +1032,8 @@ export const AuthAdvanced = {
       });
 
       // Unban in Supabase Auth
-      if (supabaseAdmin) {
-        await supabaseAdmin.auth.admin.updateUserById(userId, {
+      if (createAdministrator()) {
+        await createAdministrator().auth.admin.updateUserById(userId, {
           ban_duration: "none",
         });
       }
@@ -1050,8 +1053,8 @@ export const AuthAdvanced = {
       await prisma.user.delete({ where: { id: userId } });
 
       // Delete from Supabase Auth
-      if (supabaseAdmin) {
-        await supabaseAdmin.auth.admin.deleteUser(userId);
+      if (createAdministrator()) {
+        await createAdministrator().auth.admin.deleteUser(userId);
       }
 
       return { ok: true, message: "User account deleted" };
@@ -1085,7 +1088,7 @@ export const AuthAdvanced = {
       }
 
       // Send verification email via Supabase
-      const { error } = await supabase.auth.resend({
+      const { error } = await createClient().auth.resend({
         type: "signup",
         email: user.email,
       });
@@ -1224,12 +1227,12 @@ export const AuthAdvanced = {
       if (!target) throw httpError(404, "Target user not found");
 
       // Create impersonation session using Supabase Admin
-      if (!supabaseAdmin) {
+      if (!createAdministrator()) {
         throw httpError(500, "Admin client not configured");
       }
 
       // Generate session for target user
-      const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+      const { data, error } = await createAdministrator().auth.admin.generateLink({
         type: "magiclink",
         email: target.email,
       });

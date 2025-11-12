@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import { readAuthCookies, setAuthCookiesFromSession } from "@/middlewares/token";
 import { Auth } from "@/services/auth";
-import { UserRole, RestaurantStaffRole } from "@prisma/client";
+import { UserRole, RestaurantStaffRole } from "@/prisma/generated/client";
 import { User } from "@/services/user";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createAdministrator } from "@/lib/supabase/admin";
 
 const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
 
@@ -49,7 +49,7 @@ export function withAuth(options?: WithAuthOptions) {
       const accessToken = pickAccessToken(req);
       if (!accessToken) return res.status(401).json({ ok: false, error: "Unauthorized" });
 
-      const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
+      const { data, error } = await createAdministrator().auth.getUser(accessToken);
       if (error || !data?.user) {
         return res.status(401).json({ ok: false, error: "Unauthorized" });
       }

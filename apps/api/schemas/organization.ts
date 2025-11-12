@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { OrganizationRole, RestaurantStaffRole, StaffStatus } from '@prisma/client';
+import {
+  OrganizationRole,
+  RestaurantStaffRole,
+  StaffStatus
+} from '@/prisma/generated/client';
 
 // =========================
 // ORGANIZATION SCHEMAS

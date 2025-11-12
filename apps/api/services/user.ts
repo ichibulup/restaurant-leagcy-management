@@ -21,7 +21,7 @@ import {
   AuthProvider,
   UserRole,
   RestaurantStaffRole
-} from "@prisma/client";
+} from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
 
 const prisma = new PrismaClient();

@@ -16,6 +16,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+
 export const metadata: Metadata = {
   title: "Restaurant Chain Management System",
   description: "Hệ thống quản lý chuỗi nhà hàng đa nền tảng",

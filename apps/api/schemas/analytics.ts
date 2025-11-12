@@ -3,7 +3,7 @@ import {
   RevenueReportType,
   KpiPeriod,
   AnalyticsEvent,
-} from '@prisma/client';
+} from '@/prisma/generated/client';
 
 // =========================
 // REVENUE REPORT SCHEMAS

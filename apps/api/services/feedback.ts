@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/prisma/generated/client';
 import type {
   CreateReview,
   UpdateReview,
@@ -12,7 +12,7 @@ import type {
   MessageQuery,
   MarkMessagesAsRead,
 } from '@/schemas/feedback';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/prisma/generated/client';
 
 const prisma = new PrismaClient();
 
