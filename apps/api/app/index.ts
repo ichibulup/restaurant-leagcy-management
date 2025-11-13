@@ -68,14 +68,14 @@ app.use(helmet.crossOriginResourcePolicy({
   policy: "cross-origin"
 }));
 // Custom morgan format
-morgan.token("response-time-ms", (req: any, res: any) => {
+morgan.token("response-time-ms", (req: Request, res: Response) => {
   const time = (morgan as any)['response-time'](req, res);
   if (!time) return "-";
 
   const num = parseFloat(time);
   return num >= 2000 ? `${(num / 1000).toFixed(1)}s` : `${Math.round(num)}ms`;
 });
-morgan.token("status-color", (req: any, res: any) => {
+morgan.token("status-color", (req: Request, res: Response) => {
   const s = res.statusCode;
   return s >= 500
     ? pc.red(s)
@@ -211,7 +211,10 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
-app.get('/', (req: any, res: any) => {
+app.get('/', (
+  req: Request,
+  res: Response
+) => {
   res.send('Professor Synapse API is running');
 });
 
