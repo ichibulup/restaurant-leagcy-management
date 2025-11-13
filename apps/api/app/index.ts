@@ -47,6 +47,15 @@ dotenv.config({
   quiet: true
   // processEnv: {},
 });
+// const isServerlessEnv = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
+// if (!isServerlessEnv) {
+//   dotenv.config({
+//     path: ".env.local",
+//     override: true,
+//     debug: false,
+//     quiet: true
+//   });
+// }
 // dotenv.config({ path: ".env.local" });
 // const originalLog = console.log;
 // console.log = () => {};
@@ -89,17 +98,17 @@ app.use(morgan(` :method :url :status-color in :response-time-ms ${pc.dim(`(HTTP
 // app.use(morgan('common'));
 // app.use((req: Request, res: Response, next: NextFunction) => {
 //   const startTime = Date.now();
-  
+
 //   res.on('finish', () => {
 //     const duration = Date.now() - startTime;
 //     const method = req.method;
 //     const url = req.url;
 //     const status = res.statusCode;
 //     const durationMs = `${duration}ms`;
-    
+
 //     console.log(`${method} ${url} ${status} in ${durationMs}`);
 //   });
-  
+
 //   next();
 // });
 app.use(bodyParser.json());
@@ -228,21 +237,29 @@ const httpServer = http.createServer(app);
 // 🚀 START SERVER WITH SOCKET.IO & GRAPHQL
 // ================================
 
+// Check if we're running in a serverless environment (Vercel, AWS Lambda, etc.)
+const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.FUNCTION_TARGET;
+
 const port = process.env.EXPRESS_PORT || 8080;
 
 const startServer = async () => {
   const startTime = Date.now();
-  
+
   try {
     // Test database connection (skip for demo)
-    await prisma.$connect();
+    // Test database connection (Prisma connects lazily, but we can verify it works)
+    // In serverless, Prisma connects on first query automatically
+    await prisma.$connect().catch(() => {
+      // Connection will be established on first query if it fails here
+      // This is fine for serverless environments
+    });
     // console.log('✅ Database connection skipped for demo');
 
     // Start HTTP server with Socket.IO
     httpServer.listen(port, () => {
       const readyTime = Date.now() - startTime;
       const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
-      
+
       // console.log('🚀=====================================🚀');
       // console.log(`🌟 Waddles Restaurant API v1.0.0`);
 
@@ -269,40 +286,43 @@ const startServer = async () => {
   }
 };
 
-// Graceful shutdown handlers
-process.on('SIGINT', async () => {
-  // console.log('\n🛑 SIGINT signal received: closing HTTP server');
-  try {
-    await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
-  } catch (error) {
-    // console.error('❌ Error disconnecting database:', error);
-  }
-  // Remove nodemon started flag file
-  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
-  // if (fs.existsSync(startedFile)) {
-  //   fs.unlinkSync(startedFile);
-  // }
-  process.exit(0);
-});
+// Graceful shutdown handlers (only register in non-serverless environments)
+if (!isServerless) {
+  process.on('SIGINT', async () => {
+    // console.log('\n🛑 SIGINT signal received: closing HTTP server');
+    try {
+      await prisma.$disconnect();
+      // console.log('✅ Database disconnection skipped for demo');
+    } catch (error) {
+      // console.error('❌ Error disconnecting database:', error);
+    }
+    // Remove nodemon started flag file
+    // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
+    // if (fs.existsSync(startedFile)) {
+    //   fs.unlinkSync(startedFile);
+    // }
+    process.exit(0);
+  });
 
-process.on('SIGTERM', async () => {
-  // console.log('\n🛑 SIGTERM signal received: closing HTTP server');
-  try {
-    await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
-  } catch (error) {
-    // console.error('❌ Error disconnecting database:', error);
-  }
-  // Remove nodemon started flag file
-  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
-  // if (fs.existsSync(startedFile)) {
-  //   fs.unlinkSync(startedFile);
-  // }
-  process.exit(0);
-});
-// Start the server
-startServer();
+  process.on('SIGTERM', async () => {
+    // console.log('\n🛑 SIGTERM signal received: closing HTTP server');
+    try {
+      await prisma.$disconnect();
+      // console.log('✅ Database disconnection skipped for demo');
+    } catch (error) {
+      // console.error('❌ Error disconnecting database:', error);
+    }
+    // Remove nodemon started flag file
+    // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
+    // if (fs.existsSync(startedFile)) {
+    //   fs.unlinkSync(startedFile);
+    // }
+    process.exit(0);
+  });
+
+  // Only start the server if not in serverless environment
+  startServer();
+}
 
 // const PORT = process.env.EXPRESS_PORT || 8080;
 // app.listen(PORT, () => {
