@@ -1,4 +1,3 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import type {
   CreateNotification,
   UpdateNotification,
@@ -13,8 +12,7 @@ import type {
   UpdateDeviceToken,
   DeviceTokenQuery,
 } from '@/schemas/notification';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

@@ -1,3 +1,6 @@
+"use client"
+
+import { useParams } from "next/navigation"
 import { MessageApp } from "@/components/elements/message"
 import { ModeToggle } from "@/components/elements/mode-toggle";
 import {
@@ -26,13 +29,118 @@ import {
   Video
 } from "lucide-react";
 
-interface MessagePageProps {
-  params: {
-    id: string
-  }
-}
+// Sample conversation data - should be fetched from API
+const conversations = [
+  {
+    id: 1,
+    name: "William Smith",
+    email: "williamsmith@example.com",
+    avatar: "/avatars/william.jpg",
+    isOnline: true,
+    subject: "Meeting Tomorrow",
+  },
+  {
+    id: 2,
+    name: "Alice Smith",
+    email: "alicesmith@example.com",
+    avatar: "/avatars/alice.jpg",
+    isOnline: false,
+    subject: "Re: Project Update",
+  },
+  {
+    id: 3,
+    name: "Bob Johnson",
+    email: "bobjohnson@example.com",
+    avatar: "/avatars/bob.jpg",
+    isOnline: true,
+    subject: "Weekend Plans",
+  },
+  {
+    id: 4,
+    name: "Emily Davis",
+    email: "emilydavis@example.com",
+    avatar: "/avatars/emily.jpg",
+    isOnline: false,
+    subject: "Re: Question about Budget",
+  },
+  {
+    id: 5,
+    name: "Michael Wilson",
+    email: "michaelwilson@example.com",
+    avatar: "/avatars/michael.jpg",
+    isOnline: true,
+    subject: "Important Announcement",
+  },
+  {
+    id: 6,
+    name: "Sarah Brown",
+    email: "sarahbrown@example.com",
+    avatar: "/avatars/sarah.jpg",
+    isOnline: false,
+    subject: "Re: Feedback on Proposal",
+  },
+  {
+    id: 7,
+    name: "David Lee",
+    email: "davidlee@example.com",
+    avatar: "/avatars/david.jpg",
+    isOnline: true,
+    subject: "New Project Idea",
+  },
+  {
+    id: 8,
+    name: "Olivia Wilson",
+    email: "oliviawilson@example.com",
+    avatar: "/avatars/olivia.jpg",
+    isOnline: false,
+    subject: "Vacation Plans",
+  },
+  {
+    id: 9,
+    name: "James Martin",
+    email: "jamesmartin@example.com",
+    avatar: "/avatars/james.jpg",
+    isOnline: true,
+    subject: "Re: Conference Registration",
+  },
+  {
+    id: 10,
+    name: "Sophia White",
+    email: "sophiawhite@example.com",
+    avatar: "/avatars/sophia.jpg",
+    isOnline: false,
+    subject: "Team Dinner",
+  },
+]
 
-export default function MessageDetailPage({ params }: MessagePageProps) {
+export default function MessageDetailPage() {
+  const params = useParams()
+  const id = params.id as string
+
+  console.log("Conversation ID:", id);
+  
+  // Find the conversation by ID
+  const conversation = conversations.find(conv => conv.id === parseInt(id))
+  
+  // Fallback to default if not found
+  const displayData = conversation || {
+    name: "Japtor Gorthenburg",
+    email: "japtor@gorth.org",
+    avatar: "/avatars/waddles.jpeg",
+    isOnline: true,
+    subject: "Conversation"
+  }
+  
+  // Get initials for avatar fallback
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2)
+  }
+
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 border-b items-center gap-2 ease-linear">
@@ -43,19 +151,21 @@ export default function MessageDetailPage({ params }: MessagePageProps) {
             className="h-9 w-9 p-0 relative cursor-pointer"
           >
             <Avatar className="h-9 w-9 rounded-md">
-              <AvatarImage src="" alt="JG" />
-              <AvatarFallback className="rounded-md">JG</AvatarFallback>
+              <AvatarImage src={displayData.avatar} alt={getInitials(displayData.name)} />
+              <AvatarFallback className="rounded-md">{getInitials(displayData.name)}</AvatarFallback>
             </Avatar>
-            <div className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-background bg-green-500"></div>
+            {displayData.isOnline && (
+              <div className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-background bg-green-500"></div>
+            )}
           </Button>
 
           <div className="h-9 flex-1 min-w-0">
             <div className="flex items-center justify-between">
-              <h4 className="font-medium text-sm truncate">Japtor Gorthenburg</h4>
+              <h4 className="font-medium text-sm truncate">{displayData.name}</h4>
             </div>
             <div className="flex items-center justify-between">
               <p className="text-xs text-gray-600 truncate">
-                {true ? "Hoạt động" : 1 > 0 ? "Ngoại tuyến" : 1 > 2 ? "Không hoạt động" : "Ẩn trạng thái"}
+                {displayData.isOnline ? "Hoạt động" : "Ngoại tuyến"}
               </p>
             </div>
           </div>
@@ -203,7 +313,7 @@ export default function MessageDetailPage({ params }: MessagePageProps) {
         </div>
       </header>
       <main className="flex-grow p-0">
-        <MessageApp initialConversationId={params.id} />
+        <MessageApp initialConversationId={id} />
       </main>
     </div>
   );

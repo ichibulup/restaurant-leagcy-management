@@ -27,8 +27,7 @@ import {
   ReceivePurchaseOrder,
   CancelPurchaseOrder,
 } from '@/schemas/supply';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // SUPPLIER SERVICES

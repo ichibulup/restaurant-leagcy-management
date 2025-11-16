@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from '@/prisma/generated/client';
+import { Prisma } from '@/prisma/generated/client';
 import type {
   CreateTaxRate,
   UpdateTaxRate,
@@ -9,8 +9,7 @@ import type {
   OrderTaxQuery,
   OrderTax,
 } from '@/schemas/finance';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

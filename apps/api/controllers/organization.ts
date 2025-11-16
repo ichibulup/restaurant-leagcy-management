@@ -15,7 +15,7 @@ import {
   BulkAddMembersSchema,
   BulkUpdateMemberRolesSchema,
   BulkAddStaffSchema,
-  TransferOwnershipSchema,
+  TransferOwnershipSchema, CreateRestaurantSchema, RestaurantQuerySchema, UpdateRestaurantSchema,
 } from '@/schemas/organization';
 import * as organizationService from '@/services/organization';
 
@@ -579,6 +579,249 @@ export const bulkUpdateMemberRoles = async (req: Request, res: Response) => {
         message: error.message,
       });
     }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+// =========================
+// RESTAURANT CONTROLLERS
+// =========================
+
+/**
+ * Create a new restaurant
+ * POST /api/restaurant
+ */
+export const createRestaurant = async (req: Request, res: Response) => {
+  try {
+    const validation = CreateRestaurantSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: validation.error.issues,
+      });
+    }
+
+    const restaurant = await organizationService.createRestaurant(validation.data);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Restaurant created successfully',
+      data: restaurant,
+    });
+  } catch (error) {
+    console.error('Error creating organization:', error);
+
+    if (error instanceof Error) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Get restaurant by ID
+ * GET /api/restaurant/:id
+ */
+export const getRestaurantById = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Restaurant ID is required',
+      });
+    }
+
+    const restaurant = await organizationService.getRestaurantById(id);
+
+    return res.status(200).json({
+      success: true,
+      data: restaurant,
+    });
+  } catch (error) {
+    console.error('Error getting restaurant:', error);
+
+    if (error instanceof Error && error.message === 'Restaurant not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Get all restaurant with filtering and pagination
+ * GET /api/restaurant
+ */
+export const getRestaurants = async (req: Request, res: Response) => {
+  try {
+    const validation = RestaurantQuerySchema.safeParse({
+      ...req.query,
+      page: req.query.page ? Number(req.query.page) : undefined,
+      limit: req.query.limit ? Number(req.query.limit) : undefined,
+    });
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: validation.error.issues,
+      });
+    }
+
+    const result = await organizationService.getRestaurants(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error('Error getting organizations:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Update restaurant
+ * PUT /api/restaurant/:id
+ */
+export const updateRestaurant = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Organization ID is required',
+      });
+    }
+
+    const validation = UpdateRestaurantSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: validation.error.issues,
+      });
+    }
+
+    const organization = await organizationService.updateRestaurant(id, validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Restaurant updated successfully',
+      data: organization,
+    });
+  } catch (error) {
+    console.error('Error updating organization:', error);
+
+    if (error instanceof Error) {
+      if (error.message === 'Restaurant not found') {
+        return res.status(404).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Delete restaurant
+ * DELETE /api/restaurant/:id
+ */
+export const deleteRestaurant = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Restaurant ID is required',
+      });
+    }
+
+    const result = await organizationService.deleteRestaurant(id);
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    console.error('Error deleting restaurant:', error);
+
+    if (error instanceof Error && error.message === 'Restaurant not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Get restaurant statistics
+ * GET /api/restaurant/:id/statistics
+ */
+export const getRestaurantStatistics = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Restaurant ID is required',
+      });
+    }
+
+    const statistics = await organizationService.getRestaurantStaffStatistics(id);
+
+    return res.status(200).json({
+      success: true,
+      data: statistics,
+    });
+  } catch (error) {
+    console.error('Error getting restaurant statistics:', error);
 
     return res.status(500).json({
       success: false,

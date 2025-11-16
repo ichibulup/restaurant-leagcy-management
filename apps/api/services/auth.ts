@@ -22,10 +22,14 @@ import { createSession, createToken } from "@/lib/supabase/server";
 import { createAdministrator } from "@/lib/supabase/admin";
 import { User } from "@/services/user";
 import jwt from "jsonwebtoken";
-import { PrismaClient, AuthProvider } from "@/prisma/generated/client";
+import {
+  // Prisma, PrismaClient,
+  AuthProvider
+} from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
+import prisma from '@/lib/prisma';
 
-const prisma = new PrismaClient();
+// const prisma = new PrismaClient();
 
 function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();

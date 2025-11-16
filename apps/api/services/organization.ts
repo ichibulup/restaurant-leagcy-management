@@ -3,6 +3,9 @@ import {
   CreateOrganization,
   UpdateOrganization,
   OrganizationQuery,
+  CreateRestaurant,
+  UpdateRestaurant,
+  RestaurantQuery,
   CreateOrganizationMembership,
   UpdateOrganizationMembership,
   OrganizationMembershipQuery,
@@ -15,10 +18,10 @@ import {
   BulkAddMembers,
   BulkUpdateMemberRoles,
   BulkAddStaff,
-  TransferOwnership,
+  TransferOwnership, TransferManagership,
 } from '@/schemas/organization';
-
-const prisma = new PrismaClient();
+import { z } from "zod";
+import prisma from '@/lib/prisma';
 
 // =========================
 // ORGANIZATION SERVICES
@@ -639,6 +642,316 @@ export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2025') {
         throw new Error('One or more memberships not found');
+      }
+    }
+    throw error;
+  }
+};
+
+// =========================
+// ORGANIZATION SERVICES
+// =========================
+
+/**
+ * Create a new restaurant
+ */
+export const createRestaurant = async (data: CreateRestaurant) => {
+  try {
+    const restaurant = await prisma.restaurant.create({
+      data: {
+        organizationId: data.organizationId,
+        chainId: data.chainId,
+        name: data.name,
+        code: data.code,
+        address: data.address,
+        phoneNumber: data.phoneNumber,
+        email: data.email,
+        description: data.description,
+        managerId: data.managerId,
+        coverUrl: data.coverUrl,
+        logoUrl: data.logoUrl,
+        status: data.status,
+        timezone: data.timezone,
+      },
+      include: {
+        manager: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        // _count: {
+        //   select: {
+        //     // restaurants: true,
+        //     // memberships: true,
+        //   },
+        // },
+      },
+    });
+
+    return restaurant;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('Restaurant code already exists');
+      }
+      if (error.code === 'P2003') {
+        throw new Error('Owner not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Get restaurant by ID
+ */
+export const getRestaurantById = async (id: string) => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id },
+      include: {
+        manager: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        chain: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            logoUrl: true,
+            createdAt: true,
+          },
+        },
+        staffRoles: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            // memberships: true,
+          },
+        },
+      },
+    });
+
+    if (!restaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    return restaurant;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Get all restaurants with filtering and pagination
+ */
+export const getRestaurants = async (query: RestaurantQuery) => {
+  try {
+    const { page, limit, sortBy, sortOrder, managerId, search } = query;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.RestaurantWhereInput = {};
+
+    if (managerId) {
+      where.managerId = managerId;
+    }
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { code: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [restaurants, total] = await Promise.all([
+      prisma.restaurant.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          manager: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+          _count: {
+            select: {
+              staffRoles: true,
+            },
+          },
+        },
+      }),
+      prisma.restaurant.count({ where }),
+    ]);
+
+    return {
+      data: restaurants,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Update organization
+ */
+export const updateRestaurant = async (id: string, data: UpdateRestaurant) => {
+  try {
+    const restaurant = await prisma.restaurant.update({
+      where: { id },
+      data: {
+        name: data.name,
+        code: data.code,
+        chainId: data.chainId,
+        address: data.address,
+        phoneNumber: data.phoneNumber,
+        email: data.email,
+        description: data.description !== undefined ? data.description || null : undefined,
+        coverUrl: data.coverUrl,
+        logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
+        status: data.status,
+        timezone: data.timezone,
+      },
+      include: {
+        manager: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+        _count: {
+          select: {
+            staffRoles: true,
+          },
+        },
+      },
+    });
+
+    return restaurant;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new Error('Restaurant code already exists');
+      }
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Delete restaurant
+ */
+export const deleteRestaurant = async (id: string) => {
+  try {
+    await prisma.restaurant.delete({
+      where: { id },
+    });
+
+    return { message: 'Restaurant deleted successfully' };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant not found');
+      }
+    }
+    throw error;
+  }
+};
+
+/**
+ * Transfer restaurant ownership
+ */
+export const transferManagership = async (data: TransferManagership) => {
+  try {
+    const { restaurantId, newManagerId } = data;
+
+    // Check if new owner exists
+    const newManager = await prisma.user.findUnique({
+      where: { id: newManagerId },
+    });
+
+    if (!newManager) {
+      throw new Error('New owner not found');
+    }
+
+    // Check if new owner is a member
+    const membership = await prisma.restaurant.findUnique({
+      where: {
+        id: restaurantId,
+        // restaurantId_userId: {
+        //   restaurantId,
+        //   userId: newManagerId,
+        // },
+      },
+    });
+
+    if (!membership) {
+      throw new Error('New owner must be a member of the organization');
+    }
+
+    // Update organization owner
+    const restaurant = await prisma.restaurant.update({
+      where: { id: restaurantId },
+      data: {
+        managerId: newManagerId,
+      },
+      include: {
+        manager: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+          },
+        },
+      },
+    });
+
+    return restaurant;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        throw new Error('Restaurant not found');
       }
     }
     throw error;

@@ -26,8 +26,7 @@ import {
   PaymentSummaryQuery,
   OrderRevenueQuery,
 } from '@/schemas/order';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // ORDER SERVICES

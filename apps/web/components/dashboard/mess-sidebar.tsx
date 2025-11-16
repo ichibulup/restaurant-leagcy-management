@@ -65,6 +65,7 @@ const data = {
   ],
   mails: [
     {
+      id: 1,
       name: "William Smith",
       email: "williamsmith@example.com",
       subject: "Meeting Tomorrow",
@@ -73,6 +74,7 @@ const data = {
         "Hi team, just a reminder about our meeting tomorrow at 10 AM.\nPlease come prepared with your project updates.",
     },
     {
+      id: 2,
       name: "Alice Smith",
       email: "alicesmith@example.com",
       subject: "Re: Project Update",
@@ -81,6 +83,7 @@ const data = {
         "Thanks for the update. The progress looks great so far.\nLet's schedule a call to discuss the next steps.",
     },
     {
+      id: 3,
       name: "Bob Johnson",
       email: "bobjohnson@example.com",
       subject: "Weekend Plans",
@@ -89,6 +92,7 @@ const data = {
         "Hey everyone! I'm thinking of organizing a team outing this weekend.\nWould you be interested in a hiking trip or a beach day?",
     },
     {
+      id: 4,
       name: "Emily Davis",
       email: "emilydavis@example.com",
       subject: "Re: Question about Budget",
@@ -97,6 +101,7 @@ const data = {
         "I've reviewed the budget numbers you sent over.\nCan we set up a quick call to discuss some potential adjustments?",
     },
     {
+      id: 5,
       name: "Michael Wilson",
       email: "michaelwilson@example.com",
       subject: "Important Announcement",
@@ -105,6 +110,7 @@ const data = {
         "Please join us for an all-hands meeting this Friday at 3 PM.\nWe have some exciting news to share about the company's future.",
     },
     {
+      id: 6,
       name: "Sarah Brown",
       email: "sarahbrown@example.com",
       subject: "Re: Feedback on Proposal",
@@ -113,6 +119,7 @@ const data = {
         "Thank you for sending over the proposal. I've reviewed it and have some thoughts.\nCould we schedule a meeting to discuss my feedback in detail?",
     },
     {
+      id: 7,
       name: "David Lee",
       email: "davidlee@example.com",
       subject: "New Project Idea",
@@ -121,6 +128,7 @@ const data = {
         "I've been brainstorming and came up with an interesting project concept.\nDo you have time this week to discuss its potential impact and feasibility?",
     },
     {
+      id: 8,
       name: "Olivia Wilson",
       email: "oliviawilson@example.com",
       subject: "Vacation Plans",
@@ -129,6 +137,7 @@ const data = {
         "Just a heads up that I'll be taking a two-week vacation next month.\nI'll make sure all my projects are up to date before I leave.",
     },
     {
+      id: 9,
       name: "James Martin",
       email: "jamesmartin@example.com",
       subject: "Re: Conference Registration",
@@ -137,6 +146,7 @@ const data = {
         "I've completed the registration for the upcoming tech conference.\nLet me know if you need any additional information from my end.",
     },
     {
+      id: 10,
       name: "Sophia White",
       email: "sophiawhite@example.com",
       subject: "Team Dinner",
@@ -170,7 +180,7 @@ export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) 
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" asChild className="md:h-8 md:p-0">
+              <SidebarMenuButton size="default" asChild className="md:p-0">
                 <Link href="/">
                   {/* <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"> */}
                   {/* <Command className="size-4" /> */}
@@ -208,7 +218,7 @@ export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) 
                         setOpen(true)
                       }}
                       isActive={activeItem?.title === item.title}
-                      className="px-2.5 md:px-2"
+                      className="px-2.5"
                     >
                       <item.icon />
                       <span>{item.title}</span>
@@ -244,14 +254,14 @@ export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) 
               <Switch className="shadow-none" />
             </Label>
           </div>
-          <SidebarInput placeholder="Type to search..." />
+          <SidebarInput placeholder="Tìm kiếm..." />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup className="p-0">
             <SidebarGroupContent>
               {mails.map((mail) => (
                 <Link
-                  href="#"
+                  href={`/message/${mail.id}`}
                   key={mail.email}
                   className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex flex-col items-start gap-2 border-b p-4 text-sm leading-tight whitespace-nowrap last:border-b-0"
                 >

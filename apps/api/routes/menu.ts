@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { cacheMiddleware } from '@/middlewares/cache';
 import {
   // Menu controllers
   createMenu,
@@ -55,22 +56,22 @@ const router = Router();
 // =========================
 
 // Create a new menu item
-router.post('/items', createMenuItem);
+router.post('/item', createMenuItem);
 
 // Get all menu items with filtering and pagination
-router.get('/items', getMenuItems);
+router.get('/item', getMenuItems);
 
 // Get menu item by ID
-router.get('/items/:id', getMenuItemById);
+router.get('/item/:id', getMenuItemById);
 
 // Update menu item
-router.put('/items/:id', updateMenuItem);
+router.put('/item/:id', updateMenuItem);
 
 // Delete menu item (soft delete)
-router.delete('/items/:id', deleteMenuItem);
+router.delete('/item/:id', deleteMenuItem);
 
 // Hard delete menu item
-router.delete('/items/:id/hard', hardDeleteMenuItem);
+router.delete('/item/:id/hard', hardDeleteMenuItem);
 
 // =========================
 // RECIPE ROUTES
@@ -148,13 +149,13 @@ router.delete('/menu-item-option-groups/:id', deleteMenuItemOptionGroup);
 // =========================
 
 // Bulk update menu items
-router.patch('/items/bulk-update', bulkUpdateMenuItems);
+router.patch('/item/bulk-update', bulkUpdateMenuItems);
 
 // Bulk toggle availability
-router.patch('/items/bulk-toggle-availability', bulkToggleAvailability);
+router.patch('/item/bulk-toggle-availability', bulkToggleAvailability);
 
 // Get featured items
-router.get('/items/featured', getFeaturedItems);
+router.get('/item/featured', getFeaturedItems);
 
 // =========================
 // MENU ROUTES
@@ -163,8 +164,8 @@ router.get('/items/featured', getFeaturedItems);
 // Create a new menu
 router.post('/', createMenu);
 
-// Get all menus with filtering and pagination
-router.get('/', getMenus);
+// Get all menus with filtering and pagination (cached 30s)
+router.get('/', cacheMiddleware(30), getMenus);
 
 // Get menu by ID
 router.get('/:id', getMenuById);

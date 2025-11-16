@@ -1,4 +1,3 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import {
   CreateTable,
   UpdateTable,
@@ -21,8 +20,7 @@ import {
   TableAvailabilityQuery,
   StaffScheduleConflict,
 } from '@/schemas/restaurant';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // TABLE SERVICES

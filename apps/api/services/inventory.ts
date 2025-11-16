@@ -34,8 +34,7 @@ import {
   InventoryValuationQuery,
   InventoryMovementQuery,
 } from '@/schemas/inventory';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // WAREHOUSE SERVICES

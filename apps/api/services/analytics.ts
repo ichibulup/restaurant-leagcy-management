@@ -1,4 +1,3 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import type {
   CreateRevenueReport,
   UpdateRevenueReport,
@@ -12,8 +11,7 @@ import type {
   UpdateUserStatistics,
   UserStatisticsQuery,
 } from '@/schemas/analytics';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

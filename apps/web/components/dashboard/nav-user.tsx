@@ -199,8 +199,8 @@ export function NavUser({
                     </SidebarMenuButton>
                   ) : size === "icon" ? (
                     <SidebarMenuButton
-                      size="lg"
-                      className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground md:h-8 md:p-0"
+                      size="default"
+                      className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-9 md:p-0"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
                         <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />

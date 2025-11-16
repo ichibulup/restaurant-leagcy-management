@@ -37,6 +37,7 @@
     // "noUncheckedSideEffectImports": true,
     // "moduleDetection": "force",
     "skipLibCheck": true,
+    "incremental": true,
 
     "moduleResolution": "nodenext",
     "esModuleInterop": true,

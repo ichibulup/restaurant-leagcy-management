@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from '@/prisma/generated/client';
+import { Prisma } from '@/prisma/generated/client';
 import type {
   CreateRetailProduct,
   UpdateRetailProduct,
@@ -13,8 +13,7 @@ import type {
   UpdateCartItemOption,
   CartItemOptionQuery,
 } from '@/schemas/marketplace';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // ============================================================================
 // HELPER FUNCTIONS

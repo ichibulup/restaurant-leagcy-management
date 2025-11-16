@@ -20,8 +20,7 @@ import {
   DeliveryStatisticsQuery,
   DeliveryPerformanceQuery,
 } from '@/schemas/delivery';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // DELIVERY STAFF SERVICES

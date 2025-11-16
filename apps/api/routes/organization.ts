@@ -17,118 +17,58 @@ import {
   deleteOrganizationMembership,
   bulkAddMembers,
   bulkUpdateMemberRoles,
-  
-  // Restaurant chain controllers
-  createRestaurantChain,
-  getRestaurantChainById,
-  getRestaurantChains,
-  updateRestaurantChain,
-  deleteRestaurantChain,
-  
-  // Restaurant user role controllers
-  createRestaurantUserRole,
-  getRestaurantUserRoleById,
-  getRestaurantUserRoles,
-  updateRestaurantUserRole,
-  deleteRestaurantUserRole,
-  bulkAddStaff,
-  getRestaurantStaffStatistics,
 } from '@/controllers/organization';
 
 const router = Router();
-
-// =========================
-// ORGANIZATION ROUTES
-// =========================
-
-// Create a new organization
-router.post('/organizations', createOrganization);
-
-// Get all organizations with filtering and pagination
-router.get('/organizations', getOrganizations);
-
-// Get organization by ID
-router.get('/organizations/:id', getOrganizationById);
-
-// Update organization
-router.put('/organizations/:id', updateOrganization);
-
-// Delete organization
-router.delete('/organizations/:id', deleteOrganization);
-
-// Transfer organization ownership
-router.post('/organizations/transfer-ownership', transferOwnership);
-
-// Get organization statistics
-router.get('/organizations/:id/statistics', getOrganizationStatistics);
 
 // =========================
 // ORGANIZATION MEMBERSHIP ROUTES
 // =========================
 
 // Create organization membership
-router.post('/organization-memberships', createOrganizationMembership);
+router.post('/memberships', createOrganizationMembership);
 
 // Get all memberships with filtering
-router.get('/organization-memberships', getOrganizationMemberships);
+router.get('/memberships', getOrganizationMemberships);
 
 // Get membership by ID
-router.get('/organization-memberships/:id', getOrganizationMembershipById);
+router.get('/memberships/:id', getOrganizationMembershipById);
 
 // Update organization membership
-router.put('/organization-memberships/:id', updateOrganizationMembership);
+router.put('/memberships/:id', updateOrganizationMembership);
 
 // Delete organization membership
-router.delete('/organization-memberships/:id', deleteOrganizationMembership);
+router.delete('/memberships/:id', deleteOrganizationMembership);
 
 // Bulk add members to organization
-router.post('/organization-memberships/bulk-add', bulkAddMembers);
+router.post('/memberships/bulk-add', bulkAddMembers);
 
 // Bulk update member roles
-router.patch('/organization-memberships/bulk-update-roles', bulkUpdateMemberRoles);
+router.patch('/memberships/bulk-update-roles', bulkUpdateMemberRoles);
 
 // =========================
-// RESTAURANT CHAIN ROUTES
+// ORGANIZATION ROUTES
 // =========================
 
-// Create a new restaurant chain
-router.post('/restaurant-chains', createRestaurantChain);
+// Create a new organization
+router.post('/', createOrganization);
 
-// Get all restaurant chains with filtering
-router.get('/restaurant-chains', getRestaurantChains);
+// Get organization by ID
+router.get('/:id', getOrganizationById);
 
-// Get restaurant chain by ID
-router.get('/restaurant-chains/:id', getRestaurantChainById);
+// Get all organizations with filtering and pagination
+router.get('/', getOrganizations);
 
-// Update restaurant chain
-router.put('/restaurant-chains/:id', updateRestaurantChain);
+// Update organization
+router.put('/:id', updateOrganization);
 
-// Delete restaurant chain
-router.delete('/restaurant-chains/:id', deleteRestaurantChain);
+// Delete organization
+router.delete('/:id', deleteOrganization);
 
-// =========================
-// RESTAURANT USER ROLE ROUTES
-// =========================
+// Transfer organization ownership
+router.post('/transfer-ownership', transferOwnership);
 
-// Create restaurant user role
-router.post('/restaurant-user-roles', createRestaurantUserRole);
-
-// Get all restaurant user roles with filtering
-router.get('/restaurant-user-roles', getRestaurantUserRoles);
-
-// Get restaurant user role by ID
-router.get('/restaurant-user-roles/:id', getRestaurantUserRoleById);
-
-// Update restaurant user role
-router.put('/restaurant-user-roles/:id', updateRestaurantUserRole);
-
-// Delete restaurant user role
-router.delete('/restaurant-user-roles/:id', deleteRestaurantUserRole);
-
-// Bulk add staff to restaurant
-router.post('/restaurant-user-roles/bulk-add', bulkAddStaff);
-
-// Get restaurant staff statistics
-router.get('/restaurant-user-roles/restaurants/:restaurantId/statistics', getRestaurantStaffStatistics);
+// Get organization statistics
+router.get('/:id/statistics', getOrganizationStatistics);
 
 export default router;

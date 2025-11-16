@@ -1,12 +1,10 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import {
   CreateCategory,
   UpdateCategory,
   CategoryQuery,
   CategoryTreeNode
 } from '@/schemas/category';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // Helper function to format category data
 const formatCategory = (category: any) => {

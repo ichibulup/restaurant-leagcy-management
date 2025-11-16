@@ -1,4 +1,3 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import type {
   CreateVoucher,
   UpdateVoucher,
@@ -11,8 +10,7 @@ import type {
   CreatePromotionMenuItem,
   BulkAddPromotionMenuItems,
 } from '@/schemas/promotion';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // =========================
 // VOUCHER SERVICES

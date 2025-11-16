@@ -1,27 +1,33 @@
-import { PrismaClient } from '@/prisma/generated/client';
+import prisma from '@/lib/prisma';
 import {
+  // Menu types
   CreateMenu,
   UpdateMenu,
   MenuQuery,
+  // Menu item types
   CreateMenuItem,
   UpdateMenuItem,
   MenuItemQuery,
+  // Recipe types
   CreateRecipe,
   UpdateRecipe,
+  // Recipe ingredient types
   CreateRecipeIngredient,
   UpdateRecipeIngredient,
+  // Option group types
   CreateOptionGroup,
   UpdateOptionGroup,
+  // Option types
   CreateOption,
   UpdateOption,
+  // Menu item option group types
   CreateMenuItemOptionGroup,
   UpdateMenuItemOptionGroup,
+  // Bulk operation types
   BulkUpdateMenuItems,
   BulkToggleAvailability,
   FeaturedItemsQuery,
 } from '@/schemas/menu';
-
-const prisma = new PrismaClient();
 
 // =========================
 // MENU SERVICES

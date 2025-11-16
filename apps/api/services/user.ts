@@ -16,15 +16,16 @@ import {
   type Address,
 } from "@/schemas/user";
 import {
-  PrismaClient,
   Prisma,
+  // PrismaClient,
   AuthProvider,
   UserRole,
   RestaurantStaffRole
 } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
+import prisma from '@/lib/prisma';
 
-const prisma = new PrismaClient();
+// const prisma = new PrismaClient();
 
 export async function checkLoginAttempts(email: string) {
   const user = await prisma.user.findUnique({

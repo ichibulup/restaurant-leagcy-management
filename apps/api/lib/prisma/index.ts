@@ -10,17 +10,27 @@ declare global {
 let prisma: PrismaClient;
 
 if (process.env.NODE_ENV === 'production') {
-  // Production: create a single instance
+  // Production: create a single instance with optimized connection pool
   prisma = global.prisma ?? new PrismaClient({
     log: ['error'],
+    datasources: {
+      db: {
+        url: process.env.EXPRESS_PRIVATE_SUPABASE_URL,
+      },
+    },
   });
   if (!global.prisma) {
     global.prisma = prisma;
   }
 } else {
-  // Development: create a new instance each time (helps with hot reloading)
+  // Development: create a new instance with connection pool
   prisma = global.prisma ?? new PrismaClient({
-    log: process.env.EXPRESS_NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+    log: process.env.EXPRESS_NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    datasources: {
+      db: {
+        url: process.env.EXPRESS_PRIVATE_SUPABASE_URL,
+      },
+    },
   });
   if (!global.prisma) {
     global.prisma = prisma;

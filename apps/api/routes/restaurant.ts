@@ -44,6 +44,29 @@ import {
   getTableAvailability,
   checkStaffScheduleConflict,
 } from '@/controllers/restaurant';
+import {
+  createRestaurant,
+  getRestaurantById,
+  getRestaurants,
+  updateRestaurant,
+  deleteRestaurant,
+
+  // Restaurant chain controllers
+  createRestaurantChain,
+  getRestaurantChainById,
+  getRestaurantChains,
+  updateRestaurantChain,
+  deleteRestaurantChain,
+
+  // Restaurant user role controllers
+  createRestaurantUserRole,
+  getRestaurantUserRoleById,
+  getRestaurantUserRoles,
+  updateRestaurantUserRole,
+  deleteRestaurantUserRole,
+  bulkAddStaff,
+  getRestaurantStaffStatistics,
+} from "@/controllers/organization";
 
 const router = Router();
 
@@ -164,5 +187,72 @@ router.get('/tables/availability', getTableAvailability);
 
 // Check staff schedule conflict
 router.post('/staff-schedules/check-conflict', checkStaffScheduleConflict);
+
+// =========================
+// RESTAURANT CHAIN ROUTES
+// =========================
+
+// Create a new restaurant chain
+router.post('/chains', createRestaurantChain);
+
+// Get all restaurant chains with filtering
+router.get('/chains', getRestaurantChains);
+
+// Get restaurant chain by ID
+router.get('/chains/:id', getRestaurantChainById);
+
+// Update restaurant chain
+router.put('/chains/:id', updateRestaurantChain);
+
+// Delete restaurant chain
+router.delete('/chains/:id', deleteRestaurantChain);
+
+// =========================
+// RESTAURANT USER ROLE ROUTES
+// =========================
+
+// Create restaurant user role
+router.post('/user-roles', createRestaurantUserRole);
+
+// Get all restaurant user roles with filtering
+router.get('/user-roles', getRestaurantUserRoles);
+
+// Get restaurant user role by ID
+router.get('/user-roles/:id', getRestaurantUserRoleById);
+
+// Update restaurant user role
+router.put('/user-roles/:id', updateRestaurantUserRole);
+
+// Delete restaurant user role
+router.delete('/user-roles/:id', deleteRestaurantUserRole);
+
+// Bulk add staff to restaurant
+router.post('/user-roles/bulk-add', bulkAddStaff);
+
+// Get restaurant staff statistics
+router.get('/user-roles/restaurants/:restaurantId/statistics', getRestaurantStaffStatistics);
+
+
+// =========================
+// RESTAURANT ROUTES
+// =========================
+
+// Create restaurant
+router.post('/', createRestaurant);
+
+// Get all restaurant
+router.get('/', getRestaurants);
+
+// Get restaurant by ID
+router.get('/:id', getRestaurantById);
+
+// Update restaurant
+router.put('/:id', updateRestaurant);
+
+// Delete restaurant
+router.delete('/:id', deleteRestaurant);
+
+// Get restaurant staff statistics
+// router.get('/:restaurantId/statistics', getRestaurantStaffStatistics);
 
 export default router;
