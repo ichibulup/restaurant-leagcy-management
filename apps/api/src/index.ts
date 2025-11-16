@@ -1,6 +1,6 @@
-// Register tsconfig-paths for runtime path alias resolution
-// This must run before any imports that use @/ path aliases
-// Using a side-effect import that executes immediately
+// Register path alias resolution BEFORE any @/ imports
+// This enables @/ path resolution at runtime in compiled JavaScript
+// Must use relative import to avoid circular dependency
 import 'tsconfig-paths/register';
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
