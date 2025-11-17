@@ -74,7 +74,7 @@ import {
   useDeleteReservationMutation,
   useUpdateReservationStatusMutation
 } from '@/state/api';
-import { Reservation } from "@/constants/interfaces"
+import { Reservation, ReservationStatus } from "@/constants/interfaces";
 
 // Mock data for tables and customers (in real app, these would come from API)
 const tables = [
@@ -159,13 +159,13 @@ export default function ReservationsPage() {
         return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Chờ xác nhận</Badge>;
       case 'confirmed':
         return <Badge className="bg-blue-100 text-blue-800"><CalendarCheck className="w-3 h-3 mr-1" />Đã xác nhận</Badge>;
-      case 'checked_in':
+      case 'seated':
         return <Badge className="bg-green-100 text-green-800"><UserCheck className="w-3 h-3 mr-1" />Đã checkin</Badge>;
       case 'completed':
         return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />Hoàn thành</Badge>;
       case 'cancelled':
         return <Badge variant="destructive"><CalendarX className="w-3 h-3 mr-1" />Đã hủy</Badge>;
-      case 'no_show':
+      case 'noShow':
         return <Badge className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />Không đến</Badge>;
       default:
         return <Badge variant="outline">Không xác định</Badge>;
@@ -242,13 +242,7 @@ export default function ReservationsPage() {
       await updateReservationStatus({ id, status }).unwrap();
       refetch();
       
-      const statusText = {
-        'confirmed': 'xác nhận',
-        'checked_in': 'check-in', 
-        'completed': 'hoàn thành',
-        'cancelled': 'hủy',
-        'no_show': 'không đến'
-      }[status] || status;
+      const statusText = ReservationStatus || status;
       
       toast.success(`Đặt bàn đã được ${statusText}!`);
     } catch (error) {
@@ -556,14 +550,14 @@ export default function ReservationsPage() {
                         )}
                         {reservation.status === 'confirmed' && (
                           <DropdownMenuItem 
-                            onClick={() => handleUpdateStatus(reservation.id, 'checked_in')}
+                            onClick={() => handleUpdateStatus(reservation.id, 'seated')}
                             className="text-green-600"
                           >
                             <UserCheck className="mr-2 h-4 w-4" />
                             Check-in
                           </DropdownMenuItem>
                         )}
-                        {reservation.status === 'checked_in' && (
+                        {reservation.status === 'seated' && (
                           <DropdownMenuItem 
                             onClick={() => handleUpdateStatus(reservation.id, 'completed')}
                             className="text-emerald-600"

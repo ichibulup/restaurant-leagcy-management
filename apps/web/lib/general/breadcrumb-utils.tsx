@@ -76,7 +76,7 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
     
     // Xác định sidebar nào để tìm kiếm dựa trên segment đầu tiên
     let targetSidebar = managerSidebar
-    if (validSegments[0] === 'settings') {
+    if (validSegments[0] === 'setting') {
       targetSidebar = settingsSidebar
     }
     
@@ -102,10 +102,10 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
           case 'trends':
             breadcrumbLabel = 'Xu hướng'
             break
-          case 'menu-items':
+          case 'menu-item':
             breadcrumbLabel = 'Danh sách món'
             break
-          case 'categories':
+          case 'category':
             breadcrumbLabel = 'Phân loại'
             break
           case 'pricing':
@@ -114,7 +114,7 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
           case 'inventory':
             breadcrumbLabel = 'Tồn kho'
             break
-          case 'orders':
+          case 'order':
             breadcrumbLabel = 'Đơn hàng'
             break
           case 'pending':
@@ -126,28 +126,28 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
           case 'cancelled':
             breadcrumbLabel = 'Đã hủy'
             break
-          case 'customers':
+          case 'customer':
             breadcrumbLabel = 'Khách hàng'
             break
           case 'staff':
             breadcrumbLabel = 'Nhân viên'
             break
-          case 'roles':
+          case 'role':
             breadcrumbLabel = 'Vai trò'
             break
-          case 'permissions':
+          case 'permission':
             breadcrumbLabel = 'Quyền hạn'
             break
           case 'tables':
             breadcrumbLabel = 'Bàn ăn'
             break
-          case 'reservations':
+          case 'reservation':
             breadcrumbLabel = 'Đặt bàn'
             break
           case 'schedule':
             breadcrumbLabel = 'Lịch trình'
             break
-          case 'promotions':
+          case 'promotion':
             breadcrumbLabel = 'Khuyến mãi'
             break
           case 'coupons':
@@ -156,10 +156,10 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
           case 'loyalty':
             breadcrumbLabel = 'Khách hàng thân thiết'
             break
-          case 'notifications':
+          case 'notification':
             breadcrumbLabel = 'Thông báo'
             break
-          case 'reviews':
+          case 'review':
             breadcrumbLabel = 'Đánh giá'
             break
           case 'feedback':
@@ -177,7 +177,7 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
           case 'security':
             breadcrumbLabel = 'Bảo mật'
             break
-          case 'integrations':
+          case 'integration':
             breadcrumbLabel = 'Tích hợp'
             break
           case 'billing':
@@ -187,7 +187,7 @@ export const createBreadcrumbs = (pathname: string, appName: string): Breadcrumb
             breadcrumbLabel = 'Hỗ trợ'
             break
           case 'manager':
-            breadcrumbLabel = 'Tổng quan'
+            breadcrumbLabel = 'Quản lý'
             break
           default:
             // Fallback: capitalize first letter và thay thế dấu gạch ngang

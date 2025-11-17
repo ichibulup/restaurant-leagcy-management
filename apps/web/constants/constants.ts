@@ -599,34 +599,6 @@ export const managerSidebar = {
       ],
     },
     {
-      title: "Quản lý món ăn",
-      describe: "Menu items and dishes management",
-      url: "#",
-      icon: UtensilsCrossed,
-      items: [
-        {
-          title: "Danh sách món",
-          describe: "All menu items",
-          url: "/manager/menu-item",
-        },
-        {
-          title: "Phân loại",
-          describe: "Categories management",
-          url: "/manager/menu-item/category",
-        },
-        {
-          title: "Giá cả",
-          describe: "Pricing management",
-          url: "/manager/menu-item/pricing",
-        },
-        {
-          title: "Tình trạng",
-          describe: "Availability status",
-          url: "/manager/menu-item/status",
-        },
-      ],
-    },
-    {
       title: "Thực đơn",
       describe: "Menu management and organization",
       url: "#",
@@ -635,25 +607,53 @@ export const managerSidebar = {
         {
           title: "Thực đơn chính",
           describe: "Main menus",
-          url: "/manager/menus",
+          url: "/manager/menu",
         },
         {
           title: "Thực đơn theo thời gian",
           describe: "Time-based menus",
-          url: "/manager/menus/schedule",
+          url: "/manager/menu/schedule",
+        },
+        {
+          title: "Phân loại",
+          describe: "Categories management",
+          url: "/manager/menu/category",
+        },
+        {
+          title: "Danh sách món ăn",
+          describe: "All menu items",
+          url: "/manager/menu/item",
         },
         {
           title: "Khuyến mãi",
           describe: "Promotional menus",
-          url: "/manager/menus/promotions",
+          url: "/manager/menu/promotion",
         },
         {
           title: "Thiết kế",
           describe: "Menu design",
-          url: "/manager/menus/design",
+          url: "/manager/menu/design",
         },
       ],
     },
+    // {
+    //   title: "Quản lý món ăn",
+    //   describe: "Menu items and dishes management",
+    //   url: "#",
+    //   icon: UtensilsCrossed,
+    //   items: [
+    //     {
+    //       title: "Giá cả",
+    //       describe: "Pricing management",
+    //       url: "/manager/menu-item/pricing",
+    //     },
+    //     {
+    //       title: "Tình trạng",
+    //       describe: "Availability status",
+    //       url: "/manager/menu-item/status",
+    //     },
+    //   ],
+    // },
     {
       title: "Công thức",
       describe: "Recipes and cooking instructions",
@@ -663,22 +663,22 @@ export const managerSidebar = {
         {
           title: "Công thức nấu ăn",
           describe: "Recipe management",
-          url: "/manager/recipes",
+          url: "/manager/recipe",
         },
         {
           title: "Nguyên liệu",
           describe: "Recipe ingredients",
-          url: "/manager/recipes/ingredients",
+          url: "/manager/recipe/ingredient",
         },
         {
           title: "Quy trình",
           describe: "Cooking processes",
-          url: "/manager/recipes/processes",
+          url: "/manager/recipe/processes",
         },
         {
           title: "Chi phí",
           describe: "Recipe costing",
-          url: "/manager/recipes/costing",
+          url: "/manager/recipe/costing",
         },
       ],
     },
@@ -696,7 +696,7 @@ export const managerSidebar = {
         {
           title: "Lịch làm việc",
           describe: "Work schedules",
-          url: "/manager/staff/schedules",
+          url: "/manager/staff/schedule",
         },
         {
           title: "Chấm công",
@@ -706,7 +706,7 @@ export const managerSidebar = {
         {
           title: "Đánh giá",
           describe: "Performance reviews",
-          url: "/manager/staff/reviews",
+          url: "/manager/staff/review",
         },
       ],
     },
@@ -719,22 +719,22 @@ export const managerSidebar = {
         {
           title: "Danh sách khách hàng",
           describe: "Customer database",
-          url: "/manager/customers",
+          url: "/manager/customer",
         },
         {
           title: "Đặt bàn",
           describe: "Reservations management",
-          url: "/manager/customers/reservations",
+          url: "/manager/customer/reservation",
         },
         {
           title: "Đơn hàng",
           describe: "Order history",
-          url: "/manager/customers/orders",
+          url: "/manager/customer/order",
         },
         {
           title: "Khách hàng thân thiết",
           describe: "Loyalty programs",
-          url: "/manager/customers/loyalty",
+          url: "/manager/customer/loyalty",
         },
       ],
     },
@@ -762,7 +762,7 @@ export const managerSidebar = {
         {
           title: "Nhà cung cấp",
           describe: "Supplier management",
-          url: "/manager/inventory/suppliers",
+          url: "/manager/inventory/supplier",
         },
       ],
     },
@@ -775,22 +775,22 @@ export const managerSidebar = {
         {
           title: "Đơn hàng hiện tại",
           describe: "Current orders",
-          url: "/manager/orders",
+          url: "/manager/order",
         },
         {
           title: "Lịch sử",
           describe: "Order history",
-          url: "/manager/orders/history",
+          url: "/manager/order/history",
         },
         {
           title: "Theo dõi",
           describe: "Order tracking",
-          url: "/manager/orders/tracking",
+          url: "/manager/order/tracking",
         },
         {
           title: "Thanh toán",
           describe: "Payment processing",
-          url: "/manager/orders/payments",
+          url: "/manager/order/payment",
         },
       ],
     },
@@ -803,22 +803,22 @@ export const managerSidebar = {
         {
           title: "Sơ đồ bàn",
           describe: "Table layout",
-          url: "/manager/tables",
+          url: "/manager/table",
         },
         {
           title: "Trạng thái bàn",
           describe: "Table status",
-          url: "/manager/tables/status",
+          url: "/manager/table/status",
         },
         {
           title: "QR Code",
           describe: "QR code management",
-          url: "/manager/tables/qr-codes",
+          url: "/manager/table/qr-code",
         },
         {
           title: "Đặt bàn",
           describe: "Table reservations",
-          url: "/manager/tables/reservations",
+          url: "/manager/table/reservation",
         },
       ],
     },
@@ -841,12 +841,12 @@ export const managerSidebar = {
         {
           title: "Đánh giá",
           describe: "Reviews and ratings",
-          url: "/manager/support/reviews",
+          url: "/manager/support/review",
         },
         {
           title: "Khiếu nại",
           describe: "Complaint handling",
-          url: "/manager/support/complaints",
+          url: "/manager/support/complaint",
         },
       ],
     },
@@ -859,42 +859,42 @@ export const managerSidebar = {
         {
           title: "Thông tin nhà hàng",
           describe: "Restaurant information",
-          url: "/manager/settings/restaurant",
+          url: "/manager/setting/restaurant",
         },
         {
           title: "Thanh toán",
           describe: "Payment settings",
-          url: "/manager/settings/payments",
+          url: "/manager/setting/payment",
         },
         {
           title: "Thông báo",
           describe: "Notification settings",
-          url: "/manager/settings/notifications",
+          url: "/manager/setting/notification",
         },
         {
           title: "Bảo mật",
           describe: "Security settings",
-          url: "/manager/settings/security",
+          url: "/manager/setting/security",
         },
       ],
     },
   ],
   projects: [
-    {
-      name: "Quản lý thực đơn",
-      url: "/manager/menus",
-      icon: MenuSquare,
-    },
-    {
-      name: "Phân tích doanh thu",
-      url: "/manager/analytics/revenue",
-      icon: TrendingUp,
-    },
-    {
-      name: "Hỗ trợ khách hàng",
-      url: "/manager/support/chat",
-      icon: MessageSquare,
-    },
+    // {
+    //   name: "Quản lý thực đơn",
+    //   url: "/manager/menu",
+    //   icon: MenuSquare,
+    // },
+    // {
+    //   name: "Phân tích doanh thu",
+    //   url: "/manager/analytics/revenue",
+    //   icon: TrendingUp,
+    // },
+    // {
+    //   name: "Hỗ trợ khách hàng",
+    //   url: "/manager/support/chat",
+    //   icon: MessageSquare,
+    // },
   ],
 }
 
@@ -933,129 +933,129 @@ export const administratorSidebar = {
         {
           title: "Chỉnh sửa nhà hàng",
           describe: "Edit restaurant details",
-          url: "/administrator/restaurants",
+          url: "/administrator/restaurant",
         },
         {
           title: "Chỉnh sửa tổ chức",
           describe: "Manage organizations",
-          url: "/administrator/organizations",
+          url: "/administrator/organization",
         },
         {
           title: "Quản lý người dùng",
           describe: "User and role management",
-          url: "/administrator/users",
+          url: "/administrator/user",
         },
       ],
     },
     {
       title: "Cài đặt tài khoản",
       describe: "Account settings and preferences (admin)",
-      url: "/administrator/settings/account",
+      url: "/administrator/setting/account",
       icon: User,
       items: [
         {
           title: "Thông tin cá nhân",
           describe: "Personal information",
-          url: "/administrator/settings/account/profile"
+          url: "/administrator/setting/account/profile"
         },
         {
           title: "Thông tin liên hệ",
           describe: "Contact information",
-          url: "/administrator/settings/account/contact"
+          url: "/administrator/setting/account/contact"
         },
         {
           title: "Bảo mật",
           describe: "Security settings",
-          url: "/administrator/settings/account/security"
+          url: "/administrator/setting/account/security"
         },
         {
           title: "Quyền riêng tư",
           describe: "Privacy settings",
-          url: "/administrator/settings/account/privacy"
+          url: "/administrator/setting/account/privacy"
         },
       ],
     },
     {
       title: "Cài đặt nhà hàng",
       describe: "Restaurant configuration and setup (admin)",
-      url: "/administrator/settings/restaurant",
+      url: "/administrator/setting/restaurant",
       icon: Building,
       items: [
         {
           title: "Thông tin cơ bản",
           describe: "Basic restaurant info",
-          url: "/administrator/settings/restaurant/info"
+          url: "/administrator/setting/restaurant/info"
         },
         {
           title: "Giờ hoạt động",
           describe: "Operating hours",
-          url: "/administrator/settings/restaurant/hours"
+          url: "/administrator/setting/restaurant/hours"
         },
         {
           title: "Vị trí",
           describe: "Location settings",
-          url: "/administrator/settings/restaurant/location"
+          url: "/administrator/setting/restaurant/location"
         },
         {
           title: "Hình ảnh",
           describe: "Restaurant images",
-          url: "/administrator/settings/restaurant/images"
+          url: "/administrator/setting/restaurant/images"
         },
       ],
     },
     {
       title: "Thông báo",
       describe: "Notification preferences (admin)",
-      url: "/administrator/settings/notifications",
+      url: "/administrator/setting/notifications",
       icon: MessageSquare,
       items: [
         {
           title: "Thông báo email",
           describe: "Email notifications",
-          url: "/administrator/settings/notifications/email"
+          url: "/administrator/setting/notification/email"
         },
         {
           title: "Thông báo SMS",
           describe: "SMS notifications",
-          url: "/administrator/settings/notifications/sms"
+          url: "/administrator/setting/notification/sms"
         },
         {
           title: "Thông báo push",
           describe: "Push notifications",
-          url: "/administrator/settings/notifications/push"
+          url: "/administrator/setting/notification/push"
         },
         {
           title: "Tùy chỉnh",
           describe: "Custom notifications",
-          url: "/administrator/settings/notifications/custom"
+          url: "/administrator/setting/notification/custom"
         },
       ],
     },
     {
       title: "Tích hợp",
       describe: "Third-party integrations (admin)",
-      url: "/administrator/settings/integrations",
+      url: "/administrator/setting/integrations",
       icon: Package,
       items: [
         {
           title: "API Keys",
           describe: "API key management",
-          url: "/administrator/settings/integrations/api"
+          url: "/administrator/setting/integration/api"
         },
         {
           title: "Webhook",
           describe: "Webhook configuration",
-          url: "/administrator/settings/integrations/webhook"
+          url: "/administrator/setting/integration/webhook"
         },
         {
           title: "Ứng dụng bên thứ ba",
           describe: "Third-party apps",
-          url: "/administrator/settings/integrations/apps"
+          url: "/administrator/setting/integration/apps"
         },
         {
           title: "Đồng bộ dữ liệu",
           describe: "Data synchronization",
-          url: "/administrator/settings/integrations/sync"
+          url: "/administrator/setting/integration/sync"
         },
       ],
     },
@@ -1114,22 +1114,22 @@ export const settingsSidebar = {
         {
           title: "Thông tin cá nhân",
           describe: "Personal information",
-          url: "/settings",
+          url: "/setting",
         },
         {
           title: "Thông tin liên hệ",
           describe: "Contact information",
-          url: "/settings/information",
+          url: "/setting/information",
         },
         {
           title: "Bảo mật",
           describe: "Security settings",
-          url: "/settings/information/security",
+          url: "/setting/information/security",
         },
         {
           title: "Quyền riêng tư",
           describe: "Privacy settings",
-          url: "/settings/privacy",
+          url: "/setting/privacy",
         },
       ],
     },
@@ -1142,22 +1142,22 @@ export const settingsSidebar = {
         {
           title: "Thông tin cơ bản",
           describe: "Basic restaurant info",
-          url: "/settings/restaurant",
+          url: "/setting/restaurant",
         },
         {
           title: "Giờ hoạt động",
           describe: "Operating hours",
-          url: "/settings/restaurant/hours",
+          url: "/setting/restaurant/hours",
         },
         {
           title: "Vị trí",
           describe: "Location settings",
-          url: "/settings/restaurant/location",
+          url: "/setting/restaurant/location",
         },
         {
           title: "Hình ảnh",
           describe: "Restaurant images",
-          url: "/settings/restaurant/images",
+          url: "/setting/restaurant/images",
         },
       ],
     },
@@ -1170,22 +1170,22 @@ export const settingsSidebar = {
         {
           title: "Phương thức thanh toán",
           describe: "Payment methods",
-          url: "/settings/payments",
+          url: "/setting/payment",
         },
         {
           title: "Cổng thanh toán",
           describe: "Payment gateways",
-          url: "/settings/payments/gateways",
+          url: "/setting/payment/gateways",
         },
         {
           title: "Hóa đơn",
           describe: "Billing settings",
-          url: "/settings/payments/billing",
+          url: "/setting/payment/billing",
         },
         {
           title: "Thuế",
           describe: "Tax configuration",
-          url: "/settings/payments/taxes",
+          url: "/setting/payment/taxes",
         },
       ],
     },
@@ -1198,22 +1198,22 @@ export const settingsSidebar = {
         {
           title: "Thông báo email",
           describe: "Email notifications",
-          url: "/settings/notifications/email",
+          url: "/setting/notification/email",
         },
         {
           title: "Thông báo SMS",
           describe: "SMS notifications",
-          url: "/settings/notifications/sms",
+          url: "/setting/notification/sms",
         },
         {
           title: "Thông báo push",
           describe: "Push notifications",
-          url: "/settings/notifications/push",
+          url: "/setting/notification/push",
         },
         {
           title: "Tùy chỉnh",
           describe: "Custom notifications",
-          url: "/settings/notifications/custom",
+          url: "/setting/notification/custom",
         },
       ],
     },
@@ -1226,22 +1226,22 @@ export const settingsSidebar = {
         {
           title: "API Keys",
           describe: "API key management",
-          url: "/settings/integrations/api",
+          url: "/setting/integration/api",
         },
         {
           title: "Webhook",
           describe: "Webhook configuration",
-          url: "/settings/integrations/webhook",
+          url: "/setting/integration/webhook",
         },
         {
           title: "Ứng dụng bên thứ ba",
           describe: "Third-party apps",
-          url: "/settings/integrations/apps",
+          url: "/setting/integration/apps",
         },
         {
           title: "Đồng bộ dữ liệu",
           describe: "Data synchronization",
-          url: "/settings/integrations/sync",
+          url: "/setting/integration/sync",
         },
       ],
     },
@@ -1291,17 +1291,17 @@ export const staffSidebar = {
         {
           title: "Tất cả đặt bàn",
           describe: "Make new reservation",
-          url: "/staff/reservations",
+          url: "/staff/reservation",
         },
         {
           title: "Duyệt đặt bàn",
           describe: "Make new reservation",
-          url: "/staff/reservations/approve",
+          url: "/staff/reservation/approve",
         },
         {
           title: "Lịch sử đặt bàn",
           describe: "Reservation history",
-          url: "/staff/reservations/history",
+          url: "/staff/reservation/history",
         },
       ],
     },
@@ -1314,17 +1314,17 @@ export const staffSidebar = {
         {
           title: "Đơn hàng hiện tại",
           describe: "Current active orders",
-          url: "/staff/orders",
+          url: "/staff/order",
         },
         {
           title: "Nhận đơn mới",
           describe: "Take new orders",
-          url: "/staff/orders/new",
+          url: "/staff/order/new",
         },
         {
           title: "Theo dõi bếp",
           describe: "Kitchen order tracking",
-          url: "/staff/orders/kitchen",
+          url: "/staff/order/kitchen",
         },
       ],
     },
@@ -1337,17 +1337,17 @@ export const staffSidebar = {
         {
           title: "Sơ đồ bàn",
           describe: "Table layout and status",
-          url: "/staff/tables",
+          url: "/staff/table",
         },
         {
           title: "Đặt bàn",
-          describe: "Table reservations",
-          url: "/staff/tables/reservations",
+          describe: "Table reservation",
+          url: "/staff/table/reservation",
         },
         {
           title: "Dọn bàn",
           describe: "Table cleaning status",
-          url: "/staff/tables/cleaning",
+          url: "/staff/table/cleaning",
         },
       ],
     },
@@ -1365,7 +1365,7 @@ export const staffSidebar = {
         {
           title: "Hóa đơn",
           describe: "Invoice management",
-          url: "/staff/pos/invoices",
+          url: "/staff/pos/invoice",
         },
       ],
     },
@@ -1388,7 +1388,7 @@ export const staffSidebar = {
         {
           title: "Công việc",
           describe: "Assigned tasks",
-          url: "/staff/tasks",
+          url: "/staff/task",
         },
       ],
     },
@@ -1439,17 +1439,17 @@ export const customerSidebar = {
         {
           title: "Đặt bàn mới",
           describe: "Make new reservation",
-          url: "/customer/reservations",
+          url: "/customer/reservation",
         },
         {
           title: "Lịch sử đặt bàn",
           describe: "Reservation history",
-          url: "/customer/reservations/history",
+          url: "/customer/reservation/history",
         },
         {
           title: "Hủy/Sửa đặt bàn",
           describe: "Modify reservations",
-          url: "/customer/reservations/manage",
+          url: "/customer/reservation/manage",
         },
       ],
     },
@@ -1462,17 +1462,17 @@ export const customerSidebar = {
         {
           title: "Lịch sử đơn hàng",
           describe: "Order history",
-          url: "/customer/orders",
+          url: "/customer/order",
         },
         {
           title: "Đặt lại",
           describe: "Reorder previous items",
-          url: "/customer/orders/reorder",
+          url: "/customer/order/reorder",
         },
         {
           title: "Theo dõi đơn hàng",
           describe: "Track current orders",
-          url: "/customer/orders/tracking",
+          url: "/customer/order/tracking",
         },
       ],
     },
@@ -1490,7 +1490,7 @@ export const customerSidebar = {
         {
           title: "Ưu đãi",
           describe: "Available offers",
-          url: "/customer/loyalty/offers",
+          url: "/customer/loyalty/offer",
         },
         {
           title: "Ví điện tử",
@@ -1513,12 +1513,12 @@ export const customerSidebar = {
         {
           title: "Món yêu thích",
           describe: "Favorite dishes",
-          url: "/customer/favorites",
+          url: "/customer/favorite",
         },
         {
           title: "Đánh giá",
           describe: "My reviews",
-          url: "/customer/reviews",
+          url: "/customer/review",
         },
       ],
     },

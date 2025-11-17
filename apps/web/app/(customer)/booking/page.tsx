@@ -5,7 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Clock, Users, MapPin, Phone, Search, AlertCircle } from "lucide-react"
-import { ReservationForm } from "@/components/elements/form-data"
+import { ReservationForm } from "@/components/form/mock/restaurant"
+import { TextBanner } from "@/components/layout/banner";
+import { title } from "framer-motion/m";
 // import { useToast } from "@/hooks/use-toast" // Commented out
 
 export default function BookingPage() {
@@ -64,14 +66,10 @@ export default function BookingPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-professional-main to-professional-sub rounded-xl text-white py-18">
-        <div className="flex flex-col gap-6 text-center">
-          <h1 className="text-4xl font-bold">Đặt Bàn</h1>
-          <p className="text-xl opacity-90">
-            Đặt bàn trước để đảm bảo có chỗ ngồi tốt nhất
-          </p>
-        </div>
-      </div>
+      <TextBanner
+        title={"Đặt Bàn"}
+        description={"Đặt bàn trước để đảm bảo có chỗ ngồi tốt nhất"}
+      />
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Booking Form */}

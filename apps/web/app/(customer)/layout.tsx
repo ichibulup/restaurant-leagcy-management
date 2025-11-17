@@ -1,4 +1,3 @@
-import { Header } from "@/components/customer/header"
 import { Footer } from "@/components/layout/footer"
 import { Navbar } from "@/components/layout/navbar";
 import React from "react";

@@ -59,7 +59,7 @@ import {
   DataTable,
   DataTableSortButton
 } from '@/components/elements/data-table';
-import { CategoryForm } from "@/components/elements/form-data";
+import { CategoryForm } from "@/components/form/mock/category";
 import { toast } from 'sonner';
 import { CategoryDataColumn, CategoryInterface } from '@/constants/interfaces';
 import {

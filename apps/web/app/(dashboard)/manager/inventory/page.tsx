@@ -55,7 +55,7 @@ import {
   DataTableSortButton,
   DataTableColumnHeader
 } from "@/components/elements/data-table"
-import { InventoryItemForm } from "@/components/elements/form-data"
+import { InventoryItemForm } from "@/components/form/mock/inventory"
 import { IngredientDataColumn, InventoryItemInterface, StatsBoxProps } from '@/constants/interfaces'
 import { formatCurrency } from "@/lib/general/old/format-utils";
 import {
