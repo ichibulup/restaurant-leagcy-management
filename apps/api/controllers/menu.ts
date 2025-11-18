@@ -194,7 +194,11 @@ export const getMenus = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Menus retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get menus';
@@ -449,7 +453,11 @@ export const getMenuItems = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Menu items retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get menu items';

@@ -1,21 +1,53 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
+import { shareAsync } from 'expo-sharing';
+import { documentDirectory, EncodingType, writeAsStringAsync } from 'expo-file-system/legacy';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
-import { ArrowLeft } from 'lucide-react-native';
-import { documentDirectory, EncodingType, writeAsStringAsync } from 'expo-file-system/legacy';
-import { shareAsync } from 'expo-sharing';
+import { ArrowLeft, MapPin } from 'lucide-react-native';
+import { useLocation } from '@/hooks/use-location';
 
 export default function Map() {
   const router = useRouter();
+  const { latitude, longitude, error } = useLocation();
+
 
   // @ts-ignore
   const mapRef = useRef<MapView>();
+  const navigation = useNavigation();
 
-  const [region, setRegion] = React.useState({
+  useEffect(() => {
+    navigation.setOptions({
+
+    })
+  }, []);
+
+  const focusMap = () => {
+    // mapRef.current.animateToRegion({
+    //   latitude: 21.07323721898352,
+    //   latitudeDelta: 1.6314035816929824,
+    //   longitude: 105.65447704866529,
+    //   longitudeDelta: 0.8066679909825183,
+    // })
+
+    mapRef.current.animateCamera({
+      center: {
+        latitude,
+        // latitudeDelta: 1.6314035816929824,
+        longitude,
+        // longitudeDelta: 0.8066679909825183,
+      },
+      zoom: 18,
+    }, {
+      duration: 2000,
+    })
+  }
+
+  const [region, setRegion] = useState({
     latitude: 21.07323721898352,
     latitudeDelta: 1.6314035816929824,
     longitude: 105.65447704866529,
@@ -27,7 +59,7 @@ export default function Map() {
     longitude: 105,
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
   const [userLocationMarker, setUserLocationMarker] = useState(null);
@@ -46,8 +78,8 @@ export default function Map() {
       title: 'First',
       description: 'This is the first marker',
       location: {
-        latitude: 21.07323721898352,
-        longitude: 105.65447704866529,
+        latitude: 20.870677756815945,
+        longitude: 105.52447704866529,
         latitudeDelta: 1.6314035816929824,
         longitudeDelta: 0.8066679909825183,
       },
@@ -56,8 +88,8 @@ export default function Map() {
       title: 'Second',
       description: 'This is the second marker',
       location: {
-        latitude: 22.07323721898352,
-        longitude: 105.65447704866529,
+        latitude: 20.88923721898352,
+        longitude: 105.56799324159318,
         latitudeDelta: 1.6314035816929824,
         longitudeDelta: 0.8066679909825183,
       },
@@ -68,16 +100,14 @@ export default function Map() {
     // console.log(region);
   };
 
-  const showLocationOfInterest = () => {
-    return locationOfInterest.map((item, index) => (
-      <Marker
-        key={index}
-        title={item.title}
-        description={item.description}
-        coordinate={item.location}
-      />
-    ));
-  };
+  const showLocationOfInterest = () => locationOfInterest.map((item, index) => (
+    <Marker
+      key={index}
+      title={item.title}
+      description={item.description}
+      coordinate={item.location}
+    />
+  ));
 
   const takeSnapshotAndShare = async () => {
     const snapshot = await mapRef.current.takeSnapshot({
@@ -108,15 +138,16 @@ export default function Map() {
             <Text className="text-lg font-semibold text-foreground">Maps</Text>
           </View>
           <Button
-            // onPress={toggleDrawer}
-            disabled
+            onPress={focusMap}
+            // disabled
             size="icon"
             variant="ghost"
-            className="rounded-full p-4">
-            {/*<Icon*/}
-            {/*  as={SquarePen}*/}
-            {/*  className="size-6"*/}
-            {/*/>*/}
+            className="rounded-full p-4"
+          >
+            <Icon
+              as={MapPin}
+              className="size-6"
+            />
           </Button>
         </View>
       </View>
@@ -130,8 +161,14 @@ export default function Map() {
           style={{ width: '100%', height: '100%' }}
           // className="w-full h-full"
           provider={PROVIDER_GOOGLE} // Sử dụng Google Maps
+          mapType={"standard"}
           initialRegion={region}
-          onRegionChange={onRegionChange}>
+          onRegionChangeComplete={onRegionChange}
+          // onRegionChange={onRegionChange}
+          // region={"Vietnam"}
+          showsUserLocation
+          showsMyLocationButton
+        >
           {showLocationOfInterest()}
           <Marker
             draggable

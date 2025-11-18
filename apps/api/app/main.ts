@@ -1,39 +1,20 @@
+const timer = Date.now();
+
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
 import path from "path";
 import dotenv from 'dotenv';
-import bodyParser from 'body-parser';
 import cookieParser from "cookie-parser";
 import session from "express-session";
 import pc from 'picocolors'
 import fs from 'fs';
-import http, { createServer } from "http";
-import prisma from "@/lib/prisma";
-// import { prisma } from "@/utils/prisma";
+import http from "http";
 
-/* ROUTE IMPORTS */
-import authRoutes from "@/routes/auth";
-// import authAdvancedRoutes from "@/routes/auth-advanced";
-// import mfaRoutes from "@/routes/mfa";
-// import adminRoutes from "@/routes/admin";
-import userRoutes from "@/routes/user";
-import notificationRoutes from "@/routes/notification";
-import organizationRoutes from "@/routes/organization";
-import restaurantRoutes from "@/routes/restaurant";
-import inventoryRoutes from "@/routes/inventory";
-import supplyRoutes from "@/routes/supply";
-import categoryRoutes from "@/routes/category";
-import menuRoutes from "@/routes/menu";
-import marketplaceRoutes from "@/routes/marketplace";
-import deliveryRoutes from "@/routes/delivery";
-import orderRoutes from "@/routes/order";
-import financeRoutes from "@/routes/finance";
-import walletRoutes from "@/routes/wallet";
-import promotionRoutes from "@/routes/promotion";
-import feedbackRoutes from "@/routes/feedback";
-import analyticsRoutes from "@/routes/analytics";
+/* ROUTE IMPORTS - Lazy loaded for better startup performance */
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
@@ -55,17 +36,48 @@ dotenv.config({
 
 const app = express();
 
-// app.use(express.json({
-//   limit: '50mb'
-// }));
-app.use(express.urlencoded({
-  extended: true,
-  limit: '50mb'
+// Trust proxy for rate limiting behind reverse proxy
+app.set('trust proxy', 1);
+
+// Security middleware - should be first
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: false, // Disable if causes issues with assets
 }));
 
-app.use(helmet());
-app.use(helmet.crossOriginResourcePolicy({
-  policy: "cross-origin"
+// CORS - before other middleware
+app.use(cors({
+  origin: [
+    process.env.EXPRESS_PUBLIC_CLIENT_URL!,
+    process.env.EXPRESS_PUBLIC_MOBILE_URL!,
+  ],
+  credentials: true,
+}));
+
+// Compression middleware - compress responses
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) return false;
+    return compression.filter(req, res);
+  },
+  level: 6 // Balance between speed and compression
+}));
+
+// Rate limiting - protect against DDoS
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/', limiter);
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' })); // Reduced from 50mb
+app.use(express.urlencoded({
+  extended: true,
+  limit: '10mb'
 }));
 // Custom morgan format
 morgan.token("response-time-ms", (req: Request, res: Response) => {
@@ -85,142 +97,97 @@ morgan.token("status-color", (req: Request, res: Response) => {
         ? pc.cyan(s)
         : pc.green(s);
 });
-app.use(morgan(` :method :url :status-color in :response-time-ms ${pc.dim(`(HTTP/:http-version, date: [:date[clf]], content-length: :res[content-length])`)}`)); // , process: :response-time-ms, :user-agent, :remote-addr, :remote-user, HTTP/:http-version, :referrer
-// app.use(morgan('common'));
-// app.use((req: Request, res: Response, next: NextFunction) => {
-//   const startTime = Date.now();
-
-//   res.on('finish', () => {
-//     const duration = Date.now() - startTime;
-//     const method = req.method;
-//     const url = req.url;
-//     const status = res.statusCode;
-//     const durationMs = `${duration}ms`;
-
-//     console.log(`${method} ${url} ${status} in ${durationMs}`);
-//   });
-
-//   next();
-// });
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({
-  extended: false
-}));
+app.use(morgan(` :method :url :status-color in :response-time-ms ${pc.dim(`(HTTP/:http-version, [:date[clf]], content-length: :res[content-length])`)}`)); // , process: :response-time-ms, :user-agent, :remote-addr, :remote-user, HTTP/:http-version, :referrer
 app.use(cookieParser());
 app.use(session({
   secret: process.env.EXPRESS_JWT_SECRET!,
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: process.env.EXPRESS_ENV === 'production', // true nếu dùng HTTPS
-    httpOnly: true, // Ngăn JS phía client truy cập
-    maxAge: 1000 * 60 * 60 * 24,
+    secure: process.env.EXPRESS_ENV === 'production',
+    httpOnly: true,
+    maxAge: 1000 * 60 * 60 * 24, // 24 hours
     sameSite: 'lax',
-    // expires: new Date(Date.now() + 1000 * 60 * 60 * 24), // Thời gian hết hạn cookie
-    // domain: process.env.EXPRESS_CLIENT_URL!, // Tùy chọn: tên miền cookie
-    // secure: true, // Chỉ gửi cookie qua HTTPS
-    // sameSite: 'Lax' // Hoặc 'Strict'. 'None' cần secure: true
-    // path: '/', // Phạm vi cookie (thường là gốc)
   }
 }));
-// Configure CORS
-// app.use(cors());
-app.use(cors({
-  origin: [
-    process.env.EXPRESS_PUBLIC_CLIENT_URL!,
-    process.env.EXPRESS_PUBLIC_MOBILE_URL!,
-  ],
-  // origin: "*",
-  credentials: true,
-}));
-
-const server = http.createServer(app);
-// const io = initializeRealtimeChat(server);
 
 /* STATIC FILES */
 /* UPLOAD MULTER CONFIG */
 
 const directory = path.resolve(__dirname, "..", "public");
 if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
-app.use("@/public", express.static(directory));
-
-// const storage = multer.diskStorage({
-//   destination: (
-//     req,
-//     file,
-//     cb
-//   ): void => {
-//     cb(null, "assets");
-//   },
-//   filename: (
-//     req,
-//     file,
-//     cb
-//   ): void => {
-//     // cb(null, req.body.name);
-//     cb(null, file.originalname);
-//   },
-// });
-
-// const upload = multer({ storage: storage });
-
-/* ROUTES */
-// ================================
-// 📡 GRAPHQL ENDPOINT SETUP
-// ================================
-// ROUTES
-// ================================
-// app.use('/graphql', createGraphQLMiddleware());
+app.use("@/public", express.static(directory, {
+  maxAge: '1d', // Cache static files for 1 day
+  etag: true,
+}));
 
 // ================================
-// 🛣️ REST API ROUTES (Updated with Supabase Auth)
+// 🛣️ API ROUTES - Lazy loaded for performance
 // ================================
-// app.use("/auth", authRoutes);
-// app.use("/auth", authAdvancedRoutes);
-// app.use("/mfa", mfaRoutes);
-// app.use("/admin", adminRoutes);
 
-app.use("/auth", authRoutes); // Keep for backwards compatibility
-// app.use("/payment", paymentRoutes); // Payment hooks từ providers
-// app.use('/reservation', reservationRoutes); // Public table viewing
-// app.use('/upload', uploadRoutes); // File uploads
+// Lazy load routes to improve startup time
+const routes = [
+  { path: '/auth', module: '@/routes/auth' },
+  { path: '/user', module: '@/routes/user' },
+  { path: '/notification', module: '@/routes/notification' },
+  { path: '/organization', module: '@/routes/organization' },
+  { path: '/restaurant', module: '@/routes/restaurant' },
+  { path: '/inventory', module: '@/routes/inventory' },
+  { path: '/supply', module: '@/routes/supply' },
+  { path: '/category', module: '@/routes/category' },
+  { path: '/menu', module: '@/routes/menu' },
+  { path: '/marketplace', module: '@/routes/marketplace' },
+  { path: '/delivery', module: '@/routes/delivery' },
+  { path: '/order', module: '@/routes/order' },
+  { path: '/finance', module: '@/routes/finance' },
+  { path: '/wallet', module: '@/routes/wallet' },
+  { path: '/promotion', module: '@/routes/promotion' },
+  { path: '/feedback', module: '@/routes/feedback' },
+  { path: '/analytics', module: '@/routes/analytics' },
+];
 
-// Protected routes (require Clerk authentication)
-// app.use("/product", productRoutes);
-// app.use("/task", taskRoutes);
-// app.use('/chat', chatRoutes);
-// app.use('/rls', rlsTestRoutes); // RLS testing routes (simple)
-// app.use("/purchase", purchaseRoutes)
-// app.use("/graphql", graphqlRoutes);
-// app.use("/graphql", createGraphQLMiddleware);
-
-app.use("/user", userRoutes)
-app.use("/notification", notificationRoutes)
-app.use("/organization", organizationRoutes)
-app.use("/restaurant", restaurantRoutes)
-app.use("/inventory", inventoryRoutes)
-app.use("/supply", supplyRoutes)
-app.use("/category", categoryRoutes)
-app.use("/menu", menuRoutes)
-app.use("/marketplace", marketplaceRoutes)
-app.use("/delivery", deliveryRoutes)
-app.use("/order", orderRoutes)
-app.use("/finance", financeRoutes)
-app.use("/wallet", walletRoutes)
-app.use("/promotion", promotionRoutes)
-app.use("/feedback", feedbackRoutes)
-app.use("/analytics", analyticsRoutes)
-
-app.get('/', (
-  req: Request,
-  res: Response
-) => {
-  res.send('Professor Synapse API is running');
+// Register routes dynamically
+routes.forEach(({ path, module }) => {
+  app.use(path, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const route = await import(module);
+      return route.default(req, res, next);
+    } catch (error) {
+      next(error);
+    }
+  });
 });
 
-// ================================
-// 🚀 INITIALIZE REALTIME SERVER
-// ================================
+// Health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    memory: process.memoryUsage()
+  });
+});
+
+app.get('/', (req: Request, res: Response) => {
+  res.send('Restaurant Management API is running');
+});
+
+// 404 handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    error: 'Not Found',
+    message: `Route ${req.method} ${req.url} not found`
+  });
+});
+
+// Global error handler
+app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
+  console.error('Error:', error);
+  res.status(500).json({
+    error: 'Internal Server Error',
+    message: process.env.EXPRESS_ENV === 'production' ? 'Something went wrong' : error.message
+  });
+});
 
 const httpServer = http.createServer(app);
 
@@ -230,83 +197,50 @@ const httpServer = http.createServer(app);
 
 const port = process.env.EXPRESS_PORT || 8080;
 
-const startServer = async () => {
-  const startTime = Date.now();
-
+async function startServer() {
   try {
-    // Test database connection (skip for demo)
-    await prisma.$connect();
-    // console.log('✅ Database connection skipped for demo');
-
-    // Start HTTP server with Socket.IO
+    // Start HTTP server
     httpServer.listen(port, () => {
-      const readyTime = Date.now() - startTime;
+      const readyTime = Date.now() - timer;
       const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
-
-      // console.log('🚀=====================================🚀');
-      // console.log(`🌟 Waddles Restaurant API v1.0.0`);
-
-      // console.log()
-      // console.log(`   ▲ Express.js 5.1.0 (Nodemon)`)
-      // console.log(`   - Local:        http://localhost:${port}`);
-      // console.log(`   - Network:      http://192.168.1.1:${port}`);
-      // console.log(`   - Environments: .env.local`)
-      // console.log()
-      // console.log(` ✓ Starting...`)
-      // console.log(` ✓ Ready in 0ms`)
-      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`)
-
-      // console.log(`📡 GraphQL endpoint: http://localhost:${port}/graphql`);
-      // console.log(`💬 Socket.IO Chat: ws://localhost:${port}`);
-      // console.log(`🔧 Environment: ${process.env.EXPRESS_ENV || 'development'}`);
-      // console.log(`📚 GraphQL Playground: ${process.env.EXPRESS_ENV !== 'production' ? 'Enabled' : 'Disabled'}`);
-      // console.log('🚀=====================================🚀');
+      console.log(` ${pc.green(`✓`)} Server ready on port ${port} in ${formattedTime}`);
+      console.log(` ${pc.dim(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
     });
 
   } catch (error) {
-    // console.error('❌ Failed to start server:', error);
+    console.log(` ${pc.red(`⨯`)} Failed to start server:`, error);
     process.exit(1);
   }
 };
 
-// Graceful shutdown handlers
-process.on('SIGINT', async () => {
-  // console.log('\n🛑 SIGINT signal received: closing HTTP server');
-  try {
-    await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
-  } catch (error) {
-    // console.error('❌ Error disconnecting database:', error);
-  }
-  // Remove nodemon started flag file
-  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
-  // if (fs.existsSync(startedFile)) {
-  //   fs.unlinkSync(startedFile);
-  // }
-  process.exit(0);
+// Graceful shutdown handler
+const gracefulShutdown = async (signal: string) => {
+  console.log(`\n ${pc.yellow(`◆`)} ${signal} received, shutting down gracefully...`);
+  
+  httpServer.close(() => {
+    console.log(` ${pc.green(`✓`)} HTTP server closed`);
+  });
+
+  // Give ongoing requests time to complete
+  setTimeout(() => {
+    console.log(` ${pc.yellow(`⚠`)} Forcing shutdown...`);
+    process.exit(0);
+  }, 10000); // 10 seconds timeout
+};
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+// Handle uncaught errors
+process.on('uncaughtException', (error) => {
+  console.error(` ${pc.red(`⨯`)} Uncaught Exception:`, error);
+  gracefulShutdown('uncaughtException');
 });
 
-process.on('SIGTERM', async () => {
-  // console.log('\n🛑 SIGTERM signal received: closing HTTP server');
-  try {
-    await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
-  } catch (error) {
-    // console.error('❌ Error disconnecting database:', error);
-  }
-  // Remove nodemon started flag file
-  // const startedFile = path.resolve(__dirname, '..', '.express', '.started');
-  // if (fs.existsSync(startedFile)) {
-  //   fs.unlinkSync(startedFile);
-  // }
-  process.exit(0);
+process.on('unhandledRejection', (reason, promise) => {
+  console.error(` ${pc.red(`⨯`)} Unhandled Rejection at:`, promise, 'reason:', reason);
 });
 // Start the server
 startServer();
-
-// const PORT = process.env.EXPRESS_PORT || 8080;
-// app.listen(PORT, () => {
-//   console.log(`Server is running on port ${PORT}`);
-// });
 
 export default app;

@@ -47,6 +47,12 @@
       "expo-notifications",
       "expo-apple-authentication",
       [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Gorth to use your location."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "mode": "development"

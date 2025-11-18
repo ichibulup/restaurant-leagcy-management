@@ -148,24 +148,24 @@ export const api = createApi({
   reducerPath: "api",
   tagTypes: [
     "Auth",
-    "Users",
-    "Restaurants",
-    "Orders",
-    "Menus",
-    "Categories",
-    "Recipes",
+    "User",
+    "Restaurant",
+    "Order",
+    "Menu",
+    "Category",
+    "Recipe",
     "Inventory",
     "Table",
-    "Reservations",
-    "Promotions",
-    "Vouchers",
+    "Reservation",
+    "Promotion",
+    "Voucher",
     "Analytics",
     "Delivery",
     "Feedback",
     "Finance",
     "Marketplace",
-    "Notifications",
-    "Organizations",
+    "Notification",
+    "Organization",
     "Supply",
     "Wallet"
   ],
@@ -222,7 +222,7 @@ export const api = createApi({
         url: "/auth/logout",
         method: "POST",
       }),
-      invalidatesTags: ["Auth", "Users"],
+      invalidatesTags: ["Auth", "User"],
     }),
     
     // Get current user
@@ -312,7 +312,7 @@ export const api = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Auth", "Users"],
+      invalidatesTags: ["Auth", "User"],
     }),
     
     // Get user sessions
@@ -385,13 +385,13 @@ export const api = createApi({
       query: () => ({
         url: `/category`
       }),
-      providesTags: ["Categories"],
+      providesTags: ["Category"],
     }),
     getCategoryById: builder.query<any, string>({
       query: (id) => ({
         url: `/category/${id}`
       }),
-      providesTags: ["Categories"],
+      providesTags: ["Category"],
     }),
     createCategory: builder.mutation<any, any>({
       query: (data) => ({
@@ -399,7 +399,7 @@ export const api = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Categories"],
+      invalidatesTags: ["Category"],
     }),
     updateCategory: builder.mutation<
       any,
@@ -410,7 +410,7 @@ export const api = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Categories"],
+      invalidatesTags: ["Category"],
     }),
     updateStatusCategory: builder.mutation<any, { id: string, status: { is_active: boolean } }>({
       query: ({ id, status }) => ({
@@ -424,14 +424,14 @@ export const api = createApi({
         url: `/category/${id}`,
         method: "POST",
       }),
-      invalidatesTags: ["Categories"],
+      invalidatesTags: ["Category"],
     }),
     deleteHardCategory: builder.mutation<any, string>({
       query: (id) => ({
         url: `/category/hard/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Categories"],
+      invalidatesTags: ["Category"],
     }),
     // ------------------------------------------------------------------------
     // Menus CRUD
@@ -440,18 +440,18 @@ export const api = createApi({
       query: () => ({
         url: `/menu`
       }),
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
     getMenus: builder.query<MenuDataColumn[], void>({
       query: () => ({
         url: `/menu/page`
       }),
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     getMenuById: builder.query<any, string>({
-      query: (id) => `/menus/${id}`,
-      providesTags: (result, error, id) => [{ type: "Menus", id }],
+      query: (id) => `/menu/${id}`,
+      providesTags: (result, error, id) => [{ type: "Menu", id }],
     }),
     createMenu: builder.mutation<any, any>({
       query: (data) => ({
@@ -459,7 +459,7 @@ export const api = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     updateMenu: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
@@ -467,85 +467,85 @@ export const api = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     deleteMenu: builder.mutation<any, string>({
       query: (id) => ({
         url: `/menu/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
 
     // Menu extras
     getMenusByRestaurant: builder.query<any, string>({
       query: (restaurantId) => `/menu/restaurant/${restaurantId}`,
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     getMenuStatsByRestaurant: builder.query<any, string>({
       query: (restaurantId) => `/menu/restaurant/${restaurantId}/stats`,
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     getFeaturedMenuItems: builder.query<any[], void>({
-      query: () => `/menu/items/featured`,
-      providesTags: ["Menus"],
+      query: () => `/menu/item/featured`,
+      providesTags: ["Menu"],
     }),
     getMenuItems: builder.query<any[], Record<string, any> | void>({
       query: (params) => ({
-        url: `/menu/items/page`,
+        url: `/menu/item/page`,
         params: params ?? {}
       }),
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     createMenuItem: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/menus/items`,
+        url: `/menu/item`,
         method: "POST",
         body: data
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     getMenuItemById: builder.query<any, string>({
-      query: (id) => `/menus/items/${id}`,
-      providesTags: ["Menus"],
+      query: (id) => `/menu/item/${id}`,
+      providesTags: ["Menu"],
     }),
     updateMenuItem: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/menus/items/${id}`,
+        url: `/menu/item/${id}`,
         method: "PUT",
         body: data
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     deleteMenuItem: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/menus/items/${id}`,
+        url: `/menu/item/${id}`,
         method: "DELETE"
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     bulkUpdateMenuItems: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/menus/items/bulk/update`,
+        url: `/menu/item/bulk/update`,
         method: "PUT",
         body: data
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     bulkToggleMenuItemsAvailability: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/menus/items/bulk/availability`,
+        url: `/menu/item/bulk/availability`,
         method: "PUT",
         body: data
       }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
     getAllMenuItems: builder.query<MenuItemDataColumn[], void>({
       query: () => ({
-        url: `/menu/items`
+        url: `/menu/item`
       }),
-      providesTags: ["Menus"],
+      providesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
     // Recipes CRUD
@@ -554,7 +554,7 @@ export const api = createApi({
       query: (id) => ({
         url: `/recipe/menu-item/${id}`
       }),
-      providesTags: ["Recipes"],
+      providesTags: ["Recipe"],
     }),
     // ------------------------------------------------------------------------
     // Inventories CRUD
@@ -575,13 +575,13 @@ export const api = createApi({
       }),
     }),
     getInventoryItems: builder.query<any, Record<string, any> | void>({
-      query: (params) => ({ url: `/inventory-items`, params: params ?? {} }),
+      query: (params) => ({ url: `/inventory/item`, params: params ?? {} }),
     }),
     bulkUpdateInventory: builder.mutation<any, any>({
-      query: (data) => ({ url: `/inventory-items/bulk-update`, method: "PATCH", body: data }),
+      query: (data) => ({ url: `/inventory/item/bulk-update`, method: "PATCH", body: data }),
     }),
-    getLowStockAlert: builder.query<any, void>({ query: () => `/inventory-items/low-stock-alert` }),
-    getInventoryItemById: builder.query<any, string>({ query: (id) => `/inventory-items/${id}` }),
+    getLowStockAlert: builder.query<any, void>({ query: () => `/inventory/item/low-stock-alert` }),
+    getInventoryItemById: builder.query<any, string>({ query: (id) => `/inventory/item/${id}` }),
     updateInventoryItem: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/inventory/${id}`,
@@ -596,7 +596,7 @@ export const api = createApi({
       }),
     }),
     getInventoryItemsByRestaurantId: builder.query<any, string>({
-      query: (restaurantId) => `/restaurants/${restaurantId}/inventory-items`,
+      query: (restaurantId) => `/restaurant/${restaurantId}/inventory-items`,
     }),
     createInventoryTransaction: builder.mutation<any, any>({
       query: (data) => ({ url: `/inventory-transactions`, method: "POST", body: data }),
@@ -622,11 +622,11 @@ export const api = createApi({
     // Users CRUD
     getAllUsers: builder.query<any[], void>({
       query: () => "/users",
-      providesTags: ["Users"],
+      providesTags: ["User"],
     }),
     getUserById: builder.query<any, string>({
-      query: (id) => `/users/${id}`,
-      providesTags: (result, error, id) => [{ type: "Users", id }],
+      query: (id) => `/user/${id}`,
+      providesTags: (result, error, id) => [{ type: "User", id }],
     }),
     createUser: builder.mutation<any, any>({
       query: (data) => ({
@@ -634,7 +634,7 @@ export const api = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Users"],
+      invalidatesTags: ["User"],
     }),
     updateUser: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
@@ -642,57 +642,57 @@ export const api = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Users"],
+      invalidatesTags: ["User"],
     }),
     deleteUser: builder.mutation<any, string>({
       query: (id) => ({
         url: `/users/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Users"],
+      invalidatesTags: ["User"],
     }),
 
     // Restaurants CRUD
     getAllRestaurants: builder.query<any[], void>({
       query: () => "/restaurants",
-      providesTags: ["Restaurants"],
+      providesTags: ["Restaurant"],
     }),
     getRestaurantById: builder.query<any, string>({
-      query: (id) => `/restaurants/${id}`,
+      query: (id) => `/restaurant/${id}`,
       providesTags: (result, error, id) => [{ type: "Restaurants", id }],
     }),
     createRestaurant: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/restaurants",
+        url: "/restaurant",
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Restaurants"],
+      invalidatesTags: ["Restaurant"],
     }),
     updateRestaurant: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/restaurants/${id}`,
+        url: `/restaurant/${id}`,
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Restaurants"],
+      invalidatesTags: ["Restaurant"],
     }),
     deleteRestaurant: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/restaurants/${id}`,
+        url: `/restaurant/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Restaurants"],
+      invalidatesTags: ["Restaurant"],
     }),
 
     // Orders CRUD
     getAllOrders: builder.query<any[], void>({
-      query: () => "/orders",
-      providesTags: ["Orders"],
+      query: () => "/order",
+      providesTags: ["Order"],
     }),
     getOrderById: builder.query<any, string>({
-      query: (id) => `/orders/${id}`,
-      providesTags: (result, error, id) => [{ type: "Orders", id }],
+      query: (id) => `/order/${id}`,
+      providesTags: (result, error, id) => [{ type: "Order", id }],
     }),
     createOrder: builder.mutation<any, any>({
       query: (data) => ({
@@ -700,78 +700,78 @@ export const api = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Orders"],
+      invalidatesTags: ["Order"],
     }),
     updateOrder: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/orders/${id}`,
+        url: `/order/${id}`,
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Orders"],
+      invalidatesTags: ["Order"],
     }),
     deleteOrder: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/orders/${id}`,
+        url: `/order/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Orders"],
+      invalidatesTags: ["Order"],
     }),
 
     // Orders extras
     getOrderStats: builder.query<any, void>({
-      query: () => `/orders/stats`,
-      providesTags: ["Orders"],
+      query: () => `/order/stats`,
+      providesTags: ["Order"],
     }),
     getOrderAnalytics: builder.query<any, void>({
-      query: () => `/orders/analytics`,
-      providesTags: ["Orders"],
+      query: () => `/order/analytics`,
+      providesTags: ["Order"],
     }),
     getMyOrders: builder.query<any[], void>({
-      query: () => `/orders/my-orders`,
-      providesTags: ["Orders"],
+      query: () => `/order/my-order`,
+      providesTags: ["Order"],
     }),
     getCurrentOrder: builder.query<any, void>({
-      query: () => `/orders/current`,
-      providesTags: ["Orders"],
+      query: () => `/order/current`,
+      providesTags: ["Order"],
     }),
     getRestaurantOrders: builder.query<any[], void>({
-      query: () => `/orders/restaurant`,
-      providesTags: ["Orders"],
+      query: () => `/order/restaurant`,
+      providesTags: ["Order"],
     }),
     getPendingOrders: builder.query<any[], void>({
-      query: () => `/orders/restaurant/pending`,
-      providesTags: ["Orders"],
+      query: () => `/order/restaurant/pending`,
+      providesTags: ["Order"],
     }),
     getRestaurantDashboard: builder.query<any, void>({
-      query: () => `/orders/restaurant/dashboard`,
-      providesTags: ["Orders"],
+      query: () => `/order/restaurant/dashboard`,
+      providesTags: ["Order"],
     }),
     getOrderByCode: builder.query<any, string>({
-      query: (orderCode) => `/orders/code/${orderCode}`,
-      providesTags: ["Orders"],
+      query: (orderCode) => `/order/code/${orderCode}`,
+      providesTags: ["Order"],
     }),
     cancelOrder: builder.mutation<any, string>({
-      query: (id) => ({ url: `/orders/${id}/cancel`, method: "POST" }),
-      invalidatesTags: ["Orders"],
+      query: (id) => ({ url: `/order/${id}/cancel`, method: "POST" }),
+      invalidatesTags: ["Order"],
     }),
     bulkOrderActions: builder.mutation<any, any>({
-      query: (data) => ({ url: `/orders/bulk-actions`, method: "POST", body: data }),
-      invalidatesTags: ["Orders"],
+      query: (data) => ({ url: `/order/bulk-actions`, method: "POST", body: data }),
+      invalidatesTags: ["Order"],
     }),
     getKitchenOrders: builder.query<any[], void>({
-      query: () => `/orders/kitchen/orders`,
-      providesTags: ["Orders"],
+      query: () => `/order/kitchen/orders`,
+      providesTags: ["Order"],
     }),
     updateCookingStatus: builder.mutation<any, any>({
-      query: (data) => ({ url: `/orders/kitchen/cooking-status`, method: "PUT", body: data }),
-      invalidatesTags: ["Orders"],
+      query: (data) => ({ url: `/order/kitchen/cooking-status`, method: "PUT", body: data }),
+      invalidatesTags: ["Order"],
     }),
 
     // Voucher
     createVoucher: builder.mutation<any, any>({
       query: (data) => ({ url: `/voucher`, method: "POST", body: data }),
-      invalidatesTags: ["Menus"],
+      invalidatesTags: ["Menu"],
     }),
     getVouchers: builder.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/voucher`, params: params ?? {} }),
@@ -932,7 +932,7 @@ export const api = createApi({
       query: () => ({
         url: `/reservation`,
       }),
-      providesTags: ["Reservations"],
+      providesTags: ["Reservation"],
     }),
     updateStatusReservation: builder.mutation<void, { id: string, status: ReservationStatusEnum }>({
       query: ({ id, status }) => ({
@@ -1213,103 +1213,103 @@ export const api = createApi({
 
     // ========== NOTIFICATION API ENDPOINTS ==========
     getAllNotifications: builder.query<any[], void>({
-      query: () => "/notifications",
-      providesTags: ["Notifications"],
+      query: () => "/notification",
+      providesTags: ["Notification"],
     }),
     getNotificationById: builder.query<any, string>({
-      query: (id) => `/notifications/${id}`,
-      providesTags: ["Notifications"],
+      query: (id) => `/notification/${id}`,
+      providesTags: ["Notification"],
     }),
     getMyNotifications: builder.query<any[], void>({
-      query: () => "/notifications/me",
-      providesTags: ["Notifications"],
+      query: () => "/notification/me",
+      providesTags: ["Notification"],
     }),
     markNotificationAsRead: builder.mutation<any, string>({
       query: (id) => ({
         url: `/notifications/${id}/read`,
         method: "PATCH",
       }),
-      invalidatesTags: ["Notifications"],
+      invalidatesTags: ["Notification"],
     }),
     markAllNotificationsAsRead: builder.mutation<any, void>({
       query: () => ({
-        url: "/notifications/read-all",
+        url: "/notification/read-all",
         method: "PATCH",
       }),
-      invalidatesTags: ["Notifications"],
+      invalidatesTags: ["Notification"],
     }),
     deleteNotification: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/notifications/${id}`,
+        url: `/notification/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Notifications"],
+      invalidatesTags: ["Notification"],
     }),
 
     // ========== ORGANIZATION API ENDPOINTS ==========
     getAllOrganizations: builder.query<any[], void>({
-      query: () => "/organizations",
-      providesTags: ["Organizations"],
+      query: () => "/organization",
+      providesTags: ["Organization"],
     }),
     getOrganizationById: builder.query<any, string>({
-      query: (id) => `/organizations/${id}`,
-      providesTags: ["Organizations"],
+      query: (id) => `/organization/${id}`,
+      providesTags: ["Organization"],
     }),
     createOrganization: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/organizations",
+        url: "/organization",
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Organizations"],
+      invalidatesTags: ["Organization"],
     }),
     updateOrganization: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/organizations/${id}`,
+        url: `/organization/${id}`,
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Organizations"],
+      invalidatesTags: ["Organization"],
     }),
     deleteOrganization: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/organizations/${id}`,
+        url: `/organization/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Organizations"],
+      invalidatesTags: ["Organization"],
     }),
     getOrganizationMembers: builder.query<any[], string>({
-      query: (id) => `/organizations/${id}/members`,
-      providesTags: ["Organizations"],
+      query: (id) => `/organization/${id}/members`,
+      providesTags: ["Organization"],
     }),
     addOrganizationMember: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/organizations/${id}/members`,
+        url: `/organization/${id}/member`,
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Organizations"],
+      invalidatesTags: ["Organization"],
     }),
     removeOrganizationMember: builder.mutation<any, { orgId: string; memberId: string }>({
       query: ({ orgId, memberId }) => ({
-        url: `/organizations/${orgId}/members/${memberId}`,
+        url: `/organization/${orgId}/members/${memberId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Organizations"],
+      invalidatesTags: ["Organization"],
     }),
 
     // ========== SUPPLY API ENDPOINTS ==========
     getAllSupplies: builder.query<any[], void>({
-      query: () => "/supplies",
+      query: () => "/supply",
       providesTags: ["Supply"],
     }),
     getSupplyById: builder.query<any, string>({
-      query: (id) => `/supplies/${id}`,
+      query: (id) => `/supply/${id}`,
       providesTags: ["Supply"],
     }),
     createSupply: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/supplies",
+        url: "/supply",
         method: "POST",
         body: data,
       }),
@@ -1317,7 +1317,7 @@ export const api = createApi({
     }),
     updateSupply: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/supplies/${id}`,
+        url: `/supply/${id}`,
         method: "PUT",
         body: data,
       }),
@@ -1325,7 +1325,7 @@ export const api = createApi({
     }),
     deleteSupply: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/supplies/${id}`,
+        url: `/supply/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Supply"],
@@ -1336,19 +1336,19 @@ export const api = createApi({
     }),
     createSupplier: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/supplies/suppliers",
+        url: "/supply",
         method: "POST",
         body: data,
       }),
       invalidatesTags: ["Supply"],
     }),
     getPurchaseOrders: builder.query<any[], void>({
-      query: () => "/supplies/purchase-orders",
+      query: () => "/supply/purchase-orders",
       providesTags: ["Supply"],
     }),
     createPurchaseOrder: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/supplies/purchase-orders",
+        url: "/supply/purchase-orders",
         method: "POST",
         body: data,
       }),
@@ -1399,16 +1399,16 @@ export const api = createApi({
 
     // ========== DELIVERY API ENDPOINTS ==========
     getAllDeliveries: builder.query<any[], void>({
-      query: () => "/deliveries",
+      query: () => "/delivery",
       providesTags: ["Delivery"],
     }),
     getDeliveryById: builder.query<any, string>({
-      query: (id) => `/deliveries/${id}`,
+      query: (id) => `/delivery/${id}`,
       providesTags: ["Delivery"],
     }),
     createDelivery: builder.mutation<any, any>({
       query: (data) => ({
-        url: "/deliveries",
+        url: "/delivery",
         method: "POST",
         body: data,
       }),
@@ -1416,7 +1416,7 @@ export const api = createApi({
     }),
     updateDelivery: builder.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/deliveries/${id}`,
+        url: `/delivery/${id}`,
         method: "PUT",
         body: data,
       }),
@@ -1424,7 +1424,7 @@ export const api = createApi({
     }),
     updateDeliveryStatus: builder.mutation<any, { id: string; status: string }>({
       query: ({ id, status }) => ({
-        url: `/deliveries/${id}/status`,
+        url: `/delivery/${id}/status`,
         method: "PATCH",
         body: { status },
       }),
@@ -1432,18 +1432,18 @@ export const api = createApi({
     }),
     assignDeliveryDriver: builder.mutation<any, { id: string; driverId: string }>({
       query: ({ id, driverId }) => ({
-        url: `/deliveries/${id}/assign`,
+        url: `/delivery/${id}/assign`,
         method: "PATCH",
         body: { driverId },
       }),
       invalidatesTags: ["Delivery"],
     }),
     trackDelivery: builder.query<any, string>({
-      query: (id) => `/deliveries/${id}/track`,
+      query: (id) => `/delivery/${id}/track`,
       providesTags: ["Delivery"],
     }),
     getDeliveryDrivers: builder.query<any[], void>({
-      query: () => "/deliveries/drivers",
+      query: () => "/delivery/drivers",
       providesTags: ["Delivery"],
     }),
 
