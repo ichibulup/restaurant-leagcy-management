@@ -17,6 +17,8 @@ import rateLimit from 'express-rate-limit';
 import pc from 'picocolors'
 import fs from 'fs';
 import http, { createServer } from "http";
+import { WebSocketServer } from "ws";
+import { createClient } from "@/lib/supabase/client";
 import prisma from "@/lib/prisma";
 
 /* ROUTE IMPORTS */
@@ -278,6 +280,112 @@ app.use((
 // ================================
 
 const server = createServer(app);
+const wss = new WebSocketServer({ server })
+
+const CHANNELS = [
+  "User",
+  "Organization",
+  "OrganizationMembership",
+  "RestaurantChain",
+  "Restaurant",
+  "RestaurantUserRole",
+  "Address",
+  "Conversation",
+  "Message",
+  "Category",
+  "Menu",
+  "MenuItem",
+  "Recipe",
+  "RecipeIngredient",
+  "OptionGroup",
+  "Option",
+  "MenuItemOptionGroup",
+  "Table",
+  "Reservation",
+  "TableOrder",
+  "Order",
+  "OrderItem",
+  "OrderItemOption",
+  "OrderStatusHistory",
+  "Payment",
+  "Refund",
+  "PaymentIntent",
+  "Review",
+  "Voucher",
+  "VoucherUsage",
+  "Promotion",
+  "PromotionMenuItem",
+  "TaxRate",
+  "OrderTax",
+  "DeliveryStaff",
+  "Delivery",
+  "DeliveryLocation",
+  "DeliveryZone",
+  "Warehouse",
+  "InventoryItem",
+  "InventoryTransaction",
+  "InventoryBalance",
+  "Supplier",
+  "SupplierItem",
+  "PurchaseOrder",
+  "PurchaseOrderItem",
+  "WarehouseReceipt",
+  "WarehouseReceiptItem",
+  "WarehouseIssue",
+  "WarehouseIssueItem",
+  "WarehouseTransfer",
+  "WarehouseTransferItem",
+  "StaffSchedule",
+  "StaffAttendance",
+  "RevenueReport",
+  "KpiMetric",
+  "AnalyticsEventLog",
+  "Notification",
+  "SystemConfig",
+  "AuditLog",
+  "UserStatistics",
+  "Asset",
+  "DeviceToken",
+  "RetailProduct",
+  "Cart",
+  "CartItem",
+  "CartItemOption",
+];
+
+CHANNELS.forEach((table) => {
+  createClient()
+    .channel(`${table}-realtime`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table },
+      (payload) => {
+        console.log("🔁 DB Change:", table, payload);
+
+        // Broadcast cho tất cả client WebSocket
+        wss.clients.forEach((client: any) => {
+          if (client.readyState === 1) {
+            client.send(
+              JSON.stringify({
+                type: "supabase",
+                table,
+                data: payload,
+              })
+            );
+          }
+        });
+      }
+    )
+    .subscribe();
+});
+
+wss.on("connection", (ws, req) => {
+  console.log("🔥 WebSocket client connected");
+
+  // gửi message xác nhận
+  ws.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
+
+  ws.on("close", () => console.log("❌ WebSocket client disconnected"));
+});
 
 // ================================
 // 🚀 START SERVER WITH SOCKET.IO & GRAPHQL

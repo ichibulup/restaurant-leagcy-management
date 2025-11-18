@@ -7,9 +7,6 @@ import type {
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 
-// Get API URL from environment
-const API_BASE_URL = Constants.expoConfig?.extra?.API_BASE_URL || 'http://localhost:3001';
-
 // Base query with authentication
 const baseQueryWithAuth: BaseQueryFn<
   string | FetchArgs,
@@ -17,7 +14,7 @@ const baseQueryWithAuth: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
-    baseUrl: API_BASE_URL,
+    baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
@@ -56,7 +53,6 @@ export const api = createApi({
     "Order",
     "OrderItem",
     "Menu",
-    "MenuItem",
     "Category",
     "Restaurant",
     "Reservation",
@@ -169,19 +165,21 @@ export const api = createApi({
     }),
 
     // ============= MENU ITEMS =============
-    getAllMenuItems: build.query({
-      query: () => "/menu-items",
-      providesTags: ["MenuItem"],
+    getAllMenuItems: build.query<any, void>({
+      query: () => ({
+        url: `/menu/item`
+      }),
+      providesTags: ["Menu"],
     }),
 
     getMenuItemById: build.query({
-      query: (id) => `/menu-items/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "MenuItem", id }],
+      query: (id) => `/menu/item/${id}`,
+      providesTags: (_result, _error, id) => [{ type: "Menu", id }],
     }),
 
     searchMenuItems: build.query({
-      query: (searchTerm) => `/menu-items/search?q=${searchTerm}`,
-      providesTags: ["MenuItem"],
+      query: (searchTerm) => `/menu/item/search?q=${searchTerm}`,
+      providesTags: ["Menu"],
     }),
 
     // ============= RESTAURANTS =============
