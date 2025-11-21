@@ -1,21 +1,21 @@
-// import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 // import { Database } from './database.types';
 // import { observable } from '@/state';
 // import { syncedSupabase } from '@/state/sync-plugins/supabase';
-// import 'react-native-get-random-values';
+import 'react-native-get-random-values';
 // import { v4 as uuidv4 } from 'uuid';
 // import { configureSynced } from '@/state/sync';
 // import { observablePersistAsyncStorage } from '@/state/persist-plugins/async-storage';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
-//
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 // const supabase = createClient<Database>(
 //   process.env.EXPO_PUBLIC_SUPABASE_URL,
 //   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
 // );
-//
+
 // // Provide a function to generate ids locally
 // const generateId = () => uuidv4();
-//
+
 // // Create a configured sync function
 // const customSynced = configureSynced(syncedSupabase, {
 //   // Use React Native Async Storage
@@ -32,7 +32,7 @@
 //   // Optionally enable soft deletes
 //   fieldDeleted: 'deleted',
 // });
-//
+
 // export const todos$ = observable(
 //   customSynced({
 //     supabase,
@@ -51,7 +51,7 @@
 //     },
 //   })
 // );
-//
+
 // export function addTodo(text: string) {
 //   const id = generateId();
 //   // Add keyed by id to the todos$ observable to trigger a create in Supabase
@@ -60,7 +60,7 @@
 //     text,
 //   });
 // }
-//
+
 // export function toggleDone(id: string) {
 //   todos$[id].done.set((prev) => !prev);
 // }

@@ -47,7 +47,7 @@ router.delete('/tax-rates/:id', financeController.deleteTaxRate);
  * @desc    Get active tax rates for a restaurant
  * @access  Private
  */
-router.get('/restaurants/:restaurantId/active-tax-rates', financeController.getActiveTaxRates);
+router.get('/restaurant/:restaurantId/active-tax-rates', financeController.getActiveTaxRates);
 
 /**
  * @route   POST /api/finance/tax-rates/:taxRateId/calculate

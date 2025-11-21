@@ -16,8 +16,10 @@ import session from "express-session";
 import rateLimit from 'express-rate-limit';
 import pc from 'picocolors'
 import fs from 'fs';
+import { Server } from "socket.io";
 import http, { createServer } from "http";
 import { WebSocketServer } from "ws";
+import { createRealtime } from "@/lib/supabase/realtime";
 import { createClient } from "@/lib/supabase/client";
 import prisma from "@/lib/prisma";
 
@@ -37,6 +39,7 @@ import menuRoutes from "@/routes/menu";
 import marketplaceRoutes from "@/routes/marketplace";
 import deliveryRoutes from "@/routes/delivery";
 import orderRoutes from "@/routes/order";
+import paymentRoutes from "@/routes/payment";
 import financeRoutes from "@/routes/finance";
 import walletRoutes from "@/routes/wallet";
 import promotionRoutes from "@/routes/promotion";
@@ -225,6 +228,7 @@ app.use("/menu", menuRoutes)
 app.use("/marketplace", marketplaceRoutes)
 app.use("/delivery", deliveryRoutes)
 app.use("/order", orderRoutes)
+app.use("/payment", paymentRoutes)
 app.use("/finance", financeRoutes)
 app.use("/wallet", walletRoutes)
 app.use("/promotion", promotionRoutes)
@@ -280,111 +284,47 @@ app.use((
 // ================================
 
 const server = createServer(app);
-const wss = new WebSocketServer({ server })
+// const wss = new WebSocketServer({ server })
+const io = new Server(server, {
+  cors: {
+    origin: [
+      process.env.EXPRESS_PUBLIC_CLIENT_URL!,
+      process.env.EXPRESS_PUBLIC_MOBILE_URL!,
+    ]
+  }
+})
 
-const CHANNELS = [
-  "User",
-  "Organization",
-  "OrganizationMembership",
-  "RestaurantChain",
-  "Restaurant",
-  "RestaurantUserRole",
-  "Address",
-  "Conversation",
-  "Message",
-  "Category",
-  "Menu",
-  "MenuItem",
-  "Recipe",
-  "RecipeIngredient",
-  "OptionGroup",
-  "Option",
-  "MenuItemOptionGroup",
-  "Table",
-  "Reservation",
-  "TableOrder",
-  "Order",
-  "OrderItem",
-  "OrderItemOption",
-  "OrderStatusHistory",
-  "Payment",
-  "Refund",
-  "PaymentIntent",
-  "Review",
-  "Voucher",
-  "VoucherUsage",
-  "Promotion",
-  "PromotionMenuItem",
-  "TaxRate",
-  "OrderTax",
-  "DeliveryStaff",
-  "Delivery",
-  "DeliveryLocation",
-  "DeliveryZone",
-  "Warehouse",
-  "InventoryItem",
-  "InventoryTransaction",
-  "InventoryBalance",
-  "Supplier",
-  "SupplierItem",
-  "PurchaseOrder",
-  "PurchaseOrderItem",
-  "WarehouseReceipt",
-  "WarehouseReceiptItem",
-  "WarehouseIssue",
-  "WarehouseIssueItem",
-  "WarehouseTransfer",
-  "WarehouseTransferItem",
-  "StaffSchedule",
-  "StaffAttendance",
-  "RevenueReport",
-  "KpiMetric",
-  "AnalyticsEventLog",
-  "Notification",
-  "SystemConfig",
-  "AuditLog",
-  "UserStatistics",
-  "Asset",
-  "DeviceToken",
-  "RetailProduct",
-  "Cart",
-  "CartItem",
-  "CartItemOption",
-];
+// io.use()
+createRealtime(io)
 
-CHANNELS.forEach((table) => {
-  createClient()
-    .channel(`${table}-realtime`)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table },
-      (payload) => {
-        console.log("🔁 DB Change:", table, payload);
+// wss.on("connection", (ws, req) => {
+//   console.log(` ${pc.green(`✓`)} WebSocket client connected`);
+//
+//   ws.on("message", (msg: any) => {
+//     // console.log(` ${pc.green(`✓`)} WebSocket connected`);
+//     ws.send(msg);
+//     console.log(msg)
+//   })
+//
+//   // gửi message xác nhận
+//   ws.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
+//
+//   ws.on("close", () => console.log(` ${pc.red(`⨯`)} WebSocket client disconnected`));
+// });
 
-        // Broadcast cho tất cả client WebSocket
-        wss.clients.forEach((client: any) => {
-          if (client.readyState === 1) {
-            client.send(
-              JSON.stringify({
-                type: "supabase",
-                table,
-                data: payload,
-              })
-            );
-          }
-        });
-      }
-    )
-    .subscribe();
-});
+io.on("connection", (socket) => {
+  console.log(` ${pc.green(`✓`)} User ${socket.id} connected`);
 
-wss.on("connection", (ws, req) => {
-  console.log("🔥 WebSocket client connected");
+  socket.on("message", (msg: any) => {
+    // console.log(` ${pc.green(`✓`)} WebSocket connected`);
+    socket.emit("message", `${socket.id}: ${msg}`);
+    console.log(msg)
+  })
 
   // gửi message xác nhận
-  ws.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
+  socket.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
 
-  ws.on("close", () => console.log("❌ WebSocket client disconnected"));
+  socket.on("disconnect", () => console.log(` ${pc.red(`⨯`)} User ${socket.id} disconnected`));
 });
 
 // ================================
@@ -418,6 +358,8 @@ async function shutdown() {
   // console.log(`\n ${pc.yellow(`◆`)} received, shutting down gracefully...`);
   // console.log('\nSIGTERM or SIGINT signal received: closing HTTP server');
   try {
+    // wss.on("close", () => {})
+    io.on("close", () => {})
     // await prisma.$disconnect();
     // console.log('✅ Database disconnection skipped for demo');
   } catch (error) {

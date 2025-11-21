@@ -138,7 +138,7 @@ function DrawerComponent() {
 
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].destructive,
+          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].professionalMain,
           tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
           // tabBarShowLabel: false,
           animation: "shift",
