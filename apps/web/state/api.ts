@@ -659,7 +659,7 @@ export const api = createApi({
     }),
     getRestaurantById: builder.query<any, string>({
       query: (id) => `/restaurant/${id}`,
-      providesTags: (result, error, id) => [{ type: "Restaurants", id }],
+      providesTags: (result, error, id) => [{ type: "Restaurant", id }],
     }),
     createRestaurant: builder.mutation<any, any>({
       query: (data) => ({

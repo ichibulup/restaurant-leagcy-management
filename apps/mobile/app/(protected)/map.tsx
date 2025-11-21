@@ -15,7 +15,6 @@ export default function Map() {
   const router = useRouter();
   const { latitude, longitude, error } = useLocation();
 
-
   // @ts-ignore
   const mapRef = useRef<MapView>();
   const navigation = useNavigation();
@@ -25,6 +24,16 @@ export default function Map() {
 
     })
   }, []);
+
+  useEffect(() => {
+    if (latitude && longitude && mapRef.current) {
+      // mapRef.current.animateCamera({
+      //   center: { latitude, longitude },
+      //   zoom: 16,
+      // });
+      focusMap()
+    }
+  }, [latitude, longitude]);
 
   const focusMap = () => {
     // mapRef.current.animateToRegion({
@@ -41,17 +50,21 @@ export default function Map() {
         longitude,
         // longitudeDelta: 0.8066679909825183,
       },
-      zoom: 18,
+      zoom: 16,
     }, {
-      duration: 2000,
+      duration: 1000,
     })
   }
 
   const [region, setRegion] = useState({
-    latitude: 21.07323721898352,
+    latitude: latitude,
+    // latitude: 21.07323721898352,
     latitudeDelta: 1.6314035816929824,
-    longitude: 105.65447704866529,
+    // latitudeDelta: 0.02,
+    longitude: longitude,
+    // longitude: 105.65447704866529,
     longitudeDelta: 0.8066679909825183,
+    // longitudeDelta: 0.02,
   });
   const [markers, setMarkers] = useState([]);
   const [draggableMarker, setDraggableMarker] = useState({
@@ -98,6 +111,7 @@ export default function Map() {
 
   const onRegionChange = (region: any) => {
     // console.log(region);
+    setRegion(region);
   };
 
   const showLocationOfInterest = () => locationOfInterest.map((item, index) => (
@@ -126,6 +140,7 @@ export default function Map() {
   return (
     <>
       <View className="border-b border-border bg-background px-4 pb-4 pt-16">
+      {/*<View className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent">*/}
         <View className="flex-row items-center justify-between gap-3">
           <Button
             onPress={() => router.back()}
@@ -155,43 +170,47 @@ export default function Map() {
         className="flex-1"
         // style={styles.container}
       >
-        <MapView
-          ref={mapRef}
-          // style={styles.map}
-          style={{ width: '100%', height: '100%' }}
-          // className="w-full h-full"
-          provider={PROVIDER_GOOGLE} // Sử dụng Google Maps
-          mapType={"standard"}
-          initialRegion={region}
-          onRegionChangeComplete={onRegionChange}
-          // onRegionChange={onRegionChange}
-          // region={"Vietnam"}
-          showsUserLocation
-          showsMyLocationButton
-        >
-          {showLocationOfInterest()}
-          <Marker
-            draggable
-            pinColor="#FF00AA"
-            coordinate={draggableMarker}
-            onDragEnd={(e) => setDraggableMarker(e.nativeEvent.coordinate)}
-          />
-          <Marker
-            // draggable
-            pinColor="#5500FF"
-            coordinate={draggableMarker}
-            // onDragEnd={(e) => setDraggableMarker(e.nativeEvent.coordinate)}
+        {(latitude && longitude) ? (
+          <MapView
+            ref={mapRef}
+            // style={styles.map}
+            style={{ width: '100%', height: '100%' }}
+            // className="w-full h-full"
+            provider={PROVIDER_GOOGLE} // Sử dụng Google Maps
+            mapType={"standard"}
+            initialRegion={region}
+            onRegionChangeComplete={onRegionChange}
+            // onRegionChange={onRegionChange}
+            // region={"Vietnam"}
+            showsUserLocation
+            showsMyLocationButton
           >
-            <Callout>
-              <View>
-                <Text>This is the draggable marker</Text>
-                <Text>Drag me around</Text>
-                <Text>Latitude: {draggableMarker.latitude}</Text>
-                <Text>Longitude: {draggableMarker.longitude}</Text>
-              </View>
-            </Callout>
-          </Marker>
-        </MapView>
+            {showLocationOfInterest()}
+            <Marker
+              draggable
+              pinColor="#FF00AA"
+              coordinate={draggableMarker}
+              onDragEnd={(e) => setDraggableMarker(e.nativeEvent.coordinate)}
+            />
+            <Marker
+              // draggable
+              pinColor="#5500FF"
+              coordinate={draggableMarker}
+              // onDragEnd={(e) => setDraggableMarker(e.nativeEvent.coordinate)}
+            >
+              <Callout>
+                <View>
+                  <Text>This is the draggable marker</Text>
+                  <Text>Drag me around</Text>
+                  <Text>Latitude: {draggableMarker.latitude}</Text>
+                  <Text>Longitude: {draggableMarker.longitude}</Text>
+                </View>
+              </Callout>
+            </Marker>
+          </MapView>
+        ) : (
+          <View/>
+        )}
       </View>
     </>
   );

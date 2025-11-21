@@ -14,13 +14,18 @@ const router = Router();
 
 router.post("/momo", momoPayment);
 router.post("/momo/callback", momoCallback);
-router.post("/momo/transaction-status", momoTransactionStatus);
+router.post("/momo/status", momoTransactionStatus); // transaction-status
 
 router.post("/zalopay", zalopayPayment);
 router.post("/zalopay/callback", zalopayCallback);
-router.post("/zalopay/check-status/:id", zalopayCheckStatus);
+router.post("/zalopay/status/:id", zalopayCheckStatus); // check-status
 
 router.post("/vnpay", vnpayPayment);
 router.post("/vnpay/callback", vnpayCallback);
+router.post("/vnpay/status", vnpayCallback); //
+
+router.post("/paypal", vnpayPayment);
+router.post("/paypal/callback", vnpayCallback);
+router.post("/paypal/status", vnpayCallback); //
 
 export default router;

@@ -7,7 +7,7 @@ import axios from "axios";
 
 import { formatDate, stringifyQuery } from "@/lib/utils/formatters";
 
-// dotenv.config() // Đã được config ở app/index.ts
+// dotenv.config()
 
 export async function momoPayment(
   req: Request,
@@ -37,15 +37,15 @@ export async function momoPayment(
   // const rawSignature = "accessKey=" + accessKey + "&amount=" + amount + "&extraData=" + extraData + "&ipnUrl=" + ipnUrl + "&orderId=" + orderId + "&orderInfo=" + orderInfo + "&partnerCode=" + partnerCode + "&redirectUrl=" + redirectUrl + "&requestId=" + requestId + "&requestType=" + requestType;
   const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
   //puts raw signature
-  console.log("--------------------RAW SIGNATURE----------------")
-  console.log(rawSignature)
+  // console.log("--------------------RAW SIGNATURE----------------")
+  // console.log(rawSignature)
   //signature
   // const crypto = require('crypto');
   const signature = crypto.createHmac('sha256', secretKey)
     .update(rawSignature)
     .digest('hex');
-  console.log("--------------------SIGNATURE----------------")
-  console.log(signature)
+  // console.log("--------------------SIGNATURE----------------")
+  // console.log(signature)
 
   //json object send to MoMo endpoint // JSON.stringify
   const requestBody = {
