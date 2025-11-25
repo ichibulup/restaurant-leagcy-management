@@ -5,7 +5,7 @@ import {
   NotificationStatus,
   AuditAction,
   DevicePlatform,
-} from '@prisma/client';
+} from '@/prisma/generated/client';
 
 // =========================
 // NOTIFICATION SCHEMAS

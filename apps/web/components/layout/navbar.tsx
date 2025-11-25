@@ -36,13 +36,19 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { QuickSetting } from "@/components/elements/quick-setting";
+import { Utility } from "@/components/elements/utility";
+import { Customizer } from "@/components/elements/customizer";
 import { ModeToggle } from "@/components/elements/mode-toggle";
 import { Separator } from "@/components/ui/separator";
-// import { useRouter } from "next/navigation";
 // import { useDispatch } from "react-redux";
 // import { logout as logoutAction } from "@/store/slices/userSlice";
 // import { useLogoutMutation } from "@/state/api";
+import { SearchBarHolder } from "@/components/elements/search-bar";
+import { NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
+import { navigation, appGlobal } from "@/constants/constants";
+import { CartButton } from "@/components/elements/cart";
+import { NotifyButton } from "@/components/elements/notify";
+import { SearchDialog } from "@/components/elements/search-bar";
 import {
   BadgeCheck,
   CreditCard,
@@ -62,31 +68,10 @@ import {
   ShoppingCart,
   Heart
 } from "lucide-react";
-import { SearchBarHolder } from "@/components/elements/search-bar";
-import { NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
-import { navigation, appGlobal } from "@/constants/constants";
-import { CartButton } from "@/components/elements/cart";
-import { NotifyButton } from "@/components/elements/notify";
-import { SearchDialog } from "@/components/elements/search-bar";
+import { useAuth } from "@/hooks/use-auth"
 
 export function Navbar() {
-  const { user } = {
-    user: {
-      imageUrl: '/logos/icon.png',
-      fullName: 'Admin',
-      email: '',
-      role: 'admin',
-      username: "admin",
-      emailAddresses: [
-        {
-          emailAddress: "@...@"
-        }
-      ]
-    }
-  };
-  const { signOut } = {
-    signOut: () => {}
-  };
+  const { signOut, user } = useAuth();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
   const [openSearch, setOpenSearch] = useState(false);
@@ -344,15 +329,15 @@ export function Navbar() {
 
             {/* Theme Toggle */}
             <ModeToggle />
-            <QuickSetting />
+            <Customizer />
 
-            <Link
-              href="/favorites"
+            {/* <Link
+              href="/favorite"
             >
               <Button variant="ghost" size="icon" className="cursor-pointer">
                 <Heart className="h-6 w-6" />
               </Button>
-            </Link>
+            </Link> */}
 
             {/* <Tooltip>
               <TooltipTrigger asChild>
@@ -430,6 +415,8 @@ export function Navbar() {
             {/*  </DropdownMenuContent>*/}
             {/*</DropdownMenu>*/}
 
+            <Utility/>
+
             {user ? (
               <>
                 <DropdownMenu>
@@ -440,7 +427,7 @@ export function Navbar() {
                       className="h-9 p-0 cursor-pointer"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
+                        {/*<AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />*/}
                         <AvatarFallback className="rounded-md">JG</AvatarFallback>
                       </Avatar>
                     </Button>

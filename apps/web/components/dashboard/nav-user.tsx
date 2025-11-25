@@ -91,7 +91,7 @@ export function NavUserDropdown({
       <DropdownMenuGroup>
         <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <BadgeCheck className="h-4 w-4" />
-          <Link href="/settings/information">Tài khoản</Link>
+          <Link href="/setting/information">Tài khoản</Link>
         </DropdownMenuItem>
         <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <CreditCard className="h-4 w-4" />
@@ -103,7 +103,7 @@ export function NavUserDropdown({
         </DropdownMenuItem>
         <DropdownMenuItem className="h-9 gap-3 p-2.5">
           <Bolt className="h-4 w-4" />
-          <Link href="/settings">Cài đặt</Link>
+          <Link href="/setting">Cài đặt</Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />

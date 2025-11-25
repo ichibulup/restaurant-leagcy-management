@@ -19,17 +19,23 @@ export function ModeToggle({
 }: React.ComponentProps<"span"> & {
   className?: string
 }) {
-  const [layout, setLayout] = useState(1) // Đặt mặc định là 1 để hiển thị dropdown với system
+  const [layout, setLayout] = useState(0)
   const { theme, setTheme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
-  // Tránh hydration mismatch
   useEffect(() => {
     setMounted(true)
   }, [])
 
   if (!mounted) {
-    return <span className={cn("", className)} {...props} />
+    return (
+      <span className={cn("", className)} {...props}>
+        <Button variant="ghost" size="icon">
+          <Monitor className="h-[1.2rem] w-[1.2rem]" />
+          <span className="sr-only">Toggle theme</span>
+        </Button>
+      </span>
+    )
   }
 
   // Hàm để cycle qua các theme: light -> dark -> system -> light
@@ -56,44 +62,83 @@ export function ModeToggle({
 
   return (
     <span className={cn("", className)} {...props}>
-      {layout === 1 ? (
+      {layout === 0 ? (
         <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
-            {/* <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" /> */}
-            {/* <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" /> */}
-            {getCurrentIcon()}
-            <span className="sr-only">Toggle theme</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onClick={() => setTheme("light")}
-            className="h-9 gap-3 p-[10px]"
-          >
-            <Sun className="h-4 w-4" />
-            Light
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setTheme("dark")}
-            className="h-9 gap-3 p-[10px]"
-          >
-            <Moon className="h-4 w-4" />
-            Dark
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setTheme("system")}
-            className="h-9 gap-3 p-[10px]"
-          >
-            <Monitor className="h-4 w-4" />
-            System
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              {/* <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" /> */}
+              {/* <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" /> */}
+              {getCurrentIcon()}
+              <span className="sr-only">Toggle theme</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center">
+            <div className="grid grid-cols-3 gap-1">
+              <DropdownMenuItem
+                disabled={theme === "light"}
+                onClick={() => setTheme("light")}
+                className="h-9 gap-3 p-2.5"
+              >
+                <Sun className="h-4 w-4 text-primary" />
+                {/* Light */}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={theme === "system"}
+                onClick={() => setTheme("system")}
+                className="h-9 gap-3 p-2.5"
+              >
+                <Monitor className="h-4 w-4 text-primary" />
+                {/* System */}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={theme === "dark"}
+                onClick={() => setTheme("dark")}
+                className="h-9 gap-3 p-2.5"
+              >
+                <Moon className="h-4 w-4 text-primary" />
+                {/* Dark */}
+              </DropdownMenuItem>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : layout === 1 ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              {/* <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" /> */}
+              {/* <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" /> */}
+              {getCurrentIcon()}
+              <span className="sr-only">Toggle theme</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => setTheme("light")}
+              className="h-9 gap-3 p-2.5"
+            >
+              <Sun className="h-4 w-4" />
+              Light
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setTheme("dark")}
+              className="h-9 gap-3 p-2.5"
+            >
+              <Moon className="h-4 w-4" />
+              Dark
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setTheme("system")}
+              className="h-9 gap-3 p-2.5"
+            >
+              <Monitor className="h-4 w-4" />
+              System
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : layout === 2 ? (
-        <Button 
+        <Button
           variant="ghost"
-          size="icon" 
+          size="icon"
           onClick={cycleTheme}
         >
           {/* <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" /> */}

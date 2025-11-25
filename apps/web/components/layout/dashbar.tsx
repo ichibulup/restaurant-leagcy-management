@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import { ModeToggle } from "@/components/elements/mode-toggle"
-import { QuickSetting } from "@/components/elements/quick-setting"
+import { Customizer } from "@/components/elements/customizer"
 import { appGlobal } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
 
@@ -64,7 +64,7 @@ export function Dashbar({
           </div>
           <div className="items-center">
             <div className="ml-auto flex items-center space-x-2">
-              <QuickSetting />
+              <Customizer />
               <ModeToggle />
             </div>
           </div>
@@ -111,7 +111,7 @@ export function Dashbar({
   //       /> */}
   //       <div className="items-center px-6">
   //         <div className="ml-auto flex items-center space-x-2">
-  //           <QuickSetting/>
+  //           <Customizer/>
   //           <ModeToggle />
   //         </div>
   //       </div>

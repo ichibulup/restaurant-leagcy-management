@@ -12,7 +12,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const { accessToken, refreshToken } = readAuthCookies(req as any);
     const data = await Auth.sessionFromCookies({ accessToken, refreshToken });
     // gắn user/session vào req và rotate cookie nếu cần
-    (req as any).auth = { user: data.user, session: data.session };
+    (req as any).auth = { user: data.user, dbUser: data.dbUser, session: data.session };
     setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
     return next();
   } catch (e: any) {
@@ -37,7 +37,7 @@ function pickAccessToken(req: Request): string | undefined {
 
   // fallback cookie
   const token =
-    (req.cookies && (req.cookies["sb-access-token"] || req.cookies["access_token"])) ||
+    (req.cookies && (req.cookies["access_token"])) ||
     undefined;
   return token;
 }

@@ -1,21 +1,21 @@
 import { Router } from "express";
 import {
-  // register,
-  // login,
-  // logout,
-  // forgotPassword,
-  // resetPassword,
-  // changePassword,
+  register,
+  login,
+  logout,
+  forgotPassword,
+  resetPassword,
+  changePassword,
   // verifyEmail,
   // resendVerificationEmail,
   // startOAuth,
   // oauthCallback,
   // oauthLogin,
-  // syncUser,
+  syncUser,
   me,
   // updateProfile,
-  // session,
-  // getUserSessions,
+  session,
+  getUserSessions,
   // revokeSession,
   // revokeAllSessions,
 } from "@/controllers/auth";
@@ -24,14 +24,14 @@ import { requireAuth } from "@/middlewares/auth";
 const router = Router();
 
 // Basic Authentication
-// router.post("/register", register);
-// router.post("/login", login);
-// router.post("/logout", logout);
+router.post("/register", register);
+router.post("/login", login);
+router.post("/logout", logout);
 
 // Password Management
-// router.post("/forgot-password", forgotPassword);
-// router.post("/reset-password", resetPassword);
-// router.post("/change-password", requireAuth, changePassword);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
+router.post("/change-password", requireAuth, changePassword);
 
 // Email Verification
 // router.post("/verify-email", verifyEmail);
@@ -42,15 +42,15 @@ const router = Router();
 // router.all("/oauth/:provider/start", startOAuth);
 // router.get("/oauth/callback", oauthCallback);
 // router.post("/oauth", oauthLogin);
-// router.post("/sync-user", syncUser);
+router.post("/sync-user", syncUser);
 
 // Profile Management
 router.get("/me", requireAuth, me);
 // router.put("/profile", requireAuth, updateProfile);
 
 // Session Management
-// router.get("/session", session);
-// router.get("/sessions", requireAuth, getUserSessions);
+router.get("/session", session);
+router.get("/sessions", requireAuth, getUserSessions);
 // router.post("/sessions/revoke", requireAuth, revokeSession);
 // router.post("/sessions/revoke-all", requireAuth, revokeAllSessions);
 

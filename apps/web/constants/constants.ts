@@ -110,7 +110,7 @@ export const appGlobal = {
 export const navigation = [
   {
     title: "Thực đơn",
-    href: "/menus",
+    href: "/menu",
     icon: Utensils,
     description: "Khám phá các món ăn ngon"
   },
@@ -122,7 +122,7 @@ export const navigation = [
   },
   {
     title: "Yêu thích",
-    href: "/favorites",
+    href: "/favorite",
     icon: Heart,
     description: "Xem các món ăn yêu thích của bạn"
   },
@@ -143,7 +143,7 @@ export const navigation = [
       },
       {
         title: "Đánh giá",
-        href: "/reviews",
+        href: "/review",
         description: "Đánh giá từ khách hàng"
       }
     ]

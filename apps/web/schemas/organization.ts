@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { OrganizationRole, RestaurantStaffRole, StaffStatus } from '@prisma/client';
+import {
+  OrganizationRole,
+  RestaurantStaffRole,
+  StaffStatus
+} from '@/prisma/generated/client';
 
 // =========================
 // ORGANIZATION SCHEMAS
@@ -94,6 +98,79 @@ export const OrganizationMembershipQuerySchema = z.object({
 });
 
 export type OrganizationMembershipQuery = z.infer<typeof OrganizationMembershipQuerySchema>;
+
+// =========================
+// ORGANIZATION SCHEMAS
+// =========================
+
+export const RestaurantStatus = z.enum(["active", "inactive", "maintenance", "closed"]);
+
+export const RestaurantSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  chainId: z.string().uuid().nullable(),
+  name: z.string(),
+  code: z.string(),
+  address: z.string(),
+  phoneNumber: z.string().nullable(),
+  email: z.email().nullable(),
+  description: z.string().nullable(),
+  managerId: z.string().uuid(),
+  coverUrl: z.string().url().nullable(),
+  logoUrl: z.string().url().nullable(),
+  status: RestaurantStatus,
+  timezone: z.string().nullable(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export type Restaurant = z.infer<typeof RestaurantSchema>;
+
+export const CreateRestaurantSchema = z.object({
+  organizationId: z.string().uuid('Invalid organization ID'),
+  chainId: z.string().uuid('Invalid chain ID').optional(),
+  name: z.string().min(1, 'Restaurant name is required').max(100, 'Restaurant name too long'),
+  code: z.string().min(1, 'Restaurant code is required').max(50, 'Restaurant code too long').regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens'),
+  address: z.string().max(250, "Address is too long"),
+  phoneNumber: z.string().min(10).max(10).optional(),
+  email: z.email().optional(),
+  description: z.string().max(500, 'Description too long').optional(),
+  managerId: z.string().uuid('Invalid manager ID'),
+  coverUrl: z.string().url('Invalid cover URL').optional(),
+  logoUrl: z.string().url('Invalid logo URL').optional(),
+  status: RestaurantStatus,
+  timezone: z.string().nullable(),
+});
+
+export type CreateRestaurant = z.infer<typeof CreateRestaurantSchema>;
+
+export const UpdateRestaurantSchema = z.object({
+  chainId: z.string().uuid('Invalid chain ID').optional(),
+  name: z.string().min(1, 'Restaurant name is required').max(100, 'Restaurant name too long'),
+  code: z.string().min(1, 'Restaurant code is required').max(50, 'Restaurant code too long').regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens'),
+  address: z.string().max(250, "Address is too long"),
+  phoneNumber: z.string().min(10).max(10).optional(),
+  email: z.email().optional(),
+  description: z.string().max(500, 'Description too long').optional(),
+  // managerId: z.string().uuid('Invalid manager ID'),
+  coverUrl: z.string().url('Invalid cover URL').optional(),
+  logoUrl: z.string().url('Invalid logo URL').optional(),
+  status: RestaurantStatus,
+  timezone: z.string().nullable(),
+});
+
+export type UpdateRestaurant = z.infer<typeof UpdateRestaurantSchema>;
+
+export const RestaurantQuerySchema = z.object({
+  managerId: z.string().uuid().optional(),
+  search: z.string().optional(),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(10),
+  sortBy: z.enum(['name', 'code', 'createdAt', 'updatedAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export type RestaurantQuery = z.infer<typeof RestaurantQuerySchema>;
 
 // =========================
 // RESTAURANT CHAIN SCHEMAS
@@ -231,3 +308,10 @@ export const TransferOwnershipSchema = z.object({
 });
 
 export type TransferOwnership = z.infer<typeof TransferOwnershipSchema>;
+
+export const TransferManagershipSchema = z.object({
+  restaurantId: z.string().uuid('Invalid restaurant ID'),
+  newManagerId: z.string().uuid('Invalid new manager ID'),
+});
+
+export type TransferManagership = z.infer<typeof TransferManagershipSchema>;

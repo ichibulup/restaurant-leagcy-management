@@ -151,6 +151,12 @@ app.use(cors({
   ],
   // origin: "*",
   credentials: true,
+  // methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  // allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  // exposedHeaders: ['Set-Cookie'],
+  // maxAge: 86400, // 24 hours
+  // preflightContinue: false,
+  // optionsSuccessStatus: 204,
 }));
 
 // const server = createServer(app);
@@ -344,7 +350,7 @@ async function start() {
       const readyTime = Date.now() - startTime;
       const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
       // console.log(` ${pc.blue(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
-      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`)
+      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`) // Compiled in
     });
 
   } catch (error) {

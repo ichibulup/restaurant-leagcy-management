@@ -405,16 +405,27 @@ export const Auth = {
       if (accessToken) {
         const me = await createAdministrator().auth.getUser(accessToken); // admin client
         if (!me.error && me.data?.user) {
-          await User.syncFromSupabase(me.data.user);
-          return { user: me.data.user, session: { access_token: accessToken } };
+          // await User.syncFromSupabase(me.data.user);
+          // Skip DB user fetch on access token validation to avoid transaction overload
+          // DB user will be synced on login or token refresh only
+          return { user: me.data.user, dbUser: null, session: { access_token: accessToken } };
         }
       }
 
       if (refreshToken) {
         const r = await createClient().auth.refreshSession({ refresh_token: refreshToken });
         if (!r.error && r.data?.session) {
-          if (r.data.user) await User.syncFromSupabase(r.data.user);
-          return { user: r.data.user, session: r.data.session };
+          // if (r.data.user) await User.syncFromSupabase(r.data.user);
+          // Sync on refresh (happens less frequently)
+          let dbUser = null;
+          if (r.data.user) {
+            try {
+              dbUser = await User.syncFromSupabase(r.data.user);
+            } catch (error) {
+              console.error('[sessionFromCookies] Sync failed on refresh:', error);
+            }
+          }
+          return { user: r.data.user, dbUser, session: r.data.session };
         }
       }
 
