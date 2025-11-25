@@ -41,11 +41,23 @@ export function useAuth() {
   const [revokeSessionMutation] = useRevokeSessionMutation();
   const [revokeAllSessionsMutation] = useRevokeAllSessionsMutation();
 
-  // Check if we have access token in cookies before fetching /me
-  const hasAccessToken = typeof window !== 'undefined' && (
-    document.cookie.includes('access_token=') || 
-    document.cookie.includes('access=')
-  );
+  // Check auth status via Next.js API route (can read httpOnly cookies)
+  const [hasAccessToken, setHasAccessToken] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        fetch('/api/auth/status', { credentials: 'include' })
+          .then(res => res.json())
+          .then(data => setHasAccessToken(data.authenticated))
+          .catch(() => setHasAccessToken(false));
+      } catch (e) {
+
+      } finally {
+
+      }
+    }
+  }, []);
 
   // Get current user from Express API - only if we have access token
   const { data: meData, isLoading: isMeLoading, refetch: refetchMe } = useGetMeQuery(undefined, {
@@ -59,25 +71,6 @@ export function useAuth() {
 
   useEffect(() => {
     const getUser = async () => {
-      // Debug shortcut: allow bypassing auth in development by setting
-      // NEXT_PUBLIC_DEBUG_AUTH=true in your .env.local. Optionally provide
-      // NEXT_PUBLIC_DEBUG_ROLES="manager,staff,customer" to set roles.
-      if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_DEBUG_AUTH === "true") {
-        const rolesEnv = process.env.NEXT_PUBLIC_DEBUG_ROLES || '';
-        const roles = rolesEnv.split(',').map((r) => r.trim()).filter(Boolean);
-        setUser({
-          id: 'debug-user',
-          email: 'debug@example.com',
-          user_metadata: {
-            full_name: 'Debug User',
-            avatar_url: undefined,
-            roles,
-          },
-        } as unknown as User);
-        setLoading(false);
-        return;
-      }
-
       try {
         // Only refetch if we have access token
         if (!hasAccessToken) {
@@ -88,8 +81,11 @@ export function useAuth() {
         
         // Lấy user từ Express API
         const result = await refetchMe();
+
         if (result.data?.authenticated && result.data.user) {
           setUser(result.data.user);
+        } else if (result.error) {
+          setUser(null);
         } else {
           setUser(null);
         }
@@ -127,7 +123,7 @@ export function useAuth() {
     );
 
     return () => subscription.unsubscribe();
-  }, [router, supabase.auth, oauthLoginMutation, refetchMe]);
+  }, [hasAccessToken, router, supabase.auth, oauthLoginMutation, refetchMe]);
 
   // Update user state when meData changes
   useEffect(() => {
@@ -145,10 +141,15 @@ export function useAuth() {
         identifier,
         password,
       }).unwrap();
+
+      console.log(result);
       
       if (result.authenticated) {
+        // Set user directly from login response (no need to refetch)
+        // await refetchMe();
         setUser(result.user);
-        await refetchMe();
+        setHasAccessToken(true);
+        setLoading(false);
         return { data: result, error: null };
       }
       return { data: null, error: { message: result.message || 'Login failed' } };

@@ -156,7 +156,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
         )}
       >
         <DialogHeader className="p-1.5 pr-8">
-          {/*<DialogTitle className="sr-only">Tìm kiếm</DialogTitle>*/}
+          <DialogTitle className="sr-only">Tìm kiếm</DialogTitle>
 
           {/* Thanh tìm kiếm */}
           <div className="relative w-full">
@@ -176,41 +176,43 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
             </div>
           </div>
         </DialogHeader>
-
+        <Separator className="" />
         {/* Kết quả */}
         <ScrollArea
-          className="h-[36vh] px-6 py-0"
+          className="h-[36vh] px-4 py-0"
           // className="max-h-[36vh]"
         >
-          {filtered.map((sec, i) => (
-            <div key={sec.heading + i} className="">
-              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                {sec.heading}
+          <div className="py-4">
+            {filtered.map((sec, i) => (
+              <div key={sec.heading + i} className="">
+                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                  {sec.heading}
+                </div>
+                <ul className="">
+                  {sec.items.length === 0 && (
+                    <li className="px-2 py-6 text-sm text-muted-foreground">Không tìm thấy kết quả.</li>
+                  )}
+                  {sec.items.map((it) => (
+                    <li key={it.href}>
+                      <button
+                        onClick={() => handleSelect(it.href)}
+                        className={cn(
+                          "w-full px-2 py-2 rounded-md text-left text-sm",
+                          "flex items-center gap-2",
+                          "hover:bg-accent hover:text-accent-foreground transition-colors"
+                        )}
+                      >
+                        {it.icon ? <it.icon className="h-4 w-4 text-muted-foreground" /> : null}
+                        <span className="flex-1">{it.label}</span>
+                        {it.meta ? <span className="text-xs text-muted-foreground">{it.meta}</span> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {i < filtered.length - 1 && <Separator className="my-4" />}
               </div>
-              <ul className="">
-                {sec.items.length === 0 && (
-                  <li className="px-2 py-6 text-sm text-muted-foreground">Không tìm thấy kết quả.</li>
-                )}
-                {sec.items.map((it) => (
-                  <li key={it.href}>
-                    <button
-                      onClick={() => handleSelect(it.href)}
-                      className={cn(
-                        "w-full px-2 py-2 rounded-md text-left text-sm",
-                        "flex items-center gap-2",
-                        "hover:bg-accent hover:text-accent-foreground transition-colors"
-                      )}
-                    >
-                      {it.icon ? <it.icon className="h-4 w-4 text-muted-foreground" /> : null}
-                      <span className="flex-1">{it.label}</span>
-                      {it.meta ? <span className="text-xs text-muted-foreground">{it.meta}</span> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {i < filtered.length - 1 && <Separator className="my-2" />}
-            </div>
-          ))}
+            ))}
+          </div>
         </ScrollArea>
 
         {/* Footer */}

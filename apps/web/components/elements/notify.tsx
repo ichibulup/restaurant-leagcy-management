@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LucideIcon, Bell, X } from "lucide-react";
 
 interface NotifyItemProps {
@@ -76,14 +77,14 @@ export function NotifyButton() {
         <DropdownMenuContent align="end" className="w-80">
           <DropdownMenuLabel className="h-9 px-2.5 py-2">Thông báo</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <div className="max-h-[320px] overflow-auto">
-            <DropdownMenuItem className="flex flex-col items-start gap-1">
+          <ScrollArea className="h-[320px]">
+            {/* <DropdownMenuItem className="flex flex-col items-start gap-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium">New Message</span>
                 <span className="text-xs text-muted-foreground">1h ago</span>
               </div>
               <p className="text-sm text-muted-foreground">You have new message from Natalie</p>
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
 
             {notify.map((item, index) => (
               <NotifyItem
@@ -94,7 +95,7 @@ export function NotifyButton() {
                 icon={item.icon}
               />
             ))}
-          </div>
+          </ScrollArea>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="h-9 p-2.5">
             Xem tất cả
@@ -125,28 +126,64 @@ export function NotifyItem({
       {/*  </div>*/}
       {/*  <p className="text-sm text-muted-foreground">{description}</p>*/}
       {/*</DropdownMenuItem>*/}
-      <DropdownMenuItem className="flex items-center justify-between w-full p-2.5 bg-background min-w-0">
-        {/* LEFT */}
+      <DropdownMenuItem className="grid grid-cols-[auto_1fr_auto] gap-2 p-2.5 cursor-pointer focus:bg-accent">
+        {/* CỘT 1: Icon Avatar */}
+        <div className="flex w-9 h-9 border-background rounded-full bg-professional-sub items-center justify-center">
+          <Bell size={16} className="text-background" />
+        </div>
+
+        {/* CỘT 2: Text Content - flex-1 nhưng phải truncate */}
+        <div className="flex flex-col gap-1 min-w-0">
+          {/* TITLE + TIME */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-medium text-sm truncate">
+              {title}
+            </span>
+            <span className="text-xs text-muted-foreground whitespace-nowrap ml-auto">
+              {timestamp.toLocaleTimeString()}
+            </span>
+          </div>
+
+          {/* DESCRIPTION: truncate */}
+          <span
+            className="text-sm text-muted-foreground truncate"
+            title={description}
+          >
+            {description}
+          </span>
+        </div>
+
+        {/* CỘT 3: Button X - luôn hiển thị */}
+        <div className="flex items-center">
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-8 w-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              // Handle delete notification
+            }}
+          >
+            <X size={16} />
+          </Button>
+        </div>
+      </DropdownMenuItem>
+      {/* <DropdownMenuItem className="flex items-center justify-between w-full p-2.5 bg-background min-w-0">
         <div className="flex flex-row flex-1 items-center gap-2.5 min-w-0">
           <div className="flex w-9 h-9 border-background rounded-full bg-professional-sub items-center justify-center shrink-0">
             <Bell size={16} className="text-background" />
           </div>
 
-          {/* TEXT COLUMN */}
           <div className="flex flex-col flex-1 gap-1 items-start min-w-0">
-            {/* TITLE + TIME */}
             <div className="flex w-full items-center gap-2 min-w-0">
-              {/* Title chiếm phần còn lại, cho phép truncate */}
               <span className="font-medium truncate min-w-0">
                 {title}
               </span>
-              {/* Time không bị co lại, dồn sang phải */}
               <span className="text-xs text-muted-foreground text-right shrink-0">
                 {timestamp.toLocaleTimeString()}
               </span>
             </div>
 
-            {/* DESCRIPTION: 1 dòng + … */}
             <span
               className="text-sm text-muted-foreground block w-full overflow-hidden text-ellipsis whitespace-nowrap min-w-0"
               title={description}
@@ -156,13 +193,12 @@ export function NotifyItem({
           </div>
         </div>
 
-        {/* RIGHT ACTION: không cho co để khỏi đẩy text */}
         <div className="flex flex-row justify-center items-center h-9 w-4 rounded-full bg-transparent shrink-0">
           <Button size="icon" variant="ghost">
             <X size={16} />
           </Button>
         </div>
-      </DropdownMenuItem>
+      </DropdownMenuItem> */}
 
       {/*<DropdownMenuItem className="flex items-center justify-between w-full p-2.5 bg-background">*/}
       {/*  <div className="flex flex-row flex-1 items-center gap-2.5">*/}

@@ -32,7 +32,7 @@ const baseQueryWithAuth: BaseQueryFn<
         if (typeof window !== 'undefined') {
           const accessToken = document.cookie
             .split('; ')
-            .find(row => row.startsWith('access='))
+            .find(row => row.startsWith('access_token='))
             ?.split('=')[1];
           
           if (accessToken) {

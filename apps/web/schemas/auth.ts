@@ -5,17 +5,27 @@ export type OAuthProvider = z.infer<typeof providerEnum>;
 
 export const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  username: z.string(),
+  firstName: z.string().min(2).max(10),
+  lastName: z.string().min(1).max(10),
+  phoneCode: z.string(),
+  phoneNumber: z.string(),
+  // avatarUrl: z.string(),
+  // dateOfBirth: z.string(),
+  // gender: z.string(),
+  password: z.string().min(8),
+  confirmPassword: z.string().min(8),
+  termsAccepted: z.boolean(),
   redirectTo: z.string().url().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
-// export type RegisterInput = z.infer<typeof registerSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
   identifier: z.string().min(1, "Identifier is required"),
   password: z.string().min(6),
 });
-// export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export const logoutSchema = z.object({
   accessToken: z.string().min(10).optional(),

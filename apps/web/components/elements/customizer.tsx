@@ -21,7 +21,7 @@ import {
 } from "@/components/elements/custom"
 import { RadioGroup } from "@/components/ui/radio-group";
 
-export function QuickSetting({
+export function Customizer({
 	className,
 	...props
 }: ComponentProps<"span"> & {
@@ -140,7 +140,7 @@ export function QuickSetting({
                       key={`${color.name}-${index}`}
                       onClick={() => setSelectedColor(color.name)}
                       className={cn(
-                        "flex justify-center items-center border-2 aspect-square rounded-md transition-colors cursor-pointer",
+                        "flex justify-center items-center h-10 w-10 border-2 aspect-square rounded-md transition-colors cursor-pointer",
                         selectedColor === color.name
                           ? // ? "border-primary" h-9 w-9
                             `border-primary`
@@ -158,7 +158,7 @@ export function QuickSetting({
                         pull="center"
                         border="square"
                         type="hidden"
-                        className={cn("rounded-sm h-7 w-7", color.className)}
+                        className={cn("rounded-sm h-6 w-6", color.className)}
                         // style={{
                         // 	backgroundColor: color.color
                         // }}
@@ -169,14 +169,14 @@ export function QuickSetting({
                     key={"custom"}
                     onClick={() => setSelectedColor("")}
                     className={cn(
-                      "flex justify-center items-center border-2 aspect-square rounded-md transition-colors cursor-pointer",
+                      "flex justify-center items-center h-10 w-10 border-2 aspect-square rounded-md transition-colors cursor-pointer",
                       selectedColor === ""
                         ? "border-primary"
                         : "hover:border-primary/50",
                         // h-9 w-9
                     )}
                   >
-                    <PaintBucket className="h-7 w-7 text-destructive" />
+                    <PaintBucket className="h-6 w-6 text-destructive" />
                   </div>
                 </div>
               </RadioGroup>

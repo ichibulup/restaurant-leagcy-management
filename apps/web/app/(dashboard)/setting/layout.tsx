@@ -3,7 +3,7 @@
 import React, { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/components/providers/auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   Breadcrumb,
@@ -24,9 +24,10 @@ import { appGlobal, settingsSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
+import { useAuth } from "@/hooks/use-auth"
 
 export default function SettingsLayout({ children }: { children: ReactNode } ) {
-  const { user, loading } = useAuth()
+  const { user, loading } = useAuthContext()
   const pathname = usePathname()
   const router = useRouter()
   
