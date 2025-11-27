@@ -1,4 +1,9 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createSlice,
+  PayloadAction,
+  configureStore,
+} from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
 
 export interface FiltersState {
   location: string;

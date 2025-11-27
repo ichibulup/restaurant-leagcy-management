@@ -4,8 +4,6 @@ import {
   FetchArgs,
   FetchBaseQueryError
 } from "@reduxjs/toolkit/query";
-// import { User } from "@clerk/nextjs/server";
-// import { Clerk } from "@clerk/clerk-js"
 import { toast } from "sonner";
 import {
   CategoryDataColumn,
@@ -28,7 +26,7 @@ const baseQueryWithAuth: BaseQueryFn<
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
-        // Lấy access token từ cookies
+        // Get access token from cookies
         if (typeof window !== 'undefined') {
           const accessToken = document.cookie
             .split('; ')
@@ -47,10 +45,9 @@ const baseQueryWithAuth: BaseQueryFn<
     },
   });
 
-  // Gọi baseQuery và trả về kết quả trực tiếp
+  // Call baseQuery and return the result directly
   const result = await baseQuery(args, api, extraOptions);
 
-  // Xử lý lỗi và hiển thị toast
   if (result.error) {
     const errorData = result.error.data as any;
     const status = result.error.status;
@@ -169,10 +166,10 @@ export const api = createApi({
     "Supply",
     "Wallet"
   ],
-  endpoints: (builder) => ({
+  endpoints: (build) => ({
     // ========== AUTHENTICATION API ENDPOINTS ==========
     // Login
-    login: builder.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
+    login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
       query: (data) => ({
         url: "/auth/login",
         method: "POST",
@@ -182,7 +179,7 @@ export const api = createApi({
     }),
     
     // Register
-    register: builder.mutation<any, {
+    register: build.mutation<any, {
       firstName: string;
       lastName: string;
       username?: string;
@@ -217,7 +214,7 @@ export const api = createApi({
     }),
     
     // Logout
-    logout: builder.mutation<any, void>({
+    logout: build.mutation<any, void>({
       query: () => ({
         url: "/auth/logout",
         method: "POST",
@@ -226,13 +223,13 @@ export const api = createApi({
     }),
     
     // Get current user
-    getMe: builder.query<any, void>({
+    getMe: build.query<any, void>({
       query: () => "/auth/me",
-      providesTags: ["Auth"],
+      providesTags: ["Auth", "User"],
     }),
     
     // Forgot password
-    forgotPassword: builder.mutation<any, { email: string }>({
+    forgotPassword: build.mutation<any, { email: string }>({
       query: (data) => ({
         url: "/auth/forgot-password",
         method: "POST",
@@ -241,7 +238,7 @@ export const api = createApi({
     }),
     
     // Reset password
-    resetPassword: builder.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
+    resetPassword: build.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
       query: (data) => ({
         url: "/auth/reset-password",
         method: "POST",
@@ -250,7 +247,7 @@ export const api = createApi({
     }),
     
     // Change password
-    changePassword: builder.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
+    changePassword: build.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
       query: (data) => ({
         url: "/auth/change-password",
         method: "POST",
@@ -259,7 +256,7 @@ export const api = createApi({
     }),
     
     // Verify email
-    verifyEmail: builder.mutation<any, { 
+    verifyEmail: build.mutation<any, { 
       email?: string; 
       token?: string; 
       token_hash?: string; 
@@ -276,7 +273,7 @@ export const api = createApi({
     }),
     
     // Resend verification email
-    resendVerificationEmail: builder.mutation<any, void>({
+    resendVerificationEmail: build.mutation<any, void>({
       query: () => ({
         url: "/auth/resend-verification",
         method: "POST",
@@ -284,7 +281,7 @@ export const api = createApi({
     }),
     
     // OAuth login
-    oauthLogin: builder.mutation<any, { provider: string; code?: string; state?: string }>({
+    oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string }>({
       query: (data) => ({
         url: "/auth/oauth",
         method: "POST",
@@ -294,7 +291,7 @@ export const api = createApi({
     }),
     
     // Update profile
-    updateProfile: builder.mutation<any, {
+    updateProfile: build.mutation<any, {
       firstName?: string;
       lastName?: string;
       username?: string;
@@ -316,13 +313,13 @@ export const api = createApi({
     }),
     
     // Get user sessions
-    getUserSessions: builder.query<any[], void>({
+    getUserSessions: build.query<any[], void>({
       query: () => "/auth/sessions",
       providesTags: ["Auth"],
     }),
     
     // Revoke session
-    revokeSession: builder.mutation<any, { sessionId: string }>({
+    revokeSession: build.mutation<any, { sessionId: string }>({
       query: (data) => ({
         url: "/auth/sessions/revoke",
         method: "POST",
@@ -332,7 +329,7 @@ export const api = createApi({
     }),
     
     // Revoke all sessions
-    revokeAllSessions: builder.mutation<any, void>({
+    revokeAllSessions: build.mutation<any, void>({
       query: () => ({
         url: "/auth/sessions/revoke-all",
         method: "POST",
@@ -341,14 +338,14 @@ export const api = createApi({
     }),
     
     // ========== GRAPHQL API ENDPOINTS ==========
-    graphqlFirst: builder.query<any, any>({
+    graphqlFirst: build.query<any, any>({
       query: (data) => ({
         url: "/graphql",
         method: "POST",
         body: data,
       }),
     }),
-    graphqlSecond: builder.mutation<any, any>({
+    graphqlSecond: build.mutation<any, any>({
       query: (data) => ({
         url: "/graphql",
         method: "POST",
@@ -356,7 +353,7 @@ export const api = createApi({
       }),
     }),
     // GraphQL Subscriptions (placeholder - requires WebSocket implementation)
-    // graphqlSubscription: builder.query<any, any>({
+    // graphqlSubscription: build.query<any, any>({
     //   query: (data) => ({
     //     url: "/graphql",
     //     method: "POST",
@@ -370,7 +367,7 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Upload
     // ------------------------------------------------------------------------
-    upload: builder.mutation<any, any>({
+    upload: build.mutation<any, any>({
       query: (data) => ({
         url: "/upload",
         method: "POST",
@@ -381,19 +378,19 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Categories CRUD
     // ------------------------------------------------------------------------
-    getAllCategories: builder.query<CategoryDataColumn[], void>({
+    getAllCategories: build.query<CategoryDataColumn[], void>({
       query: () => ({
         url: `/category`
       }),
       providesTags: ["Category"],
     }),
-    getCategoryById: builder.query<any, string>({
+    getCategoryById: build.query<any, string>({
       query: (id) => ({
         url: `/category/${id}`
       }),
       providesTags: ["Category"],
     }),
-    createCategory: builder.mutation<any, any>({
+    createCategory: build.mutation<any, any>({
       query: (data) => ({
         url: `/category`,
         method: "POST",
@@ -401,7 +398,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Category"],
     }),
-    updateCategory: builder.mutation<
+    updateCategory: build.mutation<
       any,
       { id: string; data: any; }
     >({
@@ -412,21 +409,21 @@ export const api = createApi({
       }),
       invalidatesTags: ["Category"],
     }),
-    updateStatusCategory: builder.mutation<any, { id: string, status: { is_active: boolean } }>({
+    updateStatusCategory: build.mutation<any, { id: string, status: { is_active: boolean } }>({
       query: ({ id, status }) => ({
         url: `/category/${id}`,
         method: "PATCH",
         body: status,
       })
     }),
-    deleteCategory: builder.mutation<any, string>({
+    deleteCategory: build.mutation<any, string>({
       query: (id) => ({
         url: `/category/${id}`,
         method: "POST",
       }),
       invalidatesTags: ["Category"],
     }),
-    deleteHardCategory: builder.mutation<any, string>({
+    deleteHardCategory: build.mutation<any, string>({
       query: (id) => ({
         url: `/category/hard/${id}`,
         method: "DELETE",
@@ -436,24 +433,24 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Menus CRUD
     // ------------------------------------------------------------------------
-    getAllMenus: builder.query<MenuDataColumn[], void>({
+    getAllMenus: build.query<MenuDataColumn[], void>({
       query: () => ({
         url: `/menu`
       }),
       providesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
-    getMenus: builder.query<MenuDataColumn[], void>({
+    getMenus: build.query<MenuDataColumn[], void>({
       query: () => ({
         url: `/menu/page`
       }),
       providesTags: ["Menu"],
     }),
-    getMenuById: builder.query<any, string>({
+    getMenuById: build.query<any, string>({
       query: (id) => `/menu/${id}`,
       providesTags: (result, error, id) => [{ type: "Menu", id }],
     }),
-    createMenu: builder.mutation<any, any>({
+    createMenu: build.mutation<any, any>({
       query: (data) => ({
         url: "/menu",
         method: "POST",
@@ -461,7 +458,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Menu"],
     }),
-    updateMenu: builder.mutation<any, { id: string; data: any }>({
+    updateMenu: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/menu/${id}`,
         method: "PUT",
@@ -469,7 +466,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Menu"],
     }),
-    deleteMenu: builder.mutation<any, string>({
+    deleteMenu: build.mutation<any, string>({
       query: (id) => ({
         url: `/menu/${id}`,
         method: "DELETE",
@@ -478,26 +475,26 @@ export const api = createApi({
     }),
 
     // Menu extras
-    getMenusByRestaurant: builder.query<any, string>({
+    getMenusByRestaurant: build.query<any, string>({
       query: (restaurantId) => `/menu/restaurant/${restaurantId}`,
       providesTags: ["Menu"],
     }),
-    getMenuStatsByRestaurant: builder.query<any, string>({
+    getMenuStatsByRestaurant: build.query<any, string>({
       query: (restaurantId) => `/menu/restaurant/${restaurantId}/stats`,
       providesTags: ["Menu"],
     }),
-    getFeaturedMenuItems: builder.query<any[], void>({
+    getFeaturedMenuItems: build.query<any[], void>({
       query: () => `/menu/item/featured`,
       providesTags: ["Menu"],
     }),
-    getMenuItems: builder.query<any[], Record<string, any> | void>({
+    getMenuItems: build.query<any[], Record<string, any> | void>({
       query: (params) => ({
         url: `/menu/item/page`,
         params: params ?? {}
       }),
       providesTags: ["Menu"],
     }),
-    createMenuItem: builder.mutation<any, any>({
+    createMenuItem: build.mutation<any, any>({
       query: (data) => ({
         url: `/menu/item`,
         method: "POST",
@@ -505,11 +502,11 @@ export const api = createApi({
       }),
       invalidatesTags: ["Menu"],
     }),
-    getMenuItemById: builder.query<any, string>({
+    getMenuItemById: build.query<any, string>({
       query: (id) => `/menu/item/${id}`,
       providesTags: ["Menu"],
     }),
-    updateMenuItem: builder.mutation<any, { id: string; data: any }>({
+    updateMenuItem: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/menu/item/${id}`,
         method: "PUT",
@@ -517,14 +514,14 @@ export const api = createApi({
       }),
       invalidatesTags: ["Menu"],
     }),
-    deleteMenuItem: builder.mutation<any, string>({
+    deleteMenuItem: build.mutation<any, string>({
       query: (id) => ({
         url: `/menu/item/${id}`,
         method: "DELETE"
       }),
       invalidatesTags: ["Menu"],
     }),
-    bulkUpdateMenuItems: builder.mutation<any, any>({
+    bulkUpdateMenuItems: build.mutation<any, any>({
       query: (data) => ({
         url: `/menu/item/bulk/update`,
         method: "PUT",
@@ -532,7 +529,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Menu"],
     }),
-    bulkToggleMenuItemsAvailability: builder.mutation<any, any>({
+    bulkToggleMenuItemsAvailability: build.mutation<any, any>({
       query: (data) => ({
         url: `/menu/item/bulk/availability`,
         method: "PUT",
@@ -541,7 +538,7 @@ export const api = createApi({
       invalidatesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
-    getAllMenuItems: builder.query<MenuItemDataColumn[], void>({
+    getAllMenuItems: build.query<MenuItemDataColumn[], void>({
       query: () => ({
         url: `/menu/item`
       }),
@@ -550,7 +547,7 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Recipes CRUD
     // ------------------------------------------------------------------------
-    getRecipeByMenuItemId: builder.query<RecipeDataColumn, string>({
+    getRecipeByMenuItemId: build.query<RecipeDataColumn, string>({
       query: (id) => ({
         url: `/recipe/menu-item/${id}`
       }),
@@ -559,7 +556,7 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Inventories CRUD
     // ------------------------------------------------------------------------
-    getAllInventoryItems: builder.query<IngredientDataColumn[], void>({
+    getAllInventoryItems: build.query<IngredientDataColumn[], void>({
       query: () => ({
         url: "/inventory"
       }),
@@ -567,47 +564,47 @@ export const api = createApi({
     }),
     // ------------------------------------------------------------------------
     // Inventory
-    createInventoryItem: builder.mutation<any, any>({
+    createInventoryItem: build.mutation<any, any>({
       query: (data) => ({
         url: `/inventory`,
         method: "POST",
         body: data
       }),
     }),
-    getInventoryItems: builder.query<any, Record<string, any> | void>({
+    getInventoryItems: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/inventory/item`, params: params ?? {} }),
     }),
-    bulkUpdateInventory: builder.mutation<any, any>({
+    bulkUpdateInventory: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory/item/bulk-update`, method: "PATCH", body: data }),
     }),
-    getLowStockAlert: builder.query<any, void>({ query: () => `/inventory/item/low-stock-alert` }),
-    getInventoryItemById: builder.query<any, string>({ query: (id) => `/inventory/item/${id}` }),
-    updateInventoryItem: builder.mutation<any, { id: string; data: any }>({
+    getLowStockAlert: build.query<any, void>({ query: () => `/inventory/item/low-stock-alert` }),
+    getInventoryItemById: build.query<any, string>({ query: (id) => `/inventory/item/${id}` }),
+    updateInventoryItem: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/inventory/${id}`,
         method: "PUT",
         body: data
       }),
     }),
-    deleteInventoryItem: builder.mutation<any, string>({
+    deleteInventoryItem: build.mutation<any, string>({
       query: (id) => ({
         url: `/inventory/${id}`,
         method: "DELETE"
       }),
     }),
-    getInventoryItemsByRestaurantId: builder.query<any, string>({
+    getInventoryItemsByRestaurantId: build.query<any, string>({
       query: (restaurantId) => `/restaurant/${restaurantId}/inventory-items`,
     }),
-    createInventoryTransaction: builder.mutation<any, any>({
+    createInventoryTransaction: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory-transactions`, method: "POST", body: data }),
     }),
-    getInventoryTransactions: builder.query<any, Record<string, any> | void>({
+    getInventoryTransactions: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/inventory-transactions`, params: params ?? {} }),
     }),
     // ------------------------------------------------------------------------
     // Tables CRUD
     // ------------------------------------------------------------------------
-    getAllTables: builder.query<TableDataColumn[], void>({
+    getAllTables: build.query<TableDataColumn[], void>({
       query: () => ({
         url: "/table"
       }),
@@ -620,15 +617,15 @@ export const api = createApi({
     // ========== CRUD API ENDPOINTS ==========
 
     // Users CRUD
-    getAllUsers: builder.query<any[], void>({
+    getAllUsers: build.query<any[], void>({
       query: () => "/users",
       providesTags: ["User"],
     }),
-    getUserById: builder.query<any, string>({
+    getUserById: build.query<any, string>({
       query: (id) => `/user/${id}`,
       providesTags: (result, error, id) => [{ type: "User", id }],
     }),
-    createUser: builder.mutation<any, any>({
+    createUser: build.mutation<any, any>({
       query: (data) => ({
         url: "/users",
         method: "POST",
@@ -636,7 +633,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["User"],
     }),
-    updateUser: builder.mutation<any, { id: string; data: any }>({
+    updateUser: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/users/${id}`,
         method: "PUT",
@@ -644,7 +641,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["User"],
     }),
-    deleteUser: builder.mutation<any, string>({
+    deleteUser: build.mutation<any, string>({
       query: (id) => ({
         url: `/users/${id}`,
         method: "DELETE",
@@ -653,15 +650,15 @@ export const api = createApi({
     }),
 
     // Restaurants CRUD
-    getAllRestaurants: builder.query<any[], void>({
+    getAllRestaurants: build.query<any[], void>({
       query: () => "/restaurants",
       providesTags: ["Restaurant"],
     }),
-    getRestaurantById: builder.query<any, string>({
+    getRestaurantById: build.query<any, string>({
       query: (id) => `/restaurant/${id}`,
       providesTags: (result, error, id) => [{ type: "Restaurant", id }],
     }),
-    createRestaurant: builder.mutation<any, any>({
+    createRestaurant: build.mutation<any, any>({
       query: (data) => ({
         url: "/restaurant",
         method: "POST",
@@ -669,7 +666,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Restaurant"],
     }),
-    updateRestaurant: builder.mutation<any, { id: string; data: any }>({
+    updateRestaurant: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/restaurant/${id}`,
         method: "PUT",
@@ -677,7 +674,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Restaurant"],
     }),
-    deleteRestaurant: builder.mutation<any, string>({
+    deleteRestaurant: build.mutation<any, string>({
       query: (id) => ({
         url: `/restaurant/${id}`,
         method: "DELETE",
@@ -686,15 +683,15 @@ export const api = createApi({
     }),
 
     // Orders CRUD
-    getAllOrders: builder.query<any[], void>({
+    getAllOrders: build.query<any[], void>({
       query: () => "/order",
       providesTags: ["Order"],
     }),
-    getOrderById: builder.query<any, string>({
+    getOrderById: build.query<any, string>({
       query: (id) => `/order/${id}`,
       providesTags: (result, error, id) => [{ type: "Order", id }],
     }),
-    createOrder: builder.mutation<any, any>({
+    createOrder: build.mutation<any, any>({
       query: (data) => ({
         url: "/orders",
         method: "POST",
@@ -702,7 +699,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Order"],
     }),
-    updateOrder: builder.mutation<any, { id: string; data: any }>({
+    updateOrder: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/order/${id}`,
         method: "PUT",
@@ -710,7 +707,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Order"],
     }),
-    deleteOrder: builder.mutation<any, string>({
+    deleteOrder: build.mutation<any, string>({
       query: (id) => ({
         url: `/order/${id}`,
         method: "DELETE",
@@ -719,327 +716,327 @@ export const api = createApi({
     }),
 
     // Orders extras
-    getOrderStats: builder.query<any, void>({
+    getOrderStats: build.query<any, void>({
       query: () => `/order/stats`,
       providesTags: ["Order"],
     }),
-    getOrderAnalytics: builder.query<any, void>({
+    getOrderAnalytics: build.query<any, void>({
       query: () => `/order/analytics`,
       providesTags: ["Order"],
     }),
-    getMyOrders: builder.query<any[], void>({
+    getMyOrders: build.query<any[], void>({
       query: () => `/order/my-order`,
       providesTags: ["Order"],
     }),
-    getCurrentOrder: builder.query<any, void>({
+    getCurrentOrder: build.query<any, void>({
       query: () => `/order/current`,
       providesTags: ["Order"],
     }),
-    getRestaurantOrders: builder.query<any[], void>({
+    getRestaurantOrders: build.query<any[], void>({
       query: () => `/order/restaurant`,
       providesTags: ["Order"],
     }),
-    getPendingOrders: builder.query<any[], void>({
+    getPendingOrders: build.query<any[], void>({
       query: () => `/order/restaurant/pending`,
       providesTags: ["Order"],
     }),
-    getRestaurantDashboard: builder.query<any, void>({
+    getRestaurantDashboard: build.query<any, void>({
       query: () => `/order/restaurant/dashboard`,
       providesTags: ["Order"],
     }),
-    getOrderByCode: builder.query<any, string>({
+    getOrderByCode: build.query<any, string>({
       query: (orderCode) => `/order/code/${orderCode}`,
       providesTags: ["Order"],
     }),
-    cancelOrder: builder.mutation<any, string>({
+    cancelOrder: build.mutation<any, string>({
       query: (id) => ({ url: `/order/${id}/cancel`, method: "POST" }),
       invalidatesTags: ["Order"],
     }),
-    bulkOrderActions: builder.mutation<any, any>({
+    bulkOrderActions: build.mutation<any, any>({
       query: (data) => ({ url: `/order/bulk-actions`, method: "POST", body: data }),
       invalidatesTags: ["Order"],
     }),
-    getKitchenOrders: builder.query<any[], void>({
+    getKitchenOrders: build.query<any[], void>({
       query: () => `/order/kitchen/orders`,
       providesTags: ["Order"],
     }),
-    updateCookingStatus: builder.mutation<any, any>({
+    updateCookingStatus: build.mutation<any, any>({
       query: (data) => ({ url: `/order/kitchen/cooking-status`, method: "PUT", body: data }),
       invalidatesTags: ["Order"],
     }),
 
     // Voucher
-    createVoucher: builder.mutation<any, any>({
+    createVoucher: build.mutation<any, any>({
       query: (data) => ({ url: `/voucher`, method: "POST", body: data }),
       invalidatesTags: ["Menu"],
     }),
-    getVouchers: builder.query<any, Record<string, any> | void>({
+    getVouchers: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/voucher`, params: params ?? {} }),
     }),
-    getVoucherById: builder.query<any, string>({ query: (id) => `/voucher/${id}` }),
-    getVoucherByCode: builder.query<any, string>({ query: (code) => `/voucher/code/${code}` }),
-    updateVoucher: builder.mutation<any, { id: string; data: any }>({
+    getVoucherById: build.query<any, string>({ query: (id) => `/voucher/${id}` }),
+    getVoucherByCode: build.query<any, string>({ query: (code) => `/voucher/code/${code}` }),
+    updateVoucher: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/voucher/${id}`, method: "PUT", body: data }),
     }),
-    deleteVoucher: builder.mutation<any, string>({
+    deleteVoucher: build.mutation<any, string>({
       query: (id) => ({ url: `/voucher/${id}`, method: "DELETE" }),
     }),
-    hardDeleteVoucher: builder.mutation<any, string>({
+    hardDeleteVoucher: build.mutation<any, string>({
       query: (id) => ({ url: `/voucher/${id}/hard`, method: "DELETE" }),
     }),
-    validateVoucher: builder.mutation<any, any>({
+    validateVoucher: build.mutation<any, any>({
       query: (data) => ({ url: `/voucher/validate`, method: "POST", body: data }),
     }),
-    useVoucher: builder.mutation<any, any>({
+    useVoucher: build.mutation<any, any>({
       query: (data) => ({ url: `/voucher/use`, method: "POST", body: data }),
     }),
-    getVoucherUsageHistory: builder.query<any, string>({
+    getVoucherUsageHistory: build.query<any, string>({
       query: (id) => `/voucher/${id}/usage`,
     }),
-    getActiveVouchersForRestaurant: builder.query<any, string>({
+    getActiveVouchersForRestaurant: build.query<any, string>({
       query: (restaurantId) => `/voucher/restaurant/${restaurantId}/active`,
     }),
 
     // Promotions bundle (mounted under /payment)
-    promotionCreateVoucher: builder.mutation<any, any>({
+    promotionCreateVoucher: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/vouchers`, method: "POST", body: data }),
     }),
-    promotionGetVouchers: builder.query<any, void>({ query: () => `/payment/vouchers` }),
-    promotionUpdateVoucher: builder.mutation<any, { id: string; data: any }>({
+    promotionGetVouchers: build.query<any, void>({ query: () => `/payment/vouchers` }),
+    promotionUpdateVoucher: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/payment/vouchers/${id}`, method: "PUT", body: data }),
     }),
-    promotionDeleteVoucher: builder.mutation<any, string>({
+    promotionDeleteVoucher: build.mutation<any, string>({
       query: (id) => ({ url: `/payment/vouchers/${id}`, method: "DELETE" }),
     }),
-    promotionApplyVoucher: builder.mutation<any, any>({
+    promotionApplyVoucher: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/vouchers/apply`, method: "POST", body: data }),
     }),
-    promotionGetMyVouchers: builder.query<any, void>({ query: () => `/payment/my-vouchers` }),
-    promotionCreatePromotion: builder.mutation<any, any>({
+    promotionGetMyVouchers: build.query<any, void>({ query: () => `/payment/my-vouchers` }),
+    promotionCreatePromotion: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/promotions`, method: "POST", body: data }),
     }),
-    promotionGetPromotions: builder.query<any, void>({ query: () => `/payment/promotions` }),
-    promotionUpdatePromotion: builder.mutation<any, { id: string; data: any }>({
+    promotionGetPromotions: build.query<any, void>({ query: () => `/payment/promotions` }),
+    promotionUpdatePromotion: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/payment/promotions/${id}`, method: "PUT", body: data }),
     }),
-    promotionDeletePromotion: builder.mutation<any, string>({
+    promotionDeletePromotion: build.mutation<any, string>({
       query: (id) => ({ url: `/payment/promotions/${id}`, method: "DELETE" }),
     }),
-    promotionCheckPromotions: builder.mutation<any, any>({
+    promotionCheckPromotions: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/promotions/check`, method: "POST", body: data }),
     }),
-    promotionGetMyPromotions: builder.query<any, void>({ query: () => `/payment/my-promotions` }),
-    promotionCalculateBestDiscount: builder.mutation<any, any>({
+    promotionGetMyPromotions: build.query<any, void>({ query: () => `/payment/my-promotions` }),
+    promotionCalculateBestDiscount: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/calculate-discount`, method: "POST", body: data }),
     }),
-    promotionGetAnalytics: builder.query<any, void>({ query: () => `/payment/analytics` }),
-    promotionGetRestaurantVouchers: builder.query<any, string>({
+    promotionGetAnalytics: build.query<any, void>({ query: () => `/payment/analytics` }),
+    promotionGetRestaurantVouchers: build.query<any, string>({
       query: (restaurantId) => `/payment/restaurants/${restaurantId}/vouchers`,
     }),
-    promotionGetRestaurantPromotions: builder.query<any, string>({
+    promotionGetRestaurantPromotions: build.query<any, string>({
       query: (restaurantId) => `/payment/restaurants/${restaurantId}/promotions`,
     }),
 
     // Payments (list, detail, update, refund) under /payment
-    listPayments: builder.query<any, Record<string, any> | void>({
+    listPayments: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/payment`, params: params ?? {} }),
     }),
-    createPaymentRecord: builder.mutation<any, any>({
+    createPaymentRecord: build.mutation<any, any>({
       query: (data) => ({ url: `/payment`, method: "POST", body: data }),
     }),
-    paymentAnalytics: builder.query<any, void>({ query: () => `/payment/analytics` }),
-    getPaymentDetail: builder.query<any, string>({ query: (id) => `/payment/${id}` }),
-    updatePaymentRecord: builder.mutation<any, { id: string; data: any }>({
+    paymentAnalytics: build.query<any, void>({ query: () => `/payment/analytics` }),
+    getPaymentDetail: build.query<any, string>({ query: (id) => `/payment/${id}` }),
+    updatePaymentRecord: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/payment/${id}`, method: "PUT", body: data }),
     }),
-    refundPayment: builder.mutation<any, string>({
+    refundPayment: build.mutation<any, string>({
       query: (id) => ({ url: `/payment/${id}/refund`, method: "POST" }),
     }),
 
     // Purchases (momo/zalopay/vnpay) under /payment
-    momoPayment: builder.mutation<any, any>({
+    momoPayment: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/momo`, method: "POST", body: data }),
     }),
-    momoCallback: builder.mutation<any, any>({
+    momoCallback: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/momo/callback`, method: "POST", body: data }),
     }),
-    momoTransactionStatus: builder.mutation<any, any>({
+    momoTransactionStatus: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/momo/transaction-status`, method: "POST", body: data }),
     }),
-    zalopayPayment: builder.mutation<any, any>({
+    zalopayPayment: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/zalopay`, method: "POST", body: data }),
     }),
-    zalopayCallback: builder.mutation<any, any>({
+    zalopayCallback: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/zalopay/callback`, method: "POST", body: data }),
     }),
-    zalopayCheckStatus: builder.mutation<any, string>({
+    zalopayCheckStatus: build.mutation<any, string>({
       query: (id) => ({ url: `/payment/zalopay/check-status/${id}`, method: "POST" }),
     }),
-    vnpayPayment: builder.mutation<any, any>({
+    vnpayPayment: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/vnpay`, method: "POST", body: data }),
     }),
-    vnpayCallback: builder.mutation<any, any>({
+    vnpayCallback: build.mutation<any, any>({
       query: (data) => ({ url: `/payment/vnpay/callback`, method: "POST", body: data }),
     }),
     // ///////////////////////
-    createRecipe: builder.mutation<any, any>({
+    createRecipe: build.mutation<any, any>({
       query: (data) => ({ url: `/recipes`, method: "POST", body: data }),
     }),
-    getRecipes: builder.query<any, Record<string, any> | void>({
+    getRecipes: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/recipes`, params: params ?? {} }),
     }),
-    calculateRecipeCost: builder.mutation<any, any>({
+    calculateRecipeCost: build.mutation<any, any>({
       query: (data) => ({ url: `/recipes/calculate-cost`, method: "POST", body: data }),
     }),
-    getRecipeById: builder.query<any, string>({ query: (id) => `/recipes/${id}` }),
-    updateRecipe: builder.mutation<any, { id: string; data: any }>({
+    getRecipeById: build.query<any, string>({ query: (id) => `/recipes/${id}` }),
+    updateRecipe: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/recipes/${id}`, method: "PUT", body: data }),
     }),
-    getInventoryStats: builder.query<any, void>({ query: () => `/stats/inventory` }),
-    checkQRInventory: builder.mutation<any, any>({
+    getInventoryStats: build.query<any, void>({ query: () => `/stats/inventory` }),
+    checkQRInventory: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory/qr-check`, method: "POST", body: data }),
     }),
-    quickStockUpdate: builder.mutation<any, any>({
+    quickStockUpdate: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory/quick-update`, method: "POST", body: data }),
     }),
 
     // Tables
-    createTable: builder.mutation<any, any>({
+    createTable: build.mutation<any, any>({
       query: (data) => ({ url: `/tables`, method: "POST", body: data }),
     }),
-    getTables: builder.query<any, Record<string, any> | void>({
+    getTables: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/tables`, params: params ?? {} }),
     }),
-    getTableById: builder.query<any, string>({ query: (id) => `/tables/${id}` }),
-    updateTable: builder.mutation<any, { id: string; data: any }>({
+    getTableById: build.query<any, string>({ query: (id) => `/tables/${id}` }),
+    updateTable: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/tables/${id}`, method: "PUT", body: data }),
     }),
-    deleteTable: builder.mutation<any, string>({
+    deleteTable: build.mutation<any, string>({
       query: (id) => ({ url: `/tables/${id}`, method: "DELETE" }),
     }),
-    getTablesByRestaurant: builder.query<any, string>({
+    getTablesByRestaurant: build.query<any, string>({
       query: (restaurantId) => `/tables/restaurant/${restaurantId}`,
     }),
-    updateTableStatus: builder.mutation<any, any>({
+    updateTableStatus: build.mutation<any, any>({
       query: (data) => ({ url: `/tables/status`, method: "PUT", body: data }),
     }),
-    checkTableAvailability: builder.mutation<any, any>({
+    checkTableAvailability: build.mutation<any, any>({
       query: (data) => ({ url: `/tables/availability`, method: "POST", body: data }),
     }),
 
     // Reservations
-    getAllReservations: builder.query<ReservationDataColumn[], void>({
+    getAllReservations: build.query<ReservationDataColumn[], void>({
       query: () => ({
         url: `/reservation`,
       }),
       providesTags: ["Reservation"],
     }),
-    updateStatusReservation: builder.mutation<void, { id: string, status: ReservationStatusEnum }>({
+    updateStatusReservation: build.mutation<void, { id: string, status: ReservationStatusEnum }>({
       query: ({ id, status }) => ({
         url: `/reservation/${id}`,
         method: "PATCH",
         body: status,
       })
     }),
-    createReservation: builder.mutation<any, any>({
+    createReservation: build.mutation<any, any>({
       query: (data) => ({
         url: `/reservation`,
         method: "POST",
         body: data
       }),
     }),
-    getReservations: builder.query<any, Record<string, any> | void>({
+    getReservations: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: `/reservations`,
         params: params ?? {}
       }),
     }),
-    getTodayReservations: builder.query<any, void>({ query: () => `/reservations/today` }),
-    getUpcomingReservations: builder.query<any, void>({ query: () => `/reservations/upcoming` }),
-    checkAvailability: builder.mutation<any, any>({
+    getTodayReservations: build.query<any, void>({ query: () => `/reservations/today` }),
+    getUpcomingReservations: build.query<any, void>({ query: () => `/reservations/upcoming` }),
+    checkAvailability: build.mutation<any, any>({
       query: (data) => ({ url: `/reservations/check-availability`, method: "POST", body: data }),
     }),
-    createWalkIn: builder.mutation<any, any>({
+    createWalkIn: build.mutation<any, any>({
       query: (data) => ({ url: `/reservations/walk-in`, method: "POST", body: data }),
     }),
-    bulkUpdateReservations: builder.mutation<any, any>({
+    bulkUpdateReservations: build.mutation<any, any>({
       query: (data) => ({ url: `/reservations/bulk-update`, method: "PATCH", body: data }),
     }),
-    reservationAnalytics: builder.mutation<any, any>({
+    reservationAnalytics: build.mutation<any, any>({
       query: (data) => ({ url: `/reservations/analytics`, method: "POST", body: data }),
     }),
-    getReservationById: builder.query<any, string>({ query: (id) => `/reservations/${id}` }),
-    updateReservation: builder.mutation<any, { id: string; data: any }>({
+    getReservationById: build.query<any, string>({ query: (id) => `/reservations/${id}` }),
+    updateReservation: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/reservations/${id}`, method: "PUT", body: data }),
     }),
-    updateReservationStatus: builder.mutation<any, { id: string; data: any }>({
+    updateReservationStatus: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({ url: `/reservations/${id}/status`, method: "PATCH", body: data }),
     }),
-    deleteReservation: builder.mutation<any, string>({
+    deleteReservation: build.mutation<any, string>({
       query: (id) => ({ url: `/reservations/${id}`, method: "DELETE" }),
     }),
 
     // Reviews
-    createRestaurantReview: builder.mutation<any, any>({
+    createRestaurantReview: build.mutation<any, any>({
       query: (data) => ({ url: `/reviews/restaurant`, method: "POST", body: data }),
     }),
-    createMenuItemReview: builder.mutation<any, any>({
+    createMenuItemReview: build.mutation<any, any>({
       query: (data) => ({ url: `/reviews/menu-item`, method: "POST", body: data }),
     }),
-    createOrderReview: builder.mutation<any, any>({
+    createOrderReview: build.mutation<any, any>({
       query: (data) => ({ url: `/reviews/order`, method: "POST", body: data }),
     }),
-    getReviews: builder.query<any, Record<string, any> | void>({
+    getReviews: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/reviews`, params: params ?? {} }),
     }),
-    getReviewStats: builder.query<any, void>({ query: () => `/reviews/stats` }),
-    getMyReviews: builder.query<any, void>({ query: () => `/reviews/my-reviews` }),
-    getReviewById: builder.query<any, string>({ query: (id) => `/reviews/${id}` }),
-    updateReview: builder.mutation<any, { reviewId: string; data: any }>({
+    getReviewStats: build.query<any, void>({ query: () => `/reviews/stats` }),
+    getMyReviews: build.query<any, void>({ query: () => `/reviews/my-reviews` }),
+    getReviewById: build.query<any, string>({ query: (id) => `/reviews/${id}` }),
+    updateReview: build.mutation<any, { reviewId: string; data: any }>({
       query: ({ reviewId, data }) => ({ url: `/reviews/${reviewId}`, method: "PUT", body: data }),
     }),
-    deleteReview: builder.mutation<any, string>({
+    deleteReview: build.mutation<any, string>({
       query: (reviewId) => ({ url: `/reviews/${reviewId}`, method: "DELETE" }),
     }),
-    addReviewResponse: builder.mutation<any, { reviewId: string; data: any }>({
+    addReviewResponse: build.mutation<any, { reviewId: string; data: any }>({
       query: ({ reviewId, data }) => ({ url: `/reviews/${reviewId}/response`, method: "POST", body: data }),
     }),
-    bulkReviewAction: builder.mutation<any, any>({
+    bulkReviewAction: build.mutation<any, any>({
       query: (data) => ({ url: `/reviews/bulk-action`, method: "POST", body: data }),
     }),
-    getRestaurantReviews: builder.query<any, string>({
+    getRestaurantReviews: build.query<any, string>({
       query: (restaurantId) => `/reviews/restaurant/${restaurantId}`,
     }),
-    getRestaurantReviewStats: builder.query<any, string>({
+    getRestaurantReviewStats: build.query<any, string>({
       query: (restaurantId) => `/reviews/restaurant/${restaurantId}/stats`,
     }),
-    getMenuItemReviews: builder.query<any, string>({
+    getMenuItemReviews: build.query<any, string>({
       query: (menuItemId) => `/reviews/menu-item/${menuItemId}`,
     }),
-    getMenuItemReviewStats: builder.query<any, string>({
+    getMenuItemReviewStats: build.query<any, string>({
       query: (menuItemId) => `/reviews/menu-item/${menuItemId}/stats`,
     }),
 
     // Uploads
-    uploadAvatar: builder.mutation<any, FormData>({
+    uploadAvatar: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/avatar`, method: "POST", body: formData }),
     }),
-    uploadFile: builder.mutation<any, FormData>({
+    uploadFile: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/file`, method: "POST", body: formData }),
     }),
-    uploadCategoryImage: builder.mutation<any, FormData>({
+    uploadCategoryImage: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/categories`, method: "POST", body: formData }),
     }),
-    uploadMenuImage: builder.mutation<any, FormData>({
+    uploadMenuImage: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/menus`, method: "POST", body: formData }),
     }),
-    uploadMenuItemImage: builder.mutation<any, FormData>({
+    uploadMenuItemImage: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/menu-items`, method: "POST", body: formData }),
     }),
-    uploadRestaurantLogo: builder.mutation<any, FormData>({
+    uploadRestaurantLogo: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/restaurants/logo`, method: "POST", body: formData }),
     }),
-    uploadRestaurantCover: builder.mutation<any, FormData>({
+    uploadRestaurantCover: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/restaurants/cover`, method: "POST", body: formData }),
     }),
 
@@ -1048,7 +1045,7 @@ export const api = createApi({
     USER CLERK
     ===============
     */
-    // updateUserClerk: builder.mutation<User, Partial<User> & { id: string }>({
+    // updateUserClerk: build.mutation<User, Partial<User> & { id: string }>({
     //   query: ({ id, ...updatedUser }) => ({
     //     url: `users/clerk/${id}`,
     //     method: "PUT",
@@ -1212,33 +1209,33 @@ export const api = createApi({
     // }),
 
     // ========== NOTIFICATION API ENDPOINTS ==========
-    getAllNotifications: builder.query<any[], void>({
+    getAllNotifications: build.query<any[], void>({
       query: () => "/notification",
       providesTags: ["Notification"],
     }),
-    getNotificationById: builder.query<any, string>({
+    getNotificationById: build.query<any, string>({
       query: (id) => `/notification/${id}`,
       providesTags: ["Notification"],
     }),
-    getMyNotifications: builder.query<any[], void>({
+    getMyNotifications: build.query<any[], void>({
       query: () => "/notification/me",
       providesTags: ["Notification"],
     }),
-    markNotificationAsRead: builder.mutation<any, string>({
+    markNotificationAsRead: build.mutation<any, string>({
       query: (id) => ({
         url: `/notifications/${id}/read`,
         method: "PATCH",
       }),
       invalidatesTags: ["Notification"],
     }),
-    markAllNotificationsAsRead: builder.mutation<any, void>({
+    markAllNotificationsAsRead: build.mutation<any, void>({
       query: () => ({
         url: "/notification/read-all",
         method: "PATCH",
       }),
       invalidatesTags: ["Notification"],
     }),
-    deleteNotification: builder.mutation<any, string>({
+    deleteNotification: build.mutation<any, string>({
       query: (id) => ({
         url: `/notification/${id}`,
         method: "DELETE",
@@ -1247,15 +1244,15 @@ export const api = createApi({
     }),
 
     // ========== ORGANIZATION API ENDPOINTS ==========
-    getAllOrganizations: builder.query<any[], void>({
+    getAllOrganizations: build.query<any[], void>({
       query: () => "/organization",
       providesTags: ["Organization"],
     }),
-    getOrganizationById: builder.query<any, string>({
+    getOrganizationById: build.query<any, string>({
       query: (id) => `/organization/${id}`,
       providesTags: ["Organization"],
     }),
-    createOrganization: builder.mutation<any, any>({
+    createOrganization: build.mutation<any, any>({
       query: (data) => ({
         url: "/organization",
         method: "POST",
@@ -1263,7 +1260,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Organization"],
     }),
-    updateOrganization: builder.mutation<any, { id: string; data: any }>({
+    updateOrganization: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/organization/${id}`,
         method: "PUT",
@@ -1271,18 +1268,18 @@ export const api = createApi({
       }),
       invalidatesTags: ["Organization"],
     }),
-    deleteOrganization: builder.mutation<any, string>({
+    deleteOrganization: build.mutation<any, string>({
       query: (id) => ({
         url: `/organization/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Organization"],
     }),
-    getOrganizationMembers: builder.query<any[], string>({
+    getOrganizationMembers: build.query<any[], string>({
       query: (id) => `/organization/${id}/members`,
       providesTags: ["Organization"],
     }),
-    addOrganizationMember: builder.mutation<any, { id: string; data: any }>({
+    addOrganizationMember: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/organization/${id}/member`,
         method: "POST",
@@ -1290,7 +1287,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Organization"],
     }),
-    removeOrganizationMember: builder.mutation<any, { orgId: string; memberId: string }>({
+    removeOrganizationMember: build.mutation<any, { orgId: string; memberId: string }>({
       query: ({ orgId, memberId }) => ({
         url: `/organization/${orgId}/members/${memberId}`,
         method: "DELETE",
@@ -1299,15 +1296,15 @@ export const api = createApi({
     }),
 
     // ========== SUPPLY API ENDPOINTS ==========
-    getAllSupplies: builder.query<any[], void>({
+    getAllSupplies: build.query<any[], void>({
       query: () => "/supply",
       providesTags: ["Supply"],
     }),
-    getSupplyById: builder.query<any, string>({
+    getSupplyById: build.query<any, string>({
       query: (id) => `/supply/${id}`,
       providesTags: ["Supply"],
     }),
-    createSupply: builder.mutation<any, any>({
+    createSupply: build.mutation<any, any>({
       query: (data) => ({
         url: "/supply",
         method: "POST",
@@ -1315,7 +1312,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
-    updateSupply: builder.mutation<any, { id: string; data: any }>({
+    updateSupply: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/supply/${id}`,
         method: "PUT",
@@ -1323,18 +1320,18 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
-    deleteSupply: builder.mutation<any, string>({
+    deleteSupply: build.mutation<any, string>({
       query: (id) => ({
         url: `/supply/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Supply"],
     }),
-    getSuppliers: builder.query<any[], void>({
+    getSuppliers: build.query<any[], void>({
       query: () => "/supplies/suppliers",
       providesTags: ["Supply"],
     }),
-    createSupplier: builder.mutation<any, any>({
+    createSupplier: build.mutation<any, any>({
       query: (data) => ({
         url: "/supply",
         method: "POST",
@@ -1342,11 +1339,11 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
-    getPurchaseOrders: builder.query<any[], void>({
+    getPurchaseOrders: build.query<any[], void>({
       query: () => "/supply/purchase-orders",
       providesTags: ["Supply"],
     }),
-    createPurchaseOrder: builder.mutation<any, any>({
+    createPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
         url: "/supply/purchase-orders",
         method: "POST",
@@ -1356,40 +1353,40 @@ export const api = createApi({
     }),
 
     // ========== ANALYTICS API ENDPOINTS ==========
-    getDashboardAnalytics: builder.query<any, void>({
+    getDashboardAnalytics: build.query<any, void>({
       query: () => "/analytics/dashboard",
       providesTags: ["Analytics"],
     }),
-    getSalesAnalytics: builder.query<any, Record<string, any> | void>({
+    getSalesAnalytics: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/sales",
         params,
       }),
       providesTags: ["Analytics"],
     }),
-    getRevenueAnalytics: builder.query<any, Record<string, any> | void>({
+    getRevenueAnalytics: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/revenue",
         params,
       }),
       providesTags: ["Analytics"],
     }),
-    getCustomerAnalytics: builder.query<any, void>({
+    getCustomerAnalytics: build.query<any, void>({
       query: () => "/analytics/customers",
       providesTags: ["Analytics"],
     }),
-    getProductPerformance: builder.query<any, Record<string, any> | void>({
+    getProductPerformance: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/product-performance",
         params,
       }),
       providesTags: ["Analytics"],
     }),
-    getInventoryAnalytics: builder.query<any, void>({
+    getInventoryAnalytics: build.query<any, void>({
       query: () => "/analytics/inventory",
       providesTags: ["Analytics"],
     }),
-    getStaffPerformance: builder.query<any, Record<string, any> | void>({
+    getStaffPerformance: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/staff-performance",
         params,
@@ -1398,15 +1395,15 @@ export const api = createApi({
     }),
 
     // ========== DELIVERY API ENDPOINTS ==========
-    getAllDeliveries: builder.query<any[], void>({
+    getAllDeliveries: build.query<any[], void>({
       query: () => "/delivery",
       providesTags: ["Delivery"],
     }),
-    getDeliveryById: builder.query<any, string>({
+    getDeliveryById: build.query<any, string>({
       query: (id) => `/delivery/${id}`,
       providesTags: ["Delivery"],
     }),
-    createDelivery: builder.mutation<any, any>({
+    createDelivery: build.mutation<any, any>({
       query: (data) => ({
         url: "/delivery",
         method: "POST",
@@ -1414,7 +1411,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Delivery"],
     }),
-    updateDelivery: builder.mutation<any, { id: string; data: any }>({
+    updateDelivery: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/delivery/${id}`,
         method: "PUT",
@@ -1422,7 +1419,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Delivery"],
     }),
-    updateDeliveryStatus: builder.mutation<any, { id: string; status: string }>({
+    updateDeliveryStatus: build.mutation<any, { id: string; status: string }>({
       query: ({ id, status }) => ({
         url: `/delivery/${id}/status`,
         method: "PATCH",
@@ -1430,7 +1427,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Delivery"],
     }),
-    assignDeliveryDriver: builder.mutation<any, { id: string; driverId: string }>({
+    assignDeliveryDriver: build.mutation<any, { id: string; driverId: string }>({
       query: ({ id, driverId }) => ({
         url: `/delivery/${id}/assign`,
         method: "PATCH",
@@ -1438,25 +1435,25 @@ export const api = createApi({
       }),
       invalidatesTags: ["Delivery"],
     }),
-    trackDelivery: builder.query<any, string>({
+    trackDelivery: build.query<any, string>({
       query: (id) => `/delivery/${id}/track`,
       providesTags: ["Delivery"],
     }),
-    getDeliveryDrivers: builder.query<any[], void>({
+    getDeliveryDrivers: build.query<any[], void>({
       query: () => "/delivery/drivers",
       providesTags: ["Delivery"],
     }),
 
     // ========== FEEDBACK API ENDPOINTS ==========
-    getAllFeedbacks: builder.query<any[], void>({
+    getAllFeedbacks: build.query<any[], void>({
       query: () => "/feedbacks",
       providesTags: ["Feedback"],
     }),
-    getFeedbackById: builder.query<any, string>({
+    getFeedbackById: build.query<any, string>({
       query: (id) => `/feedbacks/${id}`,
       providesTags: ["Feedback"],
     }),
-    createFeedback: builder.mutation<any, any>({
+    createFeedback: build.mutation<any, any>({
       query: (data) => ({
         url: "/feedbacks",
         method: "POST",
@@ -1464,7 +1461,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Feedback"],
     }),
-    updateFeedback: builder.mutation<any, { id: string; data: any }>({
+    updateFeedback: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/feedbacks/${id}`,
         method: "PUT",
@@ -1472,22 +1469,22 @@ export const api = createApi({
       }),
       invalidatesTags: ["Feedback"],
     }),
-    deleteFeedback: builder.mutation<any, string>({
+    deleteFeedback: build.mutation<any, string>({
       query: (id) => ({
         url: `/feedbacks/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Feedback"],
     }),
-    getRestaurantFeedbacks: builder.query<any[], string>({
+    getRestaurantFeedbacks: build.query<any[], string>({
       query: (restaurantId) => `/feedbacks/restaurant/${restaurantId}`,
       providesTags: ["Feedback"],
     }),
-    getMenuItemFeedbacks: builder.query<any[], string>({
+    getMenuItemFeedbacks: build.query<any[], string>({
       query: (menuItemId) => `/feedbacks/menu-item/${menuItemId}`,
       providesTags: ["Feedback"],
     }),
-    respondToFeedback: builder.mutation<any, { id: string; response: string }>({
+    respondToFeedback: build.mutation<any, { id: string; response: string }>({
       query: ({ id, response }) => ({
         url: `/feedbacks/${id}/respond`,
         method: "POST",
@@ -1497,15 +1494,15 @@ export const api = createApi({
     }),
 
     // ========== FINANCE API ENDPOINTS ==========
-    getAllTransactions: builder.query<any[], void>({
+    getAllTransactions: build.query<any[], void>({
       query: () => "/finance/transactions",
       providesTags: ["Finance"],
     }),
-    getTransactionById: builder.query<any, string>({
+    getTransactionById: build.query<any, string>({
       query: (id) => `/finance/transactions/${id}`,
       providesTags: ["Finance"],
     }),
-    createTransaction: builder.mutation<any, any>({
+    createTransaction: build.mutation<any, any>({
       query: (data) => ({
         url: "/finance/transactions",
         method: "POST",
@@ -1513,35 +1510,35 @@ export const api = createApi({
       }),
       invalidatesTags: ["Finance"],
     }),
-    getFinancialReports: builder.query<any, Record<string, any> | void>({
+    getFinancialReports: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/reports",
         params,
       }),
       providesTags: ["Finance"],
     }),
-    getRevenueSummary: builder.query<any, Record<string, any> | void>({
+    getRevenueSummary: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/revenue-summary",
         params,
       }),
       providesTags: ["Finance"],
     }),
-    getExpenseSummary: builder.query<any, Record<string, any> | void>({
+    getExpenseSummary: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/expense-summary",
         params,
       }),
       providesTags: ["Finance"],
     }),
-    getProfitMargin: builder.query<any, Record<string, any> | void>({
+    getProfitMargin: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/profit-margin",
         params,
       }),
       providesTags: ["Finance"],
     }),
-    exportFinancialReport: builder.mutation<any, { format: string; params?: any }>({
+    exportFinancialReport: build.mutation<any, { format: string; params?: any }>({
       query: ({ format, params }) => ({
         url: `/finance/export/${format}`,
         method: "POST",
@@ -1550,22 +1547,22 @@ export const api = createApi({
     }),
 
     // ========== MARKETPLACE API ENDPOINTS ==========
-    getAllMarketplaceItems: builder.query<any[], void>({
+    getAllMarketplaceItems: build.query<any[], void>({
       query: () => "/marketplace",
       providesTags: ["Marketplace"],
     }),
-    getMarketplaceItemById: builder.query<any, string>({
+    getMarketplaceItemById: build.query<any, string>({
       query: (id) => `/marketplace/${id}`,
       providesTags: ["Marketplace"],
     }),
-    searchMarketplace: builder.query<any[], Record<string, any>>({
+    searchMarketplace: build.query<any[], Record<string, any>>({
       query: (params) => ({
         url: "/marketplace/search",
         params,
       }),
       providesTags: ["Marketplace"],
     }),
-    createMarketplaceListing: builder.mutation<any, any>({
+    createMarketplaceListing: build.mutation<any, any>({
       query: (data) => ({
         url: "/marketplace/listings",
         method: "POST",
@@ -1573,7 +1570,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Marketplace"],
     }),
-    updateMarketplaceListing: builder.mutation<any, { id: string; data: any }>({
+    updateMarketplaceListing: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/marketplace/listings/${id}`,
         method: "PUT",
@@ -1581,18 +1578,18 @@ export const api = createApi({
       }),
       invalidatesTags: ["Marketplace"],
     }),
-    deleteMarketplaceListing: builder.mutation<any, string>({
+    deleteMarketplaceListing: build.mutation<any, string>({
       query: (id) => ({
         url: `/marketplace/listings/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Marketplace"],
     }),
-    getMyListings: builder.query<any[], void>({
+    getMyListings: build.query<any[], void>({
       query: () => "/marketplace/my-listings",
       providesTags: ["Marketplace"],
     }),
-    getFeaturedListings: builder.query<any[], void>({
+    getFeaturedListings: build.query<any[], void>({
       query: () => "/marketplace/featured",
       providesTags: ["Marketplace"],
     }),

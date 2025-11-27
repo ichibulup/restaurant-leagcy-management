@@ -1,9 +1,10 @@
+// @ts-ignore
+import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-// import Provider from "@/state/providers";
-import { ThemeProvider } from "next-themes";
-import { Provider as StoreProvider }  from "@/components/providers/store";
+
+import { ThemeProvider } from "@/components/providers/theme";
+import { StoreProvider }  from "@/components/providers/store";
 import { ToasterProvider } from "@/components/providers/toaster";
 import { AuthProvider } from "@/components/providers/auth";
 
@@ -45,12 +46,7 @@ export default function RootLayout({
       >
       <StoreProvider>
         <AuthProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
+          <ThemeProvider>
             {children}
             <ToasterProvider />
           </ThemeProvider>

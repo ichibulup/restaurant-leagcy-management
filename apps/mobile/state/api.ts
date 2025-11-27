@@ -46,27 +46,200 @@ const baseQueryWithAuth: BaseQueryFn<
 };
 
 export const api = createApi({
-  reducerPath: "api",
   baseQuery: baseQueryWithAuth,
+  reducerPath: "api",
   tagTypes: [
+    "Auth",
     "User",
+    "Restaurant",
     "Order",
-    "OrderItem",
     "Menu",
     "Category",
-    "Restaurant",
-    "Reservation",
-    "Table",
-    "Ingredient",
     "Recipe",
+    "Inventory",
+    "Table",
+    "Reservation",
+    "Promotion",
+    "Voucher",
+    "Analytics",
     "Delivery",
-    "Cart"
+    "Feedback",
+    "Finance",
+    "Marketplace",
+    "Notification",
+    "Organization",
+    "Supply",
+    "Wallet"
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
+    // Login
+    login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
+      query: (data) => ({
+        url: "/auth/login",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Register
+    register: build.mutation<any, {
+      firstName: string;
+      lastName: string;
+      username?: string;
+      email: string;
+      password: string;
+      confirmPassword: string;
+      phoneNumber?: string;
+      phoneCode?: string;
+      termsAccepted: boolean;
+      newsletterSubscription?: boolean;
+    }>({
+      query: (data) => ({
+        url: "/auth/register",
+        method: "POST",
+        body: {
+          email: data.email,
+          password: data.password,
+          username: data.username,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          metadata: {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            username: data.username,
+            phoneNumber: data.phoneNumber,
+            phoneCode: data.phoneCode,
+            newsletterSubscription: data.newsletterSubscription
+          }
+        },
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Logout
+    logout: build.mutation<any, void>({
+      query: () => ({
+        url: "/auth/logout",
+        method: "POST",
+      }),
+      invalidatesTags: ["Auth", "User"],
+    }),
+    
+    // Get current user
     getMe: build.query({
       query: () => "/auth/me",
-      providesTags: ["User"],
+      providesTags: ["Auth", "User"],
+    }),
+
+    // Forgot password
+    forgotPassword: build.mutation<any, { email: string }>({
+      query: (data) => ({
+        url: "/auth/forgot-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Reset password
+    resetPassword: build.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
+      query: (data) => ({
+        url: "/auth/reset-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Change password
+    changePassword: build.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
+      query: (data) => ({
+        url: "/auth/change-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    
+    // Verify email
+    verifyEmail: build.mutation<any, { 
+      email?: string; 
+      token?: string; 
+      token_hash?: string; 
+      access_token?: string;
+      refresh_token?: string;
+      type: string 
+    }>({
+      query: (data) => ({
+        url: "/auth/verify-email",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Resend verification email
+    resendVerificationEmail: build.mutation<any, void>({
+      query: () => ({
+        url: "/auth/resend-verification",
+        method: "POST",
+      }),
+    }),
+    
+    // OAuth login
+    oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string }>({
+      query: (data) => ({
+        url: "/auth/oauth",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Update profile
+    updateProfile: build.mutation<any, {
+      firstName?: string;
+      lastName?: string;
+      username?: string;
+      email?: string;
+      phoneNumber?: string;
+      phoneCode?: string;
+      bio?: string;
+      dateOfBirth?: string;
+      gender?: string;
+      avatarUrl?: string;
+      coverUrl?: string;
+    }>({
+      query: (data) => ({
+        url: "/auth/profile",
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Auth", "User"],
+    }),
+    
+    // Get user sessions
+    getUserSessions: build.query<any[], void>({
+      query: () => "/auth/sessions",
+      providesTags: ["Auth"],
+    }),
+    
+    // Revoke session
+    revokeSession: build.mutation<any, { sessionId: string }>({
+      query: (data) => ({
+        url: "/auth/sessions/revoke",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+    
+    // Revoke all sessions
+    revokeAllSessions: build.mutation<any, void>({
+      query: () => ({
+        url: "/auth/sessions/revoke-all",
+        method: "POST",
+      }),
+      invalidatesTags: ["Auth"],
     }),
 
     // ============= USERS =============
@@ -288,8 +461,21 @@ export const api = createApi({
 
 // Export hooks for usage in components
 export const {
-  // Auth
+  // Authentication API Hooks
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutMutation,
   useGetMeQuery,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useChangePasswordMutation,
+  useVerifyEmailMutation,
+  useResendVerificationEmailMutation,
+  useOauthLoginMutation,
+  useUpdateProfileMutation,
+  useGetUserSessionsQuery,
+  useRevokeSessionMutation,
+  useRevokeAllSessionsMutation,
   
   // Users
   useGetAllUsersQuery,
