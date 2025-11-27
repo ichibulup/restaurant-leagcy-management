@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { SocialConnections } from "@/components/form/auth/social-connections";
-import { loginSchema, type LoginInput } from "@/schemas/authSchemas";
+import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 

@@ -66,7 +66,7 @@ export const useAppDispatch = () => useDispatch<AppDispatch>();
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
 
 /* PROVIDER COMPONENT */
-export default function StoreProvider({ children }: { children: ReactNode }) {
+export default function ReduxProvider({ children }: { children: ReactNode }) {
   // Sử dụng useRef để đảm bảo store chỉ được tạo một lần
   const storeRef = useRef<AppStore | null>(null);
   if (!storeRef.current) {

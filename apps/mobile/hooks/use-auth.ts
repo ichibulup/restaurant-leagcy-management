@@ -2,21 +2,339 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import type { User } from '@supabase/supabase-js';
 import {
-
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutMutation,
+  useGetMeQuery,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useChangePasswordMutation,
+  useVerifyEmailMutation,
+  useResendVerificationEmailMutation,
+  useOauthLoginMutation,
+  useUpdateProfileMutation,
+  useGetUserSessionsQuery,
+  useRevokeSessionMutation,
+  useRevokeAllSessionsMutation,
 } from '@/state/api';
-
 import { createClient } from '@/lib/supabase/client';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  // const supabase = createClient();
+  const supabase = createClient();
+
+  // Redux Query hooks
+  const [loginMutation] = useLoginMutation();
+  const [registerMutation] = useRegisterMutation();
+  const [logoutMutation] = useLogoutMutation();
+  const [forgotPasswordMutation] = useForgotPasswordMutation();
+  const [resetPasswordMutation] = useResetPasswordMutation();
+  const [changePasswordMutation] = useChangePasswordMutation();
+  const [verifyEmailMutation] = useVerifyEmailMutation();
+  const [resendVerificationEmailMutation] = useResendVerificationEmailMutation();
+  const [oauthLoginMutation] = useOauthLoginMutation();
+  const [updateProfileMutation] = useUpdateProfileMutation();
+  const [revokeSessionMutation] = useRevokeSessionMutation();
+  const [revokeAllSessionsMutation] = useRevokeAllSessionsMutation();
+
+  // Check auth status via Next.js API route (can read httpOnly cookies)
+  const [hasAccessToken, setHasAccessToken] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        fetch('/api/auth/status', { credentials: 'include' })
+          .then(res => res.json())
+          .then(data => setHasAccessToken(data.authenticated))
+          .catch(() => setHasAccessToken(false));
+      } catch (e) {
+
+      } finally {
+
+      }
+    }
+  }, []);
+
+  // Get current user from Express API - only if we have access token
+  const { data: meData, isLoading: isMeLoading, refetch: refetchMe } = useGetMeQuery(undefined, {
+    skip: !hasAccessToken // Skip query if no access token
+  });
+  
+  // Only fetch sessions when needed, not on every mount
+  const { data: sessionsData } = useGetUserSessionsQuery(undefined, {
+    skip: !user // Only fetch when user is logged in
+  });
+
+  useEffect(() => {
+    const getUser = async () => {
+      try {
+        // Only refetch if we have access token
+        if (!hasAccessToken) {
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+        
+        // Lấy user từ Express API
+        const result = await refetchMe();
+
+        if (result.data?.authenticated && result.data.user) {
+          setUser(result.data.user);
+        } else if (result.error) {
+          setUser(null);
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Error fetching user:', error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    getUser();
+
+    // Listen to Supabase auth changes for OAuth
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          // Sync user to Express backend
+          try {
+            await oauthLoginMutation({
+              provider: 'supabase',
+              code: session.access_token,
+            }).unwrap();
+            await refetchMe();
+            router.reload();
+          } catch (error) {
+            console.error('Error syncing OAuth user:', error);
+          }
+        }
+        if (event === 'SIGNED_OUT') {
+          setUser(null);
+          router.push('/sign-in');
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, [hasAccessToken, router, supabase.auth, oauthLoginMutation, refetchMe]);
+
+  // Update user state when meData changes
+  useEffect(() => {
+    if (meData?.authenticated && meData.user) {
+      setUser(meData.user);
+    } else {
+      setUser(null);
+    }
+    setLoading(isMeLoading);
+  }, [meData, isMeLoading]);
+
+  const signIn = async (identifier: string, password: string) => {
+    try {
+      const result = await loginMutation({
+        identifier,
+        password,
+      }).unwrap();
+
+      console.log(result);
+      
+      if (result.authenticated) {
+        // Set user directly from login response (no need to refetch)
+        // await refetchMe();
+        setUser(result.user);
+        setHasAccessToken(true);
+        setLoading(false);
+        return { data: result, error: null };
+      }
+      return { data: null, error: { message: result.message || 'Login failed' } };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Login failed' } };
+    }
+  };
+
+  const signUp = async (data: {
+    firstName: string;
+    lastName: string;
+    username?: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    phoneNumber?: string;
+    phoneCode?: string;
+    termsAccepted: boolean;
+    newsletterSubscription?: boolean;
+  }) => {
+    try {
+      console.log('useAuth signUp: Starting registration with data:', data);
+      const result = await registerMutation(data).unwrap();
+      console.log('useAuth signUp: Registration successful:', result);
+      return { data: result, error: null };
+    } catch (error: any) {
+      console.error('useAuth signUp: Registration failed:', error);
+      const errorMessage = error.data?.message || error.message || 'Registration failed';
+      console.error('useAuth signUp: Error message:', errorMessage);
+      return { data: null, error: { message: errorMessage } };
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      await logoutMutation().unwrap();
+      setUser(null);
+      return { error: null };
+    } catch (error: any) {
+      return { error: { message: error.data?.message || error.message || 'Logout failed' } };
+    }
+  };
+
+  const resetPassword = async (email: string) => {
+    try {
+      const result = await forgotPasswordMutation({ email }).unwrap();
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Reset password failed' } };
+    }
+  };
+
+  const updatePassword = async (data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmNewPassword: string;
+  }) => {
+    try {
+      const result = await changePasswordMutation(data).unwrap();
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Password update failed' } };
+    }
+  };
+
+  const signInWithOAuth = async (provider: 'google' | 'facebook' | 'apple') => {
+    try {
+      // Force localhost:3000 for OAuth redirect with provider parameter
+      const redirectUrl = process.env.NODE_ENV === 'development' 
+        ? `http://localhost:3000/auth/callback?provider=${provider}`
+        : `${window.location.origin}/auth/callback?provider=${provider}`;
+        
+      console.log('OAuth redirect URL:', redirectUrl);
+      
+      // Redirect to Supabase OAuth
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: redirectUrl,
+        },
+      });
+      return { data, error };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'OAuth login failed' } };
+    }
+  };
+
+  const verifyEmail = async (data: { 
+    email?: string; 
+    token?: string; 
+    token_hash?: string; 
+    access_token?: string;
+    refresh_token?: string;
+    type: string 
+  }) => {
+    try {
+      console.log('useAuth verifyEmail: Starting verification with data:', {
+        hasEmail: !!data.email,
+        hasToken: !!data.token,
+        hasTokenHash: !!data.token_hash,
+        hasAccessToken: !!data.access_token,
+        hasRefreshToken: !!data.refresh_token,
+        type: data.type
+      });
+      const result = await verifyEmailMutation(data).unwrap();
+      console.log('useAuth verifyEmail: Verification successful:', {
+        hasUser: !!result.user,
+        hasSession: !!result.session
+      });
+      if (result.user) {
+        setUser(result.user);
+        await refetchMe();
+      }
+      return { data: result, error: null };
+    } catch (error: any) {
+      console.error('useAuth verifyEmail: Verification failed:', error);
+      return { data: null, error: { message: error.data?.message || error.message || 'Email verification failed' } };
+    }
+  };
+
+  const resendVerificationEmail = async () => {
+    try {
+      const result = await resendVerificationEmailMutation().unwrap();
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Resend verification failed' } };
+    }
+  };
+
+  const updateProfile = async (data: {
+    firstName?: string;
+    lastName?: string;
+    username?: string;
+    email?: string;
+    phoneNumber?: string;
+    phoneCode?: string;
+    bio?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    avatarUrl?: string;
+    coverUrl?: string;
+  }) => {
+    try {
+      const result = await updateProfileMutation(data).unwrap();
+      if (result.user) {
+        setUser(result.user);
+        await refetchMe();
+      }
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Profile update failed' } };
+    }
+  };
+
+  const revokeSession = async (sessionId: string) => {
+    try {
+      const result = await revokeSessionMutation({ sessionId }).unwrap();
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'Session revocation failed' } };
+    }
+  };
+
+  const revokeAllSessions = async () => {
+    try {
+      const result = await revokeAllSessionsMutation().unwrap();
+      return { data: result, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.data?.message || error.message || 'All sessions revocation failed' } };
+    }
+  };
 
   return {
     user,
     loading,
-
-    // refetchUser: refetchMe,
-  }
+    sessions: sessionsData || [],
+    signIn,
+    signUp,
+    signOut,
+    resetPassword,
+    updatePassword,
+    signInWithOAuth,
+    verifyEmail,
+    resendVerificationEmail,
+    updateProfile,
+    revokeSession,
+    revokeAllSessions,
+    refetchUser: refetchMe,
+  };
 }

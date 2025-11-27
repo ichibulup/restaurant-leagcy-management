@@ -1,14 +1,14 @@
 "use client";
 
 import React, { ReactNode, ReactElement } from "react";
-import StoreProvider from "@/state/redux";
+import ReduxProvider from "@/state/redux";
 
-export const Provider = ({
+export const StoreProvider = ({
   children
 }: {
   children: ReactNode
 }): ReactElement => {
-  return <StoreProvider>{children}</StoreProvider>;
+  return <ReduxProvider>{children}</ReduxProvider>;
 };
 
 // export default Providers;

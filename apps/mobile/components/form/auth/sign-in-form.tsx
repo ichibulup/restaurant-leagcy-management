@@ -11,23 +11,87 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import * as React from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Pressable, Animated, Easing, type TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useAuth } from '@/hooks/use-auth';
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema, type LoginInput } from "@/schemas/auth";
 
 export function SignInForm() {
-  const passwordInputRef = React.useRef<TextInput>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const passwordInputRef = useRef<TextInput>(null);
   const router = useRouter();
-  const scaleAnim = React.useRef(new Animated.Value(1)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const { signIn, signInWithOAuth, user } = useAuth();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      identifier: "",
+      password: "",
+      remember_me: false,
+    },
+  });
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (user) {
+      router.push("/");
+    }
+  }, [user, router]);
 
   function onEmailSubmitEditing() {
     passwordInputRef.current?.focus();
   }
 
-  function onSubmit() {
-    // TODO: Submit form and navigate to protected screen if successful
-    router.replace('/(main)');
-  }
+  // function onSubmit() {
+  //   // TODO: Submit form and navigate to protected screen if successful
+  //   router.replace('/(main)');
+  // }
+
+  const onSubmit = async (data: LoginInput) => {
+    setIsLoading(true);
+    try {
+      const { error } = await signIn(data.identifier, data.password);
+
+      if (error) {
+        // toast.error(error.message);
+        return;
+      }
+
+      // toast.success("Đăng nhập thành công!");
+      router.replace('/(main)');
+    } catch (error) {
+      // toast.error("Có lỗi xảy ra khi đăng nhập");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOAuthSignIn = async (provider: 'google' | 'facebook' | 'apple') => {
+    setIsLoading(true);
+    try {
+      const { error } = await signInWithOAuth(provider);
+
+      if (error) {
+        // toast.error(error.message);
+        return;
+      }
+    } catch (error) {
+      // toast.error("Có lỗi xảy ra khi đăng nhập");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <View className="gap-6">

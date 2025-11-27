@@ -246,69 +246,96 @@ export const User = {
       const avatarUrl = u.user_metadata?.avatar_url ?? undefined;
       const emailVerifiedAt = u.email_confirmed_at ? new Date(u.email_confirmed_at) : undefined;
 
-      // Use a single transaction to avoid multiple queries
-      const dbUser = await prisma.$transaction(async (tx) => {
-        const user = await tx.user.upsert({
-          where: { id: u.id },
-          create: {
-            id: u.id,
-            email: email ?? `unknown+${u.id}@example.local`,
-            emailNormalized: normalizedEmail || `unknown+${u.id}@example.local`,
-            fullName,
-            avatarUrl,
-            emailVerifiedAt,
-            role: UserRole.customer,
-            status: "active",
-            lastSignInAt: new Date(),
-            publicMetadata: u.user_metadata ?? {},
-            externalAccounts: u.identities ? { identities: u.identities } : undefined,
-          },
-          update: {
-            email: email ?? undefined,
-            emailNormalized: normalizedEmail || undefined,
-            fullName,
-            avatarUrl,
-            emailVerifiedAt,
-            lastSignInAt: new Date(),
-            publicMetadata: u.user_metadata ?? {},
-            externalAccounts: u.identities ? { identities: u.identities } : undefined,
-          },
-        });
-
-        // Process identities in the same transaction
-        for (const ident of u.identities ?? []) {
-          const provider = mapProvider(ident.provider);
-          if (!provider) continue;
-          const providerUserId =
-            ident.id || ident.user_id || ident.identity_data?.sub || undefined;
-          if (!providerUserId) continue;
-
-          const identEmail = ident.identity_data?.email ?? email ?? undefined;
-          const emailVerified =
-            ident.identity_data?.email_verified ??
-            (u.email_confirmed_at ? true : undefined);
-
-          // await tx.userIdentity.upsert({
-          //   where: { provider_providerUserId: { provider, providerUserId } },
-          //   create: {
-          //     userId: user.id,
-          //     provider,
-          //     providerUserId,
-          //     email: identEmail,
-          //     emailVerified: emailVerified ?? undefined,
-          //     raw: ident as any,
-          //   },
-          //   update: {
-          //     userId: user.id,
-          //     email: identEmail,
-          //     emailVerified: emailVerified ?? undefined,
-          //     raw: ident as any,
-          //   },
-          // });
-        }
-
-        return user;
+      // No need for transaction with single upsert
+      const dbUser = await prisma.user.upsert({
+        where: { id: u.id },
+        create: {
+          id: u.id,
+          email: email ?? `unknown+${u.id}@example.local`,
+          emailNormalized: normalizedEmail || `unknown+${u.id}@example.local`,
+          fullName,
+          avatarUrl,
+          emailVerifiedAt,
+          role: UserRole.customer,
+          status: "active",
+          lastSignInAt: new Date(),
+          publicMetadata: u.user_metadata ?? {},
+          externalAccounts: u.identities ? { identities: u.identities } : undefined,
+        },
+        update: {
+          email: email ?? undefined,
+          emailNormalized: normalizedEmail || undefined,
+          fullName,
+          avatarUrl,
+          emailVerifiedAt,
+          lastSignInAt: new Date(),
+          publicMetadata: u.user_metadata ?? {},
+          externalAccounts: u.identities ? { identities: u.identities } : undefined,
+        },
       });
+      // // Use a single transaction to avoid multiple queries
+      // const dbUser = await prisma.$transaction(async (tx) => {
+      //   const user = await tx.user.upsert({
+      //     where: { id: u.id },
+      //     create: {
+      //       id: u.id,
+      //       email: email ?? `unknown+${u.id}@example.local`,
+      //       emailNormalized: normalizedEmail || `unknown+${u.id}@example.local`,
+      //       fullName,
+      //       avatarUrl,
+      //       emailVerifiedAt,
+      //       role: UserRole.customer,
+      //       status: "active",
+      //       lastSignInAt: new Date(),
+      //       publicMetadata: u.user_metadata ?? {},
+      //       externalAccounts: u.identities ? { identities: u.identities } : undefined,
+      //     },
+      //     update: {
+      //       email: email ?? undefined,
+      //       emailNormalized: normalizedEmail || undefined,
+      //       fullName,
+      //       avatarUrl,
+      //       emailVerifiedAt,
+      //       lastSignInAt: new Date(),
+      //       publicMetadata: u.user_metadata ?? {},
+      //       externalAccounts: u.identities ? { identities: u.identities } : undefined,
+      //     },
+      //   });
+
+      //   // Process identities in the same transaction
+      //   for (const ident of u.identities ?? []) {
+      //     const provider = mapProvider(ident.provider);
+      //     if (!provider) continue;
+      //     const providerUserId =
+      //       ident.id || ident.user_id || ident.identity_data?.sub || undefined;
+      //     if (!providerUserId) continue;
+
+      //     const identEmail = ident.identity_data?.email ?? email ?? undefined;
+      //     const emailVerified =
+      //       ident.identity_data?.email_verified ??
+      //       (u.email_confirmed_at ? true : undefined);
+
+      //     // await tx.userIdentity.upsert({
+      //     //   where: { provider_providerUserId: { provider, providerUserId } },
+      //     //   create: {
+      //     //     userId: user.id,
+      //     //     provider,
+      //     //     providerUserId,
+      //     //     email: identEmail,
+      //     //     emailVerified: emailVerified ?? undefined,
+      //     //     raw: ident as any,
+      //     //   },
+      //     //   update: {
+      //     //     userId: user.id,
+      //     //     email: identEmail,
+      //     //     emailVerified: emailVerified ?? undefined,
+      //     //     raw: ident as any,
+      //     //   },
+      //     // });
+      //   }
+
+      //   return user;
+      // });
 
       return dbUser;
     } catch (err) {

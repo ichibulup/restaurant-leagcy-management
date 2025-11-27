@@ -1647,6 +1647,83 @@ export const PropertyTypeIcons: Record<PropertyTypeEnum, LucideIcon> = {
 // Add this constant at the end of the file
 export const NAVBAR_HEIGHT = 52; // in pixels
 
+// ============================================================================
+// ROLE-BASED ROUTE PERMISSIONS
+// ============================================================================
+
+// Public routes that don't require authentication
+export const PUBLIC_ROUTES = [
+  '/',
+  '/sign-in',
+  '/sign-up',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/api',
+  '/_next',
+  '/favicon.ico',
+];
+
+// Protected routes - tất cả các role đã đăng nhập đều có thể truy cập
+export const PROTECTED_ROUTES = [
+  '/setting',
+  '/dashboard',
+  '/profile',
+];
+
+// Master role - full access to all routes
+export const MASTER_ROUTES = ['*'];
+
+// Admin role routes
+export const ADMIN_ROUTES = [
+  '/administrator',
+  '/manager',
+  '/staff',
+  '/customer',
+  '/deliver',
+];
+
+// Manager role routes
+export const MANAGER_ROUTES = [
+  '/manager',
+  '/customer',
+];
+
+// Staff role routes
+export const STAFF_ROUTES = [
+  '/staff',
+];
+
+// Customer role routes
+export const CUSTOMER_ROUTES = [
+  '/customer',
+];
+
+// Deliver role routes
+export const DELIVER_ROUTES = [
+  '/deliver',
+];
+
+// Combined role routes mapping
+export const ROLE_ROUTES: Record<string, string[]> = {
+  master: MASTER_ROUTES,
+  admin: ADMIN_ROUTES,
+  manager: MANAGER_ROUTES,
+  staff: STAFF_ROUTES,
+  customer: CUSTOMER_ROUTES,
+  deliver: DELIVER_ROUTES,
+};
+
+// Default redirect paths for each role
+export const ROLE_DEFAULT_PATHS: Record<string, string> = {
+  master: '/administrator',
+  admin: '/administrator',
+  manager: '/manager',
+  staff: '/staff',
+  customer: '/customer',
+  deliver: '/deliver',
+};
+
 // Test users for development
 export const testUsers = {
   tenant: {
