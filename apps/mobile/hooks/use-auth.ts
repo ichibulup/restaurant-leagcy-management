@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import type { User } from '@supabase/supabase-js';
 import {
   useLoginMutation,
@@ -39,34 +40,40 @@ export function useAuth() {
   const [revokeSessionMutation] = useRevokeSessionMutation();
   const [revokeAllSessionsMutation] = useRevokeAllSessionsMutation();
 
-  // Check auth status via Next.js API route (can read httpOnly cookies)
+  // Check auth status from SecureStore (mobile doesn't have cookies)
   const [hasAccessToken, setHasAccessToken] = useState(false);
+  const segments = useSegments();
   
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const checkToken = async () => {
       try {
-        fetch('/api/auth/status', { credentials: 'include' })
-          .then(res => res.json())
-          .then(data => setHasAccessToken(data.authenticated))
-          .catch(() => setHasAccessToken(false));
+        const token = await SecureStore.getItemAsync('access_token');
+        if (token) {
+          setHasAccessToken(true);
+        } else {
+          setHasAccessToken(false);
+        }
+        // setHasAccessToken(!!token);
       } catch (e) {
-
+        setHasAccessToken(false);
       } finally {
-
+        setLoading(false);
       }
-    }
-  }, []);
+    };
+    checkToken();
+  }, [segments]); // Re-check on navigation changes
 
   // Get current user from Express API - only if we have access token
-  const { data: meData, isLoading: isMeLoading, refetch: refetchMe } = useGetMeQuery(undefined, {
+  const { data: meData, isLoading: isMeLoading, isFetching: isMeFetching, refetch: refetchMe, error: meError } = useGetMeQuery(undefined, {
     skip: !hasAccessToken // Skip query if no access token
   });
   
   // Only fetch sessions when needed, not on every mount
-  const { data: sessionsData } = useGetUserSessionsQuery(undefined, {
+  const { data: sessionsData, refetch: refetchSessions } = useGetUserSessionsQuery(undefined, {
     skip: !user // Only fetch when user is logged in
   });
 
+  // Listen to Supabase auth changes for OAuth only
   useEffect(() => {
     const getUser = async () => {
       try {
@@ -95,9 +102,8 @@ export function useAuth() {
       }
     };
 
-    getUser();
+    // getUser();
 
-    // Listen to Supabase auth changes for OAuth
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
@@ -107,15 +113,19 @@ export function useAuth() {
               provider: 'supabase',
               code: session.access_token,
             }).unwrap();
-            await refetchMe();
-            router.reload();
+            // RTK Query will auto-refetch /auth/me
+            // router.reload();
           } catch (error) {
             console.error('Error syncing OAuth user:', error);
           }
         }
         if (event === 'SIGNED_OUT') {
-          setUser(null);
-          router.push('/sign-in');
+          console.log('useAuth: Supabase SIGNED_OUT event received');
+          // setUser(null);
+          // await SecureStore.deleteItemAsync('access_token');
+          // await SecureStore.deleteItemAsync('refresh_token');
+          // setHasAccessToken(false);
+          // router.push('/sign-in');
         }
       }
     );
@@ -125,15 +135,60 @@ export function useAuth() {
 
   // Update user state when meData changes
   useEffect(() => {
+    // console.log('useAuth useEffect state:', { 
+    //   isMeLoading, 
+    //   isMeFetching, 
+    //   hasData: !!meData, 
+    //   hasError: !!meError, 
+    //   hasAccessToken,
+    //   user: user?.email 
+    // });
+
+    if (isMeLoading || isMeFetching) return;
+
     if (meData?.authenticated && meData.user) {
+      console.log('useAuth useEffect: Setting user from meData');
       setUser(meData.user);
-    } else {
+    } else if (meError || (meData && !meData.authenticated)) {
+      console.log('useAuth useEffect: Clearing user due to error or unauthenticated', { meError, authenticated: meData?.authenticated });
+      // Only clear user if we are not loading/fetching and have an error
+      setUser(null);
+    } else if (!hasAccessToken) {
+      console.log('useAuth useEffect: Clearing user due to no access token');
       setUser(null);
     }
+    
     setLoading(isMeLoading);
-  }, [meData, isMeLoading]);
+  }, [meData, isMeLoading, isMeFetching, hasAccessToken, meError]);
 
   const signIn = async (identifier: string, password: string) => {
+    try {
+      const result = await loginMutation({
+        identifier,
+        password,
+      }).unwrap();
+
+      console.log('useAuth signIn: Login mutation result:', { 
+        authenticated: result.authenticated, 
+        hasUser: !!result.user 
+      });
+      
+      if (result.authenticated) {
+        // Set user directly from login response
+        setUser(result.user);
+        setHasAccessToken(true);
+        setLoading(false);
+        
+        return { data: result, error: null };
+      }
+      return { data: null, error: { message: result.message || 'Login failed' } };
+    } catch (error: any) {
+      console.error('useAuth signIn: Login failed:', error);
+      return { data: null, error: { message: error.data?.message || error.message || 'Login failed' } };
+    }
+  };
+
+  const logIn = async (identifier: string, password: string) => {
     try {
       const result = await loginMutation({
         identifier,
@@ -144,9 +199,8 @@ export function useAuth() {
       
       if (result.authenticated) {
         // Set user directly from login response (no need to refetch)
-        // await refetchMe();
+        await refetchMe();
         setUser(result.user);
-        setHasAccessToken(true);
         setLoading(false);
         return { data: result, error: null };
       }
@@ -184,7 +238,13 @@ export function useAuth() {
   const signOut = async () => {
     try {
       await logoutMutation().unwrap();
+      // Clear tokens from SecureStore
+      await SecureStore.deleteItemAsync('access_token');
+      await SecureStore.deleteItemAsync('refresh_token');
+      await SecureStore.deleteItemAsync('expires_at');
       setUser(null);
+      setHasAccessToken(false);
+      router.replace('/sign-in');
       return { error: null };
     } catch (error: any) {
       return { error: { message: error.data?.message || error.message || 'Logout failed' } };

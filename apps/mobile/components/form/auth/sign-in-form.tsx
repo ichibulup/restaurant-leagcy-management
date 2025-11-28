@@ -22,6 +22,8 @@ import { loginSchema, type LoginInput } from "@/schemas/auth";
 export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const passwordInputRef = useRef<TextInput>(null);
   const router = useRouter();
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -107,16 +109,19 @@ export function SignInForm() {
         <CardContent className="gap-6">
           <View className="gap-6">
             <View className="gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email hoặc Tên đăng nhập</Label>
               <Input
                 id="email"
-                placeholder="Nhập email của bạn"
+                placeholder="Nhập email hoặc tên đăng nhập"
                 keyboardType="email-address"
                 autoComplete="email"
                 autoCapitalize="none"
+                value={identifier}
+                onChangeText={setIdentifier}
                 onSubmitEditing={onEmailSubmitEditing}
                 returnKeyType="next"
                 submitBehavior="submit"
+                editable={!isLoading}
               />
             </View>
             <View className="gap-1.5">
@@ -127,29 +132,49 @@ export function SignInForm() {
                   size="sm"
                   className="web:h-fit ml-auto h-4 px-1 py-0 sm:h-4"
                   onPress={() => {
-                    // TODO: Navigate to forgot password screen
-                  }}>
+                    router.push('/forgot-password');
+                  }}
+                  disabled={isLoading}
+                >
                   <Text className="font-normal leading-4">Quên mật khẩu?</Text>
                 </Button>
               </View>
               <Input
                 ref={passwordInputRef}
                 id="password"
-                secureTextEntry
+                placeholder="Nhập mật khẩu"
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
                 returnKeyType="send"
-                onSubmitEditing={onSubmit}
+                onSubmitEditing={() => onSubmit({
+                  identifier,
+                  password,
+                  remember_me: false,
+                })}
+                editable={!isLoading}
               />
             </View>
-            <Button className="w-full" onPress={onSubmit}>
-              <Text>Đăng nhập</Text>
+            <Button
+              className="w-full"
+              onPress={() => onSubmit({
+                identifier,
+                password,
+                remember_me: false,
+              })}
+              disabled={isLoading}
+            >
+              <Text>{isLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}</Text>
             </Button>
           </View>
           <View className="flex-row justify-center items-center">
             <Text className="text-center text-sm">Chưa có tài khoản?</Text>
             <Pressable
               onPress={() => {
-                router.replace('/sign-up');
-              }}>
+                router.replace('/(auth)/sign-up');
+              }}
+              disabled={isLoading}
+            >
               <Text className="text-sm underline underline-offset-4 ml-2">
                 Đăng ký
               </Text>

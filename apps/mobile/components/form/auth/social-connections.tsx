@@ -31,8 +31,20 @@ const SOCIAL_CONNECTION_STRATEGIES = [
   // },
 ];
 
-export function SocialConnections() {
+interface SocialConnectionsProps {
+  onOAuthSignIn?: (provider: 'google' | 'facebook' | 'apple') => void;
+  isLoading?: boolean;
+}
+
+export function SocialConnections() { // { onOAuthSignIn, isLoading = false }: SocialConnectionsProps
   const { colorScheme } = useColorScheme();
+
+  const handlePress = (type: string) => {
+    // if (onOAuthSignIn) {
+    //   const provider = type.replace('oauth_', '') as 'google' | 'facebook' | 'apple';
+    //   onOAuthSignIn(provider);
+    // }
+  };
 
   return (
     <View className="flex-row gap-2 justify-center items-center">
@@ -43,9 +55,9 @@ export function SocialConnections() {
             variant="outline"
             size="sm"
             className="flex-1"
-            onPress={() => {
-              // TODO: Authenticate with social provider and navigate to protected screen if successful
-            }}>
+            onPress={() => handlePress(strategy.type)}
+            // disabled={isLoading}
+          >
             <Image
               className={cn('size-4', strategy.useTint && Platform.select({ web: 'dark:invert' }))}
               tintColor={Platform.select({

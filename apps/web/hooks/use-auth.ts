@@ -20,6 +20,7 @@ import {
   useRevokeAllSessionsMutation,
 } from '@/state/api';
 import { createClient } from '@/lib/supabase/client';
+import axios from 'axios';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -45,18 +46,23 @@ export function useAuth() {
   const [hasAccessToken, setHasAccessToken] = useState(false);
   
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        fetch('/api/auth/status', { credentials: 'include' })
-          .then(res => res.json())
-          .then(data => setHasAccessToken(data.authenticated))
-          .catch(() => setHasAccessToken(false));
-      } catch (e) {
-
-      } finally {
-
+    const checkToken = async () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const response = await axios.get('/api/auth/status', {
+            withCredentials: true // Quan trọng: để gửi/nhận cookie
+          });
+          
+          // Axios tự động parse JSON, dữ liệu nằm trong response.data
+          setHasAccessToken(response.data.authenticated);
+        } catch (error) {
+          setHasAccessToken(false);
+        } finally {
+          setLoading(false);
+        }
       }
-    }
+    };
+    checkToken();
   }, []);
 
   // Get current user from Express API - only if we have access token

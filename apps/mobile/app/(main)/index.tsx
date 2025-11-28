@@ -35,6 +35,7 @@ import { ThemeToggle } from '@/components/element/theme-toggle';
 import { UserMenu } from '@/components/form/auth/user-menu';
 import { Icon } from "@/components/ui/icon";
 import { HeaderDrawer, HeaderStack } from '@/components/layout/header';
+import { useAuthContext } from '@/components/providers/auth';
 import { useGetAllMenuItemsQuery } from '@/state/api';
 
 const { width } = Dimensions.get('window');
@@ -200,11 +201,15 @@ const promotions = [
 
 export default function HomeScreen() {
   const { colorScheme } = useColorScheme();
-  const { user } = {
-    user: {
-      id: '1',
-    }
-  };
+  const { user, signOut, loading } = useAuthContext();
+
+  // console.log('HomeScreen: Auth state:', { 
+  //   hasUser: !!user, 
+  //   userId: user?.id, 
+  //   userEmail: user?.email,
+  //   loading 
+  // });
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [cartItemCount, setCartItemCount] = useState(3);
 
@@ -214,8 +219,6 @@ export default function HomeScreen() {
     isLoading,
     refetch: refetchMenuItems
   } = useGetAllMenuItemsQuery();
-
-  console.log(menuItems)
 
   const handleCartPress = () => {
     console.log('Navigate to cart');
