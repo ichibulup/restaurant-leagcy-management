@@ -31,6 +31,8 @@ import {
   Pencil,
 } from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
+import { useAuthContext } from "@/components/providers/auth";
+import { useAuth } from "@/hooks/use-auth";
 
 // ===================== Mock data =====================
 const recentBookings = [
@@ -131,18 +133,13 @@ const BookingItem = ({ item }: { item: typeof recentBookings[number] }) => (
 );
 
 export default function ProfileScreen() {
-  const { user } = {
-    user: {
-      id: "1",
-      firstName: "Pro",
-      lastName: "J",
-      email: "",
-      imageUrl: "",
-    }
-  };
-  const { signOut } = {
-    signOut: () => console.log("Signing out...")
-  };
+  const { user, signOut, loading } = useAuthContext();
+  console.log('ProfileScreen: Auth state:', { 
+    hasUser: !!user, 
+    userId: user?.id, 
+    userEmail: user?.email,
+    loading 
+  });
 
   const handleSignOut = () => {
     Alert.alert(
@@ -419,7 +416,7 @@ export default function ProfileScreen() {
             <CardContent>
               <View className="flex-row items-center">
                 <Avatar alt="User Avatar" className="w-20 h-20 mr-4">
-                  <AvatarImage source={{ uri: user?.imageUrl }} />
+                  {/* <AvatarImage source={{ uri: user?.imageUrl }} /> */}
                   <AvatarFallback>
                     <Text className="text-lg font-bold">
                       {/*{user?.firstName?.charAt(0) || user?.emailAddresses[0]?.emailAddress.charAt(0)}*/}

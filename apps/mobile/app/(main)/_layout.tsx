@@ -39,8 +39,12 @@ import {
   UtensilsCrossed,
 } from "lucide-react-native";
 import { NotificationProvider, useNotifications } from '@/hooks/notification-context';
+import { useAuthContext } from '@/components/providers/auth';
 
 export default function MainLayout() {
+  const { user } = useAuthContext()
+  // console.log(user);
+
   return (
     <>
       <NotificationProvider>

@@ -10,6 +10,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider } from '@/components/providers/theme';
 import { StoreProvider } from '@/components/providers/store';
+import { AuthProvider } from '@/components/providers/auth';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -21,11 +22,13 @@ export default function RootLayout() {
 
   return (
     <StoreProvider>
-      <ThemeProvider>
-        {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
-        <Routes />
-        <PortalHost />
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider>
+          {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
+          <Routes />
+          <PortalHost />
+        </ThemeProvider>
+      </AuthProvider>
     </StoreProvider>
   );
 }
@@ -57,7 +60,7 @@ SplashScreen.preventAutoHideAsync();
 //   }, []);
 // }
 
-function Routes() {
+export function Routes() {
   const { isSignedIn, isLoaded } = {
     isSignedIn: true,
     isLoaded: true,
