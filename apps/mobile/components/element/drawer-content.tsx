@@ -93,6 +93,14 @@ export function DrawerMainContent() {
         >
           <Text>Map</Text>
         </Button>
+        <Button
+          onPress={() => router.push('/(protected)/map')}
+          // size="icon"
+          variant="default"
+          className="mb-4"
+        >
+          <Text>Cart</Text>
+        </Button>
         <Button className="">
           <Icon as={Settings} size={24} className="text-background" />
           <Text>Japtor</Text>

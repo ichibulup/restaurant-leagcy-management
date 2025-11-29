@@ -8,166 +8,290 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
-import { ChatItem } from '@/components/element/conversation';
+import { ChatItem, ConversationWithRelations } from '@/components/element/conversation';
+import { ConversationType, ConversationStatus, MessageType, UserRole } from '@/constants/interfaces';
 import { SearchBar } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
 
 export default function MessageScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const currentUserId = 'user-1';
 
   // Mock data - giống với dữ liệu từ chat.tsx
-  const chatRooms = [
+  const chatRooms: ConversationWithRelations[] = [
     {
       id: '1',
-      name: 'Tư vấn viên Minh',
-      lastMessage: 'Chúng tôi sẽ hỗ trợ bạn ngay!',
-      time: '2 phút',
-      isOnline: true,
-      unreadCount: 3,
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
-      type: 'support',
+      type: 'support' as ConversationType,
+      customerId: 'user-1',
+      staffId: 'staff-1',
+      restaurantId: null,
+      title: null,
+      status: 'active' as ConversationStatus,
+      lastMessageAt: new Date(Date.now() - 1000 * 60 * 2),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      staff: {
+        id: 'staff-1',
+        fullName: 'Tư vấn viên Minh',
+        avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
+        isOnline: true,
+        role: UserRole.staff,
+        username: null,
+        email: 'staff1@example.com',
+        emailNormalized: 'staff1@example.com',
+        firstName: null,
+        lastName: null,
+        phoneCode: null,
+        phoneNumber: null,
+        emailVerifiedAt: null,
+        phoneVerifiedAt: null,
+        status: 'active' as any,
+        activityStatus: 'available' as any,
+        lastActivityAt: null,
+        lastSeenAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        dateOfBirth: null,
+        gender: null,
+        loyaltyPoints: 0,
+        totalOrders: 0,
+        totalSpent: '0',
+        lastSignInAt: null,
+        hasImage: false,
+        passwordEnabled: false,
+        twoFactorEnabled: false,
+        totpEnabled: false,
+        backupCodeEnabled: false,
+        banned: false,
+        locked: false,
+        lockoutExpiresInSeconds: null,
+        deleteSelfEnabled: false,
+        createOrganizationEnabled: false,
+        createOrganizationsLimit: null,
+        legalAcceptedAt: null,
+        publicMetadata: null,
+        privateMetadata: null,
+        unsafeMetadata: null,
+        emailAddresses: null,
+        phoneNumbers: null,
+        web3Wallets: null,
+        externalAccounts: null,
+        enterpriseAccounts: null,
+        passkeys: null,
+        providers: []
+      },
+      messages: [
+        { id: 'm1', conversationId: '1', senderId: 'staff-1', content: 'Chúng tôi sẽ hỗ trợ bạn ngay!', messageType: 'text' as MessageType, attachments: [], isRead: false, createdAt: new Date(Date.now() - 1000 * 60 * 2) },
+        { id: 'm2', conversationId: '1', senderId: 'staff-1', content: 'Msg 2', messageType: 'text' as MessageType, attachments: [], isRead: false, createdAt: new Date() },
+        { id: 'm3', conversationId: '1', senderId: 'staff-1', content: 'Msg 3', messageType: 'text' as MessageType, attachments: [], isRead: false, createdAt: new Date() }
+      ]
     },
     {
       id: '2',
-      name: 'Quản lý An',
-      lastMessage: 'Đơn hàng của bạn đang được chuẩn bị',
-      time: '15 phút',
-      isOnline: false,
-      unreadCount: 1,
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
-      type: 'manager',
+      type: 'inquiry' as ConversationType,
+      customerId: 'user-1',
+      staffId: 'staff-2',
+      restaurantId: null,
+      title: null,
+      status: 'active' as ConversationStatus,
+      lastMessageAt: new Date(Date.now() - 1000 * 60 * 15),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      staff: {
+        id: 'staff-2',
+        fullName: 'Quản lý An',
+        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
+        isOnline: false,
+        role: UserRole.manager,
+        username: null,
+        email: 'staff2@example.com',
+        emailNormalized: 'staff2@example.com',
+        firstName: null,
+        lastName: null,
+        phoneCode: null,
+        phoneNumber: null,
+        emailVerifiedAt: null,
+        phoneVerifiedAt: null,
+        status: 'active' as any,
+        activityStatus: 'available' as any,
+        lastActivityAt: null,
+        lastSeenAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        dateOfBirth: null,
+        gender: null,
+        loyaltyPoints: 0,
+        totalOrders: 0,
+        totalSpent: '0',
+        lastSignInAt: null,
+        hasImage: false,
+        passwordEnabled: false,
+        twoFactorEnabled: false,
+        totpEnabled: false,
+        backupCodeEnabled: false,
+        banned: false,
+        locked: false,
+        lockoutExpiresInSeconds: null,
+        deleteSelfEnabled: false,
+        createOrganizationEnabled: false,
+        createOrganizationsLimit: null,
+        legalAcceptedAt: null,
+        publicMetadata: null,
+        privateMetadata: null,
+        unsafeMetadata: null,
+        emailAddresses: null,
+        phoneNumbers: null,
+        web3Wallets: null,
+        externalAccounts: null,
+        enterpriseAccounts: null,
+        passkeys: null,
+        providers: []
+      },
+      messages: [
+        { id: 'm4', conversationId: '2', senderId: 'staff-2', content: 'Đơn hàng của bạn đang được chuẩn bị', messageType: 'text' as MessageType, attachments: [], isRead: false, createdAt: new Date(Date.now() - 1000 * 60 * 15) }
+      ]
     },
     {
-      id: '3', 
-      name: 'Đầu bếp Hải',
-      lastMessage: 'Món ăn của bạn đã sẵn sàng!',
-      time: '30 phút',
-      isOnline: true,
-      unreadCount: 0,
-      avatar: 'https://images.unsplash.com/photo-1566492031773-4f4e44671d66?w=150&h=150&fit=crop&crop=face',
-      type: 'chef',
+      id: '3',
+      type: 'inquiry' as ConversationType,
+      customerId: 'user-1',
+      staffId: 'staff-3',
+      restaurantId: null,
+      title: null,
+      status: 'active' as ConversationStatus,
+      lastMessageAt: new Date(Date.now() - 1000 * 60 * 30),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      staff: {
+        id: 'staff-3',
+        fullName: 'Đầu bếp Hải',
+        avatarUrl: 'https://images.unsplash.com/photo-1566492031773-4f4e44671d66?w=150&h=150&fit=crop&crop=face',
+        isOnline: true,
+        role: UserRole.staff,
+        username: null,
+        email: 'staff3@example.com',
+        emailNormalized: 'staff3@example.com',
+        firstName: null,
+        lastName: null,
+        phoneCode: null,
+        phoneNumber: null,
+        emailVerifiedAt: null,
+        phoneVerifiedAt: null,
+        status: 'active' as any,
+        activityStatus: 'available' as any,
+        lastActivityAt: null,
+        lastSeenAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        dateOfBirth: null,
+        gender: null,
+        loyaltyPoints: 0,
+        totalOrders: 0,
+        totalSpent: '0',
+        lastSignInAt: null,
+        hasImage: false,
+        passwordEnabled: false,
+        twoFactorEnabled: false,
+        totpEnabled: false,
+        backupCodeEnabled: false,
+        banned: false,
+        locked: false,
+        lockoutExpiresInSeconds: null,
+        deleteSelfEnabled: false,
+        createOrganizationEnabled: false,
+        createOrganizationsLimit: null,
+        legalAcceptedAt: null,
+        publicMetadata: null,
+        privateMetadata: null,
+        unsafeMetadata: null,
+        emailAddresses: null,
+        phoneNumbers: null,
+        web3Wallets: null,
+        externalAccounts: null,
+        enterpriseAccounts: null,
+        passkeys: null,
+        providers: []
+      },
+      messages: [
+        { id: 'm5', conversationId: '3', senderId: 'staff-3', content: 'Món ăn của bạn đã sẵn sàng!', messageType: 'text' as MessageType, attachments: [], isRead: true, createdAt: new Date(Date.now() - 1000 * 60 * 30) }
+      ]
     },
     {
       id: '4',
-      name: 'Hỗ trợ khách hàng',
-      lastMessage: 'Cảm ơn bạn đã phản hồi!',
-      time: '1 giờ',
-      isOnline: true,
-      unreadCount: 0,
-      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b1e0?w=150&h=150&fit=crop&crop=face',
-      type: 'support',
+      type: 'support' as ConversationType,
+      customerId: 'user-1',
+      staffId: 'staff-4',
+      restaurantId: null,
+      title: null,
+      status: 'active' as ConversationStatus,
+      lastMessageAt: new Date(Date.now() - 1000 * 60 * 60),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      staff: {
+        id: 'staff-4',
+        fullName: 'Hỗ trợ khách hàng',
+        avatarUrl: 'https://images.unsplash.com/photo-1494790108755-2616b612b1e0?w=150&h=150&fit=crop&crop=face',
+        isOnline: true,
+        role: UserRole.staff,
+        username: null,
+        email: 'staff4@example.com',
+        emailNormalized: 'staff4@example.com',
+        firstName: null,
+        lastName: null,
+        phoneCode: null,
+        phoneNumber: null,
+        emailVerifiedAt: null,
+        phoneVerifiedAt: null,
+        status: 'active' as any,
+        activityStatus: 'available' as any,
+        lastActivityAt: null,
+        lastSeenAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        dateOfBirth: null,
+        gender: null,
+        loyaltyPoints: 0,
+        totalOrders: 0,
+        totalSpent: '0',
+        lastSignInAt: null,
+        hasImage: false,
+        passwordEnabled: false,
+        twoFactorEnabled: false,
+        totpEnabled: false,
+        backupCodeEnabled: false,
+        banned: false,
+        locked: false,
+        lockoutExpiresInSeconds: null,
+        deleteSelfEnabled: false,
+        createOrganizationEnabled: false,
+        createOrganizationsLimit: null,
+        legalAcceptedAt: null,
+        publicMetadata: null,
+        privateMetadata: null,
+        unsafeMetadata: null,
+        emailAddresses: null,
+        phoneNumbers: null,
+        web3Wallets: null,
+        externalAccounts: null,
+        enterpriseAccounts: null,
+        passkeys: null,
+        providers: []
+      },
+      messages: [
+        { id: 'm6', conversationId: '4', senderId: 'staff-4', content: 'Cảm ơn bạn đã phản hồi!', messageType: 'text' as MessageType, attachments: [], isRead: true, createdAt: new Date(Date.now() - 1000 * 60 * 60) }
+      ]
     },
   ];
 
-  const getChatTypeIcon = (type: string) => {
-    switch(type) {
-      case 'support':
-        return <Users className="w-3 h-3 text-blue-600" />;
-      case 'manager':
-        return <User className="w-3 h-3 text-purple-600" />;
-      case 'chef':
-        return <ChefHat className="w-3 h-3 text-orange-600" />;
-      default:
-        return <MessageCircle className="w-3 h-3 text-gray-600" />;
-    }
-  };
-
-  const getChatTypeColor = (type: string) => {
-    switch(type) {
-      case 'support':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      case 'manager':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
-      case 'chef':
-        return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
-
-  const getChatTypeText = (type: string) => {
-    switch(type) {
-      case 'support':
-        return 'Hỗ trợ';
-      case 'manager':
-        return 'Quản lý';
-      case 'chef':
-        return 'Đầu bếp';
-      default:
-        return 'Khác';
-    }
-  };
-
-  const filteredChats = chatRooms.filter(chat =>
-    chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const renderChatItem = ({ item }: { item: any }) => (
-    <TouchableOpacity 
-      // onPress={() => router.push(`/(account)/chat?id=${item.id}`)}
-      className="mb-4"
-    >
-      <Card className="bg-white dark:bg-card">
-        <CardContent className="px-4 py-4">
-          <View className="flex-row items-center">
-            {/* Avatar với online indicator giống Messenger */}
-            <View className="relative mr-4">
-              <View className="w-14 h-14 rounded-full overflow-hidden">
-                <Image 
-                  source={{ uri: item.avatar }} 
-                  className="w-full h-full"
-                  resizeMode="cover"
-                />
-              </View>
-              {item.isOnline && (
-                <View className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-white dark:border-card" />
-              )}
-            </View>
-            
-            {/* Nội dung tin nhắn */}
-            <View className="flex-1">
-              <View className="flex-row items-center justify-between mb-1">
-                <Text className="font-semibold text-base text-foreground" numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <View className="flex-row items-center">
-                  <Text className="text-xs text-muted-foreground">{item.time}</Text>
-                  {item.unreadCount > 0 && (
-                    <View className="bg-primary rounded-full min-w-[18px] h-[18px] items-center justify-center ml-2">
-                      <Text className="text-white text-xs font-bold">
-                        {item.unreadCount > 9 ? '9+' : item.unreadCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-              
-              <View className="flex-row items-center">
-                <Text className={`text-sm flex-1 ${
-                  item.unreadCount > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'
-                }`} numberOfLines={1}>
-                  {item.lastMessage}
-                </Text>
-              </View>
-              
-              {/* Type indicator */}
-              <View className="flex-row items-center mt-1">
-                {getChatTypeIcon(item.type)}
-                <Text className={`text-xs px-2 py-0.5 rounded-full ml-1 ${getChatTypeColor(item.type)}`}>
-                  {getChatTypeText(item.type)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </CardContent>
-      </Card>
-    </TouchableOpacity>
-  );
+  const filteredChats = chatRooms.filter(chat => {
+    const name = chat.staff?.fullName || chat.restaurant?.name || 'Unknown';
+    return name.toLowerCase().includes(searchQuery.toLowerCase());
+  });
 
   // Quick Contacts Filter
   const supportStaff = chatRooms.filter(chat => chat.type === 'support');
-  const managerStaff = chatRooms.filter(chat => chat.type === 'manager');
-  const chefStaff = chatRooms.filter(chat => chat.type === 'chef');
+  const managerStaff = chatRooms.filter(chat => chat.staff?.role === UserRole.manager);
+  const chefStaff = chatRooms.filter(chat => chat.staff?.fullName?.toLowerCase().includes('đầu bếp'));
 
   return (
     <>
@@ -300,10 +424,10 @@ export default function MessageScreen() {
             </TouchableOpacity>
 
             {/* Quick Contact với các staff đang online */}
-            {supportStaff.filter(s => s.isOnline).map((staff) => (
+            {supportStaff.filter(s => s.staff?.isOnline).map((chat) => (
               <TouchableOpacity
-                key={staff.id}
-                // onPress={() => router.push(`/(account)/chat?id=${staff.id}`)}
+                key={chat.id}
+                // onPress={() => router.push(`/(account)/chat?id=${chat.id}`)}
                 className="mr-2"
               >
                 <Card className="w-20 bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
@@ -311,7 +435,7 @@ export default function MessageScreen() {
                     <View className="relative mb-2">
                       <View className="w-8 h-8 rounded-full overflow-hidden">
                         <Image
-                          source={{ uri: staff.avatar }}
+                          source={{ uri: chat.staff?.avatarUrl || '' }}
                           className="w-full h-full"
                           resizeMode="cover"
                         />
@@ -319,17 +443,17 @@ export default function MessageScreen() {
                       <View className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-card" />
                     </View>
                     <Text className="text-[10px] font-medium text-green-800 dark:text-green-200 text-center" numberOfLines={2}>
-                      {staff.name.split(' ')[0]}
+                      {chat.staff?.fullName?.split(' ')[0]}
                     </Text>
                   </CardContent>
                 </Card>
               </TouchableOpacity>
             ))}
 
-            {managerStaff.filter(s => s.isOnline).map((staff) => (
+            {managerStaff.filter(s => s.staff?.isOnline).map((chat) => (
               <TouchableOpacity
-                key={staff.id}
-                // onPress={() => router.push(`/(account)/chat?id=${staff.id}`)}
+                key={chat.id}
+                // onPress={() => router.push(`/(account)/chat?id=${chat.id}`)}
                 className="mr-2"
               >
                 <Card className="w-20 bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
@@ -337,7 +461,7 @@ export default function MessageScreen() {
                     <View className="relative mb-2">
                       <View className="w-8 h-8 rounded-full overflow-hidden">
                         <Image
-                          source={{ uri: staff.avatar }}
+                          source={{ uri: chat.staff?.avatarUrl || '' }}
                           className="w-full h-full"
                           resizeMode="cover"
                         />
@@ -345,17 +469,17 @@ export default function MessageScreen() {
                       <View className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-card" />
                     </View>
                     <Text className="text-[10px] font-medium text-purple-800 dark:text-purple-200 text-center" numberOfLines={2}>
-                      {staff.name.split(' ')[0]}
+                      {chat.staff?.fullName?.split(' ')[0]}
                     </Text>
                   </CardContent>
                 </Card>
               </TouchableOpacity>
             ))}
 
-            {chefStaff.filter(s => s.isOnline).map((staff) => (
+            {chefStaff.filter(s => s.staff?.isOnline).map((chat) => (
               <TouchableOpacity
-                key={staff.id}
-                // onPress={() => router.push(`/(account)/chat?id=${staff.id}`)}
+                key={chat.id}
+                // onPress={() => router.push(`/(account)/chat?id=${chat.id}`)}
                 className="mr-2"
               >
                 <Card className="w-20 bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800">
@@ -363,7 +487,7 @@ export default function MessageScreen() {
                     <View className="relative mb-2">
                       <View className="w-8 h-8 rounded-full overflow-hidden">
                         <Image
-                          source={{ uri: staff.avatar }}
+                          source={{ uri: chat.staff?.avatarUrl || '' }}
                           className="w-full h-full"
                           resizeMode="cover"
                         />
@@ -371,7 +495,7 @@ export default function MessageScreen() {
                       <View className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-card" />
                     </View>
                     <Text className="text-[10px] font-medium text-orange-800 dark:text-orange-200 text-center" numberOfLines={2}>
-                      {staff.name.split(' ')[0]}
+                      {chat.staff?.fullName?.split(' ')[0]}
                     </Text>
                   </CardContent>
                 </Card>
@@ -382,21 +506,15 @@ export default function MessageScreen() {
 
         {/* Chat List */}
         <View className="">
-          <ChatItem/>
-          <ChatItem/>
           {filteredChats.length > 0 ? (
             <View>
-              <Card className="mb-4">
-                <CardHeader>
-                  <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                    Cuộc trò chuyện
-                  </CardTitle>
-                </CardHeader>
-              </Card>
               {filteredChats.map((chat) => (
-                <View key={chat.id}>
-                  {renderChatItem({ item: chat })}
-                </View>
+                <ChatItem
+                  key={chat.id}
+                  conversation={chat}
+                  currentUserId={currentUserId}
+                  onPress={() => router.push(`/(protected)/chat?id=${chat.id}` as any)}
+                />
               ))}
             </View>
           ) : (

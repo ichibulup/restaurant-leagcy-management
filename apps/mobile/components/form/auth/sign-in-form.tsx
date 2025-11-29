@@ -13,11 +13,12 @@ import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import React, { useRef, useState, useEffect } from 'react';
 import { Pressable, Animated, Easing, type TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useAuth } from '@/hooks/use-auth';
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
+import { Eye, EyeOff } from 'lucide-react-native';
 
 export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -96,98 +97,141 @@ export function SignInForm() {
   };
 
   return (
-    <View className="gap-6">
-      <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-        <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">
-            Đăng nhập vào Gorthenburg
-          </CardTitle>
-          <CardDescription className="text-center sm:text-left">
-            Chào mừng bạn quay lại! Vui lòng nhập thông tin để tiếp tục.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-6">
-          <View className="gap-6">
-            <View className="gap-1.5">
-              <Label htmlFor="email">Email hoặc Tên đăng nhập</Label>
-              <Input
-                id="email"
-                placeholder="Nhập email hoặc tên đăng nhập"
-                keyboardType="email-address"
-                autoComplete="email"
-                autoCapitalize="none"
-                value={identifier}
-                onChangeText={setIdentifier}
-                onSubmitEditing={onEmailSubmitEditing}
-                returnKeyType="next"
-                submitBehavior="submit"
-                editable={!isLoading}
-              />
-            </View>
-            <View className="gap-1.5">
-              <View className="flex-row items-center">
-                <Label htmlFor="password">Mật khẩu</Label>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="web:h-fit ml-auto h-4 px-1 py-0 sm:h-4"
-                  onPress={() => {
-                    router.push('/forgot-password');
-                  }}
-                  disabled={isLoading}
-                >
-                  <Text className="font-normal leading-4">Quên mật khẩu?</Text>
-                </Button>
+    <>
+      <View className="gap-6">
+        <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+          <CardHeader>
+            <CardTitle className="text-center text-xl sm:text-left">
+              Đăng nhập
+            </CardTitle>
+            <CardDescription className="text-center sm:text-left">
+              Vui lòng nhập thông tin để tiếp tục.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="gap-6">
+            <View className="gap-6">
+              <View className="gap-1.5">
+                <Label htmlFor="email">Email hoặc Tên đăng nhập</Label>
+                <Input
+                  id="email"
+                  placeholder="Nhập email hoặc tên đăng nhập"
+                  keyboardType="email-address"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  onSubmitEditing={onEmailSubmitEditing}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  editable={!isLoading}
+                />
               </View>
-              <Input
-                ref={passwordInputRef}
-                id="password"
-                placeholder="Nhập mật khẩu"
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-                returnKeyType="send"
-                onSubmitEditing={() => onSubmit({
+              <View className="gap-1.5">
+                <View className="flex-row items-center">
+                  <Label htmlFor="password">Mật khẩu</Label>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="web:h-fit ml-auto h-4 px-1 py-0 sm:h-4"
+                    onPress={() => {
+                      router.push('/forgot-password');
+                    }}
+                    disabled={isLoading}
+                  >
+                    <Text className="font-normal leading-4">Quên mật khẩu?</Text>
+                  </Button>
+                </View>
+
+                {/* <Input
+                  ref={passwordInputRef}
+                  id="password"
+                  placeholder="Nhập mật khẩu"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                  returnKeyType="send"
+                  onSubmitEditing={() => onSubmit({
+                    identifier,
+                    password,
+                    remember_me: false,
+                  })}
+                  editable={!isLoading}
+                /> */}
+                <View className="flex-row items-center">
+                  <Input
+                    ref={passwordInputRef}
+                    id="password"
+                    placeholder="Nhập mật khẩu"
+                    secureTextEntry={!showPassword}
+                    value={password}
+                    onChangeText={setPassword}
+                    returnKeyType="send"
+                    onSubmitEditing={() => onSubmit({
+                      identifier,
+                      password,
+                      remember_me: false,
+                    })}
+                    editable={!isLoading}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 active:bg-transparent hover:bg-transparent"
+                    onPress={() => setShowPassword(!showPassword)}
+                    disabled={isLoading}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} className="h-4 w-4" />
+                    ) : (
+                      <Eye size={16} className="h-4 w-4" />
+                    )}
+                  </Button>
+                </View>
+              </View>
+              <Button
+                className="w-full"
+                onPress={() => onSubmit({
                   identifier,
                   password,
                   remember_me: false,
                 })}
-                editable={!isLoading}
-              />
+                disabled={isLoading}
+              >
+                <Text>{isLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}</Text>
+              </Button>
             </View>
-            <Button
-              className="w-full"
-              onPress={() => onSubmit({
-                identifier,
-                password,
-                remember_me: false,
-              })}
-              disabled={isLoading}
-            >
-              <Text>{isLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}</Text>
-            </Button>
-          </View>
-          <View className="flex-row justify-center items-center">
-            <Text className="text-center text-sm">Chưa có tài khoản?</Text>
-            <Pressable
-              onPress={() => {
-                router.replace('/(auth)/sign-up');
-              }}
-              disabled={isLoading}
-            >
-              <Text className="text-sm underline underline-offset-4 ml-2">
-                Đăng ký
-              </Text>
-            </Pressable>
-          </View>
-          <View className="flex-row items-center">
-            <Separator className="flex-1" />
-            <Text className="text-muted-foreground px-4 text-sm">hoặc</Text>
-            <Separator className="flex-1" />
-          </View>
-          <SocialConnections />
-        </CardContent>
-      </Card>
-    </View>
+            <View className="flex-row justify-center items-center">
+              <Text className="text-center text-sm">Chưa có tài khoản?</Text>
+              <Pressable
+                onPress={() => {
+                  router.replace('/(auth)/sign-up');
+                }}
+                disabled={isLoading}
+              >
+                <Text className="text-sm underline underline-offset-4 ml-2">
+                  Đăng ký
+                </Text>
+              </Pressable>
+            </View>
+            {/* <View className="flex-row justify-center items-center">
+              <Text className="text-center text-sm">Chưa có tài khoản?</Text>
+              <Link href="/sign-up" asChild>
+                <Pressable>
+                  <Text className="text-sm text-primary underline underline-offset-4 ml-2">
+                    Đăng ký
+                  </Text>
+                </Pressable>
+              </Link>
+            </View> */}
+            <View className="flex-row items-center">
+              <Separator className="flex-1" />
+              <Text className="text-muted-foreground px-4 text-sm">hoặc</Text>
+              <Separator className="flex-1" />
+            </View>
+            <SocialConnections />
+          </CardContent>
+        </Card>
+      </View>
+    </>
   );
 }

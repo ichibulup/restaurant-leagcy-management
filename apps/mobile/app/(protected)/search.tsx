@@ -200,7 +200,7 @@ export default function SearchScreen() {
         iconLeft={ArrowLeft}
         actionLeft={() => router.back()}
         iconRight={Search}
-        actionRight={() => router.back()}
+        actionRight={() => router.replace("/(protected)/result")}
       >
         <SearchBar
           ref={searchInputRef}

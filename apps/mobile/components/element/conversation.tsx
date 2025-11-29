@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -10,15 +10,22 @@ import {
   AvatarFallback,
   AvatarImage
 } from '@/components/ui/avatar';
-import { BellOff, LucideIcon, Pin, User } from 'lucide-react-native';
+import { BellOff, Pin, User as UserIcon } from 'lucide-react-native';
+import { Conversation, User, Restaurant, Message } from '@/constants/interfaces';
 
 const GITHUB_AVATAR_URI = 'https://avatars.githubusercontent.com/u/95116413?v=4';
 
+// Extend the base interface to include relations used in the UI
+export interface ConversationWithRelations extends Conversation {
+  customer?: User | null;
+  restaurant?: Restaurant | null;
+  staff?: User | null;
+  messages?: Message[];
+}
+
 interface ChatItemProps {
-  title?: string;
-  icon?: LucideIcon;
-  type?: string;
-  color?: string;
+  conversation: ConversationWithRelations;
+  currentUserId: string;
   onPress?: () => void;
 }
 
@@ -33,7 +40,7 @@ export function ChatType({
       >
         <Card className="w-24 bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
           <CardContent className="px-4 py-3 items-center">
-            <User className="w-6 h-6 text-purple-600 mb-2" />
+            <UserIcon className="w-6 h-6 text-purple-600 mb-2" />
             <Text className="text-xs font-medium text-purple-800 dark:text-purple-200 text-center">
               Quản lý
             </Text>
@@ -48,38 +55,92 @@ export function ChatType({
 }
 
 export function ChatItem({
-  title,
-  icon,
-  color,
+  conversation,
+  currentUserId,
   onPress,
 }: ChatItemProps) {
-  const [type, setType] = useState(3);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [type, setType] = useState<number>(9);
+
+  const isCustomer = currentUserId === conversation.customerId;
+  
+  let otherPartyName = 'Unknown';
+  let otherPartyAvatar = '';
+  let isOnline = false;
+
+  if (isCustomer) {
+    if (conversation.staff) {
+      otherPartyName = conversation.staff.fullName || 'Staff';
+      otherPartyAvatar = conversation.staff.avatarUrl || '';
+      isOnline = conversation.staff.isOnline;
+    } else if (conversation.restaurant) {
+       otherPartyName = conversation.restaurant.name;
+       otherPartyAvatar = conversation.restaurant.logoUrl || '';
+       isOnline = true; 
+    }
+  } else {
+    if (conversation.customer) {
+      otherPartyName = conversation.customer.fullName || 'Customer';
+      otherPartyAvatar = conversation.customer.avatarUrl || '';
+      isOnline = conversation.customer.isOnline;
+    }
+  }
+
+  const lastMsgObj = conversation.messages && conversation.messages.length > 0 
+    ? conversation.messages[conversation.messages.length - 1] 
+    : null;
+  
+  const lastMessage = lastMsgObj?.content || '';
+  
+  const time = conversation.lastMessageAt 
+    ? new Date(conversation.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+    : '';
+
+  const unreadCount = conversation.messages 
+    ? conversation.messages.filter(m => !m.isRead && m.senderId !== currentUserId).length
+    : 0;
 
   return (
     <>
-      <TouchableOpacity className="flex-row items-center justify-between h-20 px-4 bg-background">
+      <TouchableOpacity 
+        onPress={async () => {
+          if (loading) return;
+          setLoading(true);
+          try {
+            if (onPress) {
+              await onPress();
+            }
+          } finally {
+            setLoading(false);
+          }
+        }}
+        disabled={loading}
+        className="flex-row items-center justify-between h-20 px-4 bg-background"
+      >
         <View className="flex-row flex-1 items-center gap-4">
           <View className="">
             <Avatar
-              alt="Ichibulup de Gortheia's Avatar"
+              alt={otherPartyName}
               className='w-16 h-16 border-2 border-background rounded-full'
             >
-              <AvatarImage source={{ uri: GITHUB_AVATAR_URI }} />
+              <AvatarImage source={{ uri: otherPartyAvatar }} />
               <AvatarFallback>
-                <Text>RS</Text>
+                <Text>{otherPartyName.substring(0, 2).toUpperCase()}</Text>
               </AvatarFallback>
             </Avatar>
-            <View className="bg-green-600 aspect-square w-4 h-4 absolute bottom-0 right-0 border-2 border-background rounded-full"/>
+            {isOnline && (
+              <View className="bg-green-600 aspect-square w-4 h-4 absolute bottom-0 right-0 border-2 border-background rounded-full"/>
+            )}
           </View>
           <View className="flex-1">
             <View className="flex-row justify-between items-center">
-              <Text className="text-lg font-normal">Japtor</Text>
+              <Text className="text-lg font-normal">{otherPartyName}</Text>
               <Text className="text-xs text-muted-foreground text-right">
-                2:30 PM
+                {time}
               </Text>
             </View>
-            <Text className="text-sm text-muted-foreground">
-              Last message preview...
+            <Text className="text-sm text-muted-foreground" numberOfLines={1}>
+              {lastMessage}
             </Text>
           </View>
         </View>
@@ -89,6 +150,10 @@ export function ChatItem({
           ) : type === 1 ? (
             <Icon as={Pin} size={16} />
           ) : type === 2 ? (
+            <View className="bg-blue-600 aspect-square w-4 h-4 border-2 border-background rounded-full">
+              <Text>3</Text>
+            </View>
+          ) : type === 3 ? (
             <Avatar
               alt="Ichibulup de Gortheia's Avatar"
               className='w-4 h-4 rounded-full'
@@ -98,6 +163,10 @@ export function ChatItem({
                 <Text>RS</Text>
               </AvatarFallback>
             </Avatar>
+          ) : unreadCount > 0 ? (
+            <View className="bg-blue-600 aspect-square w-4 h-4 border-2 border-background rounded-full items-center justify-center">
+              <Text className="text-[10px] text-white font-bold">{unreadCount > 9 ? '9+' : unreadCount}</Text>
+            </View>
           ) : (
             <View className="bg-blue-600 aspect-square w-4 h-4 border-2 border-background rounded-full"/>
           )}

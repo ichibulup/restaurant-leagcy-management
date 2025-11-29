@@ -8,6 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Switch } from '@/components/ui/switch';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { HeaderStack } from '@/components/layout/header';
 import {
   ArrowLeft,
@@ -20,6 +31,7 @@ import {
   ScanFace,
   User,
 } from 'lucide-react-native';
+import { useAuthContext } from '@/components/providers/auth';
 
 // import {
 //   configureReanimatedLogger,
@@ -33,6 +45,7 @@ import {
 // });
 
 export default function GeneralSetting() {
+  const { user, signOut } = useAuthContext(); // useAuth();
   const router = useRouter()
   const [checked, setChecked] = React.useState(false);
 
@@ -45,6 +58,17 @@ export default function GeneralSetting() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setChecked(checked);
   }
+
+  const handleSignOut = () => {
+    // Alert.alert(
+    //   "Đăng xuất",
+    //   "Bạn có chắc chắn muốn đăng xuất?",
+    //   [
+    //     { text: "Hủy", style: "cancel" },
+    //     { text: "Đăng xuất", style: "destructive", onPress: () => signOut() }
+    //   ]
+    // );
+  };
 
   return (
     <>
@@ -185,20 +209,52 @@ export default function GeneralSetting() {
             </TouchableOpacity>
           </View>
         </View>
-        <Button
-          // onPress={handleSignOut}
-          variant="default"
-          className="flex justify-center items-center"
-        >
-          <Icon
-            as={LogOut}
-            size={16}
-            className="text-background"
-          />
-          <Text className="">
-            Đăng xuất
-          </Text>
-        </Button>
+        <AlertDialog className="">
+          <AlertDialogTrigger asChild>
+            <Button
+              // onPress={handleSignOut}
+              variant="default"
+              className="flex justify-center items-center"
+            >
+              <Icon
+                as={LogOut}
+                size={16}
+                className="text-background"
+              />
+              <Text className="">
+                Đăng xuất
+              </Text>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Đăng xuất?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Đăng xuất sẽ kết thúc phiên làm việc hiện tại của bạn.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex flex-row gap-4">
+              <AlertDialogCancel
+                className="flex-1 text-center"
+              >
+                <Text className="">Huỷ</Text>
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="flex-1 text-center"
+                onPress={handleSignOut}
+              >
+                <Text>Xác nhận</Text>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Đăng xuất */}
+        <TouchableOpacity onPress={handleSignOut} className="mt-4 active:opacity-90">
+          <View className="w-full bg-destructive/10 border border-destructive/20 rounded-2xl items-center justify-center py-3">
+            <Text className="text-destructive font-medium">Đăng xuất</Text>
+          </View>
+        </TouchableOpacity>
       </ScrollView>
     </>
   )
