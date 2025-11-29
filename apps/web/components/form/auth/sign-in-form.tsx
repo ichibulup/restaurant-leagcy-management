@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { SocialConnections } from "@/components/form/auth/social-connections";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
@@ -60,8 +61,8 @@ export function LoginForm({
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>Enter your email below to login to your account</CardDescription>
+          <CardTitle className="text-2xl">Đăng nhập</CardTitle>
+          <CardDescription>Vui lòng nhập thông tin để tiếp tục.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin}>
@@ -230,29 +231,26 @@ export function SignInForm() {
           <div className="flex flex-col items-center gap-2">
             <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
               <div className="flex size-24 items-center justify-center rounded-md">
-                <img
+                <Image
                   src="/logos/logo.png"
                   alt="Restaurant Chain Management"
                   className="w-24 h-24 object-contain"
+                  loading="eager"
+                  width={96}
+                  height={96}
                 />
               </div>
               <span className="sr-only">Restaurant Chain Management</span>
             </Link>
-            <h1 className="text-xl font-bold">Chào mừng trở lại</h1>
+            {/*<h1 className="text-xl font-bold">Chào mừng bạn</h1>*/}
           </div>
           <CardTitle className="text-2xl text-center">Đăng nhập</CardTitle>
           <CardDescription className="text-center">
-            Nhập thông tin đăng nhập để truy cập tài khoản của bạn
+            Vui lòng nhập thông tin để tiếp tục.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* OAuth Buttons */}
-            <SocialConnections
-              onOAuthSignIn={handleOAuthSignIn}
-              isLoading={isLoading}
-            />
-
             {/* Email/Username Field */}
             <div className="space-y-2">
               <Label htmlFor="identifier">Email hoặc Tên đăng nhập</Label>
@@ -336,6 +334,18 @@ export function SignInForm() {
               Đăng ký ngay
             </Link>
           </div>
+
+          <div className="flex flex-row items-center">
+            <Separator className="flex-1" />
+              <span className="text-muted-foreground px-4 text-sm">hoặc</span>
+            <Separator className="flex-1" />
+          </div>
+
+          {/* OAuth Buttons */}
+          <SocialConnections
+            onOAuthSignIn={handleOAuthSignIn}
+            isLoading={isLoading}
+          />
         </CardContent>
       </Card>
 

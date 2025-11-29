@@ -1,16 +1,16 @@
-// import { useState } from 'react';
-// import {
-//   FlatList,
-//   StyleSheet,
-//   Text,
-//   TextInput,
-//   TouchableOpacity,
-// } from 'react-native';
-// import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 // import { observer } from '@legendapp/state/react';
-// import { addTodo, todos$ as _todos$, toggleDone } from './utils/SupaLegend';
+import { addTodo, todos$ as _todos$, toggleDone } from './utils/SupaLegend';
 // import { Tables } from './utils/database.types';
-//
+
 // // Emojis to decorate each todo.
 // const NOT_DONE_ICON = String.fromCodePoint(0x1f7e0);
 // const DONE_ICON = String.fromCodePoint(0x2705);
@@ -83,7 +83,7 @@
 // };
 //
 // // The main app.
-// const App = () => {
+export default function App() {
 //   return (
 //     <SafeAreaProvider>
 //       <SafeAreaView style={styles.container}>
@@ -94,7 +94,7 @@
 //       </SafeAreaView>
 //     </SafeAreaProvider>
 //   );
-// };
+};
 //
 // // Styles for the app.
 // const styles = StyleSheet.create({
@@ -141,5 +141,3 @@
 //     fontSize: 16,
 //   },
 // });
-//
-// export default App;

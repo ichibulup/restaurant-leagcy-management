@@ -147,8 +147,13 @@ export function useAuth() {
     if (isMeLoading || isMeFetching) return;
 
     if (meData?.authenticated && meData.user) {
-      console.log('useAuth useEffect: Setting user from meData');
-      setUser(meData.user);
+      // Double check access token before restoring user
+      if (hasAccessToken) {
+        console.log('useAuth useEffect: Setting user from meData');
+        setUser(meData.user);
+      } else {
+        console.log('useAuth useEffect: Ignoring meData because hasAccessToken is false');
+      }
     } else if (meError || (meData && !meData.authenticated)) {
       console.log('useAuth useEffect: Clearing user due to error or unauthenticated', { meError, authenticated: meData?.authenticated });
       // Only clear user if we are not loading/fetching and have an error
@@ -237,16 +242,24 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
-      await logoutMutation().unwrap();
-      // Clear tokens from SecureStore
+      const accessToken = await SecureStore.getItemAsync('access_token') || '';
+      // 1. Call server logout (this will invalidate tags, but skip will be true)
+      await logoutMutation(accessToken).unwrap();
+      
+      // 2. Clear tokens from SecureStore
       await SecureStore.deleteItemAsync('access_token');
       await SecureStore.deleteItemAsync('refresh_token');
       await SecureStore.deleteItemAsync('expires_at');
+
+      // 3. Clear local state immediately to prevent race conditions
       setUser(null);
       setHasAccessToken(false);
+      
       router.replace('/sign-in');
       return { error: null };
     } catch (error: any) {
+      // Even if server logout fails, we are logged out locally
+      router.replace('/sign-in');
       return { error: { message: error.data?.message || error.message || 'Logout failed' } };
     }
   };

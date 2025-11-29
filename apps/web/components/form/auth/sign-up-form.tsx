@@ -32,7 +32,7 @@ import { SocialConnections } from "@/components/form/auth/social-connections";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
-
+import { Separator } from "@/components/ui/separator";
 
 // export function SignUpForm({
 //   className,
@@ -242,17 +242,11 @@ export function SignUpForm() {
           </div>
           <CardTitle className="text-2xl text-center">Tạo tài khoản</CardTitle>
           <CardDescription className="text-center">
-            Điền thông tin để tạo tài khoản mới
+            Chào mừng! Điền thông tin để tạo tài khoản mới.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* OAuth Buttons */}
-            <SocialConnections
-              onOAuthSignUp={handleOAuthSignUp}
-              isLoading={isLoading}
-            />
-
             {/* Name Fields */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -260,7 +254,7 @@ export function SignUpForm() {
                 <Input
                   id="firstName"
                   type="text"
-                  placeholder="Nguyễn"
+                  placeholder="Họ"
                   {...register("firstName")}
                   disabled={isLoading}
                 />
@@ -273,7 +267,7 @@ export function SignUpForm() {
                 <Input
                   id="lastName"
                   type="text"
-                  placeholder="Văn A"
+                  placeholder="Tên"
                   {...register("lastName")}
                   disabled={isLoading}
                 />
@@ -459,6 +453,18 @@ export function SignUpForm() {
               Đăng nhập ngay
             </Link>
           </div>
+
+          <div className="flex flex-row items-center">
+            <Separator className="flex-1" />
+              <span className="text-muted-foreground px-4 text-sm">hoặc</span>
+            <Separator className="flex-1" />
+          </div>
+          
+          {/* OAuth Buttons */}
+          <SocialConnections
+            onOAuthSignUp={handleOAuthSignUp}
+            isLoading={isLoading}
+          />
         </CardContent>
       </Card>
     </div>

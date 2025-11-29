@@ -12,10 +12,12 @@ export default function AuthLayout() {
     <>
       <Stack
         screenOptions={{
-          animation: 'none', // hoặc 'fade', 'none', 'slide_from_right', 'slide_from_left', 'slide_from_bottom'
-          // headerShown: false,
-          header: () => (
-            <View className="bg-background pt-16 pb-4 px-4 border-b border-border">
+          animation: 'none',
+          header: ({ options }) => (
+            <View
+              // className="bg-background pt-16 pb-4 px-4 border-b border-border"
+              className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent"
+            >
               <View className="flex-row items-center justify-between gap-3">
                 <Button
                   onPress={() => router.back()}
@@ -29,7 +31,9 @@ export default function AuthLayout() {
                   />
                 </Button>
                 <View className="flex-1 justify-center items-center">
-                  <Text className="text-lg font-semibold text-foreground"></Text>
+                  <Text className="text-lg font-semibold text-foreground">
+                    {options.title}
+                  </Text>
                 </View>
                 <Button
                   onPress={() => router.replace("/(main)")}

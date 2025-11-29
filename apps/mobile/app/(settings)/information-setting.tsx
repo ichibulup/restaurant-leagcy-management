@@ -50,14 +50,43 @@ export default function InformationSetting() {
 
   return (
     <>
-      <HeaderStack
+      {/* <HeaderStack
         title="Thông tin cá nhân"
         position="sides"
         iconLeft={ArrowLeft}
         actionLeft={() => router.back()}
         iconRight={EllipsisVertical}
         actionRight={() => router.back()}
-      />
+      /> */}
+      <View className="pt-16 pb-4 px-4 border-b border-border">
+        <View className="flex-row items-center justify-between gap-3">
+          <Button
+            onPress={() => router.back()}
+            size="icon"
+            variant="ghost"
+            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
+          >
+            <Icon
+              as={ArrowLeft}
+              size={24}
+              // className="size-6"
+            />
+          </Button>
+          <View className="flex-1 justify-center items-center">
+            <Text className="text-xl font-semibold text-foreground">
+              Thông tin cá nhân
+            </Text>
+          </View>
+          <Button
+            variant="outline"
+            size="icon"
+            onPress={() => router.push("/(settings)/general-setting")}
+            className="w-10 h-10 rounded-full items-center justify-center"
+          >
+            <Icon as={EllipsisVertical} className="size-6" />
+          </Button>
+        </View>
+      </View>
       <ScrollView>
         <View className="flex justify-center items-center p-4">
           <View>

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
-const MessageScreen = () => {
+export default function MessageScreen() {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Mock data - giống với dữ liệu từ chat.tsx
@@ -369,13 +369,6 @@ const MessageScreen = () => {
           <View className="px-4 mb-4">
             {filteredChats.length > 0 ? (
               <View>
-                <Card className="mb-4">
-                  <CardHeader>
-                    <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                      Cuộc trò chuyện
-                    </CardTitle>
-                  </CardHeader>
-                </Card>
                 {filteredChats.map((chat) => (
                   <View key={chat.id}>
                     {renderChatItem({ item: chat })}
@@ -417,5 +410,3 @@ const MessageScreen = () => {
     </>
   );
 };
-
-export default MessageScreen;

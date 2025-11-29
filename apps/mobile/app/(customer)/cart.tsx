@@ -1,8 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, Pressable, ActivityIndicator, Alert, Image } from 'react-native';
+import {
+  View,
+  ScrollView,
+  Pressable,
+  ActivityIndicator,
+  Alert,
+  Image,
+  TouchableOpacity,
+  FlatList,
+  Dimensions
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
+import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +29,7 @@ import {
 } from '@/components/ui/select';
 import { 
   ShoppingCart, 
+  ArrowLeft,
   Minus, 
   Plus, 
   Trash2, 
@@ -28,9 +40,11 @@ import {
   ShoppingBag,
   Package,
   Bike,
-  AlertCircle
+  AlertCircle,
+  Edit
 } from 'lucide-react-native';
 import { useCreateOrderMutation, useGetAllRestaurantsQuery } from '@/state/api';
+import { HeaderStack } from '@/components/layout/header';
 
 // Cart item interface
 interface CartItem {
@@ -210,13 +224,42 @@ export default function CartScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <>
+      {/* className="flex-1 bg-background" */}
       {/* Header */}
-      <View className="flex-row items-center justify-between p-4 border-b border-border">
-        <Text className="text-2xl font-bold">Giỏ hàng</Text>
-        <View className="bg-primary rounded-full px-3 py-1">
-          <Text className="text-primary-foreground font-semibold">{cart.length}</Text>
-        </View>
+      <HeaderStack
+        title={`Giỏ hàng (${cart.length})`}
+        position="sides"
+        iconLeft={ArrowLeft}
+        actionLeft={() => router.back()}
+        iconRight={Edit}
+        // actionRight={() => router.push('/(protected)/map') }
+      />
+      <View className="flex-row gap-2 p-4 border-b border-border border-border">
+        <Button
+          variant={orderType === 'DINE_IN' ? 'default' : 'outline'}
+          onPress={() => setOrderType('DINE_IN')}
+          className="flex-1"
+        >
+          <Icon as={Package} size={16} className="text-foreground active:text-primary" />
+          <Text>Tại chỗ</Text>
+        </Button>
+        <Button
+          variant={orderType === 'TAKEOUT' ? 'default' : 'outline'}
+          onPress={() => setOrderType('TAKEOUT')}
+          className="flex-1"
+        >
+          <Icon as={ShoppingBag} size={16} className="text-foreground active:text-primary" />
+          <Text>Mang đi</Text>
+        </Button>
+        <Button
+          variant={orderType === 'DELIVERY' ? 'default' : 'outline'}
+          onPress={() => setOrderType('DELIVERY')}
+          className="flex-1"
+        >
+          <Icon as={Bike} size={16} className="text-foreground active:text-primary" />
+          <Text>Giao hàng</Text>
+        </Button>
       </View>
 
       <ScrollView className="flex-1 p-6">
@@ -264,7 +307,7 @@ export default function CartScreen() {
                   {/* Item Image */}
                   {item.image && (
                     <Image
-                      source={{ uri: item.image }}
+                      source={require('@/public/avatars/shadcn.jpg')}
                       className="w-20 h-20 rounded-md mr-3"
                     />
                   )}
@@ -316,41 +359,6 @@ export default function CartScreen() {
                 {index < cart.length - 1 && <Separator />}
               </React.Fragment>
             ))}
-          </CardContent>
-        </Card>
-
-        {/* Order Type */}
-        <Card className="mb-4">
-          <CardHeader>
-            <CardTitle>Loại đơn hàng</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <View className="flex-row gap-2">
-              <Button
-                variant={orderType === 'DINE_IN' ? 'default' : 'outline'}
-                onPress={() => setOrderType('DINE_IN')}
-                className="flex-1"
-              >
-                <Package size={16} className="mr-2" />
-                <Text>Tại chỗ</Text>
-              </Button>
-              <Button
-                variant={orderType === 'TAKEOUT' ? 'default' : 'outline'}
-                onPress={() => setOrderType('TAKEOUT')}
-                className="flex-1"
-              >
-                <ShoppingBag size={16} className="mr-2" />
-                <Text>Mang đi</Text>
-              </Button>
-              <Button
-                variant={orderType === 'DELIVERY' ? 'default' : 'outline'}
-                onPress={() => setOrderType('DELIVERY')}
-                className="flex-1"
-              >
-                <Bike size={16} className="mr-2" />
-                <Text>Giao hàng</Text>
-              </Button>
-            </View>
           </CardContent>
         </Card>
 
@@ -493,24 +501,38 @@ export default function CartScreen() {
             </View>
           </CardContent>
         </Card>
-
-        {/* Checkout Button */}
-        <Button
-          onPress={handleCheckout}
-          disabled={creatingOrder || !restaurantId}
-          className="mb-6"
-          size="lg"
-        >
-          {creatingOrder ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <>
-              <ShoppingCart size={20} className="mr-2" />
-              <Text>Đặt hàng</Text>
-            </>
-          )}
-        </Button>
       </ScrollView>
-    </SafeAreaView>
+      <View className="bg-background pb-10 pt-4 px-4 border-t border-border">
+        <View className="flex-row items-center justify-between gap-3">
+          <Button
+            className="w-full"
+            onPress={handleCheckout}
+            disabled={creatingOrder || !restaurantId}
+          >
+            <Text>Đặt hàng</Text>
+          </Button>
+          {/*<View className="flex-1 justify-center items-center">*/}
+          {/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
+          {/*</View>*/}
+
+          {/* Checkout Button */}
+          {/* <Button
+            onPress={handleCheckout}
+            disabled={creatingOrder || !restaurantId}
+            className="mb-6"
+            size="lg"
+          >
+            {creatingOrder ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <>
+                <ShoppingCart size={20} className="mr-2" />
+                <Text>Đặt hàng</Text>
+              </>
+            )}
+          </Button> */}
+        </View>
+      </View>
+    </>
   );
 }

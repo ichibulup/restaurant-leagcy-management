@@ -1,7 +1,9 @@
 import * as React from "react";
 import { ScrollView, TouchableOpacity, View, Alert, Image } from 'react-native';
+import { DrawerActions, useNavigation } from '@react-navigation/native';
 import { router } from "expo-router";
 import { BlurView } from 'expo-blur';
+import * as SecureStore from 'expo-secure-store';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -134,23 +136,7 @@ const BookingItem = ({ item }: { item: typeof recentBookings[number] }) => (
 
 export default function ProfileScreen() {
   const { user, signOut, loading } = useAuthContext();
-  console.log('ProfileScreen: Auth state:', { 
-    hasUser: !!user, 
-    userId: user?.id, 
-    userEmail: user?.email,
-    loading 
-  });
-
-  const handleSignOut = () => {
-    Alert.alert(
-      "Đăng xuất",
-      "Bạn có chắc chắn muốn đăng xuất?",
-      [
-        { text: "Hủy", style: "cancel" },
-        { text: "Đăng xuất", style: "destructive", onPress: () => signOut() }
-      ]
-    );
-  };
+  const navigation = useNavigation();
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -191,6 +177,10 @@ export default function ProfileScreen() {
     </TouchableOpacity>
   );
 
+  const toggleDrawer = () => {
+    navigation.dispatch(DrawerActions.toggleDrawer());
+  } 
+
   return (
     <>
       {/*<HeaderDrawer*/}
@@ -203,10 +193,10 @@ export default function ProfileScreen() {
       <View className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent">
         <View className="flex-row items-center justify-between gap-3">
           <Button
-            // onPress={toggleDrawer}
+            onPress={toggleDrawer}
             size="icon"
             variant="ghost"
-            className="bg-transparent rounded-full p-4"
+            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
           >
             <Icon
               as={Menu}
@@ -381,13 +371,6 @@ export default function ProfileScreen() {
                 ))}
               </CardContent>
             </Card>
-
-            {/* Đăng xuất */}
-            <TouchableOpacity onPress={handleSignOut} className="mt-4 active:opacity-90">
-              <View className="w-full bg-destructive/10 border border-destructive/20 rounded-2xl items-center justify-center py-3">
-                <Text className="text-destructive font-medium">Đăng xuất</Text>
-              </View>
-            </TouchableOpacity>
 
             {/* App info */}
             <View className="items-center mt-4 mb-2">

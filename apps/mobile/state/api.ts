@@ -6,6 +6,7 @@ import type {
 } from "@reduxjs/toolkit/query";
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
+import axios from 'axios';
 
 // Base query with authentication and automatic token refresh
 const baseQueryWithAuth: BaseQueryFn<
@@ -14,7 +15,8 @@ const baseQueryWithAuth: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
-    baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+    // baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+    baseUrl: "http://192.168.1.191:8080",
     credentials: 'include',
     prepareHeaders: async (headers) => {
       headers.set('Content-Type', 'application/json');
@@ -91,21 +93,20 @@ export const api = createApi({
       // Sử dụng queryFn thay vì query để có thể custom manual fetch và xử lý headers
       queryFn: async (args, _api, _extraOptions, _baseQuery) => {
         try {
-          // 1. Cấu hình URL (Lấy từ logic cũ của bạn)
-          const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+          // 1. Cấu hình URL
+          // const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+          const baseUrl = "http://192.168.1.191:8080";
           
-          // 2. Thực hiện Fetch thủ công
-          const response = await fetch(`${baseUrl}/auth/login`, {
-            method: 'POST',
+          // 2. Thực hiện Request thủ công bằng Axios
+          const response = await axios.post(`${baseUrl}/auth/login`, args, {
             headers: {
               'Content-Type': 'application/json',
             },
-            credentials: 'include', // Quan trọng: cho phép cookies
-            body: JSON.stringify(args),
+            withCredentials: true, // Quan trọng: cho phép cookies
           });
 
-          // 3. Parse JSON body trước để lấy token (Ưu tiên body hơn header trên mobile)
-          const result = await response.json();
+          // 3. Parse JSON body (Axios tự parse vào data)
+          const result = response.data;
 
           // 4. Lưu token từ body (Reliable way)
           if (result.session?.access_token) {
@@ -117,15 +118,18 @@ export const api = createApi({
             console.log('✅ Saved refresh_token from body to SecureStore');
           }
 
-          // 5. Fallback: Xử lý Set-Cookie Header nếu body không có (Logic cũ)
-          // Chỉ chạy nếu chưa lưu được token từ body
+          // 5. Fallback: Xử lý Set-Cookie Header nếu body không có
           const hasSavedToken = result.session?.access_token;
-          const setCookieHeader = response.headers.get('set-cookie');
+          // Axios headers có thể là object, key thường là lowercase
+          const setCookieHeader = response.headers['set-cookie'];
           
           if (!hasSavedToken && setCookieHeader) {
             console.log('📝 Received Set-Cookie header:', setCookieHeader);
             
-            const cookies = setCookieHeader.split(',').map((c: any) => c.trim());
+            // Axios trả về set-cookie là array string hoặc string
+            const cookies = Array.isArray(setCookieHeader) 
+              ? setCookieHeader 
+              : (setCookieHeader as string).split(',').map((c: any) => c.trim());
             
             for (const cookie of cookies) {
               const [cookiePart] = cookie.split(';');
@@ -146,23 +150,22 @@ export const api = createApi({
           }
 
           // 6. Trả về kết quả theo format của RTK Query
-          if (response.ok) {
-            // Success: trả về object chứa data
-            return { data: result };
-          } else {
-            // Fail logic từ server: trả về error
-            return { 
-              error: { 
-                status: response.status, 
-                data: result,
-                message: result.message || 'Login failed'
-              } as any 
-            };
-          }
+          // Axios throw error nếu status không phải 2xx, nên nếu đến đây là success
+          return { data: result };
 
         } catch (error: any) {
           console.error('Login error:', error);
-          // Network error hoặc Code error
+          // Axios error object
+          if (axios.isAxiosError(error)) {
+             return { 
+              error: { 
+                status: error.response?.status || 'CUSTOM_ERROR', 
+                data: error.response?.data,
+                message: error.response?.data?.message || error.message || 'Login failed'
+              } as any 
+            };
+          }
+          
           return { 
             error: { 
               status: 'CUSTOM_ERROR', 
@@ -286,29 +289,22 @@ export const api = createApi({
     }),
     
     // Logout
-    logout: build.mutation<any, void>({
-      queryFn: async (_args, _api, _extraOptions, _baseQuery) => {
-        // 1. Always clear tokens locally first
+    logout: build.mutation<any, string>({
+      queryFn: async (args, _api, _extraOptions, _baseQuery) => {
         try {
-          await SecureStore.deleteItemAsync('access_token');
-          await SecureStore.deleteItemAsync('refresh_token');
-          console.log('api.ts logout: Cleared tokens from SecureStore');
-        } catch (error) {
-          console.error('api.ts logout: Failed to clear tokens:', error);
+          const baseUrl = "http://192.168.1.191:8080";
+          await axios.post(`${baseUrl}/auth/logout`, {
+            accessToken: args,
+            scope: 'global'
+          }, {
+            withCredentials: true
+          });
+        } catch (error: any) {
+          // Even if server fails, we continue to clear local tokens
+          console.error('Server logout failed, proceeding to local logout');
         }
 
-        // 2. Call server logout
-        try {
-          const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
-          const response = await fetch(`${baseUrl}/auth/logout`, {
-            method: 'POST',
-          });
-          const result = await response.json();
-          return { data: result };
-        } catch (error: any) {
-           // Even if server fails, we are logged out locally
-           return { data: { ok: true } };
-        }
+        return { data: { ok: true } };
       },
       invalidatesTags: ["Auth", "User"],
     }),
