@@ -42,6 +42,7 @@ import orderRoutes from "@/routes/order";
 import paymentRoutes from "@/routes/payment";
 import financeRoutes from "@/routes/finance";
 import walletRoutes from "@/routes/wallet";
+import addressRoutes from "@/routes/address";
 import promotionRoutes from "@/routes/promotion";
 import feedbackRoutes from "@/routes/feedback";
 import analyticsRoutes from "@/routes/analytics";
@@ -237,6 +238,7 @@ app.use("/order", orderRoutes)
 app.use("/payment", paymentRoutes)
 app.use("/finance", financeRoutes)
 app.use("/wallet", walletRoutes)
+app.use("/address", addressRoutes)
 app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
@@ -326,6 +328,10 @@ io.on("connection", (socket) => {
     socket.emit("message", `${socket.id}: ${msg}`);
     console.log(msg)
   })
+
+  socket.on("location:update", (data: any) => {
+    console.log(`📍 Location update from ${socket.id}:`, data);
+  });
 
   // gửi message xác nhận
   socket.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));

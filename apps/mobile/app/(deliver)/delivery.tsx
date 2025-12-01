@@ -46,7 +46,13 @@ export default function DeliveryDashboardScreen() {
     isLoading, 
     error, 
     refetch 
-  } = useGetDeliveryOrdersQuery();
+  } = {
+    data: [],
+    isLoading: false,
+    error: null,
+    refetch: async () => {},
+  };
+  // } = useGetDeliveryOrdersQuery();
 
   const onRefresh = async () => {
     setRefreshing(true);

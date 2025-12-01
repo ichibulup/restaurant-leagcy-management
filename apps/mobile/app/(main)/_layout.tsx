@@ -146,19 +146,26 @@ function DrawerComponent() {
           tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
           // tabBarShowLabel: false,
           animation: "shift",
-          tabBarLabelStyle: {
-            fontSize: 9,
-            // fontWeight: 500,
-            marginTop: 4,
-          },
-          tabBarIconStyle: {
-            marginTop: 8,
-          },
           headerShown: false,
           tabBarButton: HapticTab,
           // tabBarBackground: TabBarBackground,
           tabBarStyle: {
-
+            height: 88
+          },
+          tabBarLabelStyle: {
+            fontSize: 10,
+            // fontWeight: 500,
+            marginTop: 4,
+          },
+          tabBarIconStyle: {
+            marginTop: 4,
+          },
+          tabBarBadgeStyle: {
+            fontSize: 10,
+          },
+          tabBarItemStyle: {
+            // padding: 10
+            // marginBottom: 16
           }
           // tabBarStyle: Platform.select({
           //   ios: {
@@ -180,7 +187,7 @@ function DrawerComponent() {
             //   // backgroundColor: 'red',
             //   color: 'white',
             // },
-            tabBarBadge: 1,
+            // tabBarBadge: 1,
           }}
         />
         <Tabs.Screen
@@ -202,6 +209,7 @@ function DrawerComponent() {
           options={{
             title: 'Tin nhắn',
             tabBarIcon: ({ color }) => <Icon as={MessageCircle} color={color} size={24} />,
+            tabBarBadge: "9+",
           }}
         />
         <Tabs.Screen

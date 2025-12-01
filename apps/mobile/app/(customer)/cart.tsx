@@ -502,7 +502,7 @@ export default function CartScreen() {
           </CardContent>
         </Card>
       </ScrollView>
-      <View className="bg-background pb-10 pt-4 px-4 border-t border-border">
+      <View className="bg-background pb-8 pt-4 px-4 border-t border-border">
         <View className="flex-row items-center justify-between gap-3">
           <Button
             className="w-full"

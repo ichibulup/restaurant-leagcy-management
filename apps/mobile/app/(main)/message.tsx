@@ -453,7 +453,7 @@ export default function MessageScreen() {
             {managerStaff.filter(s => s.staff?.isOnline).map((chat) => (
               <TouchableOpacity
                 key={chat.id}
-                // onPress={() => router.push(`/(account)/chat?id=${chat.id}`)}
+                onPress={() => router.push(`/(protected)/chat/id=${chat.id}`)}
                 className="mr-2"
               >
                 <Card className="w-20 bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
@@ -479,7 +479,7 @@ export default function MessageScreen() {
             {chefStaff.filter(s => s.staff?.isOnline).map((chat) => (
               <TouchableOpacity
                 key={chat.id}
-                // onPress={() => router.push(`/(account)/chat?id=${chat.id}`)}
+                onPress={() => router.push(`/(protected)/chat/id=${chat.id}`)}
                 className="mr-2"
               >
                 <Card className="w-20 bg-orange-50 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800">
@@ -513,7 +513,31 @@ export default function MessageScreen() {
                   key={chat.id}
                   conversation={chat}
                   currentUserId={currentUserId}
-                  onPress={() => router.push(`/(protected)/chat?id=${chat.id}` as any)}
+                  onPress={() => router.push(`/(protected)/chat/${chat.id}`)}
+                  // onPress={() => {
+                  //   let name = 'User';
+                  //   let avatar = '';
+                    
+                  //   if (chat.staff) {
+                  //     name = chat.staff.fullName || 'Staff';
+                  //     avatar = chat.staff.avatarUrl || '';
+                  //   } else if (chat.customer) {
+                  //     name = chat.customer.fullName || 'Customer';
+                  //     avatar = chat.customer.avatarUrl || '';
+                  //   } else if (chat.restaurant) {
+                  //     name = chat.restaurant.name || 'Restaurant';
+                  //     avatar = chat.restaurant.logoUrl || '';
+                  //   }
+
+                  //   router.push({
+                  //     pathname: '/(protected)/chat/[id]',
+                  //     params: { 
+                  //       id: chat.id,
+                  //       name,
+                  //       avatar
+                  //     }
+                  //   });
+                  // }}
                 />
               ))}
             </View>

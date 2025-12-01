@@ -66,6 +66,7 @@ export const api = createApi({
   tagTypes: [
     "Auth",
     "User",
+    "Address",
     "Restaurant",
     "Order",
     "Menu",
@@ -447,6 +448,62 @@ export const api = createApi({
       ],
     }),
 
+    // ============= ADDRESS =============
+    getAddresses: build.query({
+      query: (params) => ({
+        url: "/address",
+        params,
+      }),
+      providesTags: ["Address"],
+    }),
+
+    getAddressById: build.query({
+      query: (id) => `/address/${id}`,
+      providesTags: (_result, _error, id) => [{ type: "Address", id }],
+    }),
+
+    createAddress: build.mutation({
+      query: (data) => ({
+        url: "/address",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Address"],
+    }),
+
+    updateAddress: build.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/address/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Address", id },
+        "Address",
+      ],
+    }),
+
+    deleteAddress: build.mutation({
+      query: (id) => ({
+        url: `/address/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Address"],
+    }),
+
+    setDefaultAddress: build.mutation({
+      query: (id) => ({
+        url: `/address/set-default/${id}`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["Address"],
+    }),
+
+    getDefaultAddress: build.query({
+      query: (userId) => `/user/default-address/${userId}`,
+      providesTags: ["Address"],
+    }),
+
     // ============= ORDERS =============
     getAllOrders: build.query({
       query: () => "/orders",
@@ -663,6 +720,15 @@ export const {
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useUpdateUserMutation,
+
+  // Address
+  useGetAddressesQuery,
+  useGetAddressByIdQuery,
+  useCreateAddressMutation,
+  useUpdateAddressMutation,
+  useDeleteAddressMutation,
+  useSetDefaultAddressMutation,
+  useGetDefaultAddressQuery,
   
   // Orders
   useGetAllOrdersQuery,
