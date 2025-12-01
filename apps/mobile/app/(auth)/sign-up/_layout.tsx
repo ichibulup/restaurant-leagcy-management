@@ -14,7 +14,7 @@ export default function SignUpLayout() {
         name="terms"
         options={{
           presentation: 'modal',
-          headerShown: true,
+          headerShown: false,
           title: 'Điều khoản sử dụng',
         }}
       />
@@ -22,7 +22,7 @@ export default function SignUpLayout() {
         name="privacy"
         options={{
           presentation: 'modal',
-          headerShown: true,
+          headerShown: false,
           title: 'Chính sách bảo mật',
         }}
       />

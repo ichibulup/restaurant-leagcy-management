@@ -1,15 +1,16 @@
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Order() {
   return (
     <>
-      <View>
+      <SafeAreaView>
         <Text>
           Japtor
         </Text>
-      </View>
+      </SafeAreaView>
     </>
   )
 }

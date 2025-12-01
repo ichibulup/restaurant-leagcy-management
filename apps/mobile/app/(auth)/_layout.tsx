@@ -15,8 +15,8 @@ export default function AuthLayout() {
           animation: 'none',
           header: ({ options }) => (
             <View
-              // className="bg-background pt-16 pb-4 px-4 border-b border-border"
-              className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent"
+              className="bg-background pt-16 pb-4 px-4 border-b border-border"
+              // className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent"
             >
               <View className="flex-row items-center justify-between gap-3">
                 <Button

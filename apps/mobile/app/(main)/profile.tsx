@@ -34,7 +34,11 @@ import {
 } from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
 import { useAuthContext } from "@/components/providers/auth";
+import { ActionTile } from "@/lib/utils/renderers";
+import { useColorScheme } from "nativewind";
 import { useAuth } from "@/hooks/use-auth";
+import { cn } from "@/lib/utils";
+import { AvatarEdit } from "@/components/element/avatar";
 
 // ===================== Mock data =====================
 const recentBookings = [
@@ -70,15 +74,6 @@ const StatCard = ({ value, label, className = "" }: { value: React.ReactNode; la
     <Text className="text-lg font-bold">{value}</Text>
     <Text className="text-[11px] text-muted-foreground mt-0.5">{label}</Text>
   </View>
-);
-
-const ActionTile = ({ icon, label, onPress }: { icon: React.ReactNode; label: string; onPress?: () => void }) => (
-  <TouchableOpacity onPress={onPress} className="w-[22%] aspect-square rounded-2xl items-center justify-center bg-card active:opacity-90">
-    <View className="w-9 h-9 rounded-full bg-primary/10 items-center justify-center mb-1.5">
-      {icon}
-    </View>
-    <Text className="text-[11px] text-center" numberOfLines={2}>{label}</Text>
-  </TouchableOpacity>
 );
 
 const StatusBadge = ({ status }: { status: string }) => {
@@ -137,6 +132,12 @@ const BookingItem = ({ item }: { item: typeof recentBookings[number] }) => (
 export default function ProfileScreen() {
   const { user, signOut, loading } = useAuthContext();
   const navigation = useNavigation();
+  const [isScrolled, setIsScrolled] = React.useState(false);
+
+  const handleScroll = (event: any) => {
+    const scrollY = event.nativeEvent.contentOffset.y;
+    setIsScrolled(scrollY > 50);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -159,7 +160,7 @@ export default function ProfileScreen() {
   };
 
   const MenuSection = ({ icon, title, subtitle, onPress, showChevron = true }: {
-    icon: React.ReactNode;
+    icon: string;
     title: string;
     subtitle?: string;
     onPress: () => void;
@@ -167,7 +168,7 @@ export default function ProfileScreen() {
   }) => (
     <TouchableOpacity onPress={onPress} className="flex-row items-center py-4 px-4">
       <View className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center mr-3">
-        {icon}
+        <Text>{icon}</Text>
       </View>
       <View className="flex-1">
         <Text className="font-medium">{title}</Text>
@@ -179,7 +180,7 @@ export default function ProfileScreen() {
 
   const toggleDrawer = () => {
     navigation.dispatch(DrawerActions.toggleDrawer());
-  } 
+  }
 
   return (
     <>
@@ -190,7 +191,12 @@ export default function ProfileScreen() {
       {/*  action={() => router.push("/(settings)/general-setting")}*/}
       {/*/>*/}
 
-      <View className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent">
+      <View
+        className={cn(
+          "absolute top-0 left-0 right-0 z-50 pt-16 pb-4 px-4 border-b transition-colors duration-200",
+          isScrolled ? "bg-background border-border" : "bg-transparent border-transparent"
+        )}
+      >
         <View className="flex-row items-center justify-between gap-3">
           <Button
             onPress={toggleDrawer}
@@ -204,17 +210,23 @@ export default function ProfileScreen() {
               // className="size-6"
             />
           </Button>
-          <View className="flex-1 justify-center items-center">
-            <Text className="text-xl font-semibold text-foreground">
-              {/*{title}*/}
-              X
+          <View className="flex-1 justify-center items-center overflow-hidden h-10">
+            <Text 
+              className={cn(
+                "text-lg font-semibold text-foreground transition-opacity duration-200",
+                isScrolled ? "opacity-100" : "opacity-0"
+              )}
+              numberOfLines={1}
+            >
+              {user?.user_metadata?.first_name ? `${user.user_metadata.first_name} ${user.user_metadata.last_name || ''}` : user?.email || 'Tài khoản'}
             </Text>
           </View>
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             onPress={() => router.push("/(settings)/general-setting")}
-            className="w-10 h-10 rounded-full items-center justify-center"
+            // className="w-10 h-10 rounded-full items-center justify-center"
+            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full"
           >
             <Icon as={Settings} className="size-6" />
           </Button>
@@ -222,15 +234,20 @@ export default function ProfileScreen() {
       </View>
 
       <View className="flex-1 bg-background">
-        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 24 }}>
+        <ScrollView 
+          className="flex-1" 
+          contentContainerStyle={{ paddingBottom: 24 }}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+        >
           {/* ===== Hero (Shopee-like) ===== */}
           <View className="px-4 bg-muted-foreground">
             <View className="rounded-3xl overflow-hidden">
-              <View className="flex justify-center items-start p-4 pl-0 pt-[136px]">
+              {/* <View className="flex-row justify-between items-end p-4 px-0 pt-32">
                 <View className="">
                   <Avatar
                     alt="Ichibulup de Gortheia's Avatar"
-                    className='w-24 h-24 border-2 border-background rounded-full'
+                    className='w-24 h-24 border-2 border-muted-foreground rounded-full'
                   >
                     <AvatarImage source={{ uri: "https://avatars.githubusercontent.com/u/95116413?v=4" }} />
                     <AvatarFallback>
@@ -241,12 +258,32 @@ export default function ProfileScreen() {
                     activeOpacity={0.7}
                     onPress={() => router.push("/(settings)/information-setting")}
                   >
-                    <View className="flex justify-center items-center bg-muted-foreground aspect-square w-8 h-8 absolute bottom-0 right-0 border-4 border-background rounded-full">
-                      <Icon as={Pencil} size={16} className="text-background" />
+                    <View className="flex justify-center items-center bg-muted aspect-square w-8 h-8 absolute bottom-0 right-0 border-4 border-muted-foreground rounded-full">
+                      <Icon as={Pencil} size={16} className="text-foreground" />
                     </View>
                   </TouchableOpacity>
                 </View>
-              </View>
+                <View className="">
+                  <Text className="text-xl font-bold text-foreground">
+                    {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}
+                  </Text>
+                  <Badge variant="secondary" className="self-end">
+                    <Star className="w-4 h-4" />
+                    <Text className="text-xs">VIP Member</Text>
+                  </Badge>
+                  <Text className="text-sm text-muted self-end">Thành viên từ tháng 3/2024</Text>
+                </View>
+              </View> */}
+              <AvatarEdit
+                className="pt-[136px]"
+                type="edit"
+                outline="border-muted-foreground"
+                badge={{
+                  text: 'VIP Member',
+                  icon: Star,
+                  // color: 'text-yellow-400',
+                }}
+              />
               {/*<View className="p-4 bg-gradient-to-br from-primary/90 via-primary to-primary/70">*/}
               {/*  <View className="flex-row items-center">*/}
               {/*    <Avatar alt="User Avatar" className="w-14 h-14 mr-3 border-2 border-white/50">*/}
@@ -286,41 +323,41 @@ export default function ProfileScreen() {
               <View className="bg-card px-4 py-3 flex-row justify-between">
                 <View className="items-center">
                   <Text className="text-sm font-semibold">{userStats.totalBookings}</Text>
-                  <Text className="text-[11px] text-muted-foreground mt-0.5">Đặt bàn</Text>
+                  <Text className="text-xs text-muted-foreground mt-0.5">Đặt bàn</Text>
                 </View>
                 <View className="items-center">
                   <Text className="text-sm font-semibold">{userStats.favoriteRestaurants}</Text>
-                  <Text className="text-[11px] text-muted-foreground mt-0.5">Yêu thích</Text>
+                  <Text className="text-xs text-muted-foreground mt-0.5">Yêu thích</Text>
                 </View>
                 <View className="items-center">
                   <Text className="text-sm font-semibold">{userStats.loyaltyPoints}</Text>
-                  <Text className="text-[11px] text-muted-foreground mt-0.5">Điểm</Text>
+                  <Text className="text-xs text-muted-foreground mt-0.5">Điểm</Text>
                 </View>
                 <View className="items-center">
                   <Text className="text-sm font-semibold">{formatCurrency(userStats.totalSpent)}</Text>
-                  <Text className="text-[11px] text-muted-foreground mt-0.5">Đã chi</Text>
+                  <Text className="text-xs text-muted-foreground mt-0.5">Đã chi</Text>
                 </View>
               </View>
             </View>
           </View>
 
           {/* ===== Action Grid (mua sắm style) ===== */}
-          <View className="px-4 mt-5">
+          <View className="p-4">
             <SectionHeader title="Tiện ích nhanh" />
-            <View className="flex-row flex-wrap justify-between gap-y-3">
-              <ActionTile icon={<Icon as={Heart} className="size-6 text-primary" />} label="Yêu thích" onPress={() => {}} />
-              <ActionTile icon={<Icon as={Gift} className="size-6 text-primary" />} label="Ưu đãi & Voucher" onPress={() => {}} />
-              <ActionTile icon={<Icon as={CreditCard} className="size-6 text-primary" />} label="Thanh toán" onPress={() => {}} />
-              <ActionTile icon={<Icon as={MapPin} className="size-6 text-primary" />} label="Địa chỉ" onPress={() => {}} />
-              <ActionTile icon={<Icon as={Receipt} className="size-6 text-primary" />} label="Hóa đơn" onPress={() => {}} />
-              <ActionTile icon={<Icon as={Bell} className="size-6 text-primary" />} label="Thông báo" onPress={() => {}} />
-              <ActionTile icon={<Icon as={Calendar} className="size-6 text-primary" />} label="Đặt bàn của tôi" onPress={() => {}} />
-              <ActionTile icon={<Icon as={Settings} className="size-6 text-primary" />} label="Cài đặt" onPress={() => router.push("/(settings)/general-setting")} />
+            <View className="flex-row flex-wrap justify-between gap-y-4 w-full">
+              <ActionTile icon={Heart} label="Yêu thích" onPress={() => {}} />
+              <ActionTile icon={Gift} label="Ưu đãi" onPress={() => {}} />
+              <ActionTile icon={CreditCard} label="Thanh toán" onPress={() => {}} />
+              <ActionTile icon={MapPin} label="Địa chỉ" onPress={() => {}} />
+              <ActionTile icon={Receipt} label="Hóa đơn" onPress={() => {}} />
+              <ActionTile icon={Bell} label="Thông báo" onPress={() => {}} />
+              <ActionTile icon={Calendar} label="Đặt bàn" onPress={() => {}} />
+              <ActionTile icon={Settings} label="Cài đặt" onPress={() => router.push("/(settings)/general-setting")} />
             </View>
           </View>
 
           {/* ===== Voucher banner (promo) ===== */}
-          <View className="px-4 mt-6">
+          <View className="p-4">
             <View className="rounded-2xl overflow-hidden bg-primary/10 border border-primary/20">
               <View className="p-4 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
@@ -378,409 +415,366 @@ export default function ProfileScreen() {
               <Text className="text-[11px] text-muted-foreground mt-0.5">© 2024 Waddles. All rights reserved.</Text>
             </View>
           </View>
-        </ScrollView>
-      </View>
 
-      <View className="flex-1 bg-background">
-        <ScrollView className="flex-1 px-4">
-          {/* Header Profile */}
-          <Card className="mt-4 mb-4">
-            <CardHeader>
-              <View className="flex-row items-center justify-between">
-                <CardTitle className="text-2xl font-bold">Hồ sơ của tôi</CardTitle>
-                <TouchableOpacity
-                  // onPress={() => router.push("/(settings)/profile")}
-                  className="p-2 bg-muted rounded-lg"
-                >
-                  <Settings className="w-5 h-5 text-muted-foreground" />
-                </TouchableOpacity>
-              </View>
-            </CardHeader>
-            <CardContent>
-              <View className="flex-row items-center">
-                <Avatar alt="User Avatar" className="w-20 h-20 mr-4">
-                  {/* <AvatarImage source={{ uri: user?.imageUrl }} /> */}
-                  <AvatarFallback>
-                    <Text className="text-lg font-bold">
-                      {/*{user?.firstName?.charAt(0) || user?.emailAddresses[0]?.emailAddress.charAt(0)}*/}
-                    </Text>
-                  </AvatarFallback>
-                </Avatar>
-                <View className="flex-1">
-                  <Text className="text-xl font-bold text-foreground mb-1">
-                    {/*{user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}*/}
-                  </Text>
-                  <Text className="text-sm text-muted-foreground mb-2">Thành viên từ tháng 3/2024</Text>
-                  <Badge variant="secondary" className="self-start">
-                    <Star className="w-3 h-3 mr-1" />
-                    <Text className="text-xs">VIP Member</Text>
-                  </Badge>
+          <View>
+            <Card className="mt-4 mb-4">
+              <CardHeader>
+                <View className="flex-row items-center justify-between">
+                  <CardTitle className="text-2xl font-bold">Hồ sơ của tôi</CardTitle>
+                  <TouchableOpacity
+                    // onPress={() => router.push("/(settings)/profile")}
+                    className="p-2 bg-muted rounded-lg"
+                  >
+                    <Settings className="w-5 h-5 text-muted-foreground" />
+                  </TouchableOpacity>
                 </View>
-              </View>
-            </CardContent>
-          </Card>
-
-          {/* Stats Cards */}
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle className="text-lg">Thống kê của bạn</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <View className="flex-row justify-between">
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-primary mb-1">{userStats.totalBookings}</Text>
-                  <Text className="text-xs text-muted-foreground">Đặt bàn</Text>
-                </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-green-600 mb-1">{userStats.favoriteRestaurants}</Text>
-                  <Text className="text-xs text-muted-foreground">Yêu thích</Text>
-                </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-orange-600 mb-1">{formatCurrency(userStats.totalSpent)}</Text>
-                  <Text className="text-xs text-muted-foreground">Đã chi tiêu</Text>
-                </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-purple-600 mb-1">{userStats.loyaltyPoints}</Text>
-                  <Text className="text-xs text-muted-foreground">Điểm tích lũy</Text>
-                </View>
-              </View>
-            </CardContent>
-          </Card>
-
-          {/* Menu Options */}
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle className="text-lg">Tài khoản</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <TouchableOpacity
-                // onPress={() => router.push("/(settings)/profile")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <Edit className="w-5 h-5 text-gray-600 mr-3" />
-                <View className="flex-1">
-                  <Text className="font-medium">Chỉnh sửa hồ sơ</Text>
-                  <Text className="text-sm text-muted-foreground">Cập nhật thông tin cá nhân</Text>
-                </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                // onPress={() => router.push("/(settings)/notifications")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <Bell className="w-5 h-5 text-gray-600 mr-3" />
-                <View className="flex-1">
-                  <Text className="font-medium">Thông báo</Text>
-                  <Text className="text-sm text-muted-foreground">Quản lý cài đặt thông báo</Text>
-                </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                // onPress={() => router.push("/(booking)/reservations")}
-                className="flex-row items-center p-4"
-              >
-                <Calendar className="w-5 h-5 text-gray-600 mr-3" />
-                <View className="flex-1">
-                  <Text className="font-medium">Lịch sử đặt bàn</Text>
-                  <Text className="text-sm text-muted-foreground">Xem các đặt bàn trước đây</Text>
-                </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
-              </TouchableOpacity>
-            </CardContent>
-          </Card>
-
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle className="text-lg">Hỗ trợ</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <TouchableOpacity
-                // onPress={() => router.push("/(settings)/about")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <HelpCircle className="w-5 h-5 text-gray-600 mr-3" />
-                <View className="flex-1">
-                  <Text className="font-medium">Giới thiệu</Text>
-                  <Text className="text-sm text-muted-foreground">FAQ & Hướng dẫn sử dụng</Text>
-                </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                // onPress={() => router.push("/(tabs)/messages")}
-                className="flex-row items-center p-4"
-              >
-                <Users className="w-5 h-5 text-gray-600 mr-3" />
-                <View className="flex-1">
-                  <Text className="font-medium">Liên hệ hỗ trợ</Text>
-                  <Text className="text-sm text-muted-foreground">Chat trực tiếp với đội ngũ hỗ trợ</Text>
-                </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
-              </TouchableOpacity>
-            </CardContent>
-          </Card>
-
-          {/* Recent Bookings */}
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle className="text-lg">Đặt bàn gần đây</CardTitle>
-              <CardDescription>3 đặt bàn gần đây nhất</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {recentBookings.slice(0, 3).map((booking, index) => (
-                <View key={booking.id} className={`${index !== 2 ? 'border-b border-border pb-3 mb-3' : ''}`}>
-                  <View className="flex-row items-center justify-between mb-2">
-                    <Text className="font-semibold text-foreground">{booking.restaurantName}</Text>
-                    <Badge variant={booking.status === 'completed' ? 'default' : booking.status === 'cancelled' ? 'destructive' : 'secondary'}>
-                      <Text className="text-xs">
-                        {booking.status === 'completed' ? 'Hoàn thành' : booking.status === 'cancelled' ? 'Đã hủy' : 'Chờ xác nhận'}
+              </CardHeader>
+              <CardContent>
+                <View className="flex-row items-center">
+                  <Avatar alt="User Avatar" className="w-20 h-20 mr-4">
+                    {/* <AvatarImage source={{ uri: user?.imageUrl }} /> */}
+                    <AvatarFallback>
+                      <Text className="text-lg font-bold">
+                        {/*{user?.firstName?.charAt(0) || user?.emailAddresses[0]?.emailAddress.charAt(0)}*/}
                       </Text>
+                    </AvatarFallback>
+                  </Avatar>
+                  <View className="flex-1">
+                    <Text className="text-xl font-bold text-foreground mb-1">
+                      {/*{user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}*/}
+                    </Text>
+                    <Text className="text-sm text-muted-foreground mb-2">Thành viên từ tháng 3/2024</Text>
+                    <Badge variant="secondary" className="self-start">
+                      <Star className="w-3 h-3 mr-1" />
+                      <Text className="text-xs">VIP Member</Text>
                     </Badge>
                   </View>
-                  <View className="flex-row items-center text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    <Text className="text-sm text-muted-foreground mr-4">{booking.date}</Text>
-                    <Clock className="w-4 h-4 mr-1" />
-                    <Text className="text-sm text-muted-foreground mr-4">{booking.time}</Text>
-                    <Users className="w-4 h-4 mr-1" />
-                    <Text className="text-sm text-muted-foreground">{booking.guests} người</Text>
-                  </View>
-                  {booking.status === 'completed' && booking.total > 0 && (
-                    <View className="flex-row items-center justify-between mt-2">
-                      <Text className="text-sm font-medium">{formatCurrency(booking.total)}</Text>
-                      {booking.rating && (
-                        <View className="flex-row items-center">
-                          {Array.from({ length: booking.rating }).map((_, i) => (
-                            <Star key={i} className="w-4 h-4 text-yellow-400" fill="currentColor" />
-                          ))}
-                        </View>
-                      )}
-                    </View>
-                  )}
                 </View>
-              ))}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            {/* Stats Cards */}
+            <Card className="mb-4">
+              <CardHeader>
+                <CardTitle className="text-lg">Thống kê của bạn</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <View className="flex-row justify-between">
+                  <View className="items-center flex-1">
+                    <Text className="text-2xl font-bold text-primary mb-1">{userStats.totalBookings}</Text>
+                    <Text className="text-xs text-muted-foreground">Đặt bàn</Text>
+                  </View>
+                  <View className="items-center flex-1">
+                    <Text className="text-2xl font-bold text-green-600 mb-1">{userStats.favoriteRestaurants}</Text>
+                    <Text className="text-xs text-muted-foreground">Yêu thích</Text>
+                  </View>
+                  <View className="items-center flex-1">
+                    <Text className="text-2xl font-bold text-orange-600 mb-1">{formatCurrency(userStats.totalSpent)}</Text>
+                    <Text className="text-xs text-muted-foreground">Đã chi tiêu</Text>
+                  </View>
+                  <View className="items-center flex-1">
+                    <Text className="text-2xl font-bold text-purple-600 mb-1">{userStats.loyaltyPoints}</Text>
+                    <Text className="text-xs text-muted-foreground">Điểm tích lũy</Text>
+                  </View>
+                </View>
+              </CardContent>
+            </Card>
+
+            {/* Menu Options */}
+            <Card className="mb-4">
+              <CardHeader>
+                <CardTitle className="text-lg">Tài khoản</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <TouchableOpacity
+                  // onPress={() => router.push("/(settings)/profile")}
+                  className="flex-row items-center p-4 border-b border-border"
+                >
+                  <Edit className="w-5 h-5 text-gray-600 mr-3" />
+                  <View className="flex-1">
+                    <Text className="font-medium">Chỉnh sửa hồ sơ</Text>
+                    <Text className="text-sm text-muted-foreground">Cập nhật thông tin cá nhân</Text>
+                  </View>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  // onPress={() => router.push("/(settings)/notifications")}
+                  className="flex-row items-center p-4 border-b border-border"
+                >
+                  <Bell className="w-5 h-5 text-gray-600 mr-3" />
+                  <View className="flex-1">
+                    <Text className="font-medium">Thông báo</Text>
+                    <Text className="text-sm text-muted-foreground">Quản lý cài đặt thông báo</Text>
+                  </View>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  // onPress={() => router.push("/(booking)/reservations")}
+                  className="flex-row items-center p-4"
+                >
+                  <Calendar className="w-5 h-5 text-gray-600 mr-3" />
+                  <View className="flex-1">
+                    <Text className="font-medium">Lịch sử đặt bàn</Text>
+                    <Text className="text-sm text-muted-foreground">Xem các đặt bàn trước đây</Text>
+                  </View>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </TouchableOpacity>
+              </CardContent>
+            </Card>
+
+            <Card className="mb-4">
+              <CardHeader>
+                <CardTitle className="text-lg">Hỗ trợ</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <TouchableOpacity
+                  // onPress={() => router.push("/(settings)/about")}
+                  className="flex-row items-center p-4 border-b border-border"
+                >
+                  <HelpCircle className="w-5 h-5 text-gray-600 mr-3" />
+                  <View className="flex-1">
+                    <Text className="font-medium">Giới thiệu</Text>
+                    <Text className="text-sm text-muted-foreground">FAQ & Hướng dẫn sử dụng</Text>
+                  </View>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  // onPress={() => router.push("/(tabs)/messages")}
+                  className="flex-row items-center p-4"
+                >
+                  <Users className="w-5 h-5 text-gray-600 mr-3" />
+                  <View className="flex-1">
+                    <Text className="font-medium">Liên hệ hỗ trợ</Text>
+                    <Text className="text-sm text-muted-foreground">Chat trực tiếp với đội ngũ hỗ trợ</Text>
+                  </View>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </TouchableOpacity>
+              </CardContent>
+            </Card>
+
+            {/* Recent Bookings */}
+            <Card className="mb-4">
+              <CardHeader>
+                <CardTitle className="text-lg">Đặt bàn gần đây</CardTitle>
+                <CardDescription>3 đặt bàn gần đây nhất</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {recentBookings.slice(0, 3).map((booking, index) => (
+                  <View key={booking.id} className={`${index !== 2 ? 'border-b border-border pb-3 mb-3' : ''}`}>
+                    <View className="flex-row items-center justify-between mb-2">
+                      <Text className="font-semibold text-foreground">{booking.restaurantName}</Text>
+                      <Badge variant={booking.status === 'completed' ? 'default' : booking.status === 'cancelled' ? 'destructive' : 'secondary'}>
+                        <Text className="text-xs">
+                          {booking.status === 'completed' ? 'Hoàn thành' : booking.status === 'cancelled' ? 'Đã hủy' : 'Chờ xác nhận'}
+                        </Text>
+                      </Badge>
+                    </View>
+                    <View className="flex-row items-center text-sm text-muted-foreground">
+                      <Calendar className="w-4 h-4 mr-1" />
+                      <Text className="text-sm text-muted-foreground mr-4">{booking.date}</Text>
+                      <Clock className="w-4 h-4 mr-1" />
+                      <Text className="text-sm text-muted-foreground mr-4">{booking.time}</Text>
+                      <Users className="w-4 h-4 mr-1" />
+                      <Text className="text-sm text-muted-foreground">{booking.guests} người</Text>
+                    </View>
+                    {booking.status === 'completed' && booking.total > 0 && (
+                      <View className="flex-row items-center justify-between mt-2">
+                        <Text className="text-sm font-medium">{formatCurrency(booking.total)}</Text>
+                        {booking.rating && (
+                          <View className="flex-row items-center">
+                            {Array.from({ length: booking.rating }).map((_, i) => (
+                              <Star key={i} className="w-4 h-4 text-yellow-400" fill="currentColor" />
+                            ))}
+                          </View>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                ))}
+              </CardContent>
+            </Card>
+          </View>
+
+          <View>
+            {/* <Text className="text-xs text-muted-foreground text-center">Lượt đặt bàn</Text>
+                  </CardContent>
+                </Card>
+                <Card className="flex-1 border-0 shadow-sm bg-card/50 backdrop-blur-sm">
+                  <CardContent className="p-4 items-center">
+                    <Text className="text-2xl font-bold text-blue-500 mb-1">{userStats.favoriteRestaurants}</Text>
+                    <Text className="text-xs text-muted-foreground text-center">Yêu thích</Text>
+                  </CardContent>
+                </Card>
+                <Card className="flex-1 border-0 shadow-sm bg-card/50 backdrop-blur-sm">
+                  <CardContent className="p-4 items-center">
+                    <Text className="text-lg font-bold text-amber-500 mb-1">{userStats.loyaltyPoints}</Text>
+                    <Text className="text-xs text-muted-foreground text-center">Điểm tích lũy</Text>
+                  </CardContent>
+                </Card>
+              </View>
+            </View> */}
+
+            {/* Recent Bookings với thiết kế iOS 18 */}
+            <View className="px-4 mb-8">
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1">
+                  📅 Lịch sử gần đây
+                </Text>
+                <TouchableOpacity onPress={() => console.log('Navigate to history')}>
+                  <Text className="text-primary text-sm font-medium">Xem tất cả</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
+                <CardContent className="p-0">
+                  {recentBookings.slice(0, 3).map((booking, index) => (
+                    <View key={booking.id}>
+                      <View className="p-5">
+                        <View className="flex-row items-start justify-between mb-3">
+                          <View className="flex-1">
+                            <Text className="text-base font-semibold text-foreground mb-1">{booking.restaurantName}</Text>
+                            <View className="flex-row items-center mb-1">
+                              <Text className="text-lg mr-2">📅</Text>
+                              <Text className="text-sm text-muted-foreground">
+                                {booking.date} • {booking.time}
+                              </Text>
+                            </View>
+                            <View className="flex-row items-center">
+                              <Text className="text-lg mr-2">👥</Text>
+                              <Text className="text-sm text-muted-foreground">
+                                {booking.guests} người
+                              </Text>
+                            </View>
+                          </View>
+                          <View className="items-end">
+                            {getStatusBadge(booking.status)}
+                            {booking.total > 0 && (
+                              <Text className="text-sm font-medium mt-1 text-foreground">
+                                {formatCurrency(booking.total)}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                        {booking.rating && (
+                          <View className="flex-row items-center">
+                            <Text className="text-sm text-muted-foreground mr-2">Đánh giá:</Text>
+                            {[...Array(5)].map((_, i) => (
+                              <Star
+                                key={i}
+                                size={14}
+                                fill={i < booking.rating! ? "#F59E0B" : "transparent"}
+                                color="#F59E0B"
+                              />
+                            ))}
+                          </View>
+                        )}
+                      </View>
+                      {index < 2 && <View className="border-b border-border/50 ml-5" />}
+                    </View>
+                  ))}
+                </CardContent>
+              </Card>
+            </View>
+
+            {/* Menu Options với thiết kế iOS 18 */}
+            <View className="px-4 mb-8">
+              <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
+                🎯 Hoạt động
+              </Text>
+              <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
+                <CardContent className="p-0">
+                  <MenuSection
+                    icon="📅"
+                    title="Đặt bàn của tôi"
+                    subtitle="Xem và quản lý đặt bàn"
+                    onPress={() => console.log('Navigate to reservations')}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="❤️"
+                    title="Yêu thích"
+                    subtitle="Nhà hàng và món ăn yêu thích"
+                    onPress={() => console.log('Navigate to promotions')}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="🏆"
+                    title="Điểm thưởng"
+                    subtitle={`${userStats.loyaltyPoints} điểm có thể sử dụng`}
+                    onPress={() => console.log('Navigate to promotions')}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="🧾"
+                    title="Lịch sử thanh toán"
+                    subtitle="Xem chi tiết hóa đơn"
+                    onPress={() => console.log('Navigate to history')}
+                  />
+                </CardContent>
+              </Card>
+            </View>
+
+            {/* Settings với thiết kế iOS 18 */}
+            <View className="px-4 mb-8">
+              <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
+                ⚙️ Cài đặt
+              </Text>
+              <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
+                <CardContent className="p-0">
+                  <MenuSection
+                    icon="⚙️"
+                    title="Cài đặt tài khoản"
+                    subtitle="Thông tin cá nhân, bảo mật"
+                    onPress={() => router.push("/(settings)" as any)}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="🔔"
+                    title="Thông báo"
+                    subtitle="Cài đặt thông báo"
+                    onPress={() => {}}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="💳"
+                    title="Phương thức thanh toán"
+                    subtitle="Quản lý thẻ và ví điện tử"
+                    onPress={() => { }}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="📍"
+                    title="Địa chỉ"
+                    subtitle="Quản lý địa chỉ giao hàng"
+                    onPress={() => { }}
+                  />
+                  <View className="border-b border-border/50 ml-14" />
+                  <MenuSection
+                    icon="❓"
+                    title="Trợ giúp & Hỗ trợ"
+                    subtitle="FAQ, liên hệ hỗ trợ"
+                    onPress={() => {}}
+                    // onPress={() => router.push("/(settings)/about")}
+                  />
+                </CardContent>
+              </Card>
+            </View>
+
+            {/* App Info */}
+            <View className="px-4 pb-8">
+              <Text className="text-center text-xs text-muted-foreground">
+                Waddles Restaurant v1.0.0
+              </Text>
+              <Text className="text-center text-xs text-muted-foreground mt-1">
+                © 2024 Waddles. All rights reserved.
+              </Text>
+            </View>
+          </View>
         </ScrollView>
       </View>
     </>
   );
 }
-
-
-  //                   <Text className="text-xs text-muted-foreground text-center">Lượt đặt bàn</Text>
-  //                 </CardContent>
-  //               </Card>
-  //               <Card className="flex-1 border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //                 <CardContent className="p-4 items-center">
-  //                   <Text className="text-2xl font-bold text-blue-500 mb-1">{userStats.favoriteRestaurants}</Text>
-  //                   <Text className="text-xs text-muted-foreground text-center">Yêu thích</Text>
-  //                 </CardContent>
-  //               </Card>
-  //               <Card className="flex-1 border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //                 <CardContent className="p-4 items-center">
-  //                   <Text className="text-lg font-bold text-amber-500 mb-1">{userStats.loyaltyPoints}</Text>
-  //                   <Text className="text-xs text-muted-foreground text-center">Điểm tích lũy</Text>
-  //                 </CardContent>
-  //               </Card>
-  //             </View>
-  //           </View>
-
-  //           {/* Recent Bookings với thiết kế iOS 18 */}
-  //           <View className="px-4 mb-8">
-  //             <View className="flex-row items-center justify-between mb-3">
-  //               <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1">
-  //                 📅 Lịch sử gần đây
-  //               </Text>
-  //               <TouchableOpacity onPress={() => console.log('Navigate to history')}>
-  //                 <Text className="text-primary text-sm font-medium">Xem tất cả</Text>
-  //               </TouchableOpacity>
-  //             </View>
-
-  //             <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //               <CardContent className="p-0">
-  //                 {recentBookings.slice(0, 3).map((booking, index) => (
-  //                   <View key={booking.id}>
-  //                     <View className="p-5">
-  //                       <View className="flex-row items-start justify-between mb-3">
-  //                         <View className="flex-1">
-  //                           <Text className="text-base font-semibold text-foreground mb-1">{booking.restaurantName}</Text>
-  //                           <View className="flex-row items-center mb-1">
-  //                             <Text className="text-lg mr-2">📅</Text>
-  //                             <Text className="text-sm text-muted-foreground">
-  //                               {booking.date} • {booking.time}
-  //                             </Text>
-  //                           </View>
-  //                           <View className="flex-row items-center">
-  //                             <Text className="text-lg mr-2">👥</Text>
-  //                             <Text className="text-sm text-muted-foreground">
-  //                               {booking.guests} người
-  //                             </Text>
-  //                           </View>
-  //                         </View>
-  //                         <View className="items-end">
-  //                           {getStatusBadge(booking.status)}
-  //                           {booking.total > 0 && (
-  //                             <Text className="text-sm font-medium mt-1 text-foreground">
-  //                               {formatCurrency(booking.total)}
-  //                             </Text>
-  //                           )}
-  //                         </View>
-  //                       </View>
-  //                       {booking.rating && (
-  //                         <View className="flex-row items-center">
-  //                           <Text className="text-sm text-muted-foreground mr-2">Đánh giá:</Text>
-  //                           {[...Array(5)].map((_, i) => (
-  //                             <Star
-  //                               key={i}
-  //                               size={14}
-  //                               fill={i < booking.rating! ? "#F59E0B" : "transparent"}
-  //                               color="#F59E0B"
-  //                             />
-  //                           ))}
-  //                         </View>
-  //                       )}
-  //                     </View>
-  //                     {index < 2 && <View className="border-b border-border/50 ml-5" />}
-  //                   </View>
-  //                 ))}
-  //               </CardContent>
-  //             </Card>
-  //           </View>
-
-  //           {/* Menu Options với thiết kế iOS 18 */}
-  //           <View className="px-4 mb-8">
-  //             <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
-  //               🎯 Hoạt động
-  //             </Text>
-  //             <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //               <CardContent className="p-0">
-  //                 <MenuSection
-  //                   icon="📅"
-  //                   title="Đặt bàn của tôi"
-  //                   subtitle="Xem và quản lý đặt bàn"
-  //                   onPress={() => console.log('Navigate to reservations')}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="❤️"
-  //                   title="Yêu thích"
-  //                   subtitle="Nhà hàng và món ăn yêu thích"
-  //                   onPress={() => console.log('Navigate to promotions')}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="🏆"
-  //                   title="Điểm thưởng"
-  //                   subtitle={`${userStats.loyaltyPoints} điểm có thể sử dụng`}
-  //                   onPress={() => console.log('Navigate to promotions')}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="🧾"
-  //                   title="Lịch sử thanh toán"
-  //                   subtitle="Xem chi tiết hóa đơn"
-  //                   onPress={() => console.log('Navigate to history')}
-  //                 />
-  //               </CardContent>
-  //             </Card>
-  //           </View>
-
-  //           {/* Settings với thiết kế iOS 18 */}
-  //           <View className="px-4 mb-8">
-  //             <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
-  //               ⚙️ Cài đặt
-  //             </Text>
-  //             <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //               <CardContent className="p-0">
-  //                 <MenuSection
-  //                   icon="⚙️"
-  //                   title="Cài đặt tài khoản"
-  //                   subtitle="Thông tin cá nhân, bảo mật"
-  //                   onPress={() => router.push("/(settings)" as any)}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="🔔"
-  //                   title="Thông báo"
-  //                   subtitle="Cài đặt thông báo"
-  //                   onPress={() => router.push("/(settings)/notifications")}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="💳"
-  //                   title="Phương thức thanh toán"
-  //                   subtitle="Quản lý thẻ và ví điện tử"
-  //                   onPress={() => { }}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="📍"
-  //                   title="Địa chỉ"
-  //                   subtitle="Quản lý địa chỉ giao hàng"
-  //                   onPress={() => { }}
-  //                 />
-  //                 <View className="border-b border-border/50 ml-14" />
-  //                 <MenuSection
-  //                   icon="❓"
-  //                   title="Trợ giúp & Hỗ trợ"
-  //                   subtitle="FAQ, liên hệ hỗ trợ"
-  //                   onPress={() => router.push("/(settings)/about")}
-  //                 />
-  //               </CardContent>
-  //             </Card>
-  //           </View>
-
-  //           {/* Sign Out với thiết kế iOS 18 */}
-  //           <View className="px-4 mb-8">
-  //             <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
-  //               ⚠️ Tài khoản
-  //             </Text>
-  //             <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-  //               <CardContent className="p-0">
-  //                 <TouchableOpacity
-  //                   onPress={handleSignOut}
-  //                   className="flex-row items-center py-4 px-5 active:bg-red-50"
-  //                 >
-  //                   <View className="w-10 h-10 bg-red-100 rounded-xl items-center justify-center mr-4">
-  //                     <Text className="text-lg">🚪</Text>
-  //                   </View>
-  //                   <View className="flex-1">
-  //                     <Text className="text-base font-medium text-red-600">Đăng xuất</Text>
-  //                   </View>
-  //                 </TouchableOpacity>
-  //               </CardContent>
-  //             </Card>
-  //           </View>
-
-  //           {/* App Info */}
-  //           <View className="px-4 pb-8">
-  //             <Text className="text-center text-xs text-muted-foreground">
-  //               Waddles Restaurant v1.0.0
-  //             </Text>
-  //             <Text className="text-center text-xs text-muted-foreground mt-1">
-  //               © 2024 Waddles. All rights reserved.
-  //             </Text>
-  //           </View>
-  //         </ScrollView>
-  //       </>
-  //     ) : (
-  //       <>
-  //         <TouchableOpacity
-  //           className="m-4 bg-primary py-3 px-6 rounded-lg"
-  //           onPress={() => router.push('/sign-in')}
-  //         >
-  //           <Text className="text-white text-center font-medium">Đăng nhập</Text>
-  //         </TouchableOpacity>
-  //         <TouchableOpacity
-  //           className="m-4 border border-border py-3 px-6 rounded-lg"
-  //           onPress={() => router.push('/sign-up')}
-  //         >
-  //           <Text className="text-foreground text-center font-medium">Đăng ký</Text>
-  //         </TouchableOpacity>
-  //       </>
-  //     )}
-  //   </>
-  // );

@@ -1,33 +1,82 @@
-import * as React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  Pressable,
   ScrollView,
   TouchableOpacity,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { HeaderStack } from '@/components/layout/header';
-import { ArrowLeft, Camera, EllipsisVertical, Menu, SquarePen } from 'lucide-react-native';
+import { ArrowLeft, Camera, EllipsisVertical } from 'lucide-react-native';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectLabel,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  type Option,
+} from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { AvatarEdit } from '@/components/element/avatar';
 
 export default function InformationSetting() {
   const router = useRouter()
 
   // Local state for form fields (no react-hook-form)
-  const [firstName, setFirstName] = React.useState('');
-  const [lastName, setLastName] = React.useState('');
-  const [username, setUsername] = React.useState('');
-  const [email, setEmail] = React.useState('');
-  const [password, setPassword] = React.useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [email, setEmail] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [gender, setGender] = useState<Option>(undefined);
+
+  const insets = useSafeAreaInsets();
+  const contentInsets = {
+    top: insets.top,
+    bottom: insets.bottom,
+    left: insets.left,
+    right: 16,
+  };
+
+  const genderOptions = useMemo(
+    () => [
+      { label: 'Nam', value: 'male' },
+      { label: 'Nữ', value: 'female' },
+      { label: 'Khác', value: 'other' },
+    ],
+    []
+  );
 
   async function onSubmit() {
-    const values = { firstName, lastName, username, email, password };
+    const values = {
+      firstName,
+      lastName,
+      username,
+      phoneNumber,
+      email,
+      dateOfBirth,
+      gender: gender?.value ?? '',
+    };
     // Log fields
     console.log('onSubmit values:', values);
 
@@ -77,18 +126,83 @@ export default function InformationSetting() {
               Thông tin cá nhân
             </Text>
           </View>
-          <Button
-            variant="outline"
-            size="icon"
-            onPress={() => router.push("/(settings)/general-setting")}
-            className="w-10 h-10 rounded-full items-center justify-center"
-          >
-            <Icon as={EllipsisVertical} className="size-6" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-10 h-10 rounded-full items-center justify-center"
+              >
+                <Icon as={EllipsisVertical} className="size-6" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent insets={contentInsets} sideOffset={2} className="w-56" align="start">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem>
+                  <Text>Profile</Text>
+                  <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Text>Billing</Text>
+                  <DropdownMenuShortcut>⌘B</DropdownMenuShortcut>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Text>Settings</Text>
+                  <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Text>Keyboard shortcuts</Text>
+                  <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Text>Invite users</Text>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem>
+                      <Text>Email</Text>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Text>Message</Text>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <Text>More...</Text>
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuItem>
+                  <Text>New Team</Text>
+                  <DropdownMenuShortcut>⌘+T</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <Text>GitHub</Text>
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                <Text>API</Text>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <Text>Log out</Text>
+                <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </View>
       </View>
       <ScrollView>
-        <View className="flex justify-center items-center p-4">
+        <AvatarEdit
+          outline="border-background"
+          type="upload"
+        />
+        {/* <View className="flex justify-center items-center p-4">
           <View>
             <Avatar
               alt="Ichibulup de Gortheia's Avatar"
@@ -108,7 +222,7 @@ export default function InformationSetting() {
               </View>
             </TouchableOpacity>
           </View>
-        </View>
+        </View> */}
         <View className="gap-6 p-4">
           {/* Use flex layout for mobile: two columns side-by-side. On very small screens they will naturally wrap. */}
           <View className="flex-row flex-wrap -mx-2">
@@ -122,7 +236,7 @@ export default function InformationSetting() {
                 // Use generic keyboard props for name fields on mobile
                 autoComplete="name"
                 autoCapitalize="words"
-                returnKeyType="next"
+                returnKeyType="done"
                 submitBehavior="submit"
               />
             </View>
@@ -155,6 +269,20 @@ export default function InformationSetting() {
             />
           </View>
           <View className="gap-1.5">
+            <Label htmlFor="phoneNumber">Số điện thoại</Label>
+            <Input
+              id="phoneNumber"
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+              placeholder="Số điện thoại"
+              keyboardType="phone-pad"
+              // autoComplete="username"
+              autoCapitalize="none"
+              returnKeyType="next"
+              submitBehavior="submit"
+            />
+          </View>
+          <View className="gap-1.5">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
@@ -168,7 +296,7 @@ export default function InformationSetting() {
               submitBehavior="submit"
             />
           </View>
-          <View className="gap-1.5">
+          {/* <View className="gap-1.5">
             <View className="flex-row items-center">
               <Label htmlFor="password">Password</Label>
             </View>
@@ -180,6 +308,39 @@ export default function InformationSetting() {
               placeholder="********"
               secureTextEntry
               returnKeyType="send"
+            />
+          </View> */}
+          <View className="gap-1.5">
+            <Label htmlFor="gender">Giới tính</Label>
+            <Select value={gender} onValueChange={setGender}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Chọn giới tính" />
+              </SelectTrigger>
+              <SelectContent insets={{ ...contentInsets, left: 16, right: 16 }} className="w-full">
+                <SelectGroup>
+                  <SelectLabel>Chọn</SelectLabel>
+                  {genderOptions.map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      label={option.label}
+                      value={option.value}
+                    />
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </View>
+          <View className="gap-1.5">
+            <Label htmlFor="dateOfBirth">Ngày sinh</Label>
+            <Input
+              id="dateOfBirth"
+              value={dateOfBirth}
+              onChangeText={setDateOfBirth}
+              placeholder="YYYY-MM-DD"
+              autoComplete="birthdate-full"
+              autoCapitalize="none"
+              returnKeyType="next"
+              submitBehavior="submit"
             />
           </View>
           {/*<Button*/}
@@ -195,7 +356,7 @@ export default function InformationSetting() {
         {/*  <Separator className="flex-1" />*/}
         {/*</View>*/}
       </ScrollView>
-      <View className="bg-background pb-10 pt-4 px-4 border-t border-border">
+      <View className="bg-background pb-8 pt-4 px-4 border-t border-border">
         <View className="flex-row items-center justify-between gap-3">
           <Button
             className="w-full"
