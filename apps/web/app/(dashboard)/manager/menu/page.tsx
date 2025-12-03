@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react"
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -23,13 +24,6 @@ import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -50,25 +44,21 @@ import { toast } from 'sonner'
 import { ColumnDef } from "@tanstack/react-table";
 
 // Import form components and services
-import { MenuForm } from '@/components/form/mock/menu';
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
 import { useAppDispatch } from '@/state/redux';
 import { formatCurrency } from "@/lib/general/old/format-utils";
 import { MenuDataColumn, StatsBoxProps, MenuInterface } from "@/constants/interfaces";
 import {
   useGetAllMenusQuery,
-  useCreateMenuMutation,
   useUpdateMenuMutation,
   useDeleteMenuMutation
 } from "@/state/api";
 import { StatsBox } from "@/components/elements/stats-box";
 
 export default function MenusPage() {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("")
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [editingMenu, setEditingMenu] = useState<MenuDataColumn | null>(null)
+
   const [deletingMenu, setDeletingMenu] = useState<MenuDataColumn | null>(null)
   // const [isLoading, setIsLoading] = useState(true)
 
@@ -80,10 +70,6 @@ export default function MenusPage() {
   } = useGetAllMenusQuery();
 
   // Mutations
-  const [
-    createMenu,
-    { isLoading: isCreating }
-  ] = useCreateMenuMutation();
   const [updateMenu, { isLoading: isUpdating }] = useUpdateMenuMutation();
   const [deleteMenu, { isLoading: isDeleting }] = useDeleteMenuMutation();
 
@@ -124,10 +110,10 @@ export default function MenusPage() {
         return (
           <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
-              {row.original.image_url ? (
+              {row.original.imageUrl ? (
                 <Image
                   className="h-9 w-9 rounded-md object-cover"
-                  src={row.original.image_url}
+                  src={row.original.imageUrl}
                   alt="avatar"
                   width={36}
                   height={36}
@@ -160,7 +146,7 @@ export default function MenusPage() {
         return (
           <div className="flex items-center justify-center">
             <Switch 
-              checked={row.original.is_active} 
+              checked={row.original.isActive} 
               onCheckedChange={(checked) => handleToggleStatus(row.original.id, checked)}
               disabled={isUpdating}
             />
@@ -178,7 +164,7 @@ export default function MenusPage() {
       cell: ({ row }) => {
         return (
           <div className="text-right font-medium">
-            {row.original._count?.menu_items}
+            {row.original._count?.menuItems}
           </div>
         )
       },
@@ -193,7 +179,7 @@ export default function MenusPage() {
       cell: ({ row }) => {
         return (
           <div className="text-right font-medium">
-            {row.original.display_order}
+            {row.original.displayOrder}
           </div>
         )
       },
@@ -234,7 +220,7 @@ export default function MenusPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => openEditDialog(r)}
+                onClick={() => router.push(`/manager/menu/update/${r.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
@@ -289,74 +275,21 @@ export default function MenusPage() {
 
   const stats = useMemo(() => {
     const totalMenus = menus.length
-    const activeMenus = menus.filter((m: MenuDataColumn) => m.is_active).length
-    const inactiveMenus = menus.filter((m: MenuDataColumn) => !m.is_active).length
-    const totalMenuItems = menus.reduce((sum: number, menu: MenuDataColumn) => sum + (menu._count?.menu_items || 0), 0)
+    const activeMenus = menus.filter((m: MenuDataColumn) => m.isActive).length
+    const inactiveMenus = menus.filter((m: MenuDataColumn) => !m.isActive).length
+    const totalMenuItems = menus.reduce((sum: number, menu: MenuDataColumn) => sum + (menu._count?.menuItems || 0), 0)
 
     return { totalMenus, activeMenus, inactiveMenus, totalMenuItems }
   }, [menus])
 
-  const handleCreateSuccess = () => {
-    setIsCreateDialogOpen(false)
-    toast.success('Menu đã được tạo thành công!')
-  }
-
-  const handleUpdateSuccess = () => {
-    setIsEditDialogOpen(false)
-    setEditingMenu(null)
-    toast.success('Thông tin menu đã được cập nhật!')
-  }
-
   const handleDeleteSuccess = () => {
-    setIsDeleteDialogOpen(false)
     setDeletingMenu(null)
     toast.success('Menu đã được xóa!')
   }
 
-  const openCreateDialog = () => {
-    setIsCreateDialogOpen(true)
-  }
-
-  const openEditDialog = (menu: MenuDataColumn) => {
-    setEditingMenu(menu)
-    setIsEditDialogOpen(true)
-  }
-
   const openDeleteDialog = (menu: MenuDataColumn) => {
     setDeletingMenu(menu)
-    setIsDeleteDialogOpen(true)
   }
-
-  // CRUD Handlers
-  const handleCreateMenu = async (menuData: MenuInterface) => {
-    try {
-      await createMenu(menuData).unwrap();
-      toast.success('Tạo menu thành công');
-      setIsCreateDialogOpen(false);
-      refetchMenus();
-    } catch (error) {
-      console.error('Error creating menu:', error);
-      toast.error('Có lỗi xảy ra khi tạo menu');
-    }
-  };
-
-  const handleUpdateMenu = async (menuData: Partial<MenuInterface>) => {
-    if (!editingMenu) return;
-
-    try {
-      await updateMenu({
-        id: editingMenu.id,
-        data: menuData
-      }).unwrap();
-      toast.success('Cập nhật menu thành công');
-      setIsEditDialogOpen(false);
-      setEditingMenu(null);
-      refetchMenus();
-    } catch (error) {
-      console.error('Error updating menu:', error);
-      toast.error('Có lỗi xảy ra khi cập nhật menu');
-    }
-  };
 
   const handleDeleteMenu = async (menuId: string) => {
     try {
@@ -373,21 +306,13 @@ export default function MenusPage() {
     try {
       await updateMenu({
         id: menuId,
-        data: { is_active: isActive }
+        data: { isActive: isActive }
       }).unwrap();
       toast.success(`Menu đã được ${isActive ? 'kích hoạt' : 'vô hiệu hóa'}`);
       refetchMenus();
     } catch (error) {
       console.error('Error updating menu status:', error);
       toast.error('Có lỗi xảy ra khi cập nhật trạng thái menu');
-    }
-  };
-
-  const handleFormSuccess = (data: MenuInterface) => {
-    if (editingMenu) {
-      handleUpdateMenu(data);
-    } else {
-      handleCreateMenu(data);
     }
   };
 
@@ -490,7 +415,7 @@ export default function MenusPage() {
                 Quản lý và cấu hình các menu của nhà hàng
               </CardDescription>
             </div>
-            <Button onClick={() => setIsCreateDialogOpen(true)}>
+            <Button onClick={() => router.push('/manager/menu/create')}>
               <Plus className="mr-2 h-4 w-4" />
               Thêm menu
             </Button>
@@ -524,8 +449,8 @@ export default function MenusPage() {
                         {menu.description || 'Không có mô tả'}
                       </p>
                     </div>
-                    <Badge variant={menu.is_active ? "default" : "secondary"}>
-                      {menu.is_active ? (
+                    <Badge variant={menu.isActive ? "default" : "secondary"}>
+                      {menu.isActive ? (
                         <>
                           <CheckCircle className="w-3 h-3 mr-1" />
                           Hoạt động
@@ -542,15 +467,15 @@ export default function MenusPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Số món:</span>
-                      <span className="font-medium">{menu._count?.menu_items || 0} món</span>
+                      <span className="font-medium">{menu._count?.menuItems || 0} món</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Thứ tự:</span>
-                      <span className="font-medium">{menu.display_order}</span>
+                      <span className="font-medium">{menu.displayOrder}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Ngày tạo:</span>
-                      <span className="text-xs">{new Date(menu.created_at).toLocaleDateString('vi-VN')}</span>
+                      <span className="text-xs">{new Date(menu.createdAt).toLocaleDateString('vi-VN')}</span>
                     </div>
                   </div>
 
@@ -566,7 +491,7 @@ export default function MenusPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => openEditDialog(menu)}>
+                        <DropdownMenuItem onClick={() => router.push(`/manager/menu/update/${menu.id}`)}>
                           <Edit className="mr-2 h-4 w-4" />
                           Chỉnh sửa
                         </DropdownMenuItem>
@@ -594,73 +519,6 @@ export default function MenusPage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Create Menu Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>Thêm menu mới</DialogTitle>
-            <DialogDescription>
-              Tạo mới menu cho nhà hàng
-            </DialogDescription>
-          </DialogHeader>
-          <MenuForm
-            mode="create"
-            restaurantId="5dc89877-8c0b-482d-a71d-609d6e14cb9e"
-            onSuccess={handleCreateSuccess}
-            onCancel={() => setIsCreateDialogOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Create Menu Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>Thêm menu mới</DialogTitle>
-            <DialogDescription>
-              Tạo menu mới cho nhà hàng
-            </DialogDescription>
-          </DialogHeader>
-          <MenuForm
-            mode="create"
-            restaurantId="5dc89877-8c0b-482d-a71d-609d6e14cb9e"
-            // onSuccess={handleFormSuccess}
-            onCancel={() => setIsCreateDialogOpen(false)}
-            submitText="Tạo mới"
-            isLoading={isCreating}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Menu Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>Chỉnh sửa menu</DialogTitle>
-            <DialogDescription>
-              Cập nhật thông tin menu
-            </DialogDescription>
-          </DialogHeader>
-          {editingMenu && (
-            <MenuForm
-              mode="update"
-              initialValues={{
-                ...editingMenu,
-                description: editingMenu.description || undefined,
-                imageUrl: editingMenu.image_url || undefined
-              }}
-              // onSuccess={handleFormSuccess}
-              onCancel={() => {
-                setIsEditDialogOpen(false);
-                setEditingMenu(null);
-              }}
-              submitText="Cập nhật"
-              isLoading={isUpdating}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deletingMenu} onOpenChange={() => setDeletingMenu(null)}>

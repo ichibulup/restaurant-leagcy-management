@@ -36,56 +36,56 @@ import {
   InventoryMovementQuerySchema,
 } from '@/schemas/inventory';
 import {
-  createWarehouse,
-  getWarehouseById,
-  getWarehouses,
-  updateWarehouse,
-  deleteWarehouse,
-  createInventoryItem,
-  getInventoryItemById,
-  getInventoryItems,
-  updateInventoryItem,
-  deleteInventoryItem,
-  createInventoryTransaction,
-  getInventoryTransactionById,
-  getInventoryTransactions,
-  updateInventoryTransaction,
-  deleteInventoryTransaction,
-  createInventoryBalance,
-  getInventoryBalanceById,
-  getInventoryBalances,
-  updateInventoryBalance,
-  deleteInventoryBalance,
-  createWarehouseTransfer,
-  getWarehouseTransferById,
-  getWarehouseTransfers,
-  updateWarehouseTransfer,
-  deleteWarehouseTransfer,
-  createWarehouseTransferItem,
-  updateWarehouseTransferItem,
-  deleteWarehouseTransferItem,
-  createWarehouseReceipt,
-  getWarehouseReceiptById,
-  getWarehouseReceipts,
-  updateWarehouseReceipt,
-  deleteWarehouseReceipt,
-  createWarehouseReceiptItem,
-  updateWarehouseReceiptItem,
-  deleteWarehouseReceiptItem,
-  createWarehouseIssue,
-  getWarehouseIssueById,
-  getWarehouseIssues,
-  updateWarehouseIssue,
-  deleteWarehouseIssue,
-  createWarehouseIssueItem,
-  updateWarehouseIssueItem,
-  deleteWarehouseIssueItem,
-  bulkUpdateInventoryQuantities,
-  bulkUpdateWarehouseStatus,
-  getInventoryLowStock,
-  getInventoryExpiry,
-  getInventoryValuation,
-  getInventoryMovement,
+  createWarehouse as createWarehouseService,
+  getWarehouseById as getWarehouseByIdService,
+  getWarehouses as getWarehousesService,
+  updateWarehouse as updateWarehouseService,
+  deleteWarehouse as deleteWarehouseService,
+  createInventoryItem as createInventoryItemService,
+  getInventoryItemById as getInventoryItemByIdService,
+  getInventoryItems as getInventoryItemsService,
+  updateInventoryItem as updateInventoryItemService,
+  deleteInventoryItem as deleteInventoryItemService,
+  createInventoryTransaction as createInventoryTransactionService,
+  getInventoryTransactionById as getInventoryTransactionByIdService,
+  getInventoryTransactions as getInventoryTransactionsService,
+  updateInventoryTransaction as updateInventoryTransactionService,
+  deleteInventoryTransaction as deleteInventoryTransactionService,
+  createInventoryBalance as createInventoryBalanceService,
+  getInventoryBalanceById as getInventoryBalanceByIdService,
+  getInventoryBalances as getInventoryBalancesService,
+  updateInventoryBalance as updateInventoryBalanceService,
+  deleteInventoryBalance as deleteInventoryBalanceService,
+  createWarehouseTransfer as createWarehouseTransferService,
+  getWarehouseTransferById as getWarehouseTransferByIdService,
+  getWarehouseTransfers as getWarehouseTransfersService,
+  updateWarehouseTransfer as updateWarehouseTransferService,
+  deleteWarehouseTransfer as deleteWarehouseTransferService,
+  createWarehouseTransferItem as createWarehouseTransferItemService,
+  updateWarehouseTransferItem as updateWarehouseTransferItemService,
+  deleteWarehouseTransferItem as deleteWarehouseTransferItemService,
+  createWarehouseReceipt as createWarehouseReceiptService,
+  getWarehouseReceiptById as getWarehouseReceiptByIdService,
+  getWarehouseReceipts as getWarehouseReceiptsService,
+  updateWarehouseReceipt as updateWarehouseReceiptService,
+  deleteWarehouseReceipt as deleteWarehouseReceiptService,
+  createWarehouseReceiptItem as createWarehouseReceiptItemService,
+  updateWarehouseReceiptItem as updateWarehouseReceiptItemService,
+  deleteWarehouseReceiptItem as deleteWarehouseReceiptItemService,
+  createWarehouseIssue as createWarehouseIssueService,
+  getWarehouseIssueById as getWarehouseIssueByIdService,
+  getWarehouseIssues as getWarehouseIssuesService,
+  updateWarehouseIssue as updateWarehouseIssueService,
+  deleteWarehouseIssue as deleteWarehouseIssueService,
+  createWarehouseIssueItem as createWarehouseIssueItemService,
+  updateWarehouseIssueItem as updateWarehouseIssueItemService,
+  deleteWarehouseIssueItem as deleteWarehouseIssueItemService,
+  bulkUpdateInventoryQuantities as bulkUpdateInventoryQuantitiesService,
+  bulkUpdateWarehouseStatus as bulkUpdateWarehouseStatusService,
+  getInventoryLowStock as getInventoryLowStockService,
+  getInventoryExpiry as getInventoryExpiryService,
+  getInventoryValuation as getInventoryValuationService,
+  getInventoryMovement as getInventoryMovementService,
   checkRestaurantExists,
   checkWarehouseExists,
   checkInventoryItemExists,
@@ -100,7 +100,7 @@ import {
 /**
  * Create a new warehouse
  */
-export const createWarehouseController = async (req: Request, res: Response) => {
+export const createWarehouse = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseSchema.parse(req.body);
@@ -122,7 +122,7 @@ export const createWarehouseController = async (req: Request, res: Response) => 
       });
     }
 
-    const warehouse = await createWarehouse(validatedData);
+    const warehouse = await createWarehouseService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -141,7 +141,7 @@ export const createWarehouseController = async (req: Request, res: Response) => 
 /**
  * Get warehouse by ID
  */
-export const getWarehouseByIdController = async (req: Request, res: Response) => {
+export const getWarehouseById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -153,7 +153,7 @@ export const getWarehouseByIdController = async (req: Request, res: Response) =>
       });
     }
 
-    const warehouse = await getWarehouseById(id);
+    const warehouse = await getWarehouseByIdService(id);
 
     if (!warehouse) {
       return res.status(404).json({
@@ -178,7 +178,7 @@ export const getWarehouseByIdController = async (req: Request, res: Response) =>
 /**
  * Get all warehouses with filtering and pagination
  */
-export const getWarehousesController = async (req: Request, res: Response) => {
+export const getWarehouses = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = WarehouseQuerySchema.parse(req.query);
@@ -191,7 +191,7 @@ export const getWarehousesController = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await getWarehouses(query);
+    const result = await getWarehousesService(query);
 
     res.status(200).json({
       success: true,
@@ -215,7 +215,7 @@ export const getWarehousesController = async (req: Request, res: Response) => {
 /**
  * Update warehouse
  */
-export const updateWarehouseController = async (req: Request, res: Response) => {
+export const updateWarehouse = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -239,7 +239,7 @@ export const updateWarehouseController = async (req: Request, res: Response) => 
       });
     }
 
-    const warehouse = await updateWarehouse(id, validatedData);
+    const warehouse = await updateWarehouseService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -258,7 +258,7 @@ export const updateWarehouseController = async (req: Request, res: Response) => 
 /**
  * Delete warehouse
  */
-export const deleteWarehouseController = async (req: Request, res: Response) => {
+export const deleteWarehouse = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -279,7 +279,7 @@ export const deleteWarehouseController = async (req: Request, res: Response) => 
       });
     }
 
-    const result = await deleteWarehouse(id);
+    const result = await deleteWarehouseService(id);
 
     res.status(200).json({
       success: true,
@@ -301,7 +301,7 @@ export const deleteWarehouseController = async (req: Request, res: Response) => 
 /**
  * Create a new inventory item
  */
-export const createInventoryItemController = async (req: Request, res: Response) => {
+export const createInventoryItem = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateInventoryItemSchema.parse(req.body);
@@ -323,7 +323,7 @@ export const createInventoryItemController = async (req: Request, res: Response)
       });
     }
 
-    const inventoryItem = await createInventoryItem(validatedData);
+    const inventoryItem = await createInventoryItemService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -342,7 +342,7 @@ export const createInventoryItemController = async (req: Request, res: Response)
 /**
  * Get inventory item by ID
  */
-export const getInventoryItemByIdController = async (req: Request, res: Response) => {
+export const getInventoryItemById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -354,7 +354,7 @@ export const getInventoryItemByIdController = async (req: Request, res: Response
       });
     }
 
-    const inventoryItem = await getInventoryItemById(id);
+    const inventoryItem = await getInventoryItemByIdService(id);
 
     if (!inventoryItem) {
       return res.status(404).json({
@@ -379,7 +379,7 @@ export const getInventoryItemByIdController = async (req: Request, res: Response
 /**
  * Get all inventory items with filtering and pagination
  */
-export const getInventoryItemsController = async (req: Request, res: Response) => {
+export const getInventoryItems = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryItemQuerySchema.parse(req.query);
@@ -392,7 +392,7 @@ export const getInventoryItemsController = async (req: Request, res: Response) =
       });
     }
 
-    const result = await getInventoryItems(query);
+    const result = await getInventoryItemsService(query);
 
     res.status(200).json({
       success: true,
@@ -416,7 +416,7 @@ export const getInventoryItemsController = async (req: Request, res: Response) =
 /**
  * Update inventory item
  */
-export const updateInventoryItemController = async (req: Request, res: Response) => {
+export const updateInventoryItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -440,7 +440,7 @@ export const updateInventoryItemController = async (req: Request, res: Response)
       });
     }
 
-    const inventoryItem = await updateInventoryItem(id, validatedData);
+    const inventoryItem = await updateInventoryItemService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -459,7 +459,7 @@ export const updateInventoryItemController = async (req: Request, res: Response)
 /**
  * Delete inventory item
  */
-export const deleteInventoryItemController = async (req: Request, res: Response) => {
+export const deleteInventoryItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -480,7 +480,7 @@ export const deleteInventoryItemController = async (req: Request, res: Response)
       });
     }
 
-    const result = await deleteInventoryItem(id);
+    const result = await deleteInventoryItemService(id);
 
     res.status(200).json({
       success: true,
@@ -502,7 +502,7 @@ export const deleteInventoryItemController = async (req: Request, res: Response)
 /**
  * Create a new inventory transaction
  */
-export const createInventoryTransactionController = async (req: Request, res: Response) => {
+export const createInventoryTransaction = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateInventoryTransactionSchema.parse(req.body);
@@ -540,7 +540,7 @@ export const createInventoryTransactionController = async (req: Request, res: Re
       });
     }
 
-    const inventoryTransaction = await createInventoryTransaction(validatedData);
+    const inventoryTransaction = await createInventoryTransactionService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -559,7 +559,7 @@ export const createInventoryTransactionController = async (req: Request, res: Re
 /**
  * Get inventory transaction by ID
  */
-export const getInventoryTransactionByIdController = async (req: Request, res: Response) => {
+export const getInventoryTransactionById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -571,7 +571,7 @@ export const getInventoryTransactionByIdController = async (req: Request, res: R
       });
     }
 
-    const inventoryTransaction = await getInventoryTransactionById(id);
+    const inventoryTransaction = await getInventoryTransactionByIdService(id);
 
     if (!inventoryTransaction) {
       return res.status(404).json({
@@ -596,7 +596,7 @@ export const getInventoryTransactionByIdController = async (req: Request, res: R
 /**
  * Get all inventory transactions with filtering and pagination
  */
-export const getInventoryTransactionsController = async (req: Request, res: Response) => {
+export const getInventoryTransactions = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryTransactionQuerySchema.parse(req.query);
@@ -616,7 +616,7 @@ export const getInventoryTransactionsController = async (req: Request, res: Resp
       });
     }
 
-    const result = await getInventoryTransactions(query);
+    const result = await getInventoryTransactionsService(query);
 
     res.status(200).json({
       success: true,
@@ -640,7 +640,7 @@ export const getInventoryTransactionsController = async (req: Request, res: Resp
 /**
  * Update inventory transaction
  */
-export const updateInventoryTransactionController = async (req: Request, res: Response) => {
+export const updateInventoryTransaction = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -655,7 +655,7 @@ export const updateInventoryTransactionController = async (req: Request, res: Re
     // Validate request body
     const validatedData = UpdateInventoryTransactionSchema.parse(req.body);
 
-    const inventoryTransaction = await updateInventoryTransaction(id, validatedData);
+    const inventoryTransaction = await updateInventoryTransactionService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -674,7 +674,7 @@ export const updateInventoryTransactionController = async (req: Request, res: Re
 /**
  * Delete inventory transaction
  */
-export const deleteInventoryTransactionController = async (req: Request, res: Response) => {
+export const deleteInventoryTransaction = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -686,7 +686,7 @@ export const deleteInventoryTransactionController = async (req: Request, res: Re
       });
     }
 
-    const result = await deleteInventoryTransaction(id);
+    const result = await deleteInventoryTransactionService(id);
 
     res.status(200).json({
       success: true,
@@ -708,7 +708,7 @@ export const deleteInventoryTransactionController = async (req: Request, res: Re
 /**
  * Create a new inventory balance
  */
-export const createInventoryBalanceController = async (req: Request, res: Response) => {
+export const createInventoryBalance = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateInventoryBalanceSchema.parse(req.body);
@@ -762,7 +762,7 @@ export const createInventoryBalanceController = async (req: Request, res: Respon
       });
     }
 
-    const inventoryBalance = await createInventoryBalance(validatedData);
+    const inventoryBalance = await createInventoryBalanceService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -781,7 +781,7 @@ export const createInventoryBalanceController = async (req: Request, res: Respon
 /**
  * Get inventory balance by ID
  */
-export const getInventoryBalanceByIdController = async (req: Request, res: Response) => {
+export const getInventoryBalanceById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -793,7 +793,7 @@ export const getInventoryBalanceByIdController = async (req: Request, res: Respo
       });
     }
 
-    const inventoryBalance = await getInventoryBalanceById(id);
+    const inventoryBalance = await getInventoryBalanceByIdService(id);
 
     if (!inventoryBalance) {
       return res.status(404).json({
@@ -818,7 +818,7 @@ export const getInventoryBalanceByIdController = async (req: Request, res: Respo
 /**
  * Get all inventory balances with filtering and pagination
  */
-export const getInventoryBalancesController = async (req: Request, res: Response) => {
+export const getInventoryBalances = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryBalanceQuerySchema.parse(req.query);
@@ -845,7 +845,7 @@ export const getInventoryBalancesController = async (req: Request, res: Response
       });
     }
 
-    const result = await getInventoryBalances(query);
+    const result = await getInventoryBalancesService(query);
 
     res.status(200).json({
       success: true,
@@ -869,7 +869,7 @@ export const getInventoryBalancesController = async (req: Request, res: Response
 /**
  * Update inventory balance
  */
-export const updateInventoryBalanceController = async (req: Request, res: Response) => {
+export const updateInventoryBalance = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -884,7 +884,7 @@ export const updateInventoryBalanceController = async (req: Request, res: Respon
     // Validate request body
     const validatedData = UpdateInventoryBalanceSchema.parse(req.body);
 
-    const inventoryBalance = await updateInventoryBalance(id, validatedData);
+    const inventoryBalance = await updateInventoryBalanceService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -903,7 +903,7 @@ export const updateInventoryBalanceController = async (req: Request, res: Respon
 /**
  * Delete inventory balance
  */
-export const deleteInventoryBalanceController = async (req: Request, res: Response) => {
+export const deleteInventoryBalance = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -915,7 +915,7 @@ export const deleteInventoryBalanceController = async (req: Request, res: Respon
       });
     }
 
-    const result = await deleteInventoryBalance(id);
+    const result = await deleteInventoryBalanceService(id);
 
     res.status(200).json({
       success: true,
@@ -937,7 +937,7 @@ export const deleteInventoryBalanceController = async (req: Request, res: Respon
 /**
  * Create a new warehouse transfer
  */
-export const createWarehouseTransferController = async (req: Request, res: Response) => {
+export const createWarehouseTransfer = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseTransferSchema.parse(req.body);
@@ -991,7 +991,7 @@ export const createWarehouseTransferController = async (req: Request, res: Respo
       });
     }
 
-    const warehouseTransfer = await createWarehouseTransfer(validatedData);
+    const warehouseTransfer = await createWarehouseTransferService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1010,7 +1010,7 @@ export const createWarehouseTransferController = async (req: Request, res: Respo
 /**
  * Get warehouse transfer by ID
  */
-export const getWarehouseTransferByIdController = async (req: Request, res: Response) => {
+export const getWarehouseTransferById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1022,7 +1022,7 @@ export const getWarehouseTransferByIdController = async (req: Request, res: Resp
       });
     }
 
-    const warehouseTransfer = await getWarehouseTransferById(id);
+    const warehouseTransfer = await getWarehouseTransferByIdService(id);
 
     if (!warehouseTransfer) {
       return res.status(404).json({
@@ -1047,7 +1047,7 @@ export const getWarehouseTransferByIdController = async (req: Request, res: Resp
 /**
  * Get all warehouse transfers with filtering and pagination
  */
-export const getWarehouseTransfersController = async (req: Request, res: Response) => {
+export const getWarehouseTransfers = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = WarehouseTransferQuerySchema.parse(req.query);
@@ -1074,7 +1074,7 @@ export const getWarehouseTransfersController = async (req: Request, res: Respons
       });
     }
 
-    const result = await getWarehouseTransfers(query);
+    const result = await getWarehouseTransfersService(query);
 
     res.status(200).json({
       success: true,
@@ -1098,7 +1098,7 @@ export const getWarehouseTransfersController = async (req: Request, res: Respons
 /**
  * Update warehouse transfer
  */
-export const updateWarehouseTransferController = async (req: Request, res: Response) => {
+export const updateWarehouseTransfer = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1113,7 +1113,7 @@ export const updateWarehouseTransferController = async (req: Request, res: Respo
     // Validate request body
     const validatedData = UpdateWarehouseTransferSchema.parse(req.body);
 
-    const warehouseTransfer = await updateWarehouseTransfer(id, validatedData);
+    const warehouseTransfer = await updateWarehouseTransferService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -1132,7 +1132,7 @@ export const updateWarehouseTransferController = async (req: Request, res: Respo
 /**
  * Delete warehouse transfer
  */
-export const deleteWarehouseTransferController = async (req: Request, res: Response) => {
+export const deleteWarehouseTransfer = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1144,7 +1144,7 @@ export const deleteWarehouseTransferController = async (req: Request, res: Respo
       });
     }
 
-    const result = await deleteWarehouseTransfer(id);
+    const result = await deleteWarehouseTransferService(id);
 
     res.status(200).json({
       success: true,
@@ -1166,7 +1166,7 @@ export const deleteWarehouseTransferController = async (req: Request, res: Respo
 /**
  * Create a new warehouse transfer item
  */
-export const createWarehouseTransferItemController = async (req: Request, res: Response) => {
+export const createWarehouseTransferItem = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseTransferItemSchema.parse(req.body);
@@ -1195,7 +1195,7 @@ export const createWarehouseTransferItemController = async (req: Request, res: R
       });
     }
 
-    const warehouseTransferItem = await createWarehouseTransferItem(validatedData);
+    const warehouseTransferItem = await createWarehouseTransferItemService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1214,7 +1214,7 @@ export const createWarehouseTransferItemController = async (req: Request, res: R
 /**
  * Update warehouse transfer item
  */
-export const updateWarehouseTransferItemController = async (req: Request, res: Response) => {
+export const updateWarehouseTransferItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1229,7 +1229,7 @@ export const updateWarehouseTransferItemController = async (req: Request, res: R
     // Validate request body
     const validatedData = UpdateWarehouseTransferItemSchema.parse(req.body);
 
-    const warehouseTransferItem = await updateWarehouseTransferItem(id, validatedData);
+    const warehouseTransferItem = await updateWarehouseTransferItemService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -1248,7 +1248,7 @@ export const updateWarehouseTransferItemController = async (req: Request, res: R
 /**
  * Delete warehouse transfer item
  */
-export const deleteWarehouseTransferItemController = async (req: Request, res: Response) => {
+export const deleteWarehouseTransferItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1260,7 +1260,7 @@ export const deleteWarehouseTransferItemController = async (req: Request, res: R
       });
     }
 
-    const result = await deleteWarehouseTransferItem(id);
+    const result = await deleteWarehouseTransferItemService(id);
 
     res.status(200).json({
       success: true,
@@ -1282,7 +1282,7 @@ export const deleteWarehouseTransferItemController = async (req: Request, res: R
 /**
  * Create a new warehouse receipt
  */
-export const createWarehouseReceiptController = async (req: Request, res: Response) => {
+export const createWarehouseReceipt = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseReceiptSchema.parse(req.body);
@@ -1354,7 +1354,7 @@ export const createWarehouseReceiptController = async (req: Request, res: Respon
       }
     }
 
-    const warehouseReceipt = await createWarehouseReceipt(validatedData);
+    const warehouseReceipt = await createWarehouseReceiptService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1373,7 +1373,7 @@ export const createWarehouseReceiptController = async (req: Request, res: Respon
 /**
  * Get warehouse receipt by ID
  */
-export const getWarehouseReceiptByIdController = async (req: Request, res: Response) => {
+export const getWarehouseReceiptById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1385,7 +1385,7 @@ export const getWarehouseReceiptByIdController = async (req: Request, res: Respo
       });
     }
 
-    const warehouseReceipt = await getWarehouseReceiptById(id);
+    const warehouseReceipt = await getWarehouseReceiptByIdService(id);
 
     if (!warehouseReceipt) {
       return res.status(404).json({
@@ -1410,7 +1410,7 @@ export const getWarehouseReceiptByIdController = async (req: Request, res: Respo
 /**
  * Get all warehouse receipts with filtering and pagination
  */
-export const getWarehouseReceiptsController = async (req: Request, res: Response) => {
+export const getWarehouseReceipts = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = WarehouseReceiptQuerySchema.parse(req.query);
@@ -1437,7 +1437,7 @@ export const getWarehouseReceiptsController = async (req: Request, res: Response
       });
     }
 
-    const result = await getWarehouseReceipts(query);
+    const result = await getWarehouseReceiptsService(query);
 
     res.status(200).json({
       success: true,
@@ -1461,7 +1461,7 @@ export const getWarehouseReceiptsController = async (req: Request, res: Response
 /**
  * Update warehouse receipt
  */
-export const updateWarehouseReceiptController = async (req: Request, res: Response) => {
+export const updateWarehouseReceipt = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1513,7 +1513,7 @@ export const updateWarehouseReceiptController = async (req: Request, res: Respon
       }
     }
 
-    const warehouseReceipt = await updateWarehouseReceipt(id, validatedData);
+    const warehouseReceipt = await updateWarehouseReceiptService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -1532,7 +1532,7 @@ export const updateWarehouseReceiptController = async (req: Request, res: Respon
 /**
  * Delete warehouse receipt
  */
-export const deleteWarehouseReceiptController = async (req: Request, res: Response) => {
+export const deleteWarehouseReceipt = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1544,7 +1544,7 @@ export const deleteWarehouseReceiptController = async (req: Request, res: Respon
       });
     }
 
-    const result = await deleteWarehouseReceipt(id);
+    const result = await deleteWarehouseReceiptService(id);
 
     res.status(200).json({
       success: true,
@@ -1566,7 +1566,7 @@ export const deleteWarehouseReceiptController = async (req: Request, res: Respon
 /**
  * Create a new warehouse receipt item
  */
-export const createWarehouseReceiptItemController = async (req: Request, res: Response) => {
+export const createWarehouseReceiptItem = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseReceiptItemSchema.parse(req.body);
@@ -1595,7 +1595,7 @@ export const createWarehouseReceiptItemController = async (req: Request, res: Re
       });
     }
 
-    const warehouseReceiptItem = await createWarehouseReceiptItem(validatedData);
+    const warehouseReceiptItem = await createWarehouseReceiptItemService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1614,7 +1614,7 @@ export const createWarehouseReceiptItemController = async (req: Request, res: Re
 /**
  * Update warehouse receipt item
  */
-export const updateWarehouseReceiptItemController = async (req: Request, res: Response) => {
+export const updateWarehouseReceiptItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1629,7 +1629,7 @@ export const updateWarehouseReceiptItemController = async (req: Request, res: Re
     // Validate request body
     const validatedData = UpdateWarehouseReceiptItemSchema.parse(req.body);
 
-    const warehouseReceiptItem = await updateWarehouseReceiptItem(id, validatedData);
+    const warehouseReceiptItem = await updateWarehouseReceiptItemService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -1648,7 +1648,7 @@ export const updateWarehouseReceiptItemController = async (req: Request, res: Re
 /**
  * Delete warehouse receipt item
  */
-export const deleteWarehouseReceiptItemController = async (req: Request, res: Response) => {
+export const deleteWarehouseReceiptItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1660,7 +1660,7 @@ export const deleteWarehouseReceiptItemController = async (req: Request, res: Re
       });
     }
 
-    const result = await deleteWarehouseReceiptItem(id);
+    const result = await deleteWarehouseReceiptItemService(id);
 
     res.status(200).json({
       success: true,
@@ -1682,7 +1682,7 @@ export const deleteWarehouseReceiptItemController = async (req: Request, res: Re
 /**
  * Create a new warehouse issue
  */
-export const createWarehouseIssueController = async (req: Request, res: Response) => {
+export const createWarehouseIssue = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseIssueSchema.parse(req.body);
@@ -1736,7 +1736,7 @@ export const createWarehouseIssueController = async (req: Request, res: Response
       });
     }
 
-    const warehouseIssue = await createWarehouseIssue(validatedData);
+    const warehouseIssue = await createWarehouseIssueService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1755,7 +1755,7 @@ export const createWarehouseIssueController = async (req: Request, res: Response
 /**
  * Get warehouse issue by ID
  */
-export const getWarehouseIssueByIdController = async (req: Request, res: Response) => {
+export const getWarehouseIssueById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1767,7 +1767,7 @@ export const getWarehouseIssueByIdController = async (req: Request, res: Respons
       });
     }
 
-    const warehouseIssue = await getWarehouseIssueById(id);
+    const warehouseIssue = await getWarehouseIssueByIdService(id);
 
     if (!warehouseIssue) {
       return res.status(404).json({
@@ -1792,7 +1792,7 @@ export const getWarehouseIssueByIdController = async (req: Request, res: Respons
 /**
  * Get all warehouse issues with filtering and pagination
  */
-export const getWarehouseIssuesController = async (req: Request, res: Response) => {
+export const getWarehouseIssues = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = WarehouseIssueQuerySchema.parse(req.query);
@@ -1812,7 +1812,7 @@ export const getWarehouseIssuesController = async (req: Request, res: Response) 
       });
     }
 
-    const result = await getWarehouseIssues(query);
+    const result = await getWarehouseIssuesService(query);
 
     res.status(200).json({
       success: true,
@@ -1836,7 +1836,7 @@ export const getWarehouseIssuesController = async (req: Request, res: Response) 
 /**
  * Update warehouse issue
  */
-export const updateWarehouseIssueController = async (req: Request, res: Response) => {
+export const updateWarehouseIssue = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1870,7 +1870,7 @@ export const updateWarehouseIssueController = async (req: Request, res: Response
       }
     }
 
-    const warehouseIssue = await updateWarehouseIssue(id, validatedData);
+    const warehouseIssue = await updateWarehouseIssueService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -1889,7 +1889,7 @@ export const updateWarehouseIssueController = async (req: Request, res: Response
 /**
  * Delete warehouse issue
  */
-export const deleteWarehouseIssueController = async (req: Request, res: Response) => {
+export const deleteWarehouseIssue = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1901,7 +1901,7 @@ export const deleteWarehouseIssueController = async (req: Request, res: Response
       });
     }
 
-    const result = await deleteWarehouseIssue(id);
+    const result = await deleteWarehouseIssueService(id);
 
     res.status(200).json({
       success: true,
@@ -1923,7 +1923,7 @@ export const deleteWarehouseIssueController = async (req: Request, res: Response
 /**
  * Create a new warehouse issue item
  */
-export const createWarehouseIssueItemController = async (req: Request, res: Response) => {
+export const createWarehouseIssueItem = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = CreateWarehouseIssueItemSchema.parse(req.body);
@@ -1952,7 +1952,7 @@ export const createWarehouseIssueItemController = async (req: Request, res: Resp
       });
     }
 
-    const warehouseIssueItem = await createWarehouseIssueItem(validatedData);
+    const warehouseIssueItem = await createWarehouseIssueItemService(validatedData);
 
     res.status(201).json({
       success: true,
@@ -1971,7 +1971,7 @@ export const createWarehouseIssueItemController = async (req: Request, res: Resp
 /**
  * Update warehouse issue item
  */
-export const updateWarehouseIssueItemController = async (req: Request, res: Response) => {
+export const updateWarehouseIssueItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -1986,7 +1986,7 @@ export const updateWarehouseIssueItemController = async (req: Request, res: Resp
     // Validate request body
     const validatedData = UpdateWarehouseIssueItemSchema.parse(req.body);
 
-    const warehouseIssueItem = await updateWarehouseIssueItem(id, validatedData);
+    const warehouseIssueItem = await updateWarehouseIssueItemService(id, validatedData);
 
     res.status(200).json({
       success: true,
@@ -2005,7 +2005,7 @@ export const updateWarehouseIssueItemController = async (req: Request, res: Resp
 /**
  * Delete warehouse issue item
  */
-export const deleteWarehouseIssueItemController = async (req: Request, res: Response) => {
+export const deleteWarehouseIssueItem = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -2017,7 +2017,7 @@ export const deleteWarehouseIssueItemController = async (req: Request, res: Resp
       });
     }
 
-    const result = await deleteWarehouseIssueItem(id);
+    const result = await deleteWarehouseIssueItemService(id);
 
     res.status(200).json({
       success: true,
@@ -2039,7 +2039,7 @@ export const deleteWarehouseIssueItemController = async (req: Request, res: Resp
 /**
  * Bulk update inventory quantities
  */
-export const bulkUpdateInventoryQuantitiesController = async (req: Request, res: Response) => {
+export const bulkUpdateInventoryQuantities = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = BulkUpdateInventoryQuantitiesSchema.parse(req.body);
@@ -2054,7 +2054,7 @@ export const bulkUpdateInventoryQuantitiesController = async (req: Request, res:
       }
     }
 
-    const result = await bulkUpdateInventoryQuantities(validatedData);
+    const result = await bulkUpdateInventoryQuantitiesService(validatedData);
 
     res.status(200).json({
       success: true,
@@ -2072,7 +2072,7 @@ export const bulkUpdateInventoryQuantitiesController = async (req: Request, res:
 /**
  * Bulk update warehouse status
  */
-export const bulkUpdateWarehouseStatusController = async (req: Request, res: Response) => {
+export const bulkUpdateWarehouseStatus = async (req: Request, res: Response) => {
   try {
     // Validate request body
     const validatedData = BulkUpdateWarehouseStatusSchema.parse(req.body);
@@ -2087,7 +2087,7 @@ export const bulkUpdateWarehouseStatusController = async (req: Request, res: Res
       }
     }
 
-    const result = await bulkUpdateWarehouseStatus(validatedData);
+    const result = await bulkUpdateWarehouseStatusService(validatedData);
 
     res.status(200).json({
       success: true,
@@ -2109,7 +2109,7 @@ export const bulkUpdateWarehouseStatusController = async (req: Request, res: Res
 /**
  * Get inventory low stock items
  */
-export const getInventoryLowStockController = async (req: Request, res: Response) => {
+export const getInventoryLowStock = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryLowStockQuerySchema.parse(req.query);
@@ -2129,7 +2129,7 @@ export const getInventoryLowStockController = async (req: Request, res: Response
       });
     }
 
-    const lowStockItems = await getInventoryLowStock(query);
+    const lowStockItems = await getInventoryLowStockService(query);
 
     res.status(200).json({
       success: true,
@@ -2147,7 +2147,7 @@ export const getInventoryLowStockController = async (req: Request, res: Response
 /**
  * Get inventory items expiring soon
  */
-export const getInventoryExpiryController = async (req: Request, res: Response) => {
+export const getInventoryExpiry = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryExpiryQuerySchema.parse(req.query);
@@ -2167,7 +2167,7 @@ export const getInventoryExpiryController = async (req: Request, res: Response) 
       });
     }
 
-    const expiringItems = await getInventoryExpiry(query);
+    const expiringItems = await getInventoryExpiryService(query);
 
     res.status(200).json({
       success: true,
@@ -2185,7 +2185,7 @@ export const getInventoryExpiryController = async (req: Request, res: Response) 
 /**
  * Get inventory valuation
  */
-export const getInventoryValuationController = async (req: Request, res: Response) => {
+export const getInventoryValuation = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryValuationQuerySchema.parse(req.query);
@@ -2205,7 +2205,7 @@ export const getInventoryValuationController = async (req: Request, res: Respons
       });
     }
 
-    const valuation = await getInventoryValuation(query);
+    const valuation = await getInventoryValuationService(query);
 
     res.status(200).json({
       success: true,
@@ -2223,7 +2223,7 @@ export const getInventoryValuationController = async (req: Request, res: Respons
 /**
  * Get inventory movement report
  */
-export const getInventoryMovementController = async (req: Request, res: Response) => {
+export const getInventoryMovement = async (req: Request, res: Response) => {
   try {
     // Validate query parameters
     const query = InventoryMovementQuerySchema.parse(req.query);
@@ -2250,7 +2250,7 @@ export const getInventoryMovementController = async (req: Request, res: Response
       });
     }
 
-    const movement = await getInventoryMovement(query);
+    const movement = await getInventoryMovementService(query);
 
     res.status(200).json({
       success: true,

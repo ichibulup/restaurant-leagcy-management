@@ -298,7 +298,7 @@ export interface CategoryDataColumn {
   childCategories: CategoryDataColumn[] | [],
   // menu_items_count: number
   _count?: {
-    menu_items: number
+    menuItems: number
   }
 }
 
@@ -307,35 +307,35 @@ export interface MenuDataColumn {
   id: string
   name: string
   description?: string | null
-  is_active: boolean
-  created_at: string
-  updated_at: string
-  display_order: number
-  image_url?: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  displayOrder: number
+  imageUrl?: string | null
   restaurants: RestaurantDataColumnShortly
   _count?: {
-    menu_items: number
+    menuItems: number
   }
 }
 
 // Done
 export interface MenuItemDataColumn {
   id: string
-  menu_id: string
+  menuId: string
   name: string
   description: string
   price: string
-  image_url: string | null
-  is_available: boolean
-  created_at: string
-  updated_at: string
-  category_id: string
+  imageUrl: string | null
+  isAvailable: boolean
+  createdAt: string
+  updatedAt: string
+  categoryId: string
   allergens: string[]
   calories: number | null
-  dietary_info: string[]
-  display_order: number
-  is_featured: boolean
-  preparation_time: number | null
+  dietaryInfo: string[]
+  displayOrder: number
+  isFeatured: boolean
+  preparationTime: number | null
   menus: MenuDataColumnShortly
   categories: CategoryDataColumnShortly
 }
@@ -345,14 +345,14 @@ export interface RecipeDataColumn {
   id: string;
   name: string;
   description?: string;
-  created_at: string;
-  updated_at: string;
-  cook_time?: number | null;
+  createdAt: string;
+  updatedAt: string;
+  cookTime?: number | null;
   instructions?: string;
-  prep_time?: number | null;
-  serving_size?: number;
+  prepTime?: number | null;
+  servingSize?: number;
   ingredients?: IngredientDataColumnShortly[] | [];
-  menu_items: MenuItemDataColumnShortly
+  menuItems: MenuItemDataColumnShortly
 }
 
 // Done
@@ -363,39 +363,39 @@ export interface IngredientDataColumn {
   unit: string
   quantity: number | undefined
   // quantity: string | number | null
-  min_quantity: number | undefined
+  minQuantity: number | undefined
   // min_quantity: string | number | null
-  max_quantity: number | undefined
+  maxQuantity: number | undefined
   // max_quantity: string | number | null
-  created_at: string | Date
-  updated_at: string | Date
-  expiry_date: string | Date | null
+  createdAt: string | Date
+  updatedAt: string | Date
+  expiryDate: string | Date | null
   supplier: string | null
-  unit_cost: number | undefined
+  unitCost: number | undefined
   // unit_cost: string | number | null
   restaurants: RestaurantDataColumnShortly
   transactions: [] | null
-  recipe_ingredients?: IngredientDataColumnShortly[]
+  recipeIngredients?: IngredientDataColumnShortly[]
   _count?: {
-    recipe_ingredients: number
+    recipeIngredients: number
   }
 }
 
 // Done
 export interface TableDataColumn {
   id: string
-  restaurant_id: string
-  table_number: string
+  restaurantId: string
+  tableNumber: string
   capacity: number | null
   location: string |null
   status: string | number | null
-  qr_code: string | number | null
-  created_at: string | number | null
-  updated_at: string | Date
+  qrCode: string | number | null
+  createdAt: string | number | null
+  updatedAt: string | Date
   restaurants: RestaurantDataColumnShortly
   _count: {
     reservations: number
-    table_orders: number
+    tableOrders: number
   }
   // ??
 }
@@ -403,17 +403,17 @@ export interface TableDataColumn {
 // Done
 export interface ReservationDataColumn {
   id: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email?: string;
-  party_size: number;
-  reservation_date: string;
-  duration_hours: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  partySize: number;
+  reservationDate: string;
+  durationHours: number;
   status: ReservationStatusEnum;
-  special_requests?: string;
+  specialRequests?: string;
   notes?: string;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   tables?: TableDataColumnShortly | null;
   customers?: UserDataColumnShortly | null;
   // _count?: {

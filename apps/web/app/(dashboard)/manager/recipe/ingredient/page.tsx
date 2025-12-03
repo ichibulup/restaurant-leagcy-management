@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
+import { useRouter } from "next/navigation"
 import {
   Card,
   CardContent,
@@ -29,13 +30,6 @@ import {
   Copy
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,15 +66,12 @@ import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/general/old/format-utils";
 import { IngredientDataColumn, StatsBoxProps } from "@/constants/interfaces";
 import { StatsBox } from "@/components/elements/stats-box";
-import { useGetAllInventoryItemsQuery } from "@/state/api"
+import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 
 export default function IngredientsPage() {
+  const router = useRouter()
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedAvailability, setSelectedAvailability] = useState<string>("all")
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [editingIngredient, setEditingIngredient] = useState<IngredientDataColumn | null>(null)
   const [deletingIngredient, setDeletingIngredient] = useState<IngredientDataColumn | null>(null)
   const [selectedRows, setSelectedRows] = useState<IngredientDataColumn[]>([])
   const [isBulkOperationLoading, setIsBulkOperationLoading] = useState(false)
@@ -91,6 +82,8 @@ export default function IngredientsPage() {
     error,
     refetch: refetchIngredients,
   } = useGetAllInventoryItemsQuery()
+
+  const [deleteInventoryItem] = useDeleteInventoryItemMutation()
 
   const columns: ColumnDef<IngredientDataColumn, unknown>[] = [
     {
@@ -145,12 +138,12 @@ export default function IngredientsPage() {
       size: 300,
     },
     {
-      accessorKey: "recipe_count",
+      accessorKey: "recipeCount",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Số công thức sử dụng" />
       ),
       cell: ({ row }) => {
-        const count = (row.original as any)?._count?.recipe_ingredients ?? 0
+        const count = (row.original as any)?._count?.recipeIngredients ?? (row.original as any)?._count?.recipe_ingredients ?? 0
         return (
           <div className="flex items-center justify-center">
             {count}
@@ -191,12 +184,14 @@ export default function IngredientsPage() {
       size: 120,
     },
     {
-      accessorKey: "unit_cost",
+      accessorKey: "unitCost",
       header: () => <div className="text-center">Đơn giá</div>,
       cell: ({ row }) => {
-        const unitCost = typeof row.original.unit_cost === 'string'
-          ? parseFloat(row.original.unit_cost)
-          : row.original.unit_cost || 0;
+        // Handle both camelCase and snake_case
+        const cost = row.original.unitCost ?? (row.original as any).unit_cost;
+        const unitCost = typeof cost === 'string'
+          ? parseFloat(cost)
+          : cost || 0;
         const formatted = formatCurrency({
           value: unitCost,
           currency: "VND"
@@ -211,17 +206,17 @@ export default function IngredientsPage() {
       cell: ({ row }) => {
         return (
           <div className="flex items-center justify-center">
-            {row.original.supplier || "Chưa có"}
+            {row.original.supplier || (row.original as any).supplierName || "Chưa có"}
           </div>
         )
       },
       size: 150,
     },
     {
-      accessorKey: "expiry_date",
+      accessorKey: "expiryDate",
       header: "Hạn sử dụng",
       cell: ({ row }) => {
-        const expiryDate = row.original.expiry_date;
+        const expiryDate = row.original.expiryDate ?? (row.original as any).expiry_date;
         if (!expiryDate) {
           return (
             <div className="flex items-center justify-center">
@@ -276,7 +271,7 @@ export default function IngredientsPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => openEditDialog(ingredient)}
+                onClick={() => router.push(`/manager/recipe/ingredient/update/${ingredient.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
@@ -335,13 +330,15 @@ export default function IngredientsPage() {
 
     const totalValue = ingredients?.reduce((sum: number, item: IngredientDataColumn) => {
       const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      const unitCost = typeof item.unit_cost === 'string' ? parseFloat(item.unit_cost) : item.unit_cost || 0
+      const cost = item.unitCost ?? (item as any).unit_cost;
+      const unitCost = typeof cost === 'string' ? parseFloat(cost) : cost || 0
       return sum + (quantity * unitCost)
     }, 0)
 
     const nearExpiryItems = ingredients?.filter((item: IngredientDataColumn) => {
-      if (!item.expiry_date) return false
-      const expiry = new Date(item.expiry_date)
+      const expiryDate = item.expiryDate ?? (item as any).expiry_date;
+      if (!expiryDate) return false
+      const expiry = new Date(expiryDate)
       const now = new Date()
       const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
       return expiry <= sevenDaysFromNow && expiry >= now
@@ -350,42 +347,22 @@ export default function IngredientsPage() {
     return { totalItems, availableItems, unavailableItems, totalValue, nearExpiryItems }
   }, [ingredients])
 
-  const handleCreateSuccess = () => {
-    setIsCreateDialogOpen(false)
-    toast.success('Nguyên liệu đã được tạo thành công!')
-  }
-
-  const handleUpdateSuccess = () => {
-    setIsEditDialogOpen(false)
-    setEditingIngredient(null)
-    toast.success('Thông tin nguyên liệu đã được cập nhật!')
-  }
-
   const handleDeleteSuccess = () => {
-    setIsDeleteDialogOpen(false)
     setDeletingIngredient(null)
     toast.success('Nguyên liệu đã được xóa!')
   }
 
-  const openCreateDialog = () => {
-    setIsCreateDialogOpen(true)
-  }
-
-  const openEditDialog = (ingredient: IngredientDataColumn) => {
-    setEditingIngredient(ingredient)
-    setIsEditDialogOpen(true)
-  }
-
   const openDeleteDialog = (ingredient: IngredientDataColumn) => {
     setDeletingIngredient(ingredient)
-    setIsDeleteDialogOpen(true)
   }
 
   const handleDeleteIngredient = async () => {
     if (!deletingIngredient) return
 
     try {
+      await deleteInventoryItem(deletingIngredient.id).unwrap();
       handleDeleteSuccess()
+      refetchIngredients()
     } catch (error) {
       console.error('Lỗi khi xóa nguyên liệu:', error)
       toast.error('Có lỗi xảy ra khi xóa nguyên liệu!')
@@ -596,7 +573,7 @@ export default function IngredientsPage() {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={openCreateDialog}>
+                  <Button onClick={() => router.push('/manager/recipe/ingredient/create')}>
                     <Plus className="mr-2 h-4 w-4" />
                     Thêm nguyên liệu
                   </Button>
@@ -623,7 +600,7 @@ export default function IngredientsPage() {
                       <SelectItem value="unavailable">Hết hàng</SelectItem>
               </SelectContent>
             </Select>
-                  <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+                  <Button variant="outline" size="sm" onClick={() => refetchIngredients()}>
                     <RefreshCw className="mr-2 h-4 w-4" />
                     Làm mới
                   </Button>
@@ -643,7 +620,7 @@ export default function IngredientsPage() {
                         }
                       </p>
                       {ingredients.length === 0 && (
-                        <Button onClick={openCreateDialog}>
+                        <Button onClick={() => router.push('/manager/recipe/ingredient/create')}>
                           <Plus className="mr-2 h-4 w-4" />
                           Thêm nguyên liệu đầu tiên
                         </Button>
@@ -693,22 +670,22 @@ export default function IngredientsPage() {
                               <span className="text-muted-foreground">Đơn giá:</span>
                               <span className="font-medium">
                                 {formatCurrency({
-                                  value: typeof item.unit_cost === 'string'
-                                    ? parseFloat(item.unit_cost)
-                                    : item.unit_cost || 0,
+                                  value: typeof (item.unitCost ?? (item as any).unit_cost) === 'string'
+                                    ? parseFloat(item.unitCost ?? (item as any).unit_cost)
+                                    : (item.unitCost ?? (item as any).unit_cost) || 0,
                                   currency: "VND"
                                 })}
                               </span>
                     </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Nhà cung cấp:</span>
-                              <span className="font-medium">{item.supplier || "Chưa có"}</span>
+                              <span className="font-medium">{item.supplier || (item as any).supplierName || "Chưa có"}</span>
                     </div>
-                            {item.expiry_date && (
+                            {(item.expiryDate ?? (item as any).expiry_date) && (
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Hạn sử dụng:</span>
                                 <span className="font-medium">
-                                  {new Date(item.expiry_date).toLocaleDateString('vi-VN')}
+                                  {new Date(item.expiryDate ?? (item as any).expiry_date).toLocaleDateString('vi-VN')}
                                 </span>
                               </div>
                             )}
@@ -726,7 +703,7 @@ export default function IngredientsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEditDialog(item)}>
+                                <DropdownMenuItem onClick={() => router.push(`/manager/recipe/ingredient/update/${item.id}`)}>
                           <Edit className="mr-2 h-4 w-4" />
                           Chỉnh sửa
                         </DropdownMenuItem>
@@ -755,40 +732,8 @@ export default function IngredientsPage() {
               </CardContent>
             </Card>
 
-            {/* Create Ingredient Dialog */}
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Thêm nguyên liệu mới</DialogTitle>
-                  <DialogDescription>
-                    Thêm mới nguyên liệu vào kho
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-4">
-                  <p className="text-muted-foreground">Form thêm nguyên liệu sẽ được thêm vào đây</p>
-                </div>
-              </DialogContent>
-            </Dialog>
-
-            {/* Edit Ingredient Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Chỉnh sửa nguyên liệu</DialogTitle>
-                  <DialogDescription>
-                    Cập nhật thông tin nguyên liệu
-                  </DialogDescription>
-                </DialogHeader>
-                {editingIngredient && (
-                  <div className="py-4">
-                    <p className="text-muted-foreground">Form chỉnh sửa nguyên liệu sẽ được thêm vào đây</p>
-                  </div>
-                )}
-              </DialogContent>
-            </Dialog>
-
             {/* Delete Confirmation Dialog */}
-            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <AlertDialog open={!!deletingIngredient} onOpenChange={() => setDeletingIngredient(null)}>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Xóa nguyên liệu</AlertDialogTitle>

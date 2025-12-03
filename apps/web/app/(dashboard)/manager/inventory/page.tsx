@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useMemo } from "react"
+import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table";
 import {
   Card,
@@ -56,8 +57,7 @@ import {
   DataTableColumnHeader
 } from "@/components/elements/data-table"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
-import { IngredientDataColumn, InventoryItemInterface, StatsBoxProps } from '@/constants/interfaces'
-import { formatCurrency } from "@/lib/general/old/format-utils";
+import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/constants/interfaces'
 import {
   useGetAllInventoryItemsQuery,
   useCreateInventoryItemMutation,
@@ -88,41 +88,153 @@ import {
   DollarSign,
   Scale,
   TrendingUp,
-  Warehouse,
   ShoppingCart,
-  Copy
+  Copy,
+  Warehouse,
+  ArrowRightLeft,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  History,
 } from "lucide-react"
 import { toast } from 'sonner'
+import { formatCurrency } from "@/lib/utils/formatters"
 
-interface InventoryItem {
-  id: string
-  name: string
-  category: 'ingredient' | 'beverage' | 'packaging' | 'equipment' | 'cleaning'
-  currentStock: number
-  unit: string
-  minThreshold: number
-  maxThreshold: number
-  unitCost: number
-  totalValue: number
-  supplier: string
-  lastOrdered: string
-  expiryDate?: string
-  location: string
-  status: 'in-stock' | 'low-stock' | 'out-of-stock' | 'expired'
+export default function InventoryDashboardPage() {
+  const router = useRouter()
+
+  // Mock stats - in a real app these would come from an API
+  const statsBoxes: StatsBoxProps[] = [
+    {
+      title: "Tổng giá trị kho",
+      stats: formatCurrency({ value: 125000000, currency: "VND" }),
+      description: "Tất cả kho hàng",
+      color: "professional-blue",
+      icon: BarChart3,
+    },
+    {
+      title: "Sắp hết hàng",
+      stats: 12,
+      description: "Cần đặt hàng",
+      color: "professional-yellow",
+      icon: AlertTriangle,
+    },
+    {
+      title: "Hết hàng",
+      stats: 5,
+      description: "Cần bổ sung gấp",
+      color: "professional-red",
+      icon: XCircle,
+    },
+    {
+      title: "Sắp hết hạn",
+      stats: 8,
+      description: "Trong 7 ngày tới",
+      color: "professional-orange",
+      icon: Clock,
+    },
+    {
+      title: "Tổng mục kho",
+      stats: 1240,
+      description: "Tất cả danh mục",
+      icon: Package2,
+    },
+  ]
+
+  const modules = [
+    {
+      title: "Kho hàng",
+      description: "Quản lý danh sách kho, vị trí và sức chứa",
+      icon: Warehouse,
+      href: "/manager/inventory/warehouse",
+      color: "text-blue-500",
+      bgColor: "bg-blue-50"
+    },
+    {
+      title: "Nhập kho",
+      description: "Tạo và quản lý phiếu nhập kho từ nhà cung cấp",
+      icon: ArrowDownToLine,
+      href: "/manager/inventory/receipt",
+      color: "text-green-500",
+      bgColor: "bg-green-50"
+    },
+    {
+      title: "Xuất kho",
+      description: "Tạo và quản lý phiếu xuất kho cho bếp/quầy",
+      icon: ArrowUpFromLine,
+      href: "/manager/inventory/issue",
+      color: "text-orange-500",
+      bgColor: "bg-orange-50"
+    },
+    {
+      title: "Chuyển kho",
+      description: "Điều chuyển hàng hóa giữa các kho nội bộ",
+      icon: ArrowRightLeft,
+      href: "/manager/inventory/transfer",
+      color: "text-purple-500",
+      bgColor: "bg-purple-50"
+    },
+    {
+      title: "Kiểm kê",
+      description: "Thực hiện kiểm kê và điều chỉnh tồn kho",
+      icon: History,
+      href: "/manager/inventory/audit",
+      color: "text-indigo-500",
+      bgColor: "bg-indigo-50"
+    },
+    {
+      title: "Nguyên liệu",
+      description: "Quản lý danh sách nguyên liệu và định mức",
+      icon: Package2,
+      href: "/manager/inventory/ingredient",
+      color: "text-pink-500",
+      bgColor: "bg-pink-50"
+    }
+  ]
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Tổng quan kho</h1>
+        <p className="text-muted-foreground">
+          Theo dõi và quản lý hoạt động kho hàng
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+        {statsBoxes.map((stat, index) => (
+          <StatsBox key={index} {...stat} />
+        ))}
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {modules.map((module, index) => (
+          <Card 
+            key={index} 
+            className="cursor-pointer hover:shadow-md transition-shadow"
+            onClick={() => router.push(module.href)}
+          >
+            <CardHeader className="flex flex-row items-center gap-4">
+              <div className={`p-3 rounded-lg ${module.bgColor}`}>
+                <module.icon className={`w-6 h-6 ${module.color}`} />
+              </div>
+              <div className="space-y-1">
+                <CardTitle className="text-xl">{module.title}</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="text-base">
+                {module.description}
+              </CardDescription>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
 }
 
-interface PurchaseOrder {
-  id: string
-  orderNumber: string
-  supplier: string
-  orderDate: string
-  expectedDelivery: string
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
-  totalAmount: number
-  items: { name: string, quantity: number, unitCost: number }[]
-}
 
-export default function InventoryPage() {
+export function InventoryXPage() {
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
@@ -229,12 +341,12 @@ export default function InventoryPage() {
       size: 120,
     },
     {
-      accessorKey: "unit_cost",
+      accessorKey: "unitCost",
       header: () => <div className="text-center">Đơn giá</div>,
       cell: ({ row }) => {
-        const unitCost = typeof row.original.unit_cost === 'string'
-          ? parseFloat(row.original.unit_cost)
-          : row.original.unit_cost || 0;
+        const unitCost = typeof row.original.unitCost === 'string'
+          ? parseFloat(row.original.unitCost)
+          : row.original.unitCost || 0;
         const formatted = formatCurrency({
           value: unitCost,
           currency: "VND"
@@ -259,7 +371,7 @@ export default function InventoryPage() {
       accessorKey: "expiry_date",
       header: "Hạn sử dụng",
       cell: ({ row }) => {
-        const expiryDate = row.original.expiry_date;
+        const expiryDate = row.original.expiryDate;
         if (!expiryDate) {
           return (
             <div className="flex items-center justify-center">
@@ -369,7 +481,7 @@ export default function InventoryPage() {
     const totalItems = ingredients.length
     const lowStockItems = ingredients.filter((item: IngredientDataColumn) => {
       const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      const minQuantity = typeof item.min_quantity === 'string' ? parseFloat(item.min_quantity) : item.min_quantity || 0
+      const minQuantity = typeof item.minQuantity === 'string' ? parseFloat(item.minQuantity) : item.minQuantity || 0
       return quantity <= minQuantity && quantity > 0
     }).length
     const outOfStockItems = ingredients.filter((item: IngredientDataColumn) => {
@@ -378,12 +490,12 @@ export default function InventoryPage() {
     }).length
     const totalValue = ingredients.reduce((sum: number, item: IngredientDataColumn) => {
       const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      const unitCost = typeof item.unit_cost === 'string' ? parseFloat(item.unit_cost) : item.unit_cost || 0
+      const unitCost = typeof item.unitCost === 'string' ? parseFloat(item.unitCost) : item.unitCost || 0
       return sum + (quantity * unitCost)
     }, 0)
     const expiringItems = ingredients.filter((item: IngredientDataColumn) => {
-      if (!item.expiry_date) return false
-      const expiryDate = new Date(item.expiry_date)
+      if (!item.expiryDate) return false
+      const expiryDate = new Date(item.expiryDate)
       const today = new Date()
       const diffDays = Math.ceil((expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
       return diffDays <= 7 && diffDays > 0
@@ -466,7 +578,7 @@ export default function InventoryPage() {
   }
 
   // CRUD Handlers
-  const handleCreateInventoryItem = async (itemData: InventoryItemInterface) => {
+  const handleCreateInventoryItem = async (itemData: InventoryItem) => {
     try {
       await createInventoryItem(itemData).unwrap()
       toast.success('Tạo nguyên liệu thành công')
@@ -478,7 +590,7 @@ export default function InventoryPage() {
     }
   }
 
-  const handleUpdateInventoryItem = async (itemData: Partial<InventoryItemInterface>) => {
+  const handleUpdateInventoryItem = async (itemData: Partial<InventoryItem>) => {
     if (!editingIngredient) return
 
     try {
@@ -521,7 +633,7 @@ export default function InventoryPage() {
   //   }
   // }
 
-  const handleFormSuccess = (data: InventoryItemInterface) => {
+  const handleFormSuccess = (data: InventoryItem) => {
     if (editingIngredient) {
       handleUpdateInventoryItem(data)
     } else {

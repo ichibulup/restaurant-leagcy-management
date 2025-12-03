@@ -419,7 +419,7 @@ export const api = createApi({
     deleteCategory: build.mutation<any, string>({
       query: (id) => ({
         url: `/category/${id}`,
-        method: "POST",
+        method: "DELETE",
       }),
       invalidatesTags: ["Category"],
     }),
@@ -597,6 +597,181 @@ export const api = createApi({
     }),
     createInventoryTransaction: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory-transactions`, method: "POST", body: data }),
+    }),
+
+    // ------------------------------------------------------------------------
+    // Inventory Balance
+    // ------------------------------------------------------------------------
+    getInventoryBalances: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: `/inventory/balance`, params: params ?? {} }),
+      providesTags: ["Inventory"],
+    }),
+    getInventoryBalanceById: build.query<any, string>({
+      query: (id) => `/inventory/balance/${id}`,
+      providesTags: (result, error, id) => [{ type: "Inventory", id }],
+    }),
+    createInventoryBalance: build.mutation<any, any>({
+      query: (data) => ({
+        url: `/inventory/balance`,
+        method: "POST",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    updateInventoryBalance: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/inventory/balance/${id}`,
+        method: "PUT",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    deleteInventoryBalance: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/inventory/balance/${id}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+
+    // ------------------------------------------------------------------------
+    // Warehouse CRUD
+    // ------------------------------------------------------------------------
+    getWarehouses: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: `/warehouse`, params: params ?? {} }),
+      providesTags: ["Inventory"],
+    }),
+    getWarehouseById: build.query<any, string>({
+      query: (id) => `/warehouse/${id}`,
+      providesTags: (result, error, id) => [{ type: "Inventory", id }],
+    }),
+    createWarehouse: build.mutation<any, any>({
+      query: (data) => ({
+        url: `/warehouse`,
+        method: "POST",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    updateWarehouse: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/warehouse/${id}`,
+        method: "PUT",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    deleteWarehouse: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/warehouse/${id}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+
+    // ------------------------------------------------------------------------
+    // Warehouse Receipt (Import)
+    // ------------------------------------------------------------------------
+    getWarehouseReceipts: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: `/warehouse/receipt`, params: params ?? {} }),
+      providesTags: ["Inventory"],
+    }),
+    getWarehouseReceiptById: build.query<any, string>({
+      query: (id) => `/warehouse/receipt/${id}`,
+      providesTags: (result, error, id) => [{ type: "Inventory", id }],
+    }),
+    createWarehouseReceipt: build.mutation<any, any>({
+      query: (data) => ({
+        url: `/warehouse/receipt`,
+        method: "POST",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    updateWarehouseReceipt: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/warehouse/receipt/${id}`,
+        method: "PUT",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    deleteWarehouseReceipt: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/warehouse/receipt/${id}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+
+    // ------------------------------------------------------------------------
+    // Warehouse Issue (Export)
+    // ------------------------------------------------------------------------
+    getWarehouseIssues: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: `/warehouse/issue`, params: params ?? {} }),
+      providesTags: ["Inventory"],
+    }),
+    getWarehouseIssueById: build.query<any, string>({
+      query: (id) => `/warehouse/issue/${id}`,
+      providesTags: (result, error, id) => [{ type: "Inventory", id }],
+    }),
+    createWarehouseIssue: build.mutation<any, any>({
+      query: (data) => ({
+        url: `/warehouse/issue`,
+        method: "POST",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    updateWarehouseIssue: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/warehouse/issue/${id}`,
+        method: "PUT",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    deleteWarehouseIssue: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/warehouse/issue/${id}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+
+    // ------------------------------------------------------------------------
+    // Warehouse Transfer
+    // ------------------------------------------------------------------------
+    getWarehouseTransfers: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: `/warehouse/transfer`, params: params ?? {} }),
+      providesTags: ["Inventory"],
+    }),
+    getWarehouseTransferById: build.query<any, string>({
+      query: (id) => `/warehouse/transfer/${id}`,
+      providesTags: (result, error, id) => [{ type: "Inventory", id }],
+    }),
+    createWarehouseTransfer: build.mutation<any, any>({
+      query: (data) => ({
+        url: `/warehouse/transfer`,
+        method: "POST",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    updateWarehouseTransfer: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/warehouse/transfer/${id}`,
+        method: "PUT",
+        body: data
+      }),
+      invalidatesTags: ["Inventory"],
+    }),
+    deleteWarehouseTransfer: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/warehouse/transfer/${id}`,
+        method: "DELETE"
+      }),
+      invalidatesTags: ["Inventory"],
     }),
     getInventoryTransactions: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/inventory-transactions`, params: params ?? {} }),
@@ -1668,6 +1843,7 @@ export const {
   useDeleteMenuMutation,
   useGetAllMenuItemsQuery,
   useGetMenuItemsQuery,
+  useGetMenuItemByIdQuery,
   useCreateMenuItemMutation,
   useUpdateMenuItemMutation,
   useDeleteMenuItemMutation,
@@ -1684,9 +1860,45 @@ export const {
 
   // Ingredients
   useGetAllInventoryItemsQuery,
+  useGetInventoryItemByIdQuery,
   useCreateInventoryItemMutation,
   useUpdateInventoryItemMutation,
   useDeleteInventoryItemMutation,
+
+  // Inventory Balance
+  useGetInventoryBalancesQuery,
+  useGetInventoryBalanceByIdQuery,
+  useCreateInventoryBalanceMutation,
+  useUpdateInventoryBalanceMutation,
+  useDeleteInventoryBalanceMutation,
+
+  // Warehouse
+  useGetWarehousesQuery,
+  useGetWarehouseByIdQuery,
+  useCreateWarehouseMutation,
+  useUpdateWarehouseMutation,
+  useDeleteWarehouseMutation,
+
+  // Warehouse Receipt
+  useGetWarehouseReceiptsQuery,
+  useGetWarehouseReceiptByIdQuery,
+  useCreateWarehouseReceiptMutation,
+  useUpdateWarehouseReceiptMutation,
+  useDeleteWarehouseReceiptMutation,
+
+  // Warehouse Issue
+  useGetWarehouseIssuesQuery,
+  useGetWarehouseIssueByIdQuery,
+  useCreateWarehouseIssueMutation,
+  useUpdateWarehouseIssueMutation,
+  useDeleteWarehouseIssueMutation,
+
+  // Warehouse Transfer
+  useGetWarehouseTransfersQuery,
+  useGetWarehouseTransferByIdQuery,
+  useCreateWarehouseTransferMutation,
+  useUpdateWarehouseTransferMutation,
+  useDeleteWarehouseTransferMutation,
 
   // Tables
   useGetAllTablesQuery,

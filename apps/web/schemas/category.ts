@@ -35,7 +35,7 @@ export const CreateCategorySchema = z.object({
   slug: z.string().min(1, "Slug is required").max(120, "Slug must be less than 120 characters")
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens only"),
   description: z.string().optional(),
-  imageUrl: z.string().url("Invalid URL format").optional(),
+  imageUrl: z.string().url("Invalid URL format").nullable().optional(),
   displayOrder: z.number().int().min(0).default(0).optional(),
   isActive: z.boolean().default(true).optional(),
 }).refine(async (data) => {
