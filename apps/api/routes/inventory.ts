@@ -1,278 +1,259 @@
 import { Router } from 'express';
 import {
   // Warehouse controllers
-  createWarehouseController,
-  getWarehouseByIdController,
-  getWarehousesController,
-  updateWarehouseController,
-  deleteWarehouseController,
+  createWarehouse,
+  getWarehouseById,
+  getWarehouses,
+  updateWarehouse,
+  deleteWarehouse,
   
   // Inventory Item controllers
-  createInventoryItemController,
-  getInventoryItemByIdController,
-  getInventoryItemsController,
-  updateInventoryItemController,
-  deleteInventoryItemController,
+  createInventoryItem,
+  getInventoryItemById,
+  getInventoryItems,
+  updateInventoryItem,
+  deleteInventoryItem,
   
   // Inventory Transaction controllers
-  createInventoryTransactionController,
-  getInventoryTransactionByIdController,
-  getInventoryTransactionsController,
-  updateInventoryTransactionController,
-  deleteInventoryTransactionController,
+  createInventoryTransaction,
+  getInventoryTransactionById,
+  getInventoryTransactions,
+  updateInventoryTransaction,
+  deleteInventoryTransaction,
   
   // Inventory Balance controllers
-  createInventoryBalanceController,
-  getInventoryBalanceByIdController,
-  getInventoryBalancesController,
-  updateInventoryBalanceController,
-  deleteInventoryBalanceController,
+  createInventoryBalance,
+  getInventoryBalanceById,
+  getInventoryBalances,
+  updateInventoryBalance,
+  deleteInventoryBalance,
   
   // Warehouse Transfer controllers
-  createWarehouseTransferController,
-  getWarehouseTransferByIdController,
-  getWarehouseTransfersController,
-  updateWarehouseTransferController,
-  deleteWarehouseTransferController,
+  createWarehouseTransfer,
+  getWarehouseTransferById,
+  getWarehouseTransfers,
+  updateWarehouseTransfer,
+  deleteWarehouseTransfer,
   
   // Warehouse Transfer Item controllers
-  createWarehouseTransferItemController,
-  updateWarehouseTransferItemController,
-  deleteWarehouseTransferItemController,
+  createWarehouseTransferItem,
+  updateWarehouseTransferItem,
+  deleteWarehouseTransferItem,
   
   // Warehouse Receipt controllers
-  createWarehouseReceiptController,
-  getWarehouseReceiptByIdController,
-  getWarehouseReceiptsController,
-  updateWarehouseReceiptController,
-  deleteWarehouseReceiptController,
+  createWarehouseReceipt,
+  getWarehouseReceiptById,
+  getWarehouseReceipts,
+  updateWarehouseReceipt,
+  deleteWarehouseReceipt,
   
   // Warehouse Receipt Item controllers
-  createWarehouseReceiptItemController,
-  updateWarehouseReceiptItemController,
-  deleteWarehouseReceiptItemController,
+  createWarehouseReceiptItem,
+  updateWarehouseReceiptItem,
+  deleteWarehouseReceiptItem,
   
   // Warehouse Issue controllers
-  createWarehouseIssueController,
-  getWarehouseIssueByIdController,
-  getWarehouseIssuesController,
-  updateWarehouseIssueController,
-  deleteWarehouseIssueController,
+  createWarehouseIssue,
+  getWarehouseIssueById,
+  getWarehouseIssues,
+  updateWarehouseIssue,
+  deleteWarehouseIssue,
   
   // Warehouse Issue Item controllers
-  createWarehouseIssueItemController,
-  updateWarehouseIssueItemController,
-  deleteWarehouseIssueItemController,
+  createWarehouseIssueItem,
+  updateWarehouseIssueItem,
+  deleteWarehouseIssueItem,
   
   // Bulk operation controllers
-  bulkUpdateInventoryQuantitiesController,
-  bulkUpdateWarehouseStatusController,
+  bulkUpdateInventoryQuantities,
+  bulkUpdateWarehouseStatus,
   
   // Special query controllers
-  getInventoryLowStockController,
-  getInventoryExpiryController,
-  getInventoryValuationController,
-  getInventoryMovementController,
+  getInventoryLowStock,
+  getInventoryExpiry,
+  getInventoryValuation,
+  getInventoryMovement,
 } from '@/controllers/inventory';
 
 const router = Router();
-
-// =========================
-// WAREHOUSE ROUTES
-// =========================
-
-// Create warehouse
-router.post('/warehouses', createWarehouseController);
-
-// Get all warehouses with filtering and pagination
-router.get('/warehouses', getWarehousesController);
-
-// Get warehouse by ID
-router.get('/warehouses/:id', getWarehouseByIdController);
-
-// Update warehouse
-router.put('/warehouses/:id', updateWarehouseController);
-
-// Delete warehouse
-router.delete('/warehouses/:id', deleteWarehouseController);
-
-// =========================
-// INVENTORY ITEM ROUTES
-// =========================
-
-// Create inventory item
-router.post('/inventory-items', createInventoryItemController);
-
-// Get all inventory items with filtering and pagination
-router.get('/inventory-items', getInventoryItemsController);
-
-// Get inventory item by ID
-router.get('/inventory-items/:id', getInventoryItemByIdController);
-
-// Update inventory item
-router.put('/inventory-items/:id', updateInventoryItemController);
-
-// Delete inventory item
-router.delete('/inventory-items/:id', deleteInventoryItemController);
 
 // =========================
 // INVENTORY TRANSACTION ROUTES
 // =========================
 
 // Create inventory transaction
-router.post('/inventory-transactions', createInventoryTransactionController);
+router.post('/transaction', createInventoryTransaction);
 
 // Get all inventory transactions with filtering and pagination
-router.get('/inventory-transactions', getInventoryTransactionsController);
+router.get('/transaction', getInventoryTransactions);
 
 // Get inventory transaction by ID
-router.get('/inventory-transactions/:id', getInventoryTransactionByIdController);
+router.get('/transaction/:id', getInventoryTransactionById);
 
 // Update inventory transaction
-router.put('/inventory-transactions/:id', updateInventoryTransactionController);
+router.put('/transaction/:id', updateInventoryTransaction);
 
 // Delete inventory transaction
-router.delete('/inventory-transactions/:id', deleteInventoryTransactionController);
+router.delete('/transaction/:id', deleteInventoryTransaction);
 
 // =========================
 // INVENTORY BALANCE ROUTES
 // =========================
 
 // Create inventory balance
-router.post('/inventory-balances', createInventoryBalanceController);
+router.post('/balance', createInventoryBalance);
 
 // Get all inventory balances with filtering and pagination
-router.get('/inventory-balances', getInventoryBalancesController);
+router.get('/balance', getInventoryBalances);
 
 // Get inventory balance by ID
-router.get('/inventory-balances/:id', getInventoryBalanceByIdController);
+router.get('/balance/:id', getInventoryBalanceById);
 
 // Update inventory balance
-router.put('/inventory-balances/:id', updateInventoryBalanceController);
+router.put('/balance/:id', updateInventoryBalance);
 
 // Delete inventory balance
-router.delete('/inventory-balances/:id', deleteInventoryBalanceController);
-
-// =========================
-// WAREHOUSE TRANSFER ROUTES
-// =========================
-
-// Create warehouse transfer
-router.post('/warehouse-transfers', createWarehouseTransferController);
-
-// Get all warehouse transfers with filtering and pagination
-router.get('/warehouse-transfers', getWarehouseTransfersController);
-
-// Get warehouse transfer by ID
-router.get('/warehouse-transfers/:id', getWarehouseTransferByIdController);
-
-// Update warehouse transfer
-router.put('/warehouse-transfers/:id', updateWarehouseTransferController);
-
-// Delete warehouse transfer
-router.delete('/warehouse-transfers/:id', deleteWarehouseTransferController);
+router.delete('/balance/:id', deleteInventoryBalance);
 
 // =========================
 // WAREHOUSE TRANSFER ITEM ROUTES
 // =========================
 
 // Create warehouse transfer item
-router.post('/warehouse-transfer-items', createWarehouseTransferItemController);
+router.post('/warehouse/transfer/item', createWarehouseTransferItem);
 
 // Update warehouse transfer item
-router.put('/warehouse-transfer-items/:id', updateWarehouseTransferItemController);
+router.put('/warehouse/transfer/item/:id', updateWarehouseTransferItem);
 
 // Delete warehouse transfer item
-router.delete('/warehouse-transfer-items/:id', deleteWarehouseTransferItemController);
+router.delete('/warehouse/transfer/item/:id', deleteWarehouseTransferItem);
 
 // =========================
-// WAREHOUSE RECEIPT ROUTES
+// WAREHOUSE TRANSFER ROUTES
 // =========================
 
-// Create warehouse receipt
-router.post('/warehouse-receipts', createWarehouseReceiptController);
+// Create warehouse transfer
+router.post('/warehouse/transfer', createWarehouseTransfer);
 
-// Get all warehouse receipts with filtering and pagination
-router.get('/warehouse-receipts', getWarehouseReceiptsController);
+// Get all warehouse transfers with filtering and pagination
+router.get('/warehouse/transfer', getWarehouseTransfers);
 
-// Get warehouse receipt by ID
-router.get('/warehouse-receipts/:id', getWarehouseReceiptByIdController);
+// Get warehouse transfer by ID
+router.get('/warehouse/transfer/:id', getWarehouseTransferById);
 
-// Update warehouse receipt
-router.put('/warehouse-receipts/:id', updateWarehouseReceiptController);
+// Update warehouse transfer
+router.put('/warehouse/transfer/:id', updateWarehouseTransfer);
 
-// Delete warehouse receipt
-router.delete('/warehouse-receipts/:id', deleteWarehouseReceiptController);
+// Delete warehouse transfer
+router.delete('/warehouse/transfer/:id', deleteWarehouseTransfer);
 
 // =========================
 // WAREHOUSE RECEIPT ITEM ROUTES
 // =========================
 
 // Create warehouse receipt item
-router.post('/warehouse-receipt-items', createWarehouseReceiptItemController);
+router.post('/warehouse/receipt/item', createWarehouseReceiptItem);
 
 // Update warehouse receipt item
-router.put('/warehouse-receipt-items/:id', updateWarehouseReceiptItemController);
+router.put('/warehouse/receipt/item/:id', updateWarehouseReceiptItem);
 
 // Delete warehouse receipt item
-router.delete('/warehouse-receipt-items/:id', deleteWarehouseReceiptItemController);
-
-// =========================
-// WAREHOUSE ISSUE ROUTES
-// =========================
-
-// Create warehouse issue
-router.post('/warehouse-issues', createWarehouseIssueController);
-
-// Get all warehouse issues with filtering and pagination
-router.get('/warehouse-issues', getWarehouseIssuesController);
-
-// Get warehouse issue by ID
-router.get('/warehouse-issues/:id', getWarehouseIssueByIdController);
-
-// Update warehouse issue
-router.put('/warehouse-issues/:id', updateWarehouseIssueController);
-
-// Delete warehouse issue
-router.delete('/warehouse-issues/:id', deleteWarehouseIssueController);
+router.delete('/warehouse/receipt/item/:id', deleteWarehouseReceiptItem);
 
 // =========================
 // WAREHOUSE ISSUE ITEM ROUTES
 // =========================
 
 // Create warehouse issue item
-router.post('/warehouse-issue-items', createWarehouseIssueItemController);
+router.post('/warehouse/issue/item', createWarehouseIssueItem);
 
 // Update warehouse issue item
-router.put('/warehouse-issue-items/:id', updateWarehouseIssueItemController);
+router.put('/warehouse/issue/item/:id', updateWarehouseIssueItem);
 
 // Delete warehouse issue item
-router.delete('/warehouse-issue-items/:id', deleteWarehouseIssueItemController);
+router.delete('/warehouse/issue/item/:id', deleteWarehouseIssueItem);
+
+// =========================
+// WAREHOUSE ISSUE ROUTES
+// =========================
+
+// Create warehouse issue
+router.post('/warehouse/issue', createWarehouseIssue);
+
+// Get all warehouse issues with filtering and pagination
+router.get('/warehouse/issue', getWarehouseIssues);
+
+// Get warehouse issue by ID
+router.get('/warehouse/issue/:id', getWarehouseIssueById);
+
+// Update warehouse issue
+router.put('/warehouse/issue/:id', updateWarehouseIssue);
+
+// Delete warehouse issue
+router.delete('/warehouse/issue/:id', deleteWarehouseIssue);
 
 // =========================
 // BULK OPERATION ROUTES
 // =========================
 
 // Bulk update inventory quantities
-router.patch('/inventory-items/bulk-update-quantities', bulkUpdateInventoryQuantitiesController);
+router.patch('/item/bulk-update-quantities', bulkUpdateInventoryQuantities);
 
 // Bulk update warehouse status
-router.patch('/warehouses/bulk-update-status', bulkUpdateWarehouseStatusController);
+router.patch('/warehouse/bulk-update-status', bulkUpdateWarehouseStatus);
+
+// =========================
+// WAREHOUSE ROUTES
+// =========================
+
+// Create warehouse
+router.post('/warehouse', createWarehouse);
+
+// Get all warehouses with filtering and pagination
+router.get('/warehouse', getWarehouses);
+
+// Get warehouse by ID
+router.get('/warehouse/:id', getWarehouseById);
+
+// Update warehouse
+router.put('/warehouse/:id', updateWarehouse);
+
+// Delete warehouse
+router.delete('/warehouse/:id', deleteWarehouse);
 
 // =========================
 // SPECIAL QUERY ROUTES
 // =========================
 
 // Get inventory low stock items
-router.get('/inventory-items/low-stock', getInventoryLowStockController);
+router.get('/item/low-stock', getInventoryLowStock);
 
 // Get inventory items expiring soon
-router.get('/inventory-items/expiry', getInventoryExpiryController);
+router.get('/item/expiry', getInventoryExpiry);
 
 // Get inventory valuation
-router.get('/inventory/valuation', getInventoryValuationController);
+router.get('/valuation', getInventoryValuation);
 
 // Get inventory movement report
-router.get('/inventory/movement', getInventoryMovementController);
+router.get('/movement', getInventoryMovement);
+
+// =========================
+// INVENTORY ITEM ROUTES
+// =========================
+
+// Create inventory item
+router.post('/item', createInventoryItem);
+
+// Get all inventory items with filtering and pagination
+router.get('/item', getInventoryItems);
+
+// Get inventory item by ID
+router.get('/item/:id', getInventoryItemById);
+
+// Update inventory item
+router.put('/item/:id', updateInventoryItem);
+
+// Delete inventory item
+router.delete('/item/:id', deleteInventoryItem);
 
 export default router;

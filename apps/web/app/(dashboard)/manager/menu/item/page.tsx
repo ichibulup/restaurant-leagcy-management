@@ -1,6 +1,8 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -23,13 +25,6 @@ import {
   RefreshCw
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,29 +56,24 @@ import {
 import { toast } from 'sonner'
 
 // Import form components and services
-import { MenuItemForm } from '@/components/form/mock/menu';
 import {
   useGetAllMenuItemsQuery,
-  useCreateMenuItemMutation,
   useUpdateMenuItemMutation,
   useDeleteMenuItemMutation,
   useBulkToggleMenuItemsAvailabilityMutation
 } from '@/state/api';
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
 import { ColumnDef } from "@tanstack/react-table";
-import Image from "next/image";
-import { formatCurrency } from "@/lib/general/old/format-utils";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { Switch } from "@/components/ui/switch";
-import { MenuItemDataColumn, StatsBoxProps, MenuItemInterface } from "@/constants/interfaces";
+import { MenuItemDataColumn, StatsBoxProps } from "@/constants/interfaces";
 import { StatsBox } from "@/components/elements/stats-box";
 
 export default function MenuItemsPage() {
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedAvailability, setSelectedAvailability] = useState<string>("all")
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [editingMenuItem, setEditingMenuItem] = useState<MenuItemDataColumn | null>(null)
   const [deletingMenuItem, setDeletingMenuItem] = useState<MenuItemDataColumn | null>(null)
   const [selectedRows, setSelectedRows] = useState<MenuItemDataColumn[]>([])
   const [isBulkOperationLoading, setIsBulkOperationLoading] = useState(false)
@@ -96,7 +86,6 @@ export default function MenuItemsPage() {
   } = useGetAllMenuItemsQuery();
 
   // Sử dụng mutation hooks
-  const [createMenuItemMutation] = useCreateMenuItemMutation();
   const [updateMenuItemMutation] = useUpdateMenuItemMutation();
   const [deleteMenuItemMutation] = useDeleteMenuItemMutation();
   const [bulkToggleAvailabilityMutation] = useBulkToggleMenuItemsAvailabilityMutation();
@@ -138,10 +127,10 @@ export default function MenuItemsPage() {
         return (
           <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
-              {row.original.image_url ? (
+              {row.original.imageUrl ? (
                 <Image
                   className="h-9 w-9 rounded-md object-cover"
-                  src={row.original.image_url}
+                  src={row.original.imageUrl}
                   alt="avatar"
                   width={36}
                   height={36}
@@ -198,7 +187,7 @@ export default function MenuItemsPage() {
         return (
           <div className="flex items-center justify-center">
             <Switch
-              checked={row.original.is_available}
+              checked={row.original.isAvailable}
               onCheckedChange={() => handleToggleAvailability(row.original)}
             />
           </div>
@@ -215,7 +204,7 @@ export default function MenuItemsPage() {
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row.original.display_order}
+            {row.original.displayOrder}
           </div>
         )
       },
@@ -276,7 +265,7 @@ export default function MenuItemsPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => openEditDialog(payment)}
+                onClick={() => router.push(`/manager/menu/item/update/${payment.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4"/>
                 Chỉnh sửa
@@ -284,7 +273,7 @@ export default function MenuItemsPage() {
               <DropdownMenuItem
                 onClick={() => handleToggleAvailability(payment)}
               >
-                {payment.is_available ? (
+                {payment.isAvailable ? (
                   <>
                     <XCircle className="mr-2 h-4 w-4"/>
                     Tắt trạng thái
@@ -361,16 +350,16 @@ export default function MenuItemsPage() {
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesAvailability = selectedAvailability === "all" ||
-      (selectedAvailability === "available" && item.is_available) ||
-      (selectedAvailability === "unavailable" && !item.is_available)
+      (selectedAvailability === "available" && item.isAvailable) ||
+      (selectedAvailability === "unavailable" && !item.isAvailable)
 
     return matchesSearch && matchesAvailability
   })
 
   const stats = useMemo(() => {
     const totalItems = menuItems.length
-    const availableItems = menuItems.filter((item: MenuItemDataColumn) => item.is_available).length
-    const unavailableItems = menuItems.filter((item: MenuItemDataColumn) => !item.is_available).length
+    const availableItems = menuItems.filter((item: MenuItemDataColumn) => item.isAvailable).length
+    const unavailableItems = menuItems.filter((item: MenuItemDataColumn) => !item.isAvailable).length
     // const vegetarianItems = menuItems.filter((item: MenuItem) => item.is_vegetarian || false).length
     // const veganItems = menuItems.filter((item: MenuItem) => item.is_vegan || false).length
     const totalValue = menuItems.reduce((sum: number, item: MenuItemDataColumn) => {
@@ -381,19 +370,6 @@ export default function MenuItemsPage() {
     return { totalItems, availableItems, unavailableItems, totalValue } // , vegetarianItems, veganItems
   }, [menuItems])
 
-  const handleCreateSuccess = () => {
-    setIsCreateDialogOpen(false)
-    refetchMenuItems()
-    toast.success('Món ăn đã được tạo thành công!')
-  }
-
-  const handleUpdateSuccess = () => {
-    setIsEditDialogOpen(false)
-    setEditingMenuItem(null)
-    refetchMenuItems()
-    toast.success('Thông tin món ăn đã được cập nhật!')
-  }
-
   const handleDeleteSuccess = () => {
     setIsDeleteDialogOpen(false)
     setDeletingMenuItem(null)
@@ -401,44 +377,9 @@ export default function MenuItemsPage() {
     toast.success('Món ăn đã được xóa!')
   }
 
-  const openCreateDialog = () => {
-    setIsCreateDialogOpen(true)
-  }
-
-  const openEditDialog = (menuItem: MenuItemDataColumn) => {
-    setEditingMenuItem(menuItem)
-    setIsEditDialogOpen(true)
-  }
-
   const openDeleteDialog = (menuItem: MenuItemDataColumn) => {
     setDeletingMenuItem(menuItem)
     setIsDeleteDialogOpen(true)
-  }
-
-  // CRUD Operations
-  const handleCreateMenuItem = async (data: MenuItemInterface) => {
-    try {
-      await createMenuItemMutation(data).unwrap()
-      handleCreateSuccess()
-    } catch (error) {
-      console.error('Lỗi khi tạo món ăn:', error)
-      toast.error('Có lỗi xảy ra khi tạo món ăn!')
-    }
-  }
-  //
-  const handleUpdateMenuItem = async (data: Partial<MenuItemInterface>) => {
-    if (!editingMenuItem) return
-
-    try {
-      await updateMenuItemMutation({
-        id: editingMenuItem.id,
-        data
-      }).unwrap()
-      handleUpdateSuccess()
-    } catch (error) {
-      console.error('Lỗi khi cập nhật món ăn:', error)
-      toast.error('Có lỗi xảy ra khi cập nhật món ăn!')
-    }
   }
 
   const handleDeleteMenuItem = async () => {
@@ -488,7 +429,7 @@ export default function MenuItemsPage() {
     try {
       const bulkData = {
         ids: selectedRows.map(item => item.id),
-        is_available: isAvailable
+        isAvailable: isAvailable
       }
       await bulkToggleAvailabilityMutation(bulkData).unwrap()
       setSelectedRows([])
@@ -531,10 +472,10 @@ export default function MenuItemsPage() {
     try {
       await updateMenuItemMutation({
         id: menuItem.id,
-        data: { is_available: !menuItem.is_available }
+        data: { isAvailable: !menuItem.isAvailable }
       }).unwrap()
       refetchMenuItems()
-      toast.success(`Đã ${!menuItem.is_available ? 'bật' : 'tắt'} món ăn!`)
+      toast.success(`Đã ${!menuItem.isAvailable ? 'bật' : 'tắt'} món ăn!`)
     } catch (error) {
       console.error('Lỗi khi thay đổi trạng thái:', error)
       toast.error('Có lỗi xảy ra khi thay đổi trạng thái!')
@@ -659,6 +600,31 @@ export default function MenuItemsPage() {
               </Card>
             )}
 
+            {/* <div className="flex items-center gap-4 mb-6">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm kiếm món ăn..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+              <Select value={selectedAvailability} onValueChange={setSelectedAvailability}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Trạng thái" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                  <SelectItem value="available">Đang kinh doanh</SelectItem>
+                  <SelectItem value="unavailable">Ngừng kinh doanh</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="icon" onClick={() => refetchMenuItems()}>
+                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              </Button>
+            </div> */}
+
             <DataTable
               columns={columns}
               data={menuItems}
@@ -668,6 +634,7 @@ export default function MenuItemsPage() {
                 placeholder: "Tìm kiếm tên món ăn..."
               }}
               max="name"
+              // isLoading={isLoading}
               filter={[
                 {
                   column: "categories",
@@ -718,7 +685,7 @@ export default function MenuItemsPage() {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={openCreateDialog}>
+                  <Button onClick={() => router.push('/manager/menu/item/create')}>
                     <Plus className="mr-2 h-4 w-4" />
                     Thêm món
                   </Button>
@@ -765,7 +732,7 @@ export default function MenuItemsPage() {
                         }
                       </p>
                       {menuItems.length === 0 && (
-                        <Button onClick={openCreateDialog}>
+                        <Button onClick={() => router.push('/manager/menu/item/create')}>
                           <Plus className="mr-2 h-4 w-4" />
                           Thêm món đầu tiên
                         </Button>
@@ -782,8 +749,8 @@ export default function MenuItemsPage() {
                                 {item.description || 'Không có mô tả'}
                               </p>
                             </div>
-                            <Badge variant={item.is_available ? "default" : "secondary"}>
-                              {item.is_available ? (
+                            <Badge variant={item.isAvailable ? "default" : "secondary"}>
+                              {item.isAvailable ? (
                                 <>
                                   <CheckCircle className="w-3 h-3 mr-1" />
                                   Có sẵn
@@ -804,10 +771,10 @@ export default function MenuItemsPage() {
                                 {formatCurrency({ value: item.price, currency: "VND" })}
                               </span>
                             </div>
-                            {item.preparation_time && (
+                            {item.preparationTime && (
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Thời gian chế biến:</span>
-                                <span className="font-medium">{item.preparation_time} phút</span>
+                                <span className="font-medium">{item.preparationTime} phút</span>
                               </div>
                             )}
                             {item.calories && (
@@ -818,7 +785,7 @@ export default function MenuItemsPage() {
                             )}
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Thứ tự:</span>
-                              <span className="font-medium">{item.display_order}</span>
+                              <span className="font-medium">{item.displayOrder}</span>
                             </div>
                             {/*<div className="flex gap-1 mt-2">*/}
                             {/*  {(item.is_vegetarian || false) && (*/}
@@ -842,7 +809,7 @@ export default function MenuItemsPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEditDialog(item)}>
+                                <DropdownMenuItem onClick={() => router.push(`/manager/menu/item/update/${item.id}`)}>
                                   <Edit className="mr-2 h-4 w-4"/>
                                   Chỉnh sửa
                                 </DropdownMenuItem>
@@ -870,49 +837,6 @@ export default function MenuItemsPage() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Create MenuItem Dialog */}
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Thêm món mới</DialogTitle>
-                  <DialogDescription>
-                    Thêm mới món ăn vào menu
-                  </DialogDescription>
-                </DialogHeader>
-                <MenuItemForm
-                  mode="create"
-                  restaurantId="5dc89877-8c0b-482d-a71d-609d6e14cb9e"
-                  menuId="e904d033-3a03-4905-bc39-4cb0c7f29196"
-                  onSuccess={handleCreateMenuItem}
-                  onCancel={() => setIsCreateDialogOpen(false)}
-                />
-              </DialogContent>
-            </Dialog>
-
-            {/* Edit MenuItem Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Chỉnh sửa món</DialogTitle>
-                  <DialogDescription>
-                    Cập nhật thông tin món ăn
-                  </DialogDescription>
-                </DialogHeader>
-                {editingMenuItem && (
-                  <MenuItemForm
-                    mode="update"
-                    initialValues={{
-                      ...editingMenuItem,
-                      price: typeof editingMenuItem.price === 'string' ? parseFloat(editingMenuItem.price) : editingMenuItem.price,
-                      image_url: editingMenuItem.image_url || undefined
-                    } as Partial<MenuItemInterface>}
-                    onSuccess={handleUpdateMenuItem}
-                    onCancel={() => setIsEditDialogOpen(false)}
-                  />
-                )}
-              </DialogContent>
-            </Dialog>
 
             {/* Delete Confirmation Dialog */}
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

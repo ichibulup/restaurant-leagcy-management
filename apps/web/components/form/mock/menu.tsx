@@ -58,7 +58,8 @@ import {
   Upload,
   Loader2,
   Users,
-  MapPin
+  MapPin,
+  DollarSign
 } from "lucide-react";
 
 import {
@@ -104,16 +105,19 @@ import {
   useGetTablesQuery,
   useGetAllUsersQuery,
   useCreateReservationMutation,
-  useCheckAvailabilityMutation
+  useCheckAvailabilityMutation,
+  useGetAllCategoriesQuery,
+  useGetAllMenusQuery
 } from "@/state/api";
+import { ArrowLeft } from "lucide-react";
 
 export interface MenuItemFormProps {
   mode?: "create" | "update"
   restaurantId?: string
   menuId?: string
   categoryId?: string
-  initialValues?: Partial<MenuItem>
-  onSuccess?: (data: MenuItem) => void
+  initialValues?: any
+  onSuccess?: (data: any) => void
   onCancel?: () => void
   title?: string
   submitText?: string
@@ -152,7 +156,9 @@ export function MenuItemForm({
   submitText,
   isLoading = false
 }: MenuItemFormProps) {
-  // allow reading either snake_case or camelCase initial values
+  const { data: categories = [] } = useGetAllCategoriesQuery();
+  const { data: menus = [] } = useGetAllMenusQuery();
+  
   const [allergens, setAllergens] = useState<string[]>(initialValues?.allergens || []);
   const [dietaryInfo, setDietaryInfo] = useState<string[]>(initialValues?.dietaryInfo || []);
   const [newAllergen, setNewAllergen] = useState("");
@@ -183,13 +189,11 @@ export function MenuItemForm({
     const form = useForm({
       resolver: zodResolver(schema),
       defaultValues: {
-        // use camelCase keys for the form internals
+        restaurantId: restaurantId || initialValues?.restaurantId || "4ac60dce-ce60-4df4-a950-3585cbef426f", // Default or passed prop
         menuId: menuId || initialValues?.menuId || "",
         categoryId: categoryId || initialValues?.categoryId || "",
         name: initialValues?.name || "",
         description: initialValues?.description || "",
-        // ensure price is a number (schema expects number)
-        // initialValues.price may be string or number; coerce safely to number
         price: initialValues?.price !== undefined
           ? (typeof initialValues.price === 'number' ? initialValues.price : Number(initialValues.price || 0))
           : 0,
@@ -199,17 +203,15 @@ export function MenuItemForm({
         calories: initialValues?.calories || undefined,
         dietaryInfo: initialValues?.dietaryInfo || [],
         displayOrder: initialValues?.displayOrder || 0,
-        isFeatured: initialValues?.isFeatured || false,
+        isFeatured: initialValues?.isFeatured ?? false,
         preparationTime: initialValues?.preparationTime || undefined,
       },
       mode: "onBlur"
     });
-    // helper to watch arbitrary (possibly non-typed) names
-    const watchAny = (name: string) => (form.watch as unknown as (...args: unknown[]) => unknown)(name);
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
-      // Merge allergens and dietary_info from state
+      // Merge allergens and dietaryInfo from state
       const submitData = {
         ...data,
         allergens,
@@ -218,11 +220,8 @@ export function MenuItemForm({
 
       console.log("Submitting menu item:", submitData);
 
-      // Here you would call your API mutation
-      // For now, just call onSuccess with the data
       if (onSuccess) {
-        // submitData may be a subset of MenuItem; cast via unknown to acknowledge intentional conversion
-        onSuccess(submitData as unknown as MenuItem);
+        onSuccess(submitData);
       }
     } catch (error) {
       console.error("Error submitting form:", error);
@@ -255,14 +254,16 @@ export function MenuItemForm({
     <>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="flex justify-end gap-4">
+          <div className="flex justify-between gap-4 mb-6">
             <Button
               type="button"
               variant="outline"
               onClick={onCancel}
               disabled={isLoading}
             >
-              Hủy
+              <ArrowLeft className="h-4 w-4" />
+              Quay lại
+              {/* Huỷ */}
             </Button>
             <Button
               type="submit"
@@ -303,27 +304,90 @@ export function MenuItemForm({
                         </FormItem>
                       )}
                     />
-
                     <FormField
                       control={form.control}
                       name="price"
                       render={({ field }) => (
                         <FormItem className="col-span-1">
-                          <FormLabel className="">Giá (VNĐ) *</FormLabel>
+                          <FormLabel className="">Giá *</FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              step="1000.00"
-                              placeholder="00.00"
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                            />
+                            <div className="relative">
+                              <DollarSign className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                type="number"
+                                className="pl-8"
+                                placeholder="0"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
+
+                  <div className="grid grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="menuId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Thực đơn *</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Chọn thực đơn" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {menus.map((menu: any) => (
+                                <SelectItem key={menu.id} value={menu.id}>
+                                  {menu.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="categoryId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Danh mục</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value || undefined}
+                            value={field.value || undefined}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Chọn danh mục" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {categories.map((category) => (
+                                <SelectItem key={category.id} value={category.id}>
+                                  {category.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
                   <FormField
                     control={form.control}
                     name="description"
@@ -333,8 +397,8 @@ export function MenuItemForm({
                         <FormControl>
                           <Textarea
                             placeholder="Mô tả chi tiết về món ăn..."
-                            // className="min-h-[120px] resize-none"
                             {...field}
+                            value={field.value || ""}
                           />
                         </FormControl>
                         <FormMessage />
@@ -449,62 +513,6 @@ export function MenuItemForm({
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Thuộc tính</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  <FormField
-                    control={form.control}
-                    name="menuId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="">Menu *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Chọn menu" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {/* TODO: Load menus from API */}
-                            <SelectItem value="menu-1">Menu Chính</SelectItem>
-                            <SelectItem value="menu-2">Menu Tráng Miệng</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="categoryId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="">Danh mục</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <FormControl className="flex">
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Chọn danh mục (tùy chọn)" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {/* TODO: Load categories from API */}
-                            <SelectItem value="cat-1">Món chính</SelectItem>
-                            <SelectItem value="cat-2">Khai vị</SelectItem>
-                            <SelectItem value="cat-3">Tráng miệng</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
                   <CardTitle>Kích thước</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
@@ -588,7 +596,7 @@ export function MenuItemForm({
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
-                    {/* <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {allergens.map((allergen, index) => (
                         <Badge key={index} variant="secondary" className="flex items-center gap-1">
                           {allergen}
@@ -598,7 +606,7 @@ export function MenuItemForm({
                           />
                         </Badge>
                       ))}
-                    </div> */}
+                    </div>
                   </div>
 
                   {/* Dietary Information */}
@@ -616,7 +624,7 @@ export function MenuItemForm({
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
-                    {/* <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {dietaryInfo.map((info, index) => (
                         <Badge key={index} variant="outline" className="flex items-center gap-1">
                           {info}
@@ -626,7 +634,7 @@ export function MenuItemForm({
                           />
                         </Badge>
                       ))}
-                    </div> */}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -651,10 +659,9 @@ export function MenuForm({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      restaurantId: "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      restaurantId: restaurantId || initialValues?.restaurantId || "4ac60dce-ce60-4df4-a950-3585cbef426f",
       name: initialValues?.name || "",
       description: initialValues?.description || "",
-      // support both snake_case and camelCase initialValues
       isActive: initialValues?.isActive ?? true,
       displayOrder: initialValues?.displayOrder ?? 0,
       imageUrl: initialValues?.imageUrl ?? undefined,
@@ -666,8 +673,6 @@ export function MenuForm({
     try {
       console.log("Submitting menu:", data);
 
-      // Here you would call your API mutation
-      // For now, just call onSuccess with the data
       if (onSuccess) {
         onSuccess(data as Menu);
       }
@@ -679,14 +684,16 @@ export function MenuForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex justify-end gap-4 mb-6">
+        <div className="flex justify-between gap-4 mb-6">
           <Button
             type="button"
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
           >
-            Hủy
+            <ArrowLeft className="h-4 w-4" />
+            Quay lại
+            {/* Hủy */}
           </Button>
           <Button
             type="submit"
