@@ -321,6 +321,42 @@ export const UpdateUserSchema = z.object({
   unsafeMetadata: z.record(z.string(), z.any()).nullable().optional(),
 });
 
+// Query schema for getting users with filters
+export const GetUserQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(10),
+  search: z.string().optional(), // Search by email, username, fullName
+  status: UserStatus.optional(),
+  role: UserRole.optional(),
+  activityStatus: UserActivityStatus.optional(),
+  isOnline: z.coerce.boolean().optional(),
+  sortBy: z.enum(['createdAt', 'updatedAt', 'email', 'fullName', 'lastSignInAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+// Schema for updating user status
+export const UpdateUserStatusSchema = z.object({
+  id: z.string().uuid(),
+  status: UserStatus,
+  reason: z.string().optional(), // Optional reason for status change
+});
+
+// Schema for updating user activity
+export const UpdateUserActivitySchema = z.object({
+  id: z.string().uuid(),
+  activityStatus: UserActivityStatus.optional(),
+  isOnline: z.boolean().optional(),
+  lastActivityAt: z.coerce.date().optional(),
+  lastSeenAt: z.coerce.date().optional(),
+});
+
+// Type exports for User CRUD
+export type CreateUser = z.infer<typeof CreateUserSchema>;
+export type UpdateUser = z.infer<typeof UpdateUserSchema>;
+export type GetUserQuery = z.infer<typeof GetUserQuerySchema>;
+export type UpdateUserStatus = z.infer<typeof UpdateUserStatusSchema>;
+export type UpdateUserActivity = z.infer<typeof UpdateUserActivitySchema>;
+
 /** ===== Address ===== */
 // export const AddressSchema = z.object({
 //   id: z.string().uuid(),

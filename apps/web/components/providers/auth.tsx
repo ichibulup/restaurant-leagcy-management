@@ -1,7 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { createClient } from '@/lib/supabase/supabase/client';
+import React, { createContext, useContext, ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -14,7 +13,7 @@ interface AuthContextType {
   signOut: () => Promise<any>;
   resetPassword: (email: string) => Promise<any>;
   updatePassword: (data: any) => Promise<any>;
-  signInWithOAuth: (provider: 'google' | 'facebook' | 'apple') => Promise<any>;
+  signInWithOAuth: (provider: 'google' | 'facebook' | 'apple', options?: { redirectTo?: string }) => Promise<any>;
   verifyEmail: (data: any) => Promise<any>;
   resendVerificationEmail: () => Promise<any>;
   updateProfile: (data: any) => Promise<any>;

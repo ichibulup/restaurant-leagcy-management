@@ -24,7 +24,7 @@ import {
   useGetMeQuery,
   useGetAllOrdersQuery,
   useGetAllTablesQuery,
-  useGetTasksQuery
+  // useGetTasksQuery
 } from "@/state/api"
 
 // Helper function for Vietnamese relative time
@@ -65,10 +65,10 @@ export default function StaffDashboard() {
   const { data: user, isLoading: isLoadingUser, error: userError, refetch: refetchUser } = useGetMeQuery()
   const { data: orders = [], isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
   const { data: tables = [], isLoading: isLoadingTables, error: tablesError, refetch: refetchTables } = useGetAllTablesQuery()
-  const { data: tasks = [], isLoading: isLoadingTasks, error: tasksError, refetch: refetchTasks } = useGetTasksQuery()
+  // const { data: tasks = [], isLoading: isLoadingTasks, error: tasksError, refetch: refetchTasks } = useGetTasksQuery()
 
-  const isLoading = isLoadingUser || isLoadingOrders || isLoadingTables || isLoadingTasks
-  const error = userError || ordersError || tablesError || tasksError
+  const isLoading = isLoadingUser || isLoadingOrders || isLoadingTables // || isLoadingTasks
+  const error = userError || ordersError || tablesError // || tasksError
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -150,27 +150,27 @@ export default function StaffDashboard() {
   }, [orders])
 
   // Pending tasks (high priority first)
-  const pendingTasks = useMemo(() => {
-    return tasks
-      .filter((task: any) => task.status !== 'completed')
-      .sort((a: any, b: any) => {
-        const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 }
-        return priorityOrder[a.priority] - priorityOrder[b.priority]
-      })
-      .slice(0, 5)
-      .map((task: any) => ({
-        task: task.title || task.description,
-        priority: task.priority,
-        time: getRelativeTime(task.createdAt),
-        id: task.id
-      }))
-  }, [tasks])
+  // const pendingTasks = useMemo(() => {
+  //   return tasks
+  //     .filter((task: any) => task.status !== 'completed')
+  //     .sort((a: any, b: any) => {
+  //       const priorityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 }
+  //       return priorityOrder[a.priority] - priorityOrder[b.priority]
+  //     })
+  //     .slice(0, 5)
+  //     .map((task: any) => ({
+  //       task: task.title || task.description,
+  //       priority: task.priority,
+  //       time: getRelativeTime(task.createdAt),
+  //       id: task.id
+  //     }))
+  // }, [tasks])
 
   const handleRefresh = () => {
     refetchUser()
     refetchOrders()
     refetchTables()
-    refetchTasks()
+    // refetchTasks()
   }
 
   // Loading state
@@ -331,7 +331,7 @@ export default function StaffDashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {pendingTasks.length === 0 ? (
+            {/* {pendingTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <CheckCircle className="h-12 w-12 text-green-500 mb-2" />
                 <p className="text-sm text-muted-foreground">Bạn đã hoàn thành tất cả công việc!</p>
@@ -360,7 +360,7 @@ export default function StaffDashboard() {
                   </Button>
                 </div>
               </>
-            )}
+            )} */}
           </CardContent>
         </Card>
       </div>

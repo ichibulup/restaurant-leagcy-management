@@ -28,6 +28,7 @@ import authRoutes from "@/routes/auth";
 // import authAdvancedRoutes from "@/routes/auth-advanced";
 // import mfaRoutes from "@/routes/mfa";
 // import adminRoutes from "@/routes/admin";
+import uploadRoutes from "@/routes/upload";
 import userRoutes from "@/routes/user";
 import notificationRoutes from "@/routes/notification";
 import organizationRoutes from "@/routes/organization";
@@ -122,6 +123,12 @@ app.use(morgan(` :method :url :status-color in :response-time-ms ${pc.dim(`(HTTP
 
 //   next();
 // });
+
+// NOTE: Body parser should be used AFTER multer for multipart forms, but here we use it globally.
+// Multer handles multipart/form-data and ignores other types.
+// Body parser handles json/urlencoded and ignores multipart/form-data.
+// So the order shouldn't strictly matter for multipart, BUT sometimes it does.
+// However, since we use multer in specific routes, it should be fine.
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({
   extended: false
@@ -224,6 +231,7 @@ app.use("/auth", authRoutes); // Keep for backwards compatibility
 // app.use("/graphql", graphqlRoutes);
 // app.use("/graphql", createGraphQLMiddleware);
 
+app.use("/upload", uploadRoutes)
 app.use("/user", userRoutes)
 app.use("/notification", notificationRoutes)
 app.use("/organization", organizationRoutes)

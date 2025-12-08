@@ -111,8 +111,10 @@ export function setAuthCookiesFromTokens(
 
 export function clearAuthCookies(
   res: Response,
-  cookieDomain?: string
+  cookieDomain?: string,
+  req?: Request
 ) {
+  // Clear Express auth cookies
   res.clearCookie(ACCESS_COOKIE, {
     path: "/",
     domain: cookieDomain
@@ -121,6 +123,22 @@ export function clearAuthCookies(
     path: "/",
     domain: cookieDomain
   });
+  
+  // Clear ALL Supabase cookies dynamically
+  // Supabase uses pattern: sb-{project-ref}-auth-token.{index}
+  if (req && (req as any).cookies) {
+    const cookies = (req as any).cookies;
+    Object.keys(cookies).forEach(cookieName => {
+      // Clear any cookie starting with 'sb-' (Supabase cookies)
+      if (cookieName.startsWith('sb-')) {
+        res.clearCookie(cookieName, {
+          path: "/",
+          domain: cookieDomain
+        });
+        console.log(`🧹 Cleared Supabase cookie: ${cookieName}`);
+      }
+    });
+  }
 }
 
 export function readAuthCookies(req: Request) {

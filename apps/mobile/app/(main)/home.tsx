@@ -201,7 +201,7 @@ const promotions = [
 
 export default function HomeScreen() {
   const { colorScheme } = useColorScheme();
-  const { user, signOut, loading } = useAuthContext();
+  // const { user, signOut, loading } = useAuthContext();
 
   // console.log('HomeScreen: Auth state:', { 
   //   hasUser: !!user, 

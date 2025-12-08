@@ -93,6 +93,8 @@ export const oauthLoginSchema = z.object({
   provider: z.string().min(1),
   code: z.string().optional(),
   state: z.string().optional(),
+  session: z.any().optional(),
+  user: z.any().optional(),
 });
 
 export const updateProfileSchema = z.object({

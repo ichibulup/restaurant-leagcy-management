@@ -31,6 +31,7 @@ dist
 /apps/api/.express
 /apps/web/.next
 /apps/mobile/.expo
+/apps/mobile/ios
 /apps/mobile/expo-env.d.ts
 /apps/admin/vite-env.d.ts
 /apps/web/next-env.d.ts

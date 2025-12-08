@@ -1,4 +1,4 @@
-// import 'react-native-url-polyfill/auto'
+import 'react-native-url-polyfill/auto'
 // import 'react-native-get-random-values';
 import { createClient as createMobileClient } from '@supabase/supabase-js'
 import AsyncStorage from "@react-native-async-storage/async-storage";

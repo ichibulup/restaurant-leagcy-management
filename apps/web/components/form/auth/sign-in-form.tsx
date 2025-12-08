@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cn } from '@/lib/utils'
@@ -25,8 +25,199 @@ import { SocialConnections } from "@/components/form/auth/social-connections";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useSyncQuery } from '@/state/api';
 
 export function LoginForm({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'div'>) {
+  // const [email, setEmail] = useState('')
+  // const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter()
+
+  const sync = useSyncQuery();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      identifier: "",
+      password: "",
+      remember: false,
+    },
+  });
+
+  const handleLogin = async (data: LoginInput) => {
+    // e.preventDefault() //, e: React.FormEvent
+    const supabase = createClient()
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.identifier,
+        password: data.password,
+      })
+      if (error) throw error
+      // Update this route to redirect to an authenticated route. The user already has an active session.
+      await sync.refetch();
+      router.push('/protected')
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : 'An error occurred')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-6', className)} {...props}>
+      <Card>
+        <CardHeader className="space-y-1">
+          <div className="flex flex-col items-center gap-2">
+            <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
+              <div className="flex size-24 items-center justify-center rounded-md">
+                <Image
+                  src="/logos/logo.png"
+                  alt="Restaurant Chain Management"
+                  className="w-24 h-24 object-contain"
+                  loading="eager"
+                  width={96}
+                  height={96}
+                />
+              </div>
+              <span className="sr-only">Restaurant Chain Management</span>
+            </Link>
+            {/*<h1 className="text-xl font-bold">Chào mừng bạn</h1>*/}
+          </div>
+          <CardTitle className="text-2xl text-center">Đăng nhập</CardTitle>
+          <CardDescription className="text-center">
+            Vui lòng nhập thông tin để tiếp tục.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <form onSubmit={handleSubmit(handleLogin)} className="space-y-4">
+            {/*<div className="flex flex-col gap-6">*/}
+            <div
+              // className="grid gap-2"
+              className="space-y-2"
+            >
+              <Label htmlFor="identifier">Email hoặc Tên đăng nhập</Label>
+              <Input
+                id="identifier"
+                type="identifier"
+                placeholder="m@example.com"
+                required
+                {...register("identifier")}
+                disabled={isLoading}
+              // value={identifier}
+              // onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div
+              // className="grid gap-2"
+              className="space-y-2"
+            >
+              <div className="flex items-center">
+                <Label htmlFor="password">Mật khẩu</Label>
+                <Link
+                  href="/forgot-password"
+                  className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
+                >
+                  Quên mật khẩu?
+                </Link>
+              </div>
+              <div className="relative">
+                <Input
+                  id="password"
+                  // type="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Nhập mật khẩu"
+                  required
+                  {...register("password")}
+                  disabled={isLoading}
+                // value={password}
+                // onChange={(e) => setPassword(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full hover:bg-transparent"
+                  onClick={() => setShowPassword(!showPassword)}
+                  disabled={isLoading}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                  <span className="sr-only">
+                    {showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  </span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Checkbox
+                id="remember"
+                checked={watch("remember")}
+                onCheckedChange={(checked) => setValue("remember", !!checked)}
+                disabled={isLoading}
+              />
+              <Label htmlFor="remember" className="text-sm">
+                Ghi nhớ đăng nhập
+              </Label>
+            </div>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Logging in...' : 'Login'}
+            </Button>
+            {/*</div>*/}
+            <div className="text-center text-sm">
+              Chưa có tài khoản?{" "}
+              <Link href="/sign-up" className="text-primary hover:underline">
+                Đăng ký ngay
+              </Link>
+            </div>
+          </form>
+          <div className="flex flex-row items-center">
+            <Separator className="flex-1" />
+            <span className="text-muted-foreground px-4 text-sm">hoặc</span>
+            <Separator className="flex-1" />
+          </div>
+
+          <SocialConnections
+            // onOAuthSignIn={handleOAuthSignIn}
+            isLoading={isLoading}
+          />
+        </CardContent>
+      </Card>
+
+      <div className="text-center text-xs text-muted-foreground">
+        Bằng cách tiếp tục, bạn đồng ý với{" "}
+        <Link href="/term" className="underline hover:text-primary">
+          Điều khoản dịch vụ
+        </Link>{" "}
+        và{" "}
+        <Link href="/privacy" className="underline hover:text-primary">
+          Chính sách bảo mật
+        </Link>
+        .
+      </div>
+    </div>
+  )
+}
+
+export function LoginFormDef({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<'div'>) {
@@ -161,10 +352,12 @@ export function SocialForm({ className, ...props }: React.ComponentPropsWithoutR
   )
 }
 
-export function SignInForm() {
+export function SignInFormOld() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next') || '/';
   const { signIn, signInWithOAuth, user } = useAuth();
 
   const {
@@ -178,7 +371,7 @@ export function SignInForm() {
     defaultValues: {
       identifier: "",
       password: "",
-      remember_me: false,
+      remember: false,
     },
   });
 
@@ -210,18 +403,18 @@ export function SignInForm() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'facebook' | 'apple') => {
     setIsLoading(true);
-    try {
-      const { error } = await signInWithOAuth(provider);
-
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-    } catch (error) {
-      toast.error("Có lỗi xảy ra khi đăng nhập");
-    } finally {
-      setIsLoading(false);
-    }
+    // try {
+    //   const { error } = await signInWithOAuth(provider, { redirectTo: next });
+    //
+    //   if (error) {
+    //     toast.error(error.message);
+    //     return;
+    //   }
+    // } catch (error) {
+    //   toast.error("Có lỗi xảy ra khi đăng nhập");
+    // } finally {
+    //   setIsLoading(false);
+    // }
   };
 
   return (
@@ -311,12 +504,12 @@ export function SignInForm() {
             {/* Remember Me */}
             <div className="flex items-center gap-1">
               <Checkbox
-                id="remember_me"
-                checked={watch("remember_me")}
-                onCheckedChange={(checked) => setValue("remember_me", !!checked)}
+                id="remember"
+                checked={watch("remember")}
+                onCheckedChange={(checked) => setValue("remember", !!checked)}
                 disabled={isLoading}
               />
-              <Label htmlFor="remember_me" className="text-sm">
+              <Label htmlFor="remember" className="text-sm">
                 Ghi nhớ đăng nhập
               </Label>
             </div>
@@ -337,21 +530,21 @@ export function SignInForm() {
 
           <div className="flex flex-row items-center">
             <Separator className="flex-1" />
-              <span className="text-muted-foreground px-4 text-sm">hoặc</span>
+            <span className="text-muted-foreground px-4 text-sm">hoặc</span>
             <Separator className="flex-1" />
           </div>
 
           {/* OAuth Buttons */}
-          <SocialConnections
-            onOAuthSignIn={handleOAuthSignIn}
-            isLoading={isLoading}
-          />
+          {/*<SocialConnections*/}
+          {/*  onOAuthSignIn={handleOAuthSignIn}*/}
+          {/*  isLoading={isLoading}*/}
+          {/*/>*/}
         </CardContent>
       </Card>
 
       <div className="text-center text-xs text-muted-foreground">
         Bằng cách tiếp tục, bạn đồng ý với{" "}
-        <Link href="/terms" className="underline hover:text-primary">
+        <Link href="/term" className="underline hover:text-primary">
           Điều khoản dịch vụ
         </Link>{" "}
         và{" "}

@@ -90,7 +90,7 @@ export const loginSchema = z.object({
   password: z.string()
     .min(8, 'Mật khẩu không được để trống')
     .max(128, 'Mật khẩu không được vượt quá 128 ký tự'),
-  remember_me: z.boolean()
+  remember: z.boolean()
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

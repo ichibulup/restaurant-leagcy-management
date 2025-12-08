@@ -27,7 +27,11 @@ import { createClient } from "@/lib/supabase/client";
 import { httpError } from "@/middlewares/error";
 
 // dotenv.config(); // Đã được config ở app/index.ts
-const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
+const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN === 'localhost' 
+  ? undefined 
+  : (process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined);
+
+const supabase = createClient();
 
 export async function oauth(
   req: Request,
@@ -36,6 +40,7 @@ export async function oauth(
   try {
     const { code } = req.query;
     let next = (req.query.next as string) ?? "/";
+    const clientUrl = process.env.EXPRESS_PUBLIC_CLIENT_URL || 'http://localhost:3000';
     
     // Ensure next is a relative URL
     if (!next.startsWith('/')) {
@@ -43,22 +48,32 @@ export async function oauth(
     }
 
     if (!code) {
-      return res.redirect('/auth/error');
+      return res.redirect(`${clientUrl}/auth/error?error=No code provided`);
     }
 
-    const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code as string);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code as string);
     
     if (error) {
-      return res.redirect('/auth/error');
+      console.error('OAuth error:', error);
+      return res.redirect(`${clientUrl}/auth/error?error=${encodeURIComponent(error.message)}`);
     }
 
-    // For Express, we use the request origin
-    const protocol = req.protocol || 'http';
-    const host = req.get('host') || 'localhost:3000';
-    const origin = `${protocol}://${host}`;
+    if (data.session) {
+      // Sync user to local DB
+      if (data.user) {
+        try {
+          await syncFromSupabase(data.user);
+        } catch (syncError) {
+          console.error('Failed to sync user from Supabase:', syncError);
+          // Continue anyway, as we have the session
+        }
+      }
 
-    return res.redirect(`${origin}${next}`);
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+    }
+
+    // Redirect to client
+    return res.redirect(`${clientUrl}${next}`);
   } catch (e) {
     return handleError(res, e);
   }
@@ -71,7 +86,7 @@ export async function register(
   try {
     const { email, password, redirectTo, metadata } = registerSchema.parse(req.body);
 
-    const supabase = await createClient();
+    // const supabase = await createClient();
     // Use environment variable for base URL, fallback to localhost
     const baseUrl = process.env.EXPRESS_PUBLIC_CLIENT_URL;
     const emailRedirectTo = redirectTo || `${baseUrl}/verify-email`;
@@ -141,7 +156,6 @@ export async function login(
 ) {
   try {
     const { identifier, password } = loginSchema.parse(req.body);
-    const supabase = await createClient();
 
     // Check if identifier is email or username
     const isEmail = identifier.includes('@');
@@ -203,11 +217,21 @@ export async function logout(
   res: Response
 ) {
   try {
-    const data = await AuthService.logout(req.body);
-    clearAuthCookies(res, COOKIE_DOMAIN); // luôn clear như Clerk
+    // Read accessToken from cookies
+    const { accessToken } = readAuthCookies(req as any);
+    
+    // Call logout service with token from cookies
+    const data = await AuthService.logout({ 
+      accessToken,
+      scope: req.body?.scope || 'global' 
+    });
+    
+    // Clear all auth cookies including Supabase cookies
+    clearAuthCookies(res, COOKIE_DOMAIN, req);
     return res.status(200).json({ ok: true, ...data });
   } catch (e) {
-    clearAuthCookies(res, COOKIE_DOMAIN);
+    // Always clear cookies even on error
+    clearAuthCookies(res, COOKIE_DOMAIN, req);
     return handleError(res, e);
   }
 }
@@ -426,16 +450,20 @@ export async function changePassword(
 }
 
 
-// export async function oauthLogin(
-//   req: Request,
-//   res: Response
-// ) {
-//   try {
-//     const data = await AuthService.oauthLogin(req.body);
-//     if (data.session) setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
-//     return res.status(200).json({ ok: true, ...data });
-//   } catch (e) { return handleError(res, e); }
-// }
+export async function oauthLogin(
+  req: Request,
+  res: Response
+) {
+  try {
+    const data = await AuthService.oauthLogin(req.body);
+    if (data.session) {
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+    } else if (data.accessToken && data.refreshToken) {
+      setAuthCookiesFromTokens(res, data.accessToken, data.refreshToken, COOKIE_DOMAIN);
+    }
+    return res.status(200).json({ ok: true, ...data });
+  } catch (e) { return handleError(res, e); }
+}
 
 export async function syncUser(
   req: Request,
@@ -443,7 +471,10 @@ export async function syncUser(
 ) {
   try {
     const data = await AuthService.syncUser(req.body);
-    if (data.accessToken && data.refreshToken) {
+    if (data.session) {
+      setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
+    } else if (data.accessToken && data.refreshToken) {
+      // Fallback if session object is missing but tokens are present
       setAuthCookiesFromTokens(res, data.accessToken, data.refreshToken, COOKIE_DOMAIN);
     }
     return res.status(200).json({ ok: true, ...data });

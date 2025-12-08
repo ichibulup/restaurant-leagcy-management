@@ -83,6 +83,27 @@ export default function HomePage() {
                   Manager
                 </Button>
               </Link>
+              <Link href="/staff">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Staff
+                </Button>
+              </Link>
+              <Link href="/customer">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Customer
+                </Button>
+              </Link>
+              <Link href="/administrator">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Admin
+                </Button>
+              </Link>
               {/*<SignedOut>*/}
               {/*  <Button asChild size="lg" className="text-lg px-8 py-3">*/}
               {/*    <Link href="/sign-up">Bắt đầu miễn phí</Link>*/}

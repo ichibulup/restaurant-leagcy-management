@@ -69,6 +69,7 @@ import {
   Heart
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/components/providers/auth";
 
 export function Navbar() {
   const { signOut, user } = useAuth();

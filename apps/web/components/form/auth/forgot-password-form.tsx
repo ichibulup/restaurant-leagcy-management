@@ -44,7 +44,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
     try {
       // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
+        redirectTo: `${window.location.origin}/change-password`,
       })
       if (error) throw error
       setSuccess(true)
@@ -99,7 +99,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
               </div>
               <div className="mt-4 text-center text-sm">
                 Already have an account?{' '}
-                <Link href="/apps/web/app/(auth)/auth/login" className="underline underline-offset-4">
+                <Link href="/sign-in" className="underline underline-offset-4">
                   Login
                 </Link>
               </div>
@@ -110,6 +110,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
     </div>
   )
 }
+
 
 // export function ForgotPasswordForm() {
 //   const [isLoading, setIsLoading] = useState(false);

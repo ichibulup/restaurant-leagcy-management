@@ -1,5 +1,5 @@
-import { ChangePasswordForm } from "@/components/form/auth/change-password-form";
+import { UpdatePasswordForm } from "@/components/form/auth/change-password-form";
 
 export default function ChangePasswordPage() {
-  return <ChangePasswordForm />;
+  return <UpdatePasswordForm />;
 }

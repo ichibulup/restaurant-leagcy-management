@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     const folder = formData.get('folder') as string || 'uploads';
-    const bucket = formData.get('bucket') as string || 'public';
+    const bucket = formData.get('bucket') as string || 'demo';
 
     if (!file) {
       return NextResponse.json(
@@ -130,8 +130,17 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('Supabase upload error:', error);
+      
+      // Check if error is due to missing bucket
+      if (error.message.includes('Bucket not found')) {
+         return NextResponse.json(
+          { error: `Bucket '${bucket}' not found. Please create it in Supabase dashboard.` },
+          { status: 404 }
+        );
+      }
+
       return NextResponse.json(
-        { error: 'Failed to upload file to storage' },
+        { error: `Failed to upload file to storage: ${error.message}` },
         { status: 500 }
       );
     }

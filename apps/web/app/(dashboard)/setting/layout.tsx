@@ -4,6 +4,7 @@ import React, { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuthContext } from "@/components/providers/auth"
+import { useAuth } from "@/hooks/use-auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   Breadcrumb,
@@ -24,40 +25,29 @@ import { appGlobal, settingsSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
-import { useAuth } from "@/hooks/use-auth"
+import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
 
 export default function SettingsLayout({ children }: { children: ReactNode } ) {
-  const { user, loading } = useAuthContext()
+  const { user, loading } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
   
-  // Show loading while checking auth
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
-      </div>
-    )
-  }
-  
-  // Redirect if not authenticated
-  if (!user) {
-    router.push('/sign-in')
-    return null
-  }
+  // Redirect if not authenticated (using useEffect to prevent hydration mismatch)
+  React.useEffect(() => {
+    if (!loading && !user) {
+      router.push('/sign-in')
+    }
+  }, [loading, user, router])
   
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
+  const userRole = getUserRole(user)
   
   return (
     <SidebarProvider>
       <AppSidebar 
         sidebar={settingsSidebar} 
         global={appGlobal} 
-        user={{
-          name: user.user_metadata?.full_name || user.email,
-          email: user.email,
-          avatar: user.user_metadata?.avatar_url || user.user_metadata?.picture
-        }} 
+        user={formatUserForUI(user)}
       />
       <SidebarInset>
         <Dashbar>
