@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Platform,
   View,
   TouchableOpacity,
 } from 'react-native';
-import { Stack, Tabs } from 'expo-router';
+import { Stack, Tabs, useRouter } from 'expo-router';
 import {
   DrawerContentScrollView,
   DrawerItemList
@@ -40,10 +40,24 @@ import {
 } from "lucide-react-native";
 import { NotificationProvider, useNotifications } from '@/hooks/notification-context';
 import { useAuthContext } from '@/components/providers/auth';
+import { useAuth } from '@/hooks/use-auth';
+import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from '@/lib/auth-helpers';
 
 export default function DeliverLayout() {
-  const { user } = useAuthContext()
-  // console.log(user);
+  const { user } = useAuth()
+  const router = useRouter()
+  
+  // Role-based access control
+  useEffect(() => {
+    if (user) {
+      const userRole = getUserRole(user)
+      if (!canAccessSection(userRole, '(deliver)')) {
+        const redirectPath = getUnauthorizedRedirectPath(userRole)
+        console.log(`⚠️ User role ${userRole} cannot access (deliver), redirecting to ${redirectPath}`)
+        router.replace(redirectPath as any)
+      }
+    }
+  }, [user])
 
   return (
     <>

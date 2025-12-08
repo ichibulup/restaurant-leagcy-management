@@ -1,7 +1,15 @@
 import { Router } from 'express';
 import {
   getDefaultAddress,
-} from '@/controllers/user';
+  createUser,
+  deleteUser,
+  getUser,
+  getUserById,
+  updateUser,
+  updateUserActivity,
+  updateUserStatus,
+  syncUser
+} from "@/controllers/user";
 
 const router = Router();
 
@@ -57,5 +65,65 @@ const router = Router();
  * @access  Private
  */
 router.get('/default-address/:userId', getDefaultAddress);
+
+// =========================
+// USER ROUTES
+// =========================
+
+/**
+ * @route   POST /user/sync
+ * @desc    Create new user
+ * @access  Private (Admin)
+ */
+router.post("/sync", syncUser);
+
+/**
+ * @route   GET /user
+ * @desc    Get all users with filtering and pagination
+ * @access  Private (Admin/Manager)
+ */
+router.get("/", getUser);
+
+/**
+ * @route   GET /user/:id
+ * @desc    Get user by ID
+ * @access  Private
+ */
+router.get("/:id", getUserById);
+
+/**
+ * @route   POST /user
+ * @desc    Create new user
+ * @access  Private (Admin)
+ */
+router.post("/", createUser);
+
+/**
+ * @route   PUT /user/:id
+ * @desc    Update user by ID
+ * @access  Private
+ */
+router.put("/:id", updateUser);
+
+/**
+ * @route   PATCH /user/:id/status
+ * @desc    Update user status
+ * @access  Private (Admin/Manager)
+ */
+router.patch("/:id/status", updateUserStatus);
+
+/**
+ * @route   PATCH /user/:id/activity
+ * @desc    Update user activity status
+ * @access  Private
+ */
+router.patch("/:id/activity", updateUserActivity);
+
+/**
+ * @route   DELETE /user/:id
+ * @desc    Delete user (soft delete)
+ * @access  Private (Admin)
+ */
+router.delete("/:id", deleteUser);
 
 export default router;

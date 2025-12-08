@@ -10,12 +10,13 @@ import {
   // resendVerificationEmail,
   // startOAuth,
   // oauthCallback,
-  // oauthLogin,
+  oauthLogin,
   syncUser,
   me,
   // updateProfile,
   session,
   getUserSessions,
+  oauth,
   // revokeSession,
   // revokeAllSessions,
 } from "@/controllers/auth";
@@ -40,8 +41,8 @@ router.post("/change-password", requireAuth, changePassword);
 
 // OAuth
 // router.all("/oauth/:provider/start", startOAuth);
-// router.get("/oauth/callback", oauthCallback);
-// router.post("/oauth", oauthLogin);
+router.get("/oauth/callback", oauth);
+router.post("/oauth", oauthLogin);
 router.post("/sync-user", syncUser);
 
 // Profile Management

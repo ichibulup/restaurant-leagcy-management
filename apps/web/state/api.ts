@@ -26,21 +26,49 @@ const baseQueryWithAuth: BaseQueryFn<
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
-        // Get access token from cookies
         if (typeof window !== 'undefined') {
-          const accessToken = document.cookie
-            .split('; ')
-            .find(row => row.startsWith('access_token='))
-            ?.split('=')[1];
+          // Try to get from localStorage first (Supabase client stores session here)
+          const supabaseAuthKey = Object.keys(localStorage).find(key => 
+            key.includes('auth-token') && key.startsWith('sb-')
+          );
           
-          if (accessToken) {
-            headers.set("Authorization", `Bearer ${accessToken}`);
+          if (supabaseAuthKey) {
+            try {
+              const sessionData = localStorage.getItem(supabaseAuthKey);
+              if (sessionData) {
+                const session = JSON.parse(sessionData);
+                if (session?.access_token) {
+                  headers.set("Authorization", `Bearer ${session.access_token}`);
+                  return headers;
+                }
+              }
+            } catch (e) {
+              console.warn('Failed to parse Supabase session from localStorage:', e);
+            }
+          }
+
+          // Fallback: Try to get from cookies (Supabase cookie format)
+          const cookies = document.cookie.split('; ');
+          const supabaseCookie = cookies.find(row => row.includes('-auth-token'));
+          
+          if (supabaseCookie) {
+            try {
+              const cookieValue = supabaseCookie.split('=')[1];
+              if (cookieValue) {
+                const decoded = decodeURIComponent(cookieValue);
+                const parsed = JSON.parse(decoded);
+                if (parsed?.access_token) {
+                  headers.set("Authorization", `Bearer ${parsed.access_token}`);
+                }
+              }
+            } catch (e) {
+              console.warn('Failed to parse Supabase cookie:', e);
+            }
           }
         }
       } catch (error) {
         console.warn('Không thể lấy token xác thực:', error);
       }
-      headers.set('Content-Type', 'application/json');
       return headers;
     },
   });
@@ -168,6 +196,14 @@ export const api = createApi({
   ],
   endpoints: (build) => ({
     // ========== AUTHENTICATION API ENDPOINTS ==========
+    sync: build.query<any, void>({
+      query: () => ({
+        url: "/user/sync",
+        method: "POST",
+      }),
+      providesTags: ["Auth", "User"],
+    }),
+    
     // Login
     login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
       query: (data) => ({
@@ -176,6 +212,13 @@ export const api = createApi({
         body: data,
       }),
       invalidatesTags: ["Auth"],
+    }),
+
+    oauth: build.mutation<any, any>({
+      query: () => ({
+        url: "/auth/oauth/callback",
+        method: "POST",
+      })
     }),
     
     // Register
@@ -281,9 +324,19 @@ export const api = createApi({
     }),
     
     // OAuth login
-    oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string }>({
+    oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string; session?: any; user?: any }>({
       query: (data) => ({
         url: "/auth/oauth",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+
+    // Sync user from Supabase
+    syncUser: build.mutation<any, { user: any; session: any }>({
+      query: (data) => ({
+        url: "/auth/sync-user",
         method: "POST",
         body: data,
       }),
@@ -1197,7 +1250,10 @@ export const api = createApi({
       query: (formData) => ({ url: `/upload/avatar`, method: "POST", body: formData }),
     }),
     uploadFile: build.mutation<any, FormData>({
-      query: (formData) => ({ url: `/upload/file`, method: "POST", body: formData }),
+      query: (formData) => ({ url: `/upload`, method: "POST", body: formData }),
+    }),
+    uploadMultipleFiles: build.mutation<any, FormData>({
+      query: (formData) => ({ url: `/upload/multiple`, method: "POST", body: formData }),
     }),
     uploadCategoryImage: build.mutation<any, FormData>({
       query: (formData) => ({ url: `/upload/images/categories`, method: "POST", body: formData }),
@@ -1774,6 +1830,7 @@ export const api = createApi({
 
 export const {
   // Authentication API Hooks
+  useOauthMutation,
   useLoginMutation,
   useRegisterMutation,
   useLogoutMutation,
@@ -1784,6 +1841,7 @@ export const {
   useVerifyEmailMutation,
   useResendVerificationEmailMutation,
   useOauthLoginMutation,
+  useSyncUserMutation,
   useUpdateProfileMutation,
   useGetUserSessionsQuery,
   useRevokeSessionMutation,
@@ -1799,6 +1857,7 @@ export const {
 
   // CRUD API Hooks
   // Users
+  useSyncQuery,
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useCreateUserMutation,

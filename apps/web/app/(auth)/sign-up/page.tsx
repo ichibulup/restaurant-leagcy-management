@@ -1,5 +1,5 @@
-import { SignUpForm } from "@/components/form/auth/sign-up-form";
+import { RegisterForm } from "@/components/form/auth/sign-up-form";
 
 export default function SignUpPage() {
-  return <SignUpForm />;
+  return <RegisterForm />;
 }

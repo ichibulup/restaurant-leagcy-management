@@ -24,7 +24,6 @@ import {
   useSidebar,
 } from "@/components/elements/sidebar"
 import { Button } from "@/components/ui/button";
-
 import {
   BadgeCheck,
   Bell,
@@ -34,34 +33,37 @@ import {
   Sparkles,
   Bolt
 } from "lucide-react"
-
 import { AppSidebarUserProps } from "@/constants/interfaces"
+import { useAuthContext } from "@/components/providers/auth";
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 // import { UserResource } from "@clerk/types";
+import { createClient } from '@/lib/supabase/client'
+import { useAuth } from "@/hooks/use-auth";
+import { formatUserForUI } from "@/lib/auth/get-user-role";
 
 interface NavUserDropdownProps {
   user: {
-    id?: string
-    username?: string
-    fullName?: string
-    email?: string
-    role?: string
-    emailAddresses?: {
-      emailAddress: string
-    }[]
-    imageUrl?: string
+    id?: string | null
+    username?: string | null
+    name?: string | null
+    email?: string | null
+    role?: string | null
+    avatar?: string | null
+    // fullName?: string
+    // imageUrl?: string
   } | null | undefined
 }
 
 export function NavUserDropdown({
   user
 }: NavUserDropdownProps): JSX.Element {
-  // const { signOut } = useClerk();
   const router = useRouter();
 
   const handleLogout = async () => {
     try {
-      // await signOut(() => router.push('/'));
+      const supabase = createClient()
+      await supabase.auth.signOut()
+      router.push('/sign-in')
     } catch (error) {
       console.error('Logout error:', error);
       // Fallback: redirect to home page anyway
@@ -74,14 +76,20 @@ export function NavUserDropdown({
       <DropdownMenuLabel className="p-0 font-normal">
         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
           <Avatar className="h-9 w-9 rounded-md">
-            <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-            <AvatarFallback className="rounded-md">JG</AvatarFallback>
+            <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? undefined} />
+            <AvatarFallback className="rounded-md" suppressHydrationWarning>
+              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+            </AvatarFallback>
+            {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
+            {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
             {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
             {/* <AvatarFallback className="rounded-md">CN</AvatarFallback> */}
           </Avatar>
           <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">{user?.username || user?.fullName}</span>
-            <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>
+            <span className="truncate font-medium" suppressHydrationWarning>{user?.name}</span>
+            <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
+            {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
+            {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
             {/* <span className="truncate font-medium">{user?.name}</span> */}
             {/* <span className="truncate text-xs">{user?.email}</span> */}
           </div>
@@ -113,32 +121,34 @@ export function NavUserDropdown({
         Đăng xuất
       </DropdownMenuItem>
     </>
-  );
+  )
 }
 
 export function NavUser({
-  // user,
+  user,
   type,
   size = "icon",
   side = "bottom",
   align = "end"
 }: AppSidebarUserProps) {
   const { isMobile } = useSidebar();
+  const { user: eu } = useAuth();
   // const { user } = useUser();
-  const { user } = {
-    user: {
-      id: "usr_123",
-      username: "johndoe",
-      fullName: "",
-      emailAddresses: [
-        {
-          id: "eml_123",
-          emailAddress: "",
-        },
-      ],
-      imageUrl: "https://example.com/avatar.jpg",
-    }
-  };
+  // const { user } = {
+  //   user: {
+  //     id: "usr_123",
+  //     username: "johndoe",
+  //     fullName: "",
+  //     emailAddresses: [
+  //       {
+  //         id: "eml_123",
+  //         emailAddress: "",
+  //       },
+  //     ],
+  //     imageUrl: "https://example.com/avatar.jpg",
+  //   }
+  // };
+  const userRole = formatUserForUI(eu)
 
   // Helper function để chuyển đổi null thành undefined
   const nullToUndefined = (value: string | null | undefined): string | undefined => {
@@ -157,8 +167,13 @@ export function NavUser({
                 className="h-9 p-0 cursor-pointer"
               >
                 <Avatar className="h-9 w-9 rounded-md">
-                  <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                  <AvatarFallback className="rounded-md">JG</AvatarFallback>
+                  <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? undefined} />
+                  <AvatarFallback className="rounded-md" suppressHydrationWarning>
+                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </AvatarFallback>
+                  {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
+                  {/* <AvatarImage src={user?.avatar!} alt={`${user?.name}`} /> */}
+                  {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
@@ -184,14 +199,21 @@ export function NavUser({
                       className="h-14 data-[active=true]:bg-professional-main/24 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                        <AvatarFallback className="bg-professional-main rounded-md">JG</AvatarFallback>
+                        <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? undefined} />
+                        <AvatarFallback className="bg-professional-main rounded-md" suppressHydrationWarning>
+                          {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </AvatarFallback>
+                        {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
+                        {/* <AvatarImage src={user?.avatar!} alt={`${user?.name}`} /> */}
+                        {/* <AvatarFallback className="bg-professional-main rounded-md">JG</AvatarFallback> */}
                         {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
                         {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
                       </Avatar>
                       <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium">{user?.username || user?.fullName}</span>
-                        <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>
+                        <span className="truncate font-medium" suppressHydrationWarning>{user?.name}</span>
+                        <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
+                        {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
+                        {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
                         {/* <span className="truncate font-medium">{user?.name}</span> */}
                         {/* <span className="truncate text-xs">{user?.email}</span> */}
                       </div>
@@ -203,14 +225,20 @@ export function NavUser({
                       className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-9 md:p-0"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                        <AvatarFallback className="rounded-md">JG</AvatarFallback>
+                        <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? undefined} />
+                        <AvatarFallback className="bg-professional-main rounded-md" suppressHydrationWarning>
+                          {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </AvatarFallback>
+                        {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
+                        {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
                         {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
                         {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
                       </Avatar>
                       <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium">{user?.username || user?.fullName}</span>
-                        <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>
+                        <span className="truncate font-medium" suppressHydrationWarning>{user?.name}</span>
+                        <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
+                        {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
+                        {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
                         {/* <span className="truncate font-medium">{user?.name}</span> */}
                         {/* <span className="truncate text-xs">{user?.email}</span> */}
                       </div>
@@ -218,7 +246,22 @@ export function NavUser({
                     </SidebarMenuButton>
                   ) : (
                     <>
-                      <Button
+                      <SidebarMenuButton
+                        className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-9 md:p-0"
+                      >
+                        <Avatar className="h-9 w-9 rounded-md">
+                          <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? undefined} />
+                          <AvatarFallback className="rounded-md" suppressHydrationWarning>
+                            {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="grid flex-1 text-left text-sm leading-tight">
+                          <span className="truncate font-medium" suppressHydrationWarning>{user?.name}</span>
+                          <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
+                        </div>
+                        <ChevronsUpDown className="ml-auto size-4" />
+                      </SidebarMenuButton>
+                      {/* <Button
                         variant="ghost"
                         size="icon"
                         className="h-9 p-0 cursor-pointer"
@@ -227,7 +270,7 @@ export function NavUser({
                           <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
                           <AvatarFallback className="rounded-md">JG</AvatarFallback>
                         </Avatar>
-                      </Button>
+                      </Button> */}
                     </>
                   )}
                 </DropdownMenuTrigger>

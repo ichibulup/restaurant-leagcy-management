@@ -1,6 +1,6 @@
 "use client"
 
-import React, { ReactNode } from "react"
+import React, { useEffect, ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
@@ -13,6 +13,7 @@ import { appGlobal, managerSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
+import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
 
 export default function DashboardLayout({ children }: { children: ReactNode } ) {
   const { user, loading } = useAuth()
@@ -20,20 +21,12 @@ export default function DashboardLayout({ children }: { children: ReactNode } ) 
   const router = useRouter()
   const debug = typeof window !== 'undefined' && process.env.NEXT_PUBLIC_DEBUG_AUTH === 'true'
   
-  // Show loading while checking auth (but allow debug bypass)
-  if (loading && !debug) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
-      </div>
-    )
-  }
-  
-  // Redirect if not authenticated
-  if (!user && !debug) {
-    // router.push('/sign-in')
-    return null
-  }
+  // Redirect if not authenticated (but don't show loading to prevent hydration mismatch)
+  useEffect(() => {
+    if (!loading && !user && !debug) {
+      // router.push('/sign-in')
+    }
+  }, [loading, user, debug])
   
   // Tạo breadcrumbs sử dụng utility function
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
@@ -42,7 +35,8 @@ export default function DashboardLayout({ children }: { children: ReactNode } ) 
   const effectiveUser = user ?? (debug ? {
     id: 'debug-user',
     email: 'debug@example.com',
-    user_metadata: { full_name: 'Debug User', avatar_url: undefined, picture: undefined }
+    user_metadata: { full_name: 'Debug User', avatar_url: undefined, picture: undefined },
+    app_metadata: { userRole: 'manager' }
   } as any : null)
   
   // const { data: access, isLoading: accessLoading } = useCheckAccessQuery('/manager');
@@ -58,17 +52,19 @@ export default function DashboardLayout({ children }: { children: ReactNode } ) 
   // if (accessLoading || (access && !access.allowed)) {
   //   return <div className="p-6 text-sm text-muted-foreground">Checking access...</div>;
   // }
+  const userRole = getUserRole(effectiveUser)
   
   return (
     <SidebarProvider>
-      <AppSidebar 
-        sidebar={managerSidebar} 
-        global={appGlobal} 
-        user={{
-          name: effectiveUser?.user_metadata?.full_name || effectiveUser?.email,
-          email: effectiveUser?.email,
-          avatar: effectiveUser?.user_metadata?.avatar_url || effectiveUser?.user_metadata?.picture
-        }}
+      <AppSidebar
+        sidebar={managerSidebar}
+        global={appGlobal}
+        user={formatUserForUI(effectiveUser)}
+        // user={{
+        //   name: effectiveUser?.user_metadata?.full_name || effectiveUser?.email,
+        //   email: effectiveUser?.email,
+        //   avatar: effectiveUser?.user_metadata?.avatar_url || effectiveUser?.user_metadata?.picture
+        // }}
       />
       <SidebarInset>
         {/* <header className="flex h-16 shrink-0 border-b items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"> */}

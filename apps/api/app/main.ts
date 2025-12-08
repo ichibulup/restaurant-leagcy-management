@@ -43,6 +43,7 @@ import walletRoutes from "@/routes/wallet";
 import promotionRoutes from "@/routes/promotion";
 import feedbackRoutes from "@/routes/feedback";
 import analyticsRoutes from "@/routes/analytics";
+import uploadRoutes from "@/routes/upload";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
@@ -201,10 +202,10 @@ app.use("@/public", express.static(directory));
 // app.use("/mfa", mfaRoutes);
 // app.use("/admin", adminRoutes);
 
-app.use("/auth", authRoutes); // Keep for backwards compatibility
+// app.use("/auth", authRoutes); // Keep for backwards compatibility
 // app.use("/payment", paymentRoutes); // Payment hooks từ providers
 // app.use('/reservation', reservationRoutes); // Public table viewing
-// app.use('/upload', uploadRoutes); // File uploads
+app.use('/upload', uploadRoutes); // File uploads
 
 // Protected routes (require Clerk authentication)
 // app.use("/product", productRoutes);

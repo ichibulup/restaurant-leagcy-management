@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ScrollView, View } from 'react-native';
-import { SignInForm } from '@/components/form/auth/sign-in-form';
+import { LoginForm } from '@/components/form/auth/sign-in-form';
 
 export default function SignInScreen() {
   return (
@@ -12,7 +12,7 @@ export default function SignInScreen() {
       <View
         className="w-full" // max-w-sm
       >
-        <SignInForm />
+        <LoginForm />
       </View>
     </ScrollView>
   );

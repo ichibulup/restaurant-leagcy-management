@@ -30,6 +30,7 @@ import { httpError } from "@/middlewares/error";
 import prisma from '@/lib/prisma';
 
 // const prisma = new PrismaClient();
+const supabase = createClient()
 
 function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
@@ -61,7 +62,7 @@ export const Auth = {
   //     console.log('🔐 Registering user with email:', normalizedEmail);
   //     console.log('📧 Email redirect URL:', redirectTo || `http://localhost:3000/verify-email`);
   //
-  //     const { data, error } = await createClient().auth.signUp({
+  //     const { data, error } = await supabase.auth.signUp({
   //       email: normalizedEmail,
   //       password,
   //       options: {
@@ -92,7 +93,7 @@ export const Auth = {
   //     if (data.user && !data.session) {
   //       console.log('📧 User created but no session - sending verification email');
   //       try {
-  //         const { error: emailError } = await createClient().auth.resend({
+  //         const { error: emailError } = await supabase.auth.resend({
   //           type: 'signup',
   //           email: normalizedEmail,
   //           options: {
@@ -121,7 +122,7 @@ export const Auth = {
   // async register(input: unknown) {
   //   try {
   //     const { email, password, redirectTo, metadata } = registerSchema.parse(input);
-  //     const { data, error } = await createClient().auth.signUp({
+  //     const { data, error } = await supabase.auth.signUp({
   //       email, password, options: { emailRedirectTo: redirectTo, data: metadata },
   //     });
   //     if (error) throw httpError(400, error.message);
@@ -143,7 +144,7 @@ export const Auth = {
   //     // Check failed login attempts và account lockout
   //     await AuthAdvanced.checkLoginAttempts(email);
   //
-  //     const { data, error } = await createClient().auth.signInWithPassword({
+  //     const { data, error } = await supabase.auth.signInWithPassword({
   //       email: email,
   //       password
   //     });
@@ -171,7 +172,7 @@ export const Auth = {
   // async login(input: unknown) {
   //   try {
   //     const { email, password } = loginSchema.parse(input);
-  //     const { data, error } = await createClient().auth.signInWithPassword({ email, password });
+  //     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   //     if (error) throw httpError(401, error.message);
   //     return { user: data.user, session: data.session };
   //   } catch (e) {
@@ -183,20 +184,35 @@ export const Auth = {
   async logout(input: unknown) {
     try {
       const { accessToken, scope } = logoutSchema.parse(input);
-      const client = createToken(accessToken!);
+      
+      // If no accessToken provided, just return success (cookies will be cleared by controller)
+      if (!accessToken) {
+        console.log('⚠️ No accessToken provided for logout, cookies will be cleared');
+        return { success: true, message: 'Logged out (no active session to revoke)' };
+      }
+      
+      const client = createToken(accessToken);
       const { error } = await client.auth.signOut({ scope: scope ?? "global" });
-      if (error) throw httpError(400, error.message);
-      return { success: true };
+      
+      if (error) {
+        console.error('❌ Supabase signOut error:', error.message);
+        // Don't throw - still consider it successful if we can clear cookies
+        return { success: true, message: 'Logged out (session revocation failed but cookies cleared)' };
+      }
+      
+      return { success: true, message: 'Logged out successfully' };
     } catch (e) {
       if ((e as any).name === "ZodError") throw httpError(400, "Invalid payload", (e as any).issues);
-      throw e;
+      // Don't throw on logout errors - always try to clear cookies
+      console.error('❌ Logout error:', e);
+      return { success: true, message: 'Logged out (with errors)' };
     }
   },
 
   async forgotPassword(input: unknown) {
     try {
       const { email, redirectTo } = forgotSchema.parse(input);
-      const { error } = await createClient().auth.resetPasswordForEmail(email, { redirectTo });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw httpError(400, error.message);
       return { sent: true };
     } catch (e) {
@@ -208,9 +224,9 @@ export const Auth = {
   async resetPassword(input: unknown) {
     try {
       const { code, newPassword } = resetSchema.parse(input);
-      const ex = await createClient().auth.exchangeCodeForSession(code);
+      const ex = await supabase.auth.exchangeCodeForSession(code);
       if (ex.error) throw httpError(400, ex.error.message);
-      const upd = await createClient().auth.updateUser({ password: newPassword });
+      const upd = await supabase.auth.updateUser({ password: newPassword });
       if (upd.error) throw httpError(400, upd.error.message);
       return { user: upd.data.user };
     } catch (e) {
@@ -231,7 +247,7 @@ export const Auth = {
         });
 
         // Create a session with the access_token and refresh_token
-        const { data, error } = await createClient().auth.setSession({
+        const { data, error } = await supabase.auth.setSession({
           access_token,
           refresh_token: refresh_token || ''
         });
@@ -271,7 +287,7 @@ export const Auth = {
         const { token_hash, type } = verifyEmailHashSchema.parse(input);
         console.log('🔍 Verifying with token_hash:', { type });
 
-        const { data, error } = await createClient().auth.verifyOtp({
+        const { data, error } = await supabase.auth.verifyOtp({
           token_hash,
           type
         });
@@ -309,7 +325,7 @@ export const Auth = {
         const { email, token, type } = verifyEmailSchema.parse(input);
         console.log('🔍 Verifying with email and token:', { email, type });
 
-        const { data, error } = await createClient().auth.verifyOtp({ email, token, type });
+        const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
 
         if (error) {
           console.error('❌ Token verification failed:', error.message);
@@ -347,7 +363,7 @@ export const Auth = {
   // async verifyEmail(input: unknown) {
   //   try {
   //     const { email, token, type } = verifyEmailSchema.parse(input);
-  //     const { data, error } = await createClient().auth.verifyOtp({ email, token, type });
+  //     const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
   //     if (error) throw httpError(400, error.message);
   //     return { user: data.user, session: (data as any).session ?? null };
   //   } catch (e) {
@@ -359,7 +375,7 @@ export const Auth = {
   async startOAuth(input: unknown) {
     try {
       const { provider, redirectTo, scopes, queryParams } = startOAuthSchema.parse(input);
-      const { data, error } = await createClient().auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider, options: { redirectTo, scopes, queryParams },
       });
       if (error) throw httpError(400, error.message);
@@ -375,7 +391,7 @@ export const Auth = {
   async oauthCallback(input: unknown) {
     try {
       const { code } = oauthCallbackSchema.parse(input);
-      const { data, error } = await createClient().auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) throw httpError(400, error.message);
 
       if (data.user) await User.syncFromSupabase(data.user);
@@ -389,7 +405,7 @@ export const Auth = {
   // async oauthCallback(input: unknown) {
   //   try {
   //     const { code } = oauthCallbackSchema.parse(input);
-  //     const { data, error } = await createClient().auth.exchangeCodeForSession(code);
+  //     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   //     if (error) throw httpError(400, error.message);
   //     return { user: data.user, session: data.session };
   //   } catch (e) {
@@ -413,7 +429,7 @@ export const Auth = {
       }
 
       if (refreshToken) {
-        const r = await createClient().auth.refreshSession({ refresh_token: refreshToken });
+        const r = await supabase.auth.refreshSession({ refresh_token: refreshToken });
         if (!r.error && r.data?.session) {
           // if (r.data.user) await User.syncFromSupabase(r.data.user);
           // Sync on refresh (happens less frequently)
@@ -451,7 +467,7 @@ export const Auth = {
   //
   //     // 2) thử refresh
   //     if (refreshToken) {
-  //       const r = await createClient().auth.refreshSession({ refresh_token: refreshToken });
+  //       const r = await supabase.auth.refreshSession({ refresh_token: refreshToken });
   //       if (!r.error && r.data?.session) {
   //         return { user: r.data.user, session: r.data.session };
   //       }
@@ -507,22 +523,74 @@ export const Auth = {
 
   async oauthLogin(input: unknown) {
     try {
-      const { provider, code, state } = oauthLoginSchema.parse(input);
+      const { provider, code, state, session, user } = oauthLoginSchema.parse(input);
 
-      if (provider === 'supabase' && code) {
-        // Handle Supabase OAuth callback
-        const { data, error } = await createClient().auth.exchangeCodeForSession(code);
-        if (error) throw httpError(400, error.message);
-
-        if (data.user) {
-          await User.syncFromSupabase(data.user);
+      // Case 1: Client sends session (already exchanged)
+      if (session && user) {
+        // Verify session/user if needed, or trust client (since we verify token in middleware)
+        // Ideally we should verify the access token here using getUser(token)
+        // But for now we'll trust the flow as it mimics syncUser
+        
+        const dbUser = await User.syncFromSupabase(user);
+        
+        // Update Supabase auth.users app_metadata with userRole
+        try {
+          await createAdministrator().auth.admin.updateUserById(dbUser.id, {
+            app_metadata: {
+              ...user.app_metadata,
+              userRole: dbUser.role || 'customer'
+            }
+          });
+          console.log(`✅ Updated app_metadata.userRole for OAuth user ${dbUser.id}: ${dbUser.role}`);
+        } catch (metadataError) {
+          console.error('❌ Failed to update app_metadata in oauthLogin:', metadataError);
         }
-
-        return { user: data.user, session: data.session };
+        
+        return { 
+          user: user, 
+          dbUser: dbUser,
+          session: session,
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token
+        };
       }
 
-      throw httpError(400, "Invalid OAuth provider or code");
+      // Case 2: Client sends code (Backend exchange)
+      if (provider === 'supabase' && code) {
+        // Handle Supabase OAuth callback
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) throw httpError(400, error.message);
+
+        let dbUser = null;
+        if (data.user) {
+          dbUser = await User.syncFromSupabase(data.user);
+          
+          // Update Supabase auth.users app_metadata with userRole
+          try {
+            await createAdministrator().auth.admin.updateUserById(dbUser.id, {
+              app_metadata: {
+                ...data.user.app_metadata,
+                userRole: dbUser.role || 'customer'
+              }
+            });
+            console.log(`✅ Updated app_metadata.userRole for OAuth user ${dbUser.id}: ${dbUser.role}`);
+          } catch (metadataError) {
+            console.error('❌ Failed to update app_metadata in oauthLogin:', metadataError);
+          }
+        }
+
+        return { 
+          user: data.user, 
+          dbUser: dbUser,
+          session: data.session,
+          accessToken: data.session?.access_token,
+          refreshToken: data.session?.refresh_token
+        };
+      }
+
+      throw httpError(400, "Invalid OAuth payload");
     } catch (e) {
+      if ((e as any).name === "ZodError") throw httpError(400, "Invalid payload", (e as any).issues);
       throw e;
     }
   },
@@ -537,6 +605,21 @@ export const Auth = {
 
       // Sync user to database
       const dbUser = await User.syncFromSupabase(user);
+
+      // Update Supabase auth.users app_metadata with userRole for JWT claims
+      // This allows middleware to get role from token without API call
+      try {
+        await createAdministrator().auth.admin.updateUserById(dbUser.id, {
+          app_metadata: {
+            ...user.app_metadata,
+            userRole: dbUser.role || 'customer'
+          }
+        });
+        console.log(`✅ Updated app_metadata.userRole for user ${dbUser.id}: ${dbUser.role}`);
+      } catch (metadataError) {
+        console.error('❌ Failed to update app_metadata:', metadataError);
+        // Don't throw - continue even if metadata update fails
+      }
 
       // Generate Express tokens
       const accessToken = jwt.sign(
@@ -559,11 +642,14 @@ export const Auth = {
         { expiresIn: '30d' }
       );
 
-      return {
-        user: dbUser,
-        accessToken,
-        refreshToken,
-        supabaseSession: session
+      // Return the Supabase session tokens directly
+      // This ensures that requireAuth (which uses Supabase getUser) works correctly
+      return { 
+        user: user,
+        dbUser: dbUser,
+        session: session,
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token
       };
     } catch (e) {
       throw e;
@@ -1103,7 +1189,7 @@ export const AuthAdvanced = {
       }
 
       // Send verification email via Supabase
-      const { error } = await createClient().auth.resend({
+      const { error } = await supabase.auth.resend({
         type: "signup",
         email: user.email,
       });

@@ -7,40 +7,28 @@ import type {
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import axios from 'axios';
+import { createClient } from '@/lib/supabase/client';
 
-// Base query with authentication and automatic token refresh
+// Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
-    // baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
-    baseUrl: "http://192.168.1.191:8080",
+    baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL || "http://192.168.1.191:8080",
     credentials: 'include',
     prepareHeaders: async (headers) => {
-      headers.set('Content-Type', 'application/json');
-      
-      // Get tokens from SecureStore
-      const accessToken = await SecureStore.getItemAsync('access_token');
-      const refreshToken = await SecureStore.getItemAsync('refresh_token');
-      
-      if (accessToken) {
-        // 1. Set Bearer token (cho các middleware check header)
-        headers.set('Authorization', `Bearer ${accessToken}`);
-      }
-
-      // 2. Set Cookie header thủ công (cho các middleware check cookie như requireAuth)
-      // Đây là phần quan trọng để fix lỗi "lần sau không có dữ liệu"
-      if (accessToken || refreshToken) {
-        const cookieParts = [];
-        if (accessToken) cookieParts.push(`access_token=${accessToken}`);
-        if (refreshToken) cookieParts.push(`refresh_token=${refreshToken}`);
+      try {
+        // Get Supabase session
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
         
-        headers.set('Cookie', cookieParts.join('; '));
-        console.log('🍪 api.ts: Attached Cookie header manually');
-      } else {
-        console.log('⚠️ api.ts: No tokens found in SecureStore');
+        if (session?.access_token) {
+          headers.set('Authorization', `Bearer ${session.access_token}`);
+        }
+      } catch (error) {
+        console.warn('Failed to get Supabase session:', error);
       }
       
       return headers;
@@ -50,11 +38,9 @@ const baseQueryWithAuth: BaseQueryFn<
   // Call baseQuery
   const result = await baseQuery(args, api, extraOptions);
 
-  // Handle 401 errors - try to refresh token
+  // Handle 401 errors - Supabase will handle token refresh automatically
   if (result.error && result.error.status === 401) {
-    // Clear token and redirect to login
-    await SecureStore.deleteItemAsync('access_token');
-    // Note: Navigation will be handled by auth context
+    console.log('⚠️ Unauthorized - Supabase session may have expired');
   }
 
   return result;
@@ -89,6 +75,12 @@ export const api = createApi({
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
+    sync: build.query<any, void>({
+      query: () => ({
+        url: "/user/sync",
+        method: "POST",
+      }),
+    }),
     // Login
     login: build.mutation<any, { identifier: string; password: string }>({
       // Sử dụng queryFn thay vì query để có thể custom manual fetch và xử lý headers
@@ -717,6 +709,7 @@ export const {
   useRevokeAllSessionsMutation,
   
   // Users
+  useSyncQuery,
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useUpdateUserMutation,
