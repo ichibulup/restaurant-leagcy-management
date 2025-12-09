@@ -15,6 +15,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { ModeToggle } from "@/components/elements/mode-toggle"
 import { Customizer } from "@/components/elements/customizer"
+import { NotifyButton } from "@/components/elements/notify"
+import { Utility } from "@/components/elements/utility"
 import { appGlobal } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
 
@@ -64,8 +66,10 @@ export function Dashbar({
           </div>
           <div className="items-center">
             <div className="ml-auto flex items-center space-x-2">
-              <Customizer />
               <ModeToggle />
+              <Customizer />
+              <NotifyButton/>
+              <Utility/>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import React, { ComponentProps, ComponentType } from "react";
 import { Sidebar } from "@/components/ui/sidebar";
+import { User as SupabaseUser } from "@supabase/supabase-js"
 import { LucideIcon } from "lucide-react";
 import {
   Table as TanStackTable,
@@ -37,7 +38,7 @@ export interface AppSidebarUser {
 }
 
 export interface AppSidebarUserProps {
-  user?: AppSidebarUser;
+  user?: SupabaseUser | null;
   type?: "sidebar" | "navbar";
   size?: "icon" | "sm" | "md" | "lg";
   side?: "top" | "bottom" | "left" | "right";
@@ -49,13 +50,14 @@ export interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
     role: string;
     navMain: NavMainItem[];
     projects: { name: string; url: string; icon: LucideIcon }[];
-    user: { name: string; email: string; avatar: string };
+    // user: { name: string; email: string; avatar: string };
   };
   global: {
     name: string;
     description: string;
   };
-  user: AppSidebarUser;
+  user?: SupabaseUser | null;
+  // user: AppSidebarUser;
 }
 
 // ============================================================================

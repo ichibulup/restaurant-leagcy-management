@@ -1,12 +1,5 @@
 import { Router } from 'express';
 import {
-  // Warehouse controllers
-  createWarehouse,
-  getWarehouseById,
-  getWarehouses,
-  updateWarehouse,
-  deleteWarehouse,
-  
   // Inventory Item controllers
   createInventoryItem,
   getInventoryItemById,
@@ -28,45 +21,8 @@ import {
   updateInventoryBalance,
   deleteInventoryBalance,
   
-  // Warehouse Transfer controllers
-  createWarehouseTransfer,
-  getWarehouseTransferById,
-  getWarehouseTransfers,
-  updateWarehouseTransfer,
-  deleteWarehouseTransfer,
-  
-  // Warehouse Transfer Item controllers
-  createWarehouseTransferItem,
-  updateWarehouseTransferItem,
-  deleteWarehouseTransferItem,
-  
-  // Warehouse Receipt controllers
-  createWarehouseReceipt,
-  getWarehouseReceiptById,
-  getWarehouseReceipts,
-  updateWarehouseReceipt,
-  deleteWarehouseReceipt,
-  
-  // Warehouse Receipt Item controllers
-  createWarehouseReceiptItem,
-  updateWarehouseReceiptItem,
-  deleteWarehouseReceiptItem,
-  
-  // Warehouse Issue controllers
-  createWarehouseIssue,
-  getWarehouseIssueById,
-  getWarehouseIssues,
-  updateWarehouseIssue,
-  deleteWarehouseIssue,
-  
-  // Warehouse Issue Item controllers
-  createWarehouseIssueItem,
-  updateWarehouseIssueItem,
-  deleteWarehouseIssueItem,
-  
   // Bulk operation controllers
   bulkUpdateInventoryQuantities,
-  bulkUpdateWarehouseStatus,
   
   // Special query controllers
   getInventoryLowStock,
@@ -120,77 +76,77 @@ router.delete('/balance/:id', deleteInventoryBalance);
 // =========================
 
 // Create warehouse transfer item
-router.post('/warehouse/transfer/item', createWarehouseTransferItem);
+// router.post('/warehouse/transfer/item', createWarehouseTransferItem);
 
 // Update warehouse transfer item
-router.put('/warehouse/transfer/item/:id', updateWarehouseTransferItem);
+// router.put('/warehouse/transfer/item/:id', updateWarehouseTransferItem);
 
 // Delete warehouse transfer item
-router.delete('/warehouse/transfer/item/:id', deleteWarehouseTransferItem);
+// router.delete('/warehouse/transfer/item/:id', deleteWarehouseTransferItem);
 
 // =========================
 // WAREHOUSE TRANSFER ROUTES
 // =========================
 
 // Create warehouse transfer
-router.post('/warehouse/transfer', createWarehouseTransfer);
+// router.post('/warehouse/transfer', createWarehouseTransfer);
 
 // Get all warehouse transfers with filtering and pagination
-router.get('/warehouse/transfer', getWarehouseTransfers);
+// router.get('/warehouse/transfer', getWarehouseTransfers);
 
 // Get warehouse transfer by ID
-router.get('/warehouse/transfer/:id', getWarehouseTransferById);
+// router.get('/warehouse/transfer/:id', getWarehouseTransferById);
 
 // Update warehouse transfer
-router.put('/warehouse/transfer/:id', updateWarehouseTransfer);
+// router.put('/warehouse/transfer/:id', updateWarehouseTransfer);
 
 // Delete warehouse transfer
-router.delete('/warehouse/transfer/:id', deleteWarehouseTransfer);
+// router.delete('/warehouse/transfer/:id', deleteWarehouseTransfer);
 
 // =========================
 // WAREHOUSE RECEIPT ITEM ROUTES
 // =========================
 
 // Create warehouse receipt item
-router.post('/warehouse/receipt/item', createWarehouseReceiptItem);
+// router.post('/warehouse/receipt/item', createWarehouseReceiptItem);
 
 // Update warehouse receipt item
-router.put('/warehouse/receipt/item/:id', updateWarehouseReceiptItem);
+// router.put('/warehouse/receipt/item/:id', updateWarehouseReceiptItem);
 
 // Delete warehouse receipt item
-router.delete('/warehouse/receipt/item/:id', deleteWarehouseReceiptItem);
+// router.delete('/warehouse/receipt/item/:id', deleteWarehouseReceiptItem);
 
 // =========================
 // WAREHOUSE ISSUE ITEM ROUTES
 // =========================
 
 // Create warehouse issue item
-router.post('/warehouse/issue/item', createWarehouseIssueItem);
+// router.post('/warehouse/issue/item', createWarehouseIssueItem);
 
 // Update warehouse issue item
-router.put('/warehouse/issue/item/:id', updateWarehouseIssueItem);
+// router.put('/warehouse/issue/item/:id', updateWarehouseIssueItem);
 
 // Delete warehouse issue item
-router.delete('/warehouse/issue/item/:id', deleteWarehouseIssueItem);
+// router.delete('/warehouse/issue/item/:id', deleteWarehouseIssueItem);
 
 // =========================
 // WAREHOUSE ISSUE ROUTES
 // =========================
 
 // Create warehouse issue
-router.post('/warehouse/issue', createWarehouseIssue);
+// router.post('/warehouse/issue', createWarehouseIssue);
 
 // Get all warehouse issues with filtering and pagination
-router.get('/warehouse/issue', getWarehouseIssues);
+// router.get('/warehouse/issue', getWarehouseIssues);
 
 // Get warehouse issue by ID
-router.get('/warehouse/issue/:id', getWarehouseIssueById);
+// router.get('/warehouse/issue/:id', getWarehouseIssueById);
 
 // Update warehouse issue
-router.put('/warehouse/issue/:id', updateWarehouseIssue);
+// router.put('/warehouse/issue/:id', updateWarehouseIssue);
 
 // Delete warehouse issue
-router.delete('/warehouse/issue/:id', deleteWarehouseIssue);
+// router.delete('/warehouse/issue/:id', deleteWarehouseIssue);
 
 // =========================
 // BULK OPERATION ROUTES
@@ -200,26 +156,26 @@ router.delete('/warehouse/issue/:id', deleteWarehouseIssue);
 router.patch('/item/bulk-update-quantities', bulkUpdateInventoryQuantities);
 
 // Bulk update warehouse status
-router.patch('/warehouse/bulk-update-status', bulkUpdateWarehouseStatus);
+// router.patch('/warehouse/bulk-update-status', bulkUpdateWarehouseStatus);
 
 // =========================
 // WAREHOUSE ROUTES
 // =========================
 
 // Create warehouse
-router.post('/warehouse', createWarehouse);
+// router.post('/warehouse', createWarehouse);
 
 // Get all warehouses with filtering and pagination
-router.get('/warehouse', getWarehouses);
+// router.get('/warehouse', getWarehouses);
 
 // Get warehouse by ID
-router.get('/warehouse/:id', getWarehouseById);
+// router.get('/warehouse/:id', getWarehouseById);
 
 // Update warehouse
-router.put('/warehouse/:id', updateWarehouse);
+// router.put('/warehouse/:id', updateWarehouse);
 
 // Delete warehouse
-router.delete('/warehouse/:id', deleteWarehouse);
+// router.delete('/warehouse/:id', deleteWarehouse);
 
 // =========================
 // SPECIAL QUERY ROUTES

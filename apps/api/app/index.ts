@@ -34,7 +34,9 @@ import notificationRoutes from "@/routes/notification";
 import organizationRoutes from "@/routes/organization";
 import restaurantRoutes from "@/routes/restaurant";
 import inventoryRoutes from "@/routes/inventory";
+import warehouseRoutes from "@/routes/warehouse";
 import supplyRoutes from "@/routes/supply";
+import purchaseRoutes from "@/routes/purchase";
 import categoryRoutes from "@/routes/category";
 import menuRoutes from "@/routes/menu";
 import marketplaceRoutes from "@/routes/marketplace";
@@ -237,7 +239,9 @@ app.use("/notification", notificationRoutes)
 app.use("/organization", organizationRoutes)
 app.use("/restaurant", restaurantRoutes)
 app.use("/inventory", inventoryRoutes)
+app.use("/warehouse", warehouseRoutes)
 app.use("/supply", supplyRoutes)
+app.use("/purchase", purchaseRoutes)
 app.use("/category", categoryRoutes)
 app.use("/menu", menuRoutes)
 app.use("/marketplace", marketplaceRoutes)

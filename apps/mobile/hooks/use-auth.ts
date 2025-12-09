@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import type { User } from '@supabase/supabase-js';
@@ -23,6 +23,9 @@ import axios from 'axios';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://192.168.1.191:8080';
 
+// Debounce sync to prevent multiple rapid calls
+const SYNC_DEBOUNCE_MS = 5000; // 5 second minimum between syncs
+
 /**
  * useAuth - Pure Supabase Auth implementation for React Native/Expo
  * Uses Supabase client directly with automatic backend sync
@@ -33,6 +36,49 @@ export function useAuth() {
   const [sessions, setSessions] = useState<any[]>([]);
   const router = useRouter();
   const supabase = createClient();
+  
+  // Debounce refs to prevent rapid consecutive syncs
+  const lastSyncTimeRef = useRef<number>(0);
+  const syncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Helper function to debounce user sync
+  const debouncedSync = async (user: User, session: any) => {
+    const now = Date.now();
+    
+    // Cancel any pending sync
+    if (syncTimeoutRef.current) {
+      clearTimeout(syncTimeoutRef.current);
+    }
+    
+    // If last sync was recent, schedule for later
+    if (now - lastSyncTimeRef.current < SYNC_DEBOUNCE_MS) {
+      syncTimeoutRef.current = setTimeout(() => {
+        debouncedSync(user, session);
+      }, SYNC_DEBOUNCE_MS - (now - lastSyncTimeRef.current));
+      return;
+    }
+    
+    lastSyncTimeRef.current = now;
+    
+    try {
+      await axios.post(
+        `${API_BASE_URL}/user/sync`,
+        {
+          user,
+          session,
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      console.log('✅ User synced to backend');
+    } catch (error) {
+      console.error('❌ Failed to sync user:', error);
+    }
+  };
 
   // Initialize and listen to auth state changes
   useEffect(() => {
@@ -60,37 +106,30 @@ export function useAuth() {
         
         setUser(session?.user ?? null);
         
-        // Sync with backend on sign in
+        // Sync with backend on sign in (debounced to prevent rapid calls)
         if (event === 'SIGNED_IN' && session) {
-          try {
-            const response = await axios.post(
-              `${API_BASE_URL}/api/v1/user/sync`,
-              {
-                user: session.user,
-                session: session,
-              },
-              {
-                headers: {
-                  'Authorization': `Bearer ${session.access_token}`,
-                  'Content-Type': 'application/json',
-                },
-              }
-            );
-            console.log('✅ User synced to backend');
-          } catch (error) {
-            console.error('❌ Failed to sync user:', error);
-          }
+          debouncedSync(session.user, session);
         }
         
         // Clear state on sign out
         if (event === 'SIGNED_OUT') {
           setUser(null);
           setSessions([]);
+          // Cancel any pending sync
+          if (syncTimeoutRef.current) {
+            clearTimeout(syncTimeoutRef.current);
+          }
         }
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      // Cleanup on unmount
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+      }
+    };
   }, [supabase.auth]);
 
   // Sign in with email/password
@@ -122,21 +161,9 @@ export function useAuth() {
         return { data: null, error };
       }
 
-      // Sync with backend
+      // Sync with backend (debounced)
       if (data.session) {
-        await axios.post(
-          `${API_BASE_URL}/api/v1/user/sync`,
-          {
-            user: data.user,
-            session: data.session,
-          },
-          {
-            headers: {
-              'Authorization': `Bearer ${data.session.access_token}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        );
+        debouncedSync(data.user, data.session);
       }
 
       setUser(data.user);
@@ -194,19 +221,20 @@ export function useAuth() {
 
       // Sync with backend if session is created (instant verification)
       if (authData.session) {
-        await axios.post(
-          `${API_BASE_URL}/api/v1/user/sync`,
-          {
-            user: authData.user,
-            session: authData.session,
-          },
-          {
-            headers: {
-              'Authorization': `Bearer ${authData.session.access_token}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        );
+        // await axios.post(
+        //   `${API_BASE_URL}/user/sync`,
+        //   {
+        //     user: authData.user,
+        //     session: authData.session,
+        //   },
+        //   {
+        //     headers: {
+        //       'Authorization': `Bearer ${authData.session.access_token}`,
+        //       'Content-Type': 'application/json',
+        //     },
+        //   }
+        // );
+        debouncedSync(authData.user!, authData.session);
         setUser(authData.user);
       }
 
@@ -367,22 +395,10 @@ export function useAuth() {
       if (updatedUser) {
         setUser(updatedUser);
         
-        // Sync with backend
+        // Sync with backend (debounced)
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-          await axios.post(
-            `${API_BASE_URL}/api/v1/user/sync`,
-            {
-              user: updatedUser,
-              session: session,
-            },
-            {
-              headers: {
-                'Authorization': `Bearer ${session.access_token}`,
-                'Content-Type': 'application/json',
-              },
-            }
-          );
+          debouncedSync(updatedUser, session);
         }
       }
 

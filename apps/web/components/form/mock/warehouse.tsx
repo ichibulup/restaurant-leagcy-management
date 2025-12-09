@@ -1,15 +1,42 @@
 "use client";
 
-import React from "react";
-import { useForm } from "react-hook-form";
+import React, { useEffect, useState } from 'react';
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from "@/components/ui/input";
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Calendar } from '@/components/ui/calendar';
 import { CreateWarehouseSchema, UpdateWarehouseSchema } from "@/schemas/inventory";
+import { 
+  CreatePurchaseOrderSchema,
+  CreatePurchaseOrder,
+  CreatePurchaseOrderItem,
+  PurchaseOrder
+} from '@/schemas/supply';
+import { 
+  useGetSuppliersQuery, 
+  useGetAllInventoryItemsQuery,
+  useCreatePurchaseOrderMutation 
+} from '@/state/api';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
 
 export interface WarehouseFormProps {
   mode?: "create" | "update"
@@ -174,5 +201,519 @@ export function WarehouseForm({
         </div>
       </form>
     </Form>
+  );
+}
+
+interface CreatePurchaseOrderFormProps {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+  defaultRestaurantId?: string;
+  defaultUserId?: string;
+}
+
+export function CreatePurchaseOrderForm({
+  onSuccess,
+  onCancel,
+  defaultRestaurantId = '',
+  defaultUserId = '',
+}: {
+  onSuccess?: () => void,
+  onCancel?: () => void,
+  defaultRestaurantId?: string,
+  defaultUserId?: string,
+}) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // API hooks
+  const { data: suppliersData = [], isLoading: loadingSuppliers } = useGetSuppliersQuery();
+  const { data: inventoryItems = [], isLoading: loadingInventoryItems } = useGetAllInventoryItemsQuery();
+  const [createPurchaseOrder] = useCreatePurchaseOrderMutation();
+
+  // React Hook Form với Zod validation
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(CreatePurchaseOrderSchema),
+    defaultValues: {
+      supplierId: '',
+      restaurantId: defaultRestaurantId,
+      orderNumber: `PO-${Date.now()}`,
+      status: 'draft',
+      orderDate: new Date(),
+      totalAmount: 0,
+      notes: '',
+      createdById: defaultUserId,
+      items: [
+        {
+          inventoryItemId: '',
+          quantity: 1,
+          unitPrice: 0,
+          totalPrice: 0,
+          receivedQty: 0,
+          notes: null,
+        },
+      ],
+    },
+  });
+
+  // useFieldArray để quản lý danh sách items động
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'items',
+  });
+
+  // Watch để tính toán tự động
+  const watchedItems = watch('items');
+  const watchedSupplierId = watch('supplierId');
+
+  // Tự động tính totalPrice cho từng item khi quantity hoặc unitPrice thay đổi
+  useEffect(() => {
+    watchedItems.forEach((item: any, index: number) => {
+      const quantity = Number(item.quantity) || 0;
+      const unitPrice = Number(item.unitPrice) || 0;
+      const totalPrice = quantity * unitPrice;
+      
+      if (item.totalPrice !== totalPrice) {
+        setValue(`items.${index}.totalPrice`, totalPrice);
+      }
+    });
+  }, [watchedItems, setValue]);
+
+  // Tự động tính totalAmount cho đơn hàng
+  useEffect(() => {
+    const total = watchedItems.reduce((sum: number, item: any) => {
+      return sum + (Number(item.totalPrice) || 0);
+    }, 0);
+    setValue('totalAmount', total);
+  }, [watchedItems, setValue]);
+
+  // Thêm item mới vào danh sách
+  const handleAddItem = () => {
+    append({
+      inventoryItemId: '',
+      quantity: 1,
+      unitPrice: 0,
+      totalPrice: 0,
+      receivedQty: 0,
+      notes: null,
+    });
+  };
+
+  // Xóa item khỏi danh sách
+  const handleRemoveItem = (index: number) => {
+    if (fields.length > 1) {
+      remove(index);
+    } else {
+      toast.error('Đơn hàng phải có ít nhất 1 sản phẩm');
+    }
+  };
+
+  // Submit form
+  const onSubmit = async (data: any) => {
+    try {
+      setIsSubmitting(true);
+
+      // Format dữ liệu để gửi lên API
+      const payload = {
+        ...data,
+        orderDate: data.orderDate.toISOString(),
+        expectedDate: data.expectedDate ? data.expectedDate.toISOString() : undefined,
+        receivedDate: data.receivedDate ? data.receivedDate.toISOString() : undefined,
+        totalAmount: Number(data.totalAmount),
+        notes: data.notes || null,
+        items: data.items.map((item: any) => ({
+          inventoryItemId: item.inventoryItemId,
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          totalPrice: Number(item.totalPrice),
+          receivedQty: Number(item.receivedQty || 0),
+          notes: item.notes || null,
+        })),
+      };
+
+      await createPurchaseOrder(payload).unwrap();
+      
+      toast.success('Tạo đơn đặt hàng thành công!');
+      onSuccess?.();
+    } catch (error: any) {
+      console.error('Error creating purchase order:', error);
+      toast.error(error?.data?.message || 'Có lỗi xảy ra khi tạo đơn đặt hàng');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Lấy supplier items theo supplierId để suggest unitPrice
+  const getSupplierItemPrice = (inventoryItemId: string): number => {
+    // TODO: Implement logic để lấy giá từ SupplierItem nếu có
+    // Hiện tại return 0, có thể mở rộng sau
+    return 0;
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {/* Thông tin cơ bản */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Thông tin đơn hàng</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Nhà cung cấp */}
+            <div className="space-y-2">
+              <Label htmlFor="supplierId">
+                Nhà cung cấp <span className="text-red-500">*</span>
+              </Label>
+              <Controller
+                name="supplierId"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <SelectTrigger className={cn(errors.supplierId && 'border-red-500')}>
+                      <SelectValue placeholder="Chọn nhà cung cấp" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {loadingSuppliers ? (
+                        <SelectItem value="loading" disabled>
+                          Đang tải...
+                        </SelectItem>
+                      ) : suppliersData.length === 0 ? (
+                        <SelectItem value="empty" disabled>
+                          Không có nhà cung cấp
+                        </SelectItem>
+                      ) : (
+                        suppliersData.map((supplier: any) => (
+                          <SelectItem key={supplier.id} value={supplier.id}>
+                            {supplier.name}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.supplierId && (
+                <p className="text-sm text-red-500">{errors.supplierId.message}</p>
+              )}
+            </div>
+
+            {/* Mã đơn hàng */}
+            <div className="space-y-2">
+              <Label htmlFor="orderNumber">
+                Mã đơn hàng <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="orderNumber"
+                {...register('orderNumber')}
+                className={cn(errors.orderNumber && 'border-red-500')}
+                placeholder="VD: PO-2024-001"
+              />
+              {errors.orderNumber && (
+                <p className="text-sm text-red-500">{errors.orderNumber.message}</p>
+              )}
+            </div>
+
+            {/* Trạng thái */}
+            <div className="space-y-2">
+              <Label htmlFor="status">Trạng thái</Label>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">Nháp</SelectItem>
+                      <SelectItem value="sent">Đã gửi</SelectItem>
+                      <SelectItem value="confirmed">Đã xác nhận</SelectItem>
+                      <SelectItem value="partiallyReceived">Nhận một phần</SelectItem>
+                      <SelectItem value="received">Đã nhận</SelectItem>
+                      <SelectItem value="cancelled">Đã hủy</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+
+            {/* Ngày đặt hàng */}
+            <div className="space-y-2">
+              <Label>
+                Ngày đặt hàng <span className="text-red-500">*</span>
+              </Label>
+              <Controller
+                name="orderDate"
+                control={control}
+                render={({ field }) => (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          'w-full justify-start text-left font-normal',
+                          !field.value && 'text-muted-foreground',
+                          errors.orderDate && 'border-red-500'
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {field.value ? (
+                          format(field.value as any, 'PPP', { locale: vi })
+                        ) : (
+                          <span>Chọn ngày</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value as Date}
+                        onSelect={field.onChange}
+                        locale={vi}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                )}
+              />
+              {errors.orderDate && (
+                <p className="text-sm text-red-500">{errors.orderDate.message}</p>
+              )}
+            </div>
+
+            {/* Ngày dự kiến */}
+            <div className="space-y-2">
+              <Label>Ngày dự kiến nhận hàng</Label>
+              <Controller
+                name="expectedDate"
+                control={control}
+                render={({ field }) => (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          'w-full justify-start text-left font-normal',
+                          !field.value && 'text-muted-foreground'
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {field.value ? (
+                          format(field.value as any, 'PPP', { locale: vi })
+                        ) : (
+                          <span>Chọn ngày</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value as Date}
+                        onSelect={field.onChange}
+                        locale={vi}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                )}
+              />
+            </div>
+
+            {/* Tổng tiền */}
+            <div className="space-y-2">
+              <Label htmlFor="totalAmount">Tổng tiền (tự động tính)</Label>
+              <Input
+                id="totalAmount"
+                {...register('totalAmount')}
+                type="number"
+                step="0.01"
+                readOnly
+                className="bg-gray-50 cursor-not-allowed"
+              />
+            </div>
+          </div>
+
+          {/* Ghi chú */}
+          <div className="space-y-2">
+            <Label htmlFor="notes">Ghi chú</Label>
+            <Textarea
+              id="notes"
+              {...register('notes')}
+              placeholder="Nhập ghi chú cho đơn hàng..."
+              rows={3}
+              className={cn(errors.notes && 'border-red-500')}
+            />
+            {errors.notes && (
+              <p className="text-sm text-red-500">{errors.notes.message}</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Danh sách sản phẩm */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Danh sách sản phẩm</CardTitle>
+          <Button type="button" onClick={handleAddItem} size="sm">
+            <Plus className="h-4 w-4 mr-2" />
+            Thêm sản phẩm
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {errors.items && !Array.isArray(errors.items) && (
+            <p className="text-sm text-red-500 mb-4">{errors.items.message}</p>
+          )}
+          
+          <div className="space-y-4">
+            {fields.map((field, index) => (
+              <Card key={field.id} className="border-2">
+                <CardContent className="pt-6">
+                  <div className="grid grid-cols-12 gap-4">
+                    {/* Sản phẩm */}
+                    <div className="col-span-12 md:col-span-4 space-y-2">
+                      <Label>
+                        Sản phẩm <span className="text-red-500">*</span>
+                      </Label>
+                      <Controller
+                        name={`items.${index}.inventoryItemId`}
+                        control={control}
+                        render={({ field }) => (
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger
+                              className={cn(
+                                errors.items?.[index]?.inventoryItemId && 'border-red-500'
+                              )}
+                            >
+                              <SelectValue placeholder="Chọn sản phẩm" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {loadingInventoryItems ? (
+                                <SelectItem value="loading" disabled>
+                                  Đang tải...
+                                </SelectItem>
+                              ) : inventoryItems.length === 0 ? (
+                                <SelectItem value="empty" disabled>
+                                  Không có sản phẩm
+                                </SelectItem>
+                              ) : (
+                                inventoryItems.map((item: any) => (
+                                  <SelectItem key={item.id} value={item.id}>
+                                    {item.name} ({item.unit})
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                      {errors.items?.[index]?.inventoryItemId && (
+                        <p className="text-sm text-red-500">
+                          {errors.items[index]?.inventoryItemId?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Số lượng */}
+                    <div className="col-span-6 md:col-span-2 space-y-2">
+                      <Label>
+                        Số lượng <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        {...register(`items.${index}.quantity`)}
+                        className={cn(errors.items?.[index]?.quantity && 'border-red-500')}
+                        placeholder="0"
+                      />
+                      {errors.items?.[index]?.quantity && (
+                        <p className="text-sm text-red-500">
+                          {errors.items[index]?.quantity?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Đơn giá */}
+                    <div className="col-span-6 md:col-span-2 space-y-2">
+                      <Label>
+                        Đơn giá <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        {...register(`items.${index}.unitPrice`)}
+                        className={cn(errors.items?.[index]?.unitPrice && 'border-red-500')}
+                        placeholder="0"
+                      />
+                      {errors.items?.[index]?.unitPrice && (
+                        <p className="text-sm text-red-500">
+                          {errors.items[index]?.unitPrice?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Thành tiền */}
+                    <div className="col-span-6 md:col-span-2 space-y-2">
+                      <Label>Thành tiền</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        {...register(`items.${index}.totalPrice`)}
+                        readOnly
+                        className="bg-gray-50 cursor-not-allowed"
+                        placeholder="0"
+                      />
+                    </div>
+
+                    {/* Nút xóa */}
+                    <div className="col-span-6 md:col-span-2 space-y-2 flex items-end">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => handleRemoveItem(index)}
+                        disabled={fields.length === 1}
+                        className="w-full"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    {/* Ghi chú cho item */}
+                    <div className="col-span-12 space-y-2">
+                      <Label>Ghi chú sản phẩm</Label>
+                      <Input
+                        {...register(`items.${index}.notes`)}
+                        placeholder="Nhập ghi chú cho sản phẩm này..."
+                        className={cn(errors.items?.[index]?.notes && 'border-red-500')}
+                      />
+                      {errors.items?.[index]?.notes && (
+                        <p className="text-sm text-red-500">
+                          {errors.items[index]?.notes?.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Actions */}
+      <div className="flex justify-end gap-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          Hủy
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Đang tạo...' : 'Tạo đơn hàng'}
+        </Button>
+      </div>
+    </form>
   );
 }

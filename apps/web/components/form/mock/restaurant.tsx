@@ -2,6 +2,7 @@ import {
   useCheckAvailabilityMutation,
   useCreateReservationMutation,
   useGetAllTablesQuery,
+  useGetAllRestaurantsQuery,
 } from "@/state/api";
 import React, { useState } from "react";
 import {
@@ -19,14 +20,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, MapPin, Users } from "lucide-react";
+import { CalendarIcon, MapPin, Users, Clock } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Reservation, Table } from "@/constants/interfaces";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { vi } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
+import { toast } from "sonner";
 
 export interface ReservationFormProps {
   mode?: "create" | "update"
@@ -50,7 +53,7 @@ export interface TableFormProps {
 
 export function ReservationForm({
   mode = "create",
-  restaurantId,
+  restaurantId: propRestaurantId,
   initialValues,
   onSuccess,
   onCancel,
@@ -66,10 +69,13 @@ export function ReservationForm({
       emailAddress: "nguyen.an@example.com"
     }
   }
+  
   // RTK Query hooks
-  const { data: tablesData, isLoading: isLoadingTables } = useGetAllTablesQuery();
+  const { data: restaurantsData = [], isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery();
+  const { data: tablesData = [], isLoading: isLoadingTables } = useGetAllTablesQuery();
   const [createReservation, { isLoading: isCreatingReservation }] = useCreateReservationMutation();
 
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(propRestaurantId || "");
   const [selectedTable, setSelectedTable] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined
@@ -111,17 +117,23 @@ export function ReservationForm({
     "20:00", "20:30", "21:00", "21:30"
   ];
 
+  // Filter tables by selected restaurant
+  const availableTables = selectedRestaurantId
+    ? tablesData.filter((table: any) => table.restaurantId === selectedRestaurantId)
+    : [];
+
   const schema = mode === "create" ? CreateReservationSchema : UpdateReservationSchema;
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
+      restaurantId: propRestaurantId || initialValues?.restaurantId || "",
       tableId: initialValues?.tableId || "",
-      customerId: "f594a593-3cad-4429-b595-7731c0f75ca8", // initialValues?.customerId ||
+      customerId: "f594a593-3cad-4429-b595-7731c0f75ca8",
       customerName: initialValues?.customerName || user?.fullName || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : "") || "",
       customerPhone: initialValues?.customerPhone || "",
       customerEmail: initialValues?.customerEmail || user?.primaryEmailAddress?.emailAddress || "",
       partySize: initialValues?.partySize || 2,
-      // reservationDate: initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined, // Remove this - will be set in onSubmit
+      reservationDate: initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined,
       durationHours: initialValues?.durationHours ? Number(initialValues.durationHours as any) : 2,
       specialRequests: initialValues?.specialRequests || "",
       notes: initialValues?.notes || "",
@@ -129,44 +141,66 @@ export function ReservationForm({
     mode: "onBlur"
   });
 
+  const watchedRestaurantId = form.watch("restaurantId");
+
+  // Update selectedRestaurantId when form value changes
+  React.useEffect(() => {
+    if (watchedRestaurantId) {
+      setSelectedRestaurantId(watchedRestaurantId);
+    }
+  }, [watchedRestaurantId]);
+
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
-      // Check availability first if we have date, time, and table
-      if (selectedDate && selectedTime && selectedTable && !isTableAvailable) {
-        console.error("Table is not available for the selected time");
+      // Validate required fields
+      if (!data.reservationDate) {
+        toast.error("Vui lòng chọn ngày đặt bàn");
+        return;
+      }
+
+      if (!selectedTime) {
+        toast.error("Vui lòng chọn giờ đặt bàn");
+        return;
+      }
+
+      if (!data.tableId) {
+        toast.error("Vui lòng chọn bàn");
         return;
       }
 
       // Combine date and time into a single Date object
-      let reservationDateTime: Date | undefined;
-      if (selectedDate && selectedTime) {
-        // Create date string in YYYY-MM-DD format
-        const dateStr = selectedDate.toISOString().split('T')[0];
-        // Combine date and time: "2025-10-02T08:00:00"
-        const dateTimeStr = `${dateStr}T${selectedTime}:00`;
-        reservationDateTime = new Date(dateTimeStr);
-        console.log('Combined date and time:', { dateStr, selectedTime, dateTimeStr, reservationDateTime });
-      }
+      const [hours, minutes] = selectedTime.split(":");
+      const reservationDateTime = new Date(data.reservationDate);
+      reservationDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
       // Prepare data for submission
       const reservationData = {
-        ...data,
-        tableId: selectedTable || undefined,
-        reservationDate: reservationDateTime,
-        // customerId: data.customerId || undefined,
+        restaurantId: selectedRestaurantId, // data.restaurantId || 
+        tableId: data.tableId,
+        customerId: data.customerId,
+        customerName: data.customerName,
+        customerPhone: data.customerPhone,
+        customerEmail: data.customerEmail || null,
+        partySize: Number(data.partySize),
+        reservationDate: reservationDateTime.toISOString(),
+        durationHours: Number(data.durationHours),
+        specialRequests: data.specialRequests || null,
+        notes: data.notes || null,
       };
 
       console.log("Submitting reservation:", reservationData);
 
       // Use RTK Query mutation
       const result = await createReservation(reservationData).unwrap();
+      
+      toast.success("Đặt bàn thành công!");
 
       if (onSuccess) {
         onSuccess(result);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error submitting reservation:", error);
-      // Error handling will be done by RTK Query toast
+      toast.error(error?.data?.message || "Có lỗi xảy ra khi đặt bàn");
     }
   };
 
@@ -206,6 +240,7 @@ export function ReservationForm({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+
             {/* Thông tin khách hàng */}
             <div className="grid md:grid-cols-2 gap-4">
               <FormField
@@ -262,91 +297,120 @@ export function ReservationForm({
               )}
             />
 
-            {/*<FormField*/}
-            {/*  control={form.control}*/}
-            {/*  name="customerEmail"*/}
-            {/*  render={({ field }) => (*/}
-            {/*    <FormItem>*/}
-            {/*      <FormLabel>Email khách hàng</FormLabel>*/}
-            {/*      <FormControl>*/}
-            {/*        <Input*/}
-            {/*          {...field}*/}
-            {/*          value={field.value || ""}*/}
-            {/*          placeholder="Email khách hàng"*/}
-            {/*        />*/}
-            {/*      </FormControl>*/}
-            {/*      <FormMessage />*/}
-            {/*    </FormItem>*/}
-            {/*  )}*/}
-            {/*/>*/}
-
-            {/* Thông tin khách hàng từ Clerk */}
-            {/*<FormField*/}
-            {/*  control={form.control}*/}
-            {/*  name="customerName"*/}
-            {/*  render={({ field }) => (*/}
-            {/*    <FormItem>*/}
-            {/*      <FormLabel>Tên khách hàng</FormLabel>*/}
-            {/*      <FormControl>*/}
-            {/*        <Input*/}
-            {/*          {...field}*/}
-            {/*          value={field.value || ""}*/}
-            {/*          placeholder="Tên khách hàng"*/}
-            {/*        />*/}
-            {/*      </FormControl>*/}
-            {/*      <FormMessage />*/}
-            {/*    </FormItem>*/}
-            {/*  )}*/}
-            {/*/>*/}
-
-            {/* Ngày và giờ */}
-            <div className="grid md:grid-cols-5 gap-4">
-              <div className="col-span-2 space-y-2">
-
-                {/*<Label>Ngày đặt bàn *</Label>*/}
-                {/*<Popover>*/}
-                {/*  <PopoverTrigger asChild>*/}
-                {/*    <Button variant="outline" className="w-full justify-start">*/}
-                {/*      <CalendarIcon className="mr-2 h-4 w-4" />*/}
-                {/*      {selectedDate ? (*/}
-                {/*        format(selectedDate, "dd/MM/yyyy", { locale: vi })*/}
-                {/*      ) : (*/}
-                {/*        "Chọn ngày"*/}
-                {/*      )}*/}
-                {/*    </Button>*/}
-                {/*  </PopoverTrigger>*/}
-                {/*  <PopoverContent className="w-auto p-0">*/}
-                {/*    <Calendar*/}
-                {/*      mode="single"*/}
-                {/*      selected={selectedDate}*/}
-                {/*      onSelect={(date) => {*/}
-                {/*        setSelectedDate(date);*/}
-                {/*        if (date) {*/}
-                {/*          form.setValue("reservationDate", date);*/}
-                {/*        }*/}
-                {/*      }}*/}
-                {/*      disabled={(date) => date < new Date()}*/}
-                {/*      initialFocus*/}
-                {/*    />*/}
-                {/*  </PopoverContent>*/}
-                {/*</Popover>*/}
-
+            {/* Chọn bàn */}
+            <div className="grid grid-cols-8 gap-4">
+              <div className="col-span-4">
+                {/* Chọn nhà hàng */}
                 <FormField
                   control={form.control}
-                  name="reservationDate"
+                  name="restaurantId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">Ngày đặt bàn</FormLabel>
+                      <FormLabel>Nhà hàng *</FormLabel>
+                      <Select 
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          setSelectedRestaurantId(value);
+                          // Reset table selection when restaurant changes
+                          form.setValue("tableId", "");
+                          setSelectedTable("");
+                        }} 
+                        value={field.value}
+                        // disabled={!!propRestaurantId}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Chọn nhà hàng" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {isLoadingRestaurants ? (
+                            <SelectItem value="loading" disabled>
+                              Đang tải...
+                            </SelectItem>
+                          ) : restaurantsData.length === 0 ? (
+                            <SelectItem value="empty" disabled>
+                              Không có nhà hàng
+                            </SelectItem>
+                          ) : (
+                            restaurantsData.map((restaurant: any) => (
+                              <SelectItem key={restaurant.id} value={restaurant.id}>
+                                <div className="flex items-center gap-2">
+                                  <MapPin className="h-4 w-4" />
+                                  <span>{restaurant.name}</span>
+                                </div>
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="col-span-3">
+                <FormField
+                  control={form.control}
+                  name="tableId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Chọn bàn *</FormLabel>
+                      <Select 
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          setSelectedTable(value);
+                        }} 
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Chọn bàn" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent align="start">
+                          {!selectedRestaurantId ? (
+                            <SelectItem value="no-restaurant" disabled>
+                              Vui lòng chọn nhà hàng trước
+                            </SelectItem>
+                          ) : isLoadingTables ? (
+                            <SelectItem value="loading" disabled>
+                              Đang tải...
+                            </SelectItem>
+                          ) : availableTables.length === 0 ? (
+                            <SelectItem value="empty" disabled>
+                              Không có bàn
+                            </SelectItem>
+                          ) : (
+                            availableTables.map((table: any) => (
+                              <SelectItem key={table.id} value={table.id}>
+                                Bàn {table.tableNumber} - {table.capacity} người ({table.status})
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="">
+                <FormField
+                  control={form.control}
+                  name="partySize"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Số người *</FormLabel>
                       <FormControl>
                         <Input
-                          type="date"
-                          value={selectedDate ? selectedDate.toISOString().split('T')[0] : ""}
+                          type="number"
+                          min="1"
+                          max="20"
+                          {...field}
                           onChange={(e) => {
-                            const dateString = e.target.value;
-                            const date = dateString ? new Date(dateString) : undefined;
-                            console.log('Date input change:', { dateString, date });
-                            setSelectedDate(date);
-                            form.setValue("reservationDate", date, { shouldValidate: true });
+                            field.onChange(parseInt(e.target.value));
+                            setGuestCount(e.target.value);
                           }}
                         />
                       </FormControl>
@@ -355,139 +419,113 @@ export function ReservationForm({
                   )}
                 />
               </div>
+            </div>
 
-              <div className="col-span-1 space-y-2">
+            {/* Số người và thời gian */}
+            {/* Ngày và giờ */}
+            <div className="grid grid-cols-8 gap-4">
+              <div className="col-span-4">
+                <FormField
+                  control={form.control}
+                  name="reservationDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ngày đặt bàn *</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {field.value ? (
+                                format(field.value, "PPP", { locale: vi })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value as Date}
+                            onSelect={(date) => {
+                              field.onChange(date);
+                              setSelectedDate(date);
+                            }}
+                            locale={vi}
+                            disabled={(date) =>
+                              date < new Date(new Date().setHours(0, 0, 0, 0))
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-3 space-y-2">
                 <Label>Giờ đặt bàn *</Label>
-                <Select value={selectedTime} onValueChange={setSelectedTime} required>
+                <Select value={selectedTime} onValueChange={setSelectedTime}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Chọn giờ" />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
                     {timeSlots.map((time) => (
                       <SelectItem key={time} value={time}>
-                        {time}
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4" />
+                          {time}
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="col-span-1 space-y-2">
-                <Label>Số người *</Label>
-                <Select value={guestCount} onValueChange={(value) => {
-                  setGuestCount(value);
-                  form.setValue("partySize", parseInt(value));
-                }} required>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Chọn số người" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20].map((num) => (
-                      <SelectItem key={num} value={num.toString()}>
-                        {num} người
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="col-span-1 space-y-2">
-                <Label>Tầng *</Label>
-                <Select value={selectedLocation} onValueChange={setSelectedLocation} required>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Chọn vị trí" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {["Tầng 1 - Khu chính", "Tầng 1 - Khu gia đình", "Tầng 2 - Khu riêng tư", "Tầng 2 - Khu VIP", "Tầng 3 - Khu ngoài trời"].map((floor) => (
-                      <SelectItem key={floor} value={floor}>
-                        {floor}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="">
+                <FormField
+                  control={form.control}
+                  name="durationHours"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Thời gian (giờ)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="8"
+                          step="0.5"
+                          {...field}
+                          onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </div>
-
-            {/* Chọn bàn */}
-            {guestCount && selectedLocation && (
-              <div className="space-y-4">
-                <Label>Chọn bàn (tùy chọn)</Label>
-                {isLoadingTables ? (
-                  <div className="flex items-center justify-center py-4">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                    <span className="ml-2">Đang tải danh sách bàn...</span>
-                  </div>
-                ) : (
-                  <div className="grid md:grid-cols-2 gap-4">
-                    {tablesData?.filter((table) =>
-                      table.location === selectedLocation &&
-                      (table.capacity ?? 0) >= parseInt(guestCount)
-                    ).map((table) => (
-                      <Card
-                        key={table.id}
-                        className={`cursor-pointer transition-colors ${selectedTable === table.id ? 'ring-2 ring-orange-500' : ''
-                        }`}
-                          onClick={() => {
-                          setSelectedTable(selectedTable === table.id ? "" : table.id);
-                          form.setValue("tableId", selectedTable === table.id ? "" : table.id);
-                        }}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-medium">Bàn {table.table_number}</h4>
-                            <Badge variant="outline">
-                              <Users className="h-3 w-3 mr-1" />
-                              {table.capacity}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground mb-2">
-                            <MapPin className="h-3 w-3 inline mr-1" />
-                            {table.location || "Vị trí chưa xác định"}
-                          </p>
-                          <div className="flex flex-wrap gap-1">
-                            <Badge variant="secondary" className="text-xs">
-                              Sức chứa: {table.capacity} người
-                            </Badge>
-                            <Badge variant="outline" className="text-xs">
-                              {table.status === 'available' ? 'Có sẵn' : 'Đang sử dụng'}
-                            </Badge>
-                            {selectedDate && selectedTime && selectedTable === table.id && (
-                              <Badge
-                                variant={isTableAvailable ? "default" : "destructive"}
-                                className="text-xs"
-                              >
-                                {isLoadingTables ? 'Đang kiểm tra...' :
-                                  isTableAvailable ? 'Có thể đặt' : 'Không khả dụng'}
-                              </Badge>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-
-                {tablesData?.filter((table) =>
-                  table.location === selectedLocation &&
-                  (table.capacity ?? 0) >= parseInt(guestCount)
-                ).length === 0 && !isLoadingTables && (
-                  <p className="text-center text-muted-foreground py-4">
-                    Không có bàn nào ở vị trí &quot;{selectedLocation}&quot; phù hợp với {guestCount} người
-                  </p>
-                )}
-              </div>
-            )}
 
             {/* Yêu cầu đặc biệt */}
             <FormField
               control={form.control}
-              name="notes"
+              name="specialRequests"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Yêu cầu đặc biệt</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Ví dụ: Sinh nhật, kỷ niệm, dị ứng thực phẩm..."
+                      placeholder="VD: Cần ghế em bé, bàn gần cửa sổ..."
+                      rows={3}
                       {...field}
                       value={field.value || ""}
                     />
@@ -497,20 +535,40 @@ export function ReservationForm({
               )}
             />
 
+            {/* Ghi chú */}
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Ghi chú</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Ghi chú thêm..."
+                      rows={2}
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Submit button */}
             <Button
               type="submit"
               className="w-full"
-              size="lg"
-              disabled={isLoading}
-              onClick={() => console.log('Form values:', form.getValues())}
+              size="default"
+              disabled={isLoading || isCreatingReservation}
             >
-              {isLoading ? (
+              {isLoading || isCreatingReservation ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                   Đang xử lý...
                 </>
               ) : (
-                "Xác nhận đặt bàn"
+                submitText || "Xác nhận đặt bàn"
               )}
             </Button>
           </CardContent>

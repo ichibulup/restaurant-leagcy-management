@@ -82,6 +82,9 @@ export const CreateReservationSchema = z.object({
   customerEmail: z.string().email('Invalid email format').max(100, 'Email too long').optional(),
   partySize: z.number().int().positive('Party size must be positive').max(20, 'Party size too large'),
   reservationDate: z.date(),
+  // reservationDate: z.union([z.date(), z.string().datetime()]).transform((val) => 
+  //   typeof val === 'string' ? new Date(val) : val
+  // ),
   durationHours: z.number().positive('Duration must be positive').max(24, 'Duration too long').default(2),
   specialRequests: z.string().max(500, 'Special requests too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),

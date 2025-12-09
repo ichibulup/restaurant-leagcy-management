@@ -1,27 +1,26 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle, Clock, Users, MapPin, Phone, Search, AlertCircle } from "lucide-react"
+import { CheckCircle, Clock, Users, MapPin, Phone, AlertCircle } from "lucide-react"
 import { ReservationForm } from "@/components/form/mock/restaurant"
-import { TextBanner } from "@/components/layout/banner";
-import { title } from "framer-motion/m";
-// import { useToast } from "@/hooks/use-toast" // Commented out
+import { TextBanner } from "@/components/layout/banner"
+import { useGetAllRestaurantsQuery } from "@/state/api"
 
 export default function BookingPage() {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [restaurantId, setRestaurantId] = useState<string>("")
-  // const { toast } = useToast()
-
-  // Load restaurant data on component mount
-  useEffect(() => {
-    // In a real app, you would fetch this from your API
-    // For now, we'll use a mock restaurant ID
-    setRestaurantId("restaurant-uuid-here")
-  }, [])
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("")
+  
+  // Fetch restaurants data
+  const { data: restaurants = [] } = useGetAllRestaurantsQuery()
+  
+  // Get selected restaurant info
+  const selectedRestaurant = selectedRestaurantId 
+    ? restaurants.find((r: any) => r.id === selectedRestaurantId)
+    : null
 
   const handleReservationSuccess = (data: any) => {
     console.log("Reservation successful:", data)
@@ -76,7 +75,6 @@ export default function BookingPage() {
         <div className="lg:col-span-2">
           <ReservationForm
             mode="create"
-            restaurantId={restaurantId}
             onSuccess={handleReservationSuccess}
             onCancel={handleReservationCancel}
             submitText="Xác nhận đặt bàn"

@@ -4,7 +4,7 @@ import React from "react"
 import { useRouter, useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { WarehouseReceiptForm } from "@/components/form/mock/warehouse-receipt"
-import { useGetWarehouseReceiptQuery, useUpdateWarehouseReceiptMutation } from "@/state/api"
+import { useGetWarehouseReceiptByIdQuery, useUpdateWarehouseReceiptMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -15,7 +15,7 @@ export default function UpdateWarehouseReceiptPage() {
   const params = useParams()
   const id = params.id as string
 
-  const { data: receipt, isLoading: isFetching } = useGetWarehouseReceiptQuery(id)
+  const { data: receipt, isLoading: isFetching } = useGetWarehouseReceiptByIdQuery(id)
   const [updateReceipt, { isLoading: isUpdating }] = useUpdateWarehouseReceiptMutation()
 
   const handleSubmit = async (values: any) => {

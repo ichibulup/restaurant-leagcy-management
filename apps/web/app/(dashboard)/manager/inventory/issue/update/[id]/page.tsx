@@ -4,7 +4,7 @@ import React from "react"
 import { useRouter, useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { WarehouseIssueForm } from "@/components/form/mock/warehouse-issue"
-import { useGetWarehouseIssueQuery, useUpdateWarehouseIssueMutation } from "@/state/api"
+import { useGetWarehouseIssueByIdQuery, useUpdateWarehouseIssueMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -15,7 +15,7 @@ export default function UpdateWarehouseIssuePage() {
   const params = useParams()
   const id = params.id as string
 
-  const { data: issue, isLoading: isFetching } = useGetWarehouseIssueQuery(id)
+  const { data: issue, isLoading: isFetching } = useGetWarehouseIssueByIdQuery(id)
   const [updateIssue, { isLoading: isUpdating }] = useUpdateWarehouseIssueMutation()
 
   const handleSubmit = async (values: any) => {

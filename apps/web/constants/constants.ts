@@ -750,14 +750,29 @@ export const managerSidebar = {
           url: "/manager/inventory",
         },
         {
-          title: "Nhập kho",
-          describe: "Stock receiving",
-          url: "/manager/inventory/receiving",
+          title: "Phiếu nhập kho",
+          describe: "Warehouse receipt",
+          url: "/manager/inventory/receipt",
         },
         {
-          title: "Xuất kho",
-          describe: "Stock issuing",
-          url: "/manager/inventory/issuing",
+          title: "Phiếu xuất kho",
+          describe: "Warehouse issue",
+          url: "/manager/inventory/issue",
+        },
+        {
+          title: "Phiếu chuyển kho",
+          describe: "Warehouse transfer",
+          url: "/manager/inventory/transfer",
+        },
+        {
+          title: "Cân bằng kho",
+          describe: "Inventory balance",
+          url: "/manager/inventory/balance",
+        },
+        {
+          title: "Nguyên liệu",
+          describe: "Inventory items",
+          url: "/manager/inventory/ingredient",
         },
         {
           title: "Nhà cung cấp",
@@ -1555,6 +1570,169 @@ export const sharedRoutes = {
   auth: [
     { path: "/sign-in", title: "Đăng nhập" },
     { path: "/sign-up", title: "Đăng ký" },
+  ],
+}
+
+export const warehouseSidebar = {
+  user: {
+    name: "japtor",
+    email: "japtor@gorth.org",
+    avatar: "/avatars/waddles.jpeg",
+  },
+  route: "/warehouse",
+  role: "Quản lý kho",
+  teams: [
+    {
+      name: "Gorth Inc.",
+      logo: GalleryVerticalEnd,
+      plan: "Enterprise",
+    },
+    {
+      name: "Goraria Corp.",
+      logo: AudioWaveform,
+      plan: "Startup",
+    },
+    {
+      name: "Waddles Restaurant",
+      logo: Command,
+      plan: "Free",
+    },
+  ],
+  navMain: [
+    {
+      title: "Phân tích",
+      describe: "Analytics and reporting dashboard",
+      url: "#",
+      icon: BarChart3,
+      items: [
+        {
+          title: "Tổng quan",
+          describe: "Overview dashboard",
+          url: "/warehouse",
+        },
+        {
+          title: "Thống kê",
+          describe: "Analytics",
+          url: "/warehouse/analytics",
+        },
+        {
+          title: "Doanh thu",
+          describe: "Revenue analytics",
+          url: "/warehouse/analytics/revenue",
+        },
+        {
+          title: "Báo cáo",
+          describe: "Business reports",
+          url: "/warehouse/analytics/reports",
+        },
+        {
+          title: "Xu hướng",
+          describe: "Trends analysis",
+          url: "/warehouse/analytics/trends",
+        },
+      ],
+    },
+    {
+      title: "Quản lý kho",
+      describe: "Inventory and stock management",
+      url: "#",
+      icon: Package2,
+      items: [
+        {
+          title: "Tổng quan",
+          describe: "Current inventory",
+          url: "/warehouse/inventory",
+        },
+        {
+          title: "Phiếu nhập kho",
+          describe: "Warehouse receipt",
+          url: "/warehouse/inventory/receipt",
+        },
+        {
+          title: "Phiếu xuất kho",
+          describe: "Warehouse issue",
+          url: "/warehouse/inventory/issue",
+        },
+        {
+          title: "Phiếu chuyển kho",
+          describe: "Warehouse transfer",
+          url: "/warehouse/inventory/transfer",
+        },
+        {
+          title: "Cân bằng kho",
+          describe: "Inventory balance",
+          url: "/warehouse/inventory/balance",
+        },
+        {
+          title: "Nguyên liệu",
+          describe: "Inventory items",
+          url: "/warehouse/inventory/ingredient",
+        },
+        {
+          title: "Kiểm tra kho",
+          describe: "Inventory audit",
+          url: "/warehouse/inventory/audit",
+        },
+      ],
+    },
+    {
+      title: "Nhà cung cấp",
+      describe: "Supplier management and loyalty",
+      url: "#",
+      icon: UserCheck,
+      items: [
+        {
+          title: "Danh sách",
+          describe: "Supplier database",
+          url: "/warehouse/supplier",
+        },
+        {
+          title: "Đặt hàng",
+          describe: "Purchase order management",
+          url: "/warehouse/supplier/order",
+        },
+        {
+          title: "Lịch sử đặt hàng",
+          describe: "Purchase order history",
+          url: "/warehouse/supplier/order/history",
+        },
+      ],
+    },
+    {
+      title: "Đơn hàng",
+      describe: "Order processing and tracking",
+      url: "#",
+      icon: ClipboardList,
+      items: [
+        {
+          title: "Đơn hàng hiện tại",
+          describe: "Current orders",
+          url: "/warehouse/order",
+        },
+        {
+          title: "Lịch sử",
+          describe: "Order history",
+          url: "/warehouse/order/history",
+        },
+        {
+          title: "Theo dõi",
+          describe: "Order tracking",
+          url: "/warehouse/order/tracking",
+        },
+        {
+          title: "Thanh toán",
+          describe: "Payment processing",
+          url: "/warehouse/order/payment",
+        },
+      ],
+    },
+  ],
+  projects: [
+    {
+      name: "Quản lý kho",
+      url: "/warehouse",
+      icon: MenuSquare,
+    },
   ],
 }
 
