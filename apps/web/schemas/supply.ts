@@ -116,6 +116,56 @@ export const SupplierItemQuerySchema = z.object({
 });
 
 // =========================
+// PURCHASE ORDER ITEM SCHEMAS
+// =========================
+
+// Base PurchaseOrderItem schema
+export const PurchaseOrderItemSchema = z.object({
+  id: z.string().uuid(),
+  purchaseOrderId: z.string().uuid(),
+  inventoryItemId: z.string().uuid(),
+  quantity: z.number().min(0),
+  unitPrice: z.number().min(0),
+  totalPrice: z.number().min(0),
+  receivedQty: z.number().min(0).default(0),
+  notes: z.string().nullable(),
+});
+
+// Create PurchaseOrderItem schema
+export const CreatePurchaseOrderItemSchema = z.object({
+  inventoryItemId: z.string().uuid('Vui lòng chọn sản phẩm'),
+  quantity: z.coerce.number().positive('Số lượng phải lớn hơn 0'),
+  unitPrice: z.coerce.number().min(0, 'Đơn giá không được âm'),
+  totalPrice: z.coerce.number().min(0, 'Tổng giá không được âm'),
+  receivedQty: z.coerce.number().min(0, 'Số lượng đã nhận không được âm').optional().default(0),
+  notes: z.string().max(500, 'Ghi chú quá dài').nullable().optional(),
+});
+
+// Update PurchaseOrderItem schema
+export const UpdatePurchaseOrderItemSchema = z.object({
+  quantity: z.number().positive('Quantity must be positive').optional(),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative').optional(),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
+  receivedQty: z.number().min(0, 'Received quantity cannot be negative').optional(),
+  notes: z.string().max(500, 'Notes too long').optional(),
+});
+
+// PurchaseOrderItem Query schema
+export const PurchaseOrderItemQuerySchema = z.object({
+  // purchaseOrderId: z.string().uuid().optional(),
+  inventoryItemId: z.string().uuid().optional(),
+  minQuantity: z.number().min(0).optional(),
+  maxQuantity: z.number().min(0).optional(),
+  minPrice: z.number().min(0).optional(),
+  maxPrice: z.number().min(0).optional(),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(10),
+  sortBy: z.enum(['quantity', 'unitPrice', 'totalPrice']).default('quantity'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+
+// =========================
 // PURCHASE ORDER SCHEMAS
 // =========================
 
@@ -138,16 +188,27 @@ export const PurchaseOrderSchema = z.object({
 
 // Create PurchaseOrder schema
 export const CreatePurchaseOrderSchema = z.object({
-  supplierId: z.string().uuid(),
-  restaurantId: z.string().uuid(),
-  orderNumber: z.string().min(1, 'Order number is required').max(50, 'Order number too long'),
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']).default('draft'),
-  orderDate: z.date(),
-  expectedDate: z.date().optional(),
-  receivedDate: z.date().optional(),
-  totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
-  notes: z.string().max(1000, 'Notes too long').optional(),
-  createdById: z.string().uuid(),
+  // supplierId: z.string().uuid(),
+  // restaurantId: z.string().uuid(),
+  // orderNumber: z.string().min(1, 'Order number is required').max(50, 'Order number too long'),
+  // status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']).default('draft'),
+  // orderDate: z.date(),
+  // expectedDate: z.date().optional(),
+  // receivedDate: z.date().optional(),
+  // totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
+  // notes: z.string().max(1000, 'Notes too long').optional(),
+  // createdById: z.string().uuid(),
+  supplierId: z.string().uuid('Vui lòng chọn nhà cung cấp'),
+  restaurantId: z.string().uuid('Restaurant ID không hợp lệ'),
+  orderNumber: z.string().min(1, 'Mã đơn hàng là bắt buộc').max(50, 'Mã đơn hàng quá dài'),
+  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']),
+  orderDate: z.coerce.date({ message: 'Ngày đặt hàng là bắt buộc' }),
+  expectedDate: z.coerce.date().optional(),
+  receivedDate: z.coerce.date().optional(),
+  totalAmount: z.coerce.number().min(0, 'Tổng tiền không được âm'),
+  notes: z.string().max(1000, 'Ghi chú quá dài').optional().or(z.literal('')),
+  createdById: z.string().uuid('User ID không hợp lệ'),
+  items: z.array(CreatePurchaseOrderItemSchema).min(1, 'Phải có ít nhất 1 sản phẩm trong đơn hàng'),
 });
 
 // Update PurchaseOrder schema
@@ -172,56 +233,6 @@ export const PurchaseOrderQuerySchema = z.object({
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
   sortBy: z.enum(['orderDate', 'expectedDate', 'totalAmount', 'createdAt']).default('orderDate'),
-  sortOrder: z.enum(['asc', 'desc']).default('desc'),
-});
-
-// =========================
-// PURCHASE ORDER ITEM SCHEMAS
-// =========================
-
-// Base PurchaseOrderItem schema
-export const PurchaseOrderItemSchema = z.object({
-  id: z.string().uuid(),
-  purchaseOrderId: z.string().uuid(),
-  inventoryItemId: z.string().uuid(),
-  quantity: z.number().min(0),
-  unitPrice: z.number().min(0),
-  totalPrice: z.number().min(0),
-  receivedQty: z.number().min(0).default(0),
-  notes: z.string().nullable(),
-});
-
-// Create PurchaseOrderItem schema
-export const CreatePurchaseOrderItemSchema = z.object({
-  purchaseOrderId: z.string().uuid(),
-  inventoryItemId: z.string().uuid(),
-  quantity: z.number().positive('Quantity must be positive'),
-  unitPrice: z.number().min(0, 'Unit price cannot be negative'),
-  totalPrice: z.number().min(0, 'Total price cannot be negative'),
-  receivedQty: z.number().min(0, 'Received quantity cannot be negative').default(0),
-  notes: z.string().max(500, 'Notes too long').optional(),
-});
-
-// Update PurchaseOrderItem schema
-export const UpdatePurchaseOrderItemSchema = z.object({
-  quantity: z.number().positive('Quantity must be positive').optional(),
-  unitPrice: z.number().min(0, 'Unit price cannot be negative').optional(),
-  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
-  receivedQty: z.number().min(0, 'Received quantity cannot be negative').optional(),
-  notes: z.string().max(500, 'Notes too long').optional(),
-});
-
-// PurchaseOrderItem Query schema
-export const PurchaseOrderItemQuerySchema = z.object({
-  purchaseOrderId: z.string().uuid().optional(),
-  inventoryItemId: z.string().uuid().optional(),
-  minQuantity: z.number().min(0).optional(),
-  maxQuantity: z.number().min(0).optional(),
-  minPrice: z.number().min(0).optional(),
-  maxPrice: z.number().min(0).optional(),
-  page: z.number().int().min(1).default(1),
-  limit: z.number().int().min(1).max(100).default(10),
-  sortBy: z.enum(['quantity', 'unitPrice', 'totalPrice']).default('quantity'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
 

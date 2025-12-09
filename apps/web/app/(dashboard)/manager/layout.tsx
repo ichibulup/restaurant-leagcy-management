@@ -59,7 +59,7 @@ export default function DashboardLayout({ children }: { children: ReactNode } ) 
       <AppSidebar
         sidebar={managerSidebar}
         global={appGlobal}
-        user={formatUserForUI(effectiveUser)}
+        user={user}
         // user={{
         //   name: effectiveUser?.user_metadata?.full_name || effectiveUser?.email,
         //   email: effectiveUser?.email,

@@ -71,167 +71,166 @@ import {
 const router = Router();
 
 // =========================
-// TABLE ROUTES
+// BULK OPERATION ROUTES
 // =========================
 
-// Create a new table
-router.post('/tables', createTable);
+// Bulk update table status
+router.patch('/table/bulk-update-status', bulkUpdateTableStatus);
 
-// Get all tables with filtering and pagination
-router.get('/tables', getTables);
+// Bulk update reservation status
+router.patch('/reservation/bulk-update-status', bulkUpdateReservationStatus);
 
-// Get table by ID
-router.get('/tables/:id', getTableById);
-
-// Update table
-router.put('/tables/:id', updateTable);
-
-// Delete table
-router.delete('/tables/:id', deleteTable);
-
-// =========================
-// RESERVATION ROUTES
-// =========================
-
-// Create a new reservation
-router.post('/reservations', createReservation);
-
-// Get all reservations with filtering and pagination
-router.get('/reservations', getReservations);
-
-// Get reservation by ID
-router.get('/reservations/:id', getReservationById);
-
-// Update reservation
-router.put('/reservations/:id', updateReservation);
-
-// Delete reservation
-router.delete('/reservations/:id', deleteReservation);
-
-// =========================
-// TABLE ORDER ROUTES
-// =========================
-
-// Create a new table order
-router.post('/table-orders', createTableOrder);
-
-// Get all table orders with filtering and pagination
-router.get('/table-orders', getTableOrders);
-
-// Get table order by ID
-router.get('/table-orders/:id', getTableOrderById);
-
-// Update table order
-router.put('/table-orders/:id', updateTableOrder);
-
-// Delete table order
-router.delete('/table-orders/:id', deleteTableOrder);
+// Bulk update staff schedule status
+router.patch('/staff/schedule/bulk-update-status', bulkUpdateStaffScheduleStatus);
 
 // =========================
 // STAFF SCHEDULE ROUTES
 // =========================
 
 // Create a new staff schedule
-router.post('/staff-schedules', createStaffSchedule);
+router.post('/staff/schedule', createStaffSchedule);
 
 // Get all staff schedules with filtering and pagination
-router.get('/staff-schedules', getStaffSchedules);
+router.get('/staff/schedule', getStaffSchedules);
 
 // Get staff schedule by ID
-router.get('/staff-schedules/:id', getStaffScheduleById);
+router.get('/staff/schedule/:id', getStaffScheduleById);
 
 // Update staff schedule
-router.put('/staff-schedules/:id', updateStaffSchedule);
+router.put('/staff/schedule/:id', updateStaffSchedule);
 
 // Delete staff schedule
-router.delete('/staff-schedules/:id', deleteStaffSchedule);
+router.delete('/staff/schedule/:id', deleteStaffSchedule);
 
 // =========================
 // STAFF ATTENDANCE ROUTES
 // =========================
 
 // Create a new staff attendance
-router.post('/staff-attendance', createStaffAttendance);
+router.post('/staff/attendance', createStaffAttendance);
 
 // Get all staff attendance with filtering and pagination
-router.get('/staff-attendance', getStaffAttendance);
+router.get('/staff/attendance', getStaffAttendance);
 
 // Get staff attendance by ID
-router.get('/staff-attendance/:id', getStaffAttendanceById);
+router.get('/staff/attendance/:id', getStaffAttendanceById);
 
 // Update staff attendance
-router.put('/staff-attendance/:id', updateStaffAttendance);
+router.put('/staff/attendance/:id', updateStaffAttendance);
 
 // Delete staff attendance
-router.delete('/staff-attendance/:id', deleteStaffAttendance);
-
-// =========================
-// BULK OPERATION ROUTES
-// =========================
-
-// Bulk update table status
-router.patch('/tables/bulk-update-status', bulkUpdateTableStatus);
-
-// Bulk update reservation status
-router.patch('/reservations/bulk-update-status', bulkUpdateReservationStatus);
-
-// Bulk update staff schedule status
-router.patch('/staff-schedules/bulk-update-status', bulkUpdateStaffScheduleStatus);
+router.delete('/staff/attendance/:id', deleteStaffAttendance);
 
 // =========================
 // SPECIAL QUERY ROUTES
 // =========================
 
 // Get table availability
-router.get('/tables/availability', getTableAvailability);
+router.get('/table/availability', getTableAvailability);
 
 // Check staff schedule conflict
-router.post('/staff-schedules/check-conflict', checkStaffScheduleConflict);
+router.post('/staff/schedule/check-conflict', checkStaffScheduleConflict);
+
+// =========================
+// RESERVATION ROUTES
+// =========================
+
+// Create a new reservation
+router.post('/reservation', createReservation);
+
+// Get all reservations with filtering and pagination
+router.get('/reservation', getReservations);
+
+// Get reservation by ID
+router.get('/reservation/:id', getReservationById);
+
+// Update reservation
+router.put('/reservation/:id', updateReservation);
+
+// Delete reservation
+router.delete('/reservation/:id', deleteReservation);
+
+// =========================
+// TABLE ORDER ROUTES
+// =========================
+
+// Create a new table order
+router.post('/table/order', createTableOrder);
+
+// Get all table orders with filtering and pagination
+router.get('/table/order', getTableOrders);
+
+// Get table order by ID
+router.get('/table/order/:id', getTableOrderById);
+
+// Update table order
+router.put('/table/order/:id', updateTableOrder);
+
+// Delete table order
+router.delete('/table/order/:id', deleteTableOrder);
+
+// =========================
+// TABLE ROUTES
+// =========================
+
+// Create a new table
+router.post('/table', createTable);
+
+// Get all tables with filtering and pagination
+router.get('/table', getTables);
+
+// Get table by ID
+router.get('/table/:id', getTableById);
+
+// Update table
+router.put('/table/:id', updateTable);
+
+// Delete table
+router.delete('/table/:id', deleteTable);
 
 // =========================
 // RESTAURANT CHAIN ROUTES
 // =========================
 
 // Create a new restaurant chain
-router.post('/chains', createRestaurantChain);
+router.post('/chain', createRestaurantChain);
 
 // Get all restaurant chains with filtering
-router.get('/chains', getRestaurantChains);
+router.get('/chain', getRestaurantChains);
 
 // Get restaurant chain by ID
-router.get('/chains/:id', getRestaurantChainById);
+router.get('/chain/:id', getRestaurantChainById);
 
 // Update restaurant chain
-router.put('/chains/:id', updateRestaurantChain);
+router.put('/chain/:id', updateRestaurantChain);
 
 // Delete restaurant chain
-router.delete('/chains/:id', deleteRestaurantChain);
+router.delete('/chain/:id', deleteRestaurantChain);
 
 // =========================
 // RESTAURANT USER ROLE ROUTES
 // =========================
 
 // Create restaurant user role
-router.post('/user-roles', createRestaurantUserRole);
+router.post('/role', createRestaurantUserRole);
 
 // Get all restaurant user roles with filtering
-router.get('/user-roles', getRestaurantUserRoles);
+router.get('/role', getRestaurantUserRoles);
 
 // Get restaurant user role by ID
-router.get('/user-roles/:id', getRestaurantUserRoleById);
+router.get('/role/:id', getRestaurantUserRoleById);
 
 // Update restaurant user role
-router.put('/user-roles/:id', updateRestaurantUserRole);
+router.put('/role/:id', updateRestaurantUserRole);
 
 // Delete restaurant user role
-router.delete('/user-roles/:id', deleteRestaurantUserRole);
+router.delete('/role/:id', deleteRestaurantUserRole);
 
 // Bulk add staff to restaurant
-router.post('/user-roles/bulk-add', bulkAddStaff);
+router.post('/role/bulk-add', bulkAddStaff);
 
 // Get restaurant staff statistics
-router.get('/user-roles/restaurants/:restaurantId/statistics', getRestaurantStaffStatistics);
-
+router.get('/role/restaurants/:restaurantId/statistics', getRestaurantStaffStatistics);
 
 // =========================
 // RESTAURANT ROUTES

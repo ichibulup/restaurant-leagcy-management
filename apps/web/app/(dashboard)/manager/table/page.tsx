@@ -62,20 +62,21 @@ export default function TablesPage() {
     isLoading,
     refetch
   } = useGetAllTablesQuery()
+  console.log("tablesData", tablesData)
 
   const dispatch = useAppDispatch();
 
   const mockTables: TableDataColumn[] = [
     {
       "id": "cba6dd0b-b03e-4b02-bf0e-0d12385b621b",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T19",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T19",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:29.882Z",
-      "updated_at": "2025-09-07T16:40:29.882Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:29.882Z",
+      "updatedAt": "2025-09-07T16:40:29.882Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -83,19 +84,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "5239ede9-734c-4740-9c1a-beccc3ff350b",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T23",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T23",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:30.931Z",
-      "updated_at": "2025-09-07T16:40:30.931Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:30.931Z",
+      "updatedAt": "2025-09-07T16:40:30.931Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -103,19 +104,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "c03da8c1-12dc-4d17-b18e-96c540ad0ba0",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T24",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T24",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:31.193Z",
-      "updated_at": "2025-09-07T16:40:31.193Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:31.193Z",
+      "updatedAt": "2025-09-07T16:40:31.193Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -123,19 +124,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "7d067eeb-baba-4e94-8b46-df96e0d28089",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T6",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T6",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.450Z",
-      "updated_at": "2025-09-07T16:40:26.450Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.450Z",
+      "updatedAt": "2025-09-07T16:40:26.450Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -143,19 +144,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "5cfad2a1-5166-4203-bd27-87a32909eff5",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T2",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T2",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:25.357Z",
-      "updated_at": "2025-09-07T16:40:25.357Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:25.357Z",
+      "updatedAt": "2025-09-07T16:40:25.357Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -163,19 +164,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "9d25466d-bf75-46d1-be1a-3f9df1bbf680",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T10",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T10",
       "capacity": 8,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:27.517Z",
-      "updated_at": "2025-09-07T16:40:27.517Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:27.517Z",
+      "updatedAt": "2025-09-07T16:40:27.517Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -183,19 +184,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "6e942ffa-8e14-4964-8fa7-715071b5367c",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T18",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T18",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:29.617Z",
-      "updated_at": "2025-09-07T16:40:29.617Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:29.617Z",
+      "updatedAt": "2025-09-07T16:40:29.617Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -203,19 +204,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "5c8b0b5a-d29a-484f-ab1b-b8ee0616a6fd",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T7",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T7",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.711Z",
-      "updated_at": "2025-09-07T16:40:26.711Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.711Z",
+      "updatedAt": "2025-09-07T16:40:26.711Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -223,19 +224,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "91f35ac2-7957-40be-9ee5-fcbb823f1577",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T8",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T8",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.992Z",
-      "updated_at": "2025-09-07T16:40:26.992Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.992Z",
+      "updatedAt": "2025-09-07T16:40:26.992Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -243,19 +244,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "878382bd-083e-41b6-ad62-af89b0499c23",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T20",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T20",
       "capacity": 8,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:30.143Z",
-      "updated_at": "2025-09-07T16:40:30.143Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:30.143Z",
+      "updatedAt": "2025-09-07T16:40:30.143Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -263,19 +264,19 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
     {
       "id": "0b980e0b-cf90-4c55-95ce-d6428fb6e4f7",
-      "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T1",
+      "restaurantId": "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      "tableNumber": "T1",
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:25.081Z",
-      "updated_at": "2025-09-07T16:40:25.081Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:25.081Z",
+      "updatedAt": "2025-09-07T16:40:25.081Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
         "name": "Waddles",
@@ -283,7 +284,7 @@ export default function TablesPage() {
       },
       "_count": {
         "reservations": 0,
-        "table_orders": 0
+        "tableOrders": 0
       }
     },
   ]
@@ -291,7 +292,7 @@ export default function TablesPage() {
   const tables: TableDataColumn[] = (tablesData && tablesData.length > 0 ? tablesData : mockTables)
 
   const filteredTables = tables.filter((table: TableDataColumn) => {
-    const matchesSearch = table.table_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = table.tableNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (table.location && table.location.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesStatus = selectedStatus === "all" || table.status === selectedStatus
     return matchesSearch && matchesStatus
@@ -478,6 +479,19 @@ export default function TablesPage() {
         </CardHeader>
       </Card>
 
+      <div className="grid grid-cols-3 gap-6">
+        {filteredTables.length !== 0 ? (
+          filteredTables.map((table) => (
+            <TableCard
+              key={table.id}
+              table={table}
+              openEditDialog={openEditDialog}
+              openDeleteDialog={openDeleteDialog}
+            />
+          ))
+        ) : (<></>)}
+      </div>
+
       {/* Create Table Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent className="sm:max-w-[600px]">
@@ -509,13 +523,13 @@ export default function TablesPage() {
             <TableForm
               mode="update"
               initialValues={{
-                table_number: editingTable.table_number,
+                tableNumber: editingTable.tableNumber,
                 capacity: editingTable.capacity ?? undefined,
                 location: editingTable.location ?? null,
                 status: (['available', 'occupied', 'reserved', 'maintenance', 'out_of_order'] as const).includes((editingTable.status as any))
                   ? (editingTable.status as any)
                   : 'available',
-                qr_code: (editingTable.qr_code as any) ?? null,
+                qrCode: (editingTable.qrCode as any) ?? null,
               }}
               onSuccess={handleUpdateSuccess}
               onCancel={() => setIsEditDialogOpen(false)}
@@ -528,7 +542,7 @@ export default function TablesPage() {
       <ConfirmDialog
         trigger={<div style={{ display: 'none' }} />}
         title="Xóa bàn"
-        description={`Bạn có chắc chắn muốn xóa "${deletingTable?.table_number}"?`}
+        description={`Bạn có chắc chắn muốn xóa "${deletingTable?.tableNumber}"?`}
         onConfirm={async () => {
           if (deletingTable) {
             try {
@@ -557,7 +571,7 @@ function TableCard({
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-lg">{table.table_number}</h3>
+          <h3 className="font-semibold text-lg">{table.tableNumber}</h3>
           <p className="text-sm text-muted-foreground">{table.location || 'Chưa có vị trí'}</p>
         </div>
         {getTableStatus(table.status)}
@@ -568,15 +582,15 @@ function TableCard({
             <span className="text-muted-foreground">Sức chứa:</span>
             <span className="font-medium">{table.capacity} người</span>
           </div>
-          {table.qr_code && (
+          {table.qrCode && (
             <div className="flex justify-between">
               <span className="text-muted-foreground">QR Code:</span>
-              <span className="font-mono text-xs">{table.qr_code}</span>
+              <span className="font-mono text-xs">{table.qrCode}</span>
             </div>
           )}
           <div className="flex justify-between">
             <span className="text-muted-foreground">Ngày tạo:</span>
-            <span className="text-xs">{table.created_at ? new Date(table.created_at as string | number).toLocaleDateString('vi-VN') : '—'}</span>
+            <span className="text-xs">{table.createdAt ? new Date(table.createdAt as string | number).toLocaleDateString('vi-VN') : '—'}</span>
           </div>
         </div>
       </CardContent>

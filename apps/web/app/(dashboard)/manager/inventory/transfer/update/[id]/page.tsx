@@ -4,7 +4,7 @@ import React from "react"
 import { useRouter, useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { WarehouseTransferForm } from "@/components/form/mock/warehouse-transfer"
-import { useGetWarehouseTransferQuery, useUpdateWarehouseTransferMutation } from "@/state/api"
+import { useGetWarehouseTransferByIdQuery, useUpdateWarehouseTransferMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
@@ -15,7 +15,7 @@ export default function UpdateWarehouseTransferPage() {
   const params = useParams()
   const id = params.id as string
 
-  const { data: transfer, isLoading: isFetching } = useGetWarehouseTransferQuery(id)
+  const { data: transfer, isLoading: isFetching } = useGetWarehouseTransferByIdQuery(id)
   const [updateTransfer, { isLoading: isUpdating }] = useUpdateWarehouseTransferMutation()
 
   const handleSubmit = async (values: any) => {

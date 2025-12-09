@@ -64,10 +64,10 @@ router.get('/status-history', getOrderStatusHistory);
 // =========================
 
 // Bulk update order status
-router.patch('/orders/bulk-update-status', bulkUpdateOrderStatus);
+router.patch('/bulk-update-status', bulkUpdateOrderStatus);
 
 // Bulk update order item cooking status
-router.patch('/order-items/bulk-update-cooking-status', bulkUpdateOrderItemCookingStatus);
+router.patch('/item/bulk-update-cooking-status', bulkUpdateOrderItemCookingStatus);
 
 // Bulk update payment status
 router.patch('/payments/bulk-update-status', bulkUpdatePaymentStatus);
@@ -77,13 +77,13 @@ router.patch('/payments/bulk-update-status', bulkUpdatePaymentStatus);
 // =========================
 
 // Get order statistics
-router.get('/orders/statistics', getOrderStatistics);
+router.get('/statistics', getOrderStatistics);
 
 // Get payment summary
 // router.get('/payments/summary', getPaymentSummary);
 
 // Get order revenue
-router.get('/orders/revenue', getOrderRevenue);
+router.get('/revenue', getOrderRevenue);
 
 // =========================
 // ORDER ITEM ROUTES
