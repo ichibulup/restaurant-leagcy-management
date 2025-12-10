@@ -3,7 +3,7 @@ import {
   Waves,
   Dumbbell,
   Book,
-  Truck,
+  // Truck,
   PartyPopper,
   Briefcase,
   HelpCircle,
@@ -62,6 +62,8 @@ import {
   QrCode,
   Menu,
   Search,
+  Store,
+  Truck,
   Clock,
   MapPin,
   ShoppingCart,
@@ -1557,22 +1559,6 @@ export const customerSidebar = {
   ],
 }
 
-// Shared/Public Routes Configuration
-export const sharedRoutes = {
-  public: [
-    { path: "/", title: "Trang chủ" },
-    { path: "/about", title: "Giới thiệu" },
-    { path: "/contact", title: "Liên hệ" },
-    { path: "/pages", title: "Tất cả trang" },
-    { path: "/privacy-policy", title: "Chính sách bảo mật" },
-    { path: "/terms-of-service", title: "Điều khoản sử dụng" },
-  ],
-  auth: [
-    { path: "/sign-in", title: "Đăng nhập" },
-    { path: "/sign-up", title: "Đăng ký" },
-  ],
-}
-
 export const warehouseSidebar = {
   user: {
     name: "japtor",
@@ -1733,6 +1719,226 @@ export const warehouseSidebar = {
       url: "/warehouse",
       icon: MenuSquare,
     },
+  ],
+}
+
+export const supplierSidebar = {
+  route: "/supplier",
+  role: "Nhà cung cấp",
+  teams: [
+    {
+      name: "Gorth Inc.",
+      logo: GalleryVerticalEnd,
+      plan: "Enterprise",
+    },
+    {
+      name: "Goraria Corp.",
+      logo: AudioWaveform,
+      plan: "Startup",
+    },
+    {
+      name: "Waddles Restaurant",
+      logo: Command,
+      plan: "Free",
+    },
+  ],
+  navMain: [
+    {
+      title: "Tổng quan",
+      describe: "Dashboard and analytics",
+      url: "/supplier",
+      icon: BarChart3,
+      items: [
+        {
+          title: "Trang chủ",
+          describe: "Overview dashboard",
+          url: "/supplier",
+        },
+        {
+          title: "Thống kê",
+          describe: "Statistics and analytics",
+          url: "/supplier/analytics",
+        },
+        {
+          title: "Báo cáo",
+          describe: "Business reports",
+          url: "/supplier/analytics/reports",
+        },
+      ],
+    },
+    {
+      title: "Đơn hàng từ nhà hàng",
+      describe: "Orders from restaurant chains",
+      url: "#",
+      icon: ClipboardList,
+      items: [
+        {
+          title: "Đơn hàng mới",
+          describe: "New incoming orders",
+          url: "/supplier/order",
+        },
+        {
+          title: "Đang xử lý",
+          describe: "Processing orders",
+          url: "/supplier/order/processing",
+        },
+        {
+          title: "Đã giao",
+          describe: "Delivered orders",
+          url: "/supplier/order/delivered",
+        },
+        {
+          title: "Lịch sử",
+          describe: "Order history",
+          url: "/supplier/order/history",
+        },
+        {
+          title: "Đã hủy",
+          describe: "Cancelled orders",
+          url: "/supplier/order/cancelled",
+        },
+      ],
+    },
+    {
+      title: "Sản phẩm & Nguyên liệu",
+      describe: "Product and ingredient catalog",
+      url: "#",
+      icon: Package2,
+      items: [
+        {
+          title: "Danh mục sản phẩm",
+          describe: "Product catalog",
+          url: "/supplier/product",
+        },
+        {
+          title: "Thêm sản phẩm mới",
+          describe: "Add new product",
+          url: "/supplier/product/create",
+        },
+        {
+          title: "Quản lý giá",
+          describe: "Price management",
+          url: "/supplier/product/pricing",
+        },
+        {
+          title: "Tồn kho",
+          describe: "Stock inventory",
+          url: "/supplier/inventory",
+        },
+        {
+          title: "Nhập kho",
+          describe: "Stock receipt",
+          url: "/supplier/inventory/receipt",
+        },
+        {
+          title: "Xuất kho",
+          describe: "Stock issue",
+          url: "/supplier/inventory/issue",
+        },
+      ],
+    },
+    {
+      title: "Thông tin công ty",
+      describe: "Company and organization info",
+      url: "#",
+      icon: UserCheck,
+      items: [
+        {
+          title: "Hồ sơ công ty",
+          describe: "Company profile",
+          url: "/supplier/profile",
+        },
+        {
+          title: "Chỉnh sửa thông tin",
+          describe: "Edit company information",
+          url: "/supplier/profile/edit",
+        },
+        {
+          title: "Người đại diện",
+          describe: "Representative management",
+          url: "/supplier/representative",
+        },
+        {
+          title: "Tổ chức",
+          describe: "Organization details",
+          url: "/supplier/organization",
+        },
+        {
+          title: "Chứng nhận",
+          describe: "Certificates and licenses",
+          url: "/supplier/certification",
+        },
+      ],
+    },
+    {
+      title: "Khách hàng nhà hàng",
+      describe: "Restaurant chain customers",
+      url: "#",
+      icon: Store,
+      items: [
+        {
+          title: "Danh sách nhà hàng",
+          describe: "Restaurant list",
+          url: "/supplier/customer",
+        },
+        {
+          title: "Hợp đồng",
+          describe: "Contracts",
+          url: "/supplier/customer/contract",
+        },
+        {
+          title: "Điều khoản thanh toán",
+          describe: "Payment terms",
+          url: "/supplier/customer/payment-terms",
+        },
+      ],
+    },
+    {
+      title: "Giao hàng & Vận chuyển",
+      describe: "Delivery and logistics",
+      url: "#",
+      icon: Truck,
+      items: [
+        {
+          title: "Lịch giao hàng",
+          describe: "Delivery schedule",
+          url: "/supplier/delivery",
+        },
+        {
+          title: "Theo dõi đơn hàng",
+          describe: "Order tracking",
+          url: "/supplier/delivery/tracking",
+        },
+        {
+          title: "Đối tác vận chuyển",
+          describe: "Shipping partners",
+          url: "/supplier/delivery/partner",
+        },
+      ],
+    },
+  ],
+  projects: [
+    {
+      name: "Nhà cung cấp",
+      url: "/supplier",
+      icon: MenuSquare,
+    },
+  ],
+}
+
+// Shared/Public Routes Configuration
+export const sharedRoutes = {
+  public: [
+    { path: "/", title: "Trang chủ" },
+    { path: "/about", title: "Giới thiệu" },
+    { path: "/contact", title: "Liên hệ" },
+    { path: "/pages", title: "Tất cả trang" },
+    { path: "/privacy-policy", title: "Chính sách bảo mật" },
+    { path: "/terms-of-service", title: "Điều khoản sử dụng" },
+  ],
+  auth: [
+    { path: "/sign-in", title: "Đăng nhập" },
+    { path: "/sign-up", title: "Đăng ký" },
   ],
 }
 

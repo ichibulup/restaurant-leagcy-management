@@ -1,77 +1,155 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import type { User } from '@supabase/supabase-js';
-import { useAuth } from '@/hooks/use-auth';
+import React, { PropsWithChildren, useEffect, useState, useContext } from 'react';
+import { supabase } from "@/lib/supabase";
+import { AuthContext } from '@/hooks/use-auth-context'
+import type { Session } from '@supabase/supabase-js'
 
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  sessions: any[];
-  signIn: (identifier: string, password: string) => Promise<any>;
-  signUp: (data: any) => Promise<any>;
-  signOut: () => Promise<any>;
-  resetPassword: (email: string) => Promise<any>;
-  updatePassword: (data: any) => Promise<any>;
-  signInWithOAuth: (provider: 'google' | 'facebook' | 'apple') => Promise<any>;
-  verifyEmail: (data: any) => Promise<any>;
-  resendVerificationEmail: () => Promise<any>;
-  updateProfile: (data: any) => Promise<any>;
-  revokeSession: (sessionId: string) => Promise<any>;
-  revokeAllSessions: () => Promise<any>;
-  refetchUser: () => void;
-}
+export function AuthProvider({ children }: PropsWithChildren) {
+  const [session, setSession] = useState<Session | undefined | null>()
+  const [profile, setProfile] = useState<any>()
+  const [isLoading, setIsLoading] = useState<boolean>(true)
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+  // Fetch the session once, and subscribe to auth state changes
+  useEffect(() => {
+    const fetchSession = async () => {
+      setIsLoading(true)
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const auth = useAuth();
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession()
 
-	// // Revalidate auth when page becomes visible or focus changes
-	// useEffect(() => {
-	// 	const handleVisibilityChange = () => {
-	// 		if (document.visibilityState === 'visible' && auth.user) {
-	// 			// Page is visible and we have a user, revalidate
-	// 			auth.refetchUser();
-	// 		}
-	// 	};
+      if (error) {
+        console.error('Error fetching session:', error)
+      }
 
-	// 	const handleFocus = () => {
-	// 		if (auth.user) {
-	// 			auth.refetchUser();
-	// 		}
-	// 	};
+      setSession(session)
+      setIsLoading(false)
+    }
 
-	// 	document.addEventListener('visibilitychange', handleVisibilityChange);
-	// 	window.addEventListener('focus', handleFocus);
+    fetchSession()
 
-	// 	// Periodic check every 5 minutes to refresh token if needed
-	// 	const interval = setInterval(() => {
-	// 		if (auth.user) {
-	// 			auth.refetchUser();
-	// 		}
-	// 	}, 5 * 60 * 1000);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      console.log('Auth state changed:', { event: _event, session })
+      setSession(session)
+    })
 
-	// 	return () => {
-	// 		document.removeEventListener('visibilitychange', handleVisibilityChange);
-	// 		window.removeEventListener('focus', handleFocus);
-	// 		clearInterval(interval);
-	// 	};
-	// }, [auth]);
+    // Cleanup subscription on unmount
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  // Fetch the profile when the session changes
+  useEffect(() => {
+    const fetchProfile = async () => {
+      setIsLoading(true)
+
+      if (session) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single()
+
+        setProfile(data)
+      } else {
+        setProfile(null)
+      }
+
+      setIsLoading(false)
+    }
+
+    fetchProfile()
+  }, [session])
 
   return (
-    <AuthContext.Provider value={auth}>
+    <AuthContext.Provider
+      value={{
+        session,
+        isLoading,
+        profile,
+        isLoggedIn: !!session && !!session.user,
+      }}
+    >
       {children}
     </AuthContext.Provider>
-  );
+  )
 }
 
-export function useAuthContext() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuthContext must be used within an AuthProvider');
-  }
-  return context;
-}
+// Re-export sync utilities for convenience
+// export { syncUser, clearSyncStatus, clearAllSyncStatuses, isUserSynced, isSyncInProgress } from '@/services/sync';
+
+// interface AuthContextType {
+//   user: User | null;
+//   loading: boolean;
+//   sessions: any[];
+//   signIn: (identifier: string, password: string) => Promise<any>;
+//   signUp: (data: any) => Promise<any>;
+//   signOut: () => Promise<any>;
+//   resetPassword: (email: string) => Promise<any>;
+//   updatePassword: (data: any) => Promise<any>;
+//   signInWithOAuth: (provider: 'google' | 'facebook' | 'apple') => Promise<any>;
+//   verifyEmail: (data: any) => Promise<any>;
+//   resendVerificationEmail: () => Promise<any>;
+//   updateProfile: (data: any) => Promise<any>;
+//   revokeSession: (sessionId: string) => Promise<any>;
+//   revokeAllSessions: () => Promise<any>;
+//   refetchUser: () => void;
+// }
+
+// const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// export function AuthProvider({ children }: { children: ReactNode }) {
+//   const auth = useAuth();
+
+// 	// // Revalidate auth when page becomes visible or focus changes
+// 	// useEffect(() => {
+// 	// 	const handleVisibilityChange = () => {
+// 	// 		if (document.visibilityState === 'visible' && auth.user) {
+// 	// 			// Page is visible and we have a user, revalidate
+// 	// 			auth.refetchUser();
+// 	// 		}
+// 	// 	};
+
+// 	// 	const handleFocus = () => {
+// 	// 		if (auth.user) {
+// 	// 			auth.refetchUser();
+// 	// 		}
+// 	// 	};
+
+// 	// 	document.addEventListener('visibilitychange', handleVisibilityChange);
+// 	// 	window.addEventListener('focus', handleFocus);
+
+// 	// 	// Periodic check every 5 minutes to refresh token if needed
+// 	// 	const interval = setInterval(() => {
+// 	// 		if (auth.user) {
+// 	// 			auth.refetchUser();
+// 	// 		}
+// 	// 	}, 5 * 60 * 1000);
+
+// 	// 	return () => {
+// 	// 		document.removeEventListener('visibilitychange', handleVisibilityChange);
+// 	// 		window.removeEventListener('focus', handleFocus);
+// 	// 		clearInterval(interval);
+// 	// 	};
+// 	// }, [auth]);
+
+//   return (
+//     <AuthContext.Provider value={auth}>
+//       {children}
+//     </AuthContext.Provider>
+//   );
+// }
+
+// export function useAuthContext() {
+//   const context = useContext(AuthContext);
+//   if (context === undefined) {
+//     throw new Error('useAuthContext must be used within an AuthProvider');
+//   }
+//   return context;
+// }
 
 
 // interface AuthContextType {
@@ -115,10 +193,10 @@ export function useAuthContext() {
 //   );
 // }
 
-// export const useAuthContext = () => {
-//   const context = useContext(AuthContext);
-//   if (context === undefined) {
-//     throw new Error('useAuthContext must be used within an AuthProvider');
-//   }
-//   return context;
-// };
+export const useAuthContext = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuthContext must be used within an AuthProvider');
+  }
+  return context;
+};

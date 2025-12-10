@@ -443,7 +443,7 @@ export function ReservationForm({
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
                               {field.value ? (
-                                format(field.value, "PPP", { locale: vi })
+                                format(field.value as any, "PPP", { locale: vi })
                               ) : (
                                 <span>Chọn ngày</span>
                               )}
@@ -457,6 +457,7 @@ export function ReservationForm({
                             onSelect={(date) => {
                               field.onChange(date);
                               setSelectedDate(date);
+                              console.log("Selected date:", date);
                             }}
                             locale={vi}
                             disabled={(date) =>

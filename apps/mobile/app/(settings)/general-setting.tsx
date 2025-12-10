@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useColorScheme } from 'nativewind';
 import * as Haptics from 'expo-haptics';
-import { SignOutElement } from '@/components/element/sign-out';
+import { SignOutElement } from '@/components/form/auth/sign-out-button';
 
 export default function GeneralSetting() {
   const router = useRouter();

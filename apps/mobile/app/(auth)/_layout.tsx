@@ -1,12 +1,29 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter, Stack } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, Home, Menu, SquarePen } from 'lucide-react-native';
+import { useAuthContext } from '@/components/providers/auth';
+import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';
 
 export default function AuthLayout() {
   const router = useRouter();
+  const { user, loading } = useAuthContext();
+  const hasRedirected = useRef(false);
+
+  // Redirect authenticated users away from auth screens
+  useEffect(() => {
+    if (loading || hasRedirected.current) return;
+
+    if (user) {
+      const userRole = getUserRole(user);
+      const defaultPath = getDefaultPathForRole(userRole);
+      console.log('✅ Already authenticated in auth screen, redirecting to:', defaultPath);
+      hasRedirected.current = true;
+      router.replace(defaultPath as any);
+    }
+  }, [user, loading, router]);
 
   return (
     <>
@@ -36,7 +53,7 @@ export default function AuthLayout() {
                   </Text>
                 </View>
                 <Button
-                  onPress={() => router.replace("/(main)")}
+                  onPress={() => router.replace("/(main)/home")}
                   size="icon"
                   variant="ghost"
                   className="rounded-full p-4"

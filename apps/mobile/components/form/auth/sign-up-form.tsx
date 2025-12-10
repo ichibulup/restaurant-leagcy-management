@@ -20,9 +20,11 @@ import { Text } from '@/components/ui/text';
 import { Checkbox } from '@/components/ui/checkbox';
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
 import { createClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase";
 import { Eye, EyeOff, Loader2 } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
-import { useAuthContext } from '@/components/providers/auth';
+// import { useAuthContext } from '@/components/providers/auth';
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -62,7 +64,7 @@ export function RegisterForm() {
   });
 
   const onSubmit = async (data: RegisterInput) => {
-    const supabase = createClient();
+    // const supabase = createClient();
     setIsLoading(true);
     setError(null);
 

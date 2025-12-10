@@ -21,11 +21,12 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import axios from 'axios'
 import { SocialConnections } from "@/components/form/auth/social-connections";
 import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { useSyncQuery } from '@/state/api';
+import { useSyncMutation } from '@/state/api';
 
 export function LoginForm({
   className,
@@ -38,7 +39,7 @@ export function LoginForm({
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
-  const sync = useSyncQuery();
+  const [sync, { isLoading: isSyncing }] = useSyncMutation();
 
   const {
     register,
@@ -67,9 +68,17 @@ export function LoginForm({
         password: data.password,
       })
       if (error) throw error
+      router.push('/')
       // Update this route to redirect to an authenticated route. The user already has an active session.
-      await sync.refetch();
-      router.push('/protected')
+      // await sync();
+      try {
+        await axios.post('/api/auth/sync', {}, {
+          withCredentials: true,
+        });
+        console.log('✅ User synced to backend');
+      } catch (error) {
+        console.error('❌ Failed to sync user:', error);
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {

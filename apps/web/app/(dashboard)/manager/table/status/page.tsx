@@ -39,10 +39,9 @@ import {
 import { toast } from 'sonner'
 
 // Import form components and services
-import { TableForm } from '@/components/forms';
+import { TableForm } from '@/components/form/mock/restaurant';
 import { DeleteConfirmDialog } from '@/components/forms';
 import { useAppDispatch } from '@/state/redux';
-import { fetchTables, createTable, updateTable, deleteTable } from '@/services/tableServices';
 import { TableDataColumn } from "@/constants/interfaces"
 import { useGetAllTablesQuery } from '@/state/api'
 import { StatsBox } from "@/components/elements/stats-box";

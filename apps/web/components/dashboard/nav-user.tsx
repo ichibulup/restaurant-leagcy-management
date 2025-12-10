@@ -93,7 +93,7 @@ export function NavUserDropdown({
           </Avatar>
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-medium" suppressHydrationWarning>
-              {user?.user_metadata?.first_name} {user?.user_metadata?.last_name}
+              {user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`}
             </span>
             <span className="truncate text-xs" suppressHydrationWarning>
               {user?.email}
@@ -158,6 +158,7 @@ export function NavUser({
   //     imageUrl: "https://example.com/avatar.jpg",
   //   }
   // };
+  console.log("NavUser user:", user);
 
   // Helper function để chuyển đổi null thành undefined
   const nullToUndefined = (value: string | null | undefined): string | undefined => {
@@ -225,7 +226,9 @@ export function NavUser({
                         {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
                       </Avatar>
                       <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium" suppressHydrationWarning>{user?.user_metadata?.first_name} {user?.user_metadata?.last_name}</span>
+                        <span className="truncate font-medium" suppressHydrationWarning>
+                          {user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`}
+                        </span>
                         <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
                         {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
                         {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}

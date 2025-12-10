@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client'
+import { supabase } from "@/lib/supabase";
 import { useCallback, useEffect, useState } from 'react'
 import * as Crypto from 'expo-crypto';
 
@@ -19,7 +20,7 @@ export interface ChatMessage {
 const EVENT_MESSAGE_TYPE = 'message'
 
 export function useRealtimeChat({ roomName, username }: UseRealtimeChatProps) {
-  const supabase = createClient()
+  // const supabase = createClient()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [channel, setChannel] = useState<ReturnType<typeof supabase.channel> | null>(null)
   const [isConnected, setIsConnected] = useState(false)

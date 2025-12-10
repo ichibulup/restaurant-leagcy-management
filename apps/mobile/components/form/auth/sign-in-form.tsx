@@ -1,5 +1,8 @@
-import { SocialConnections } from '@/components/form/auth/social-connections';
-import { Button } from '@/components/ui/button';
+import React, { useRef, useState, useEffect } from 'react';
+import { Pressable, Animated, Easing, type TextInput, View } from 'react-native';
+import { Link, useRouter } from 'expo-router';
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Card,
   CardContent,
@@ -7,17 +10,17 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import React, { useRef, useState, useEffect } from 'react';
-import { Pressable, Animated, Easing, type TextInput, View } from 'react-native';
-import { Link, useRouter } from 'expo-router';
-import { useAuth } from '@/hooks/use-auth';
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { createClient } from "@/lib/supabase/client"
+import { supabase } from "@/lib/supabase"
+import { useAuth } from '@/hooks/use-auth';
+import { SocialConnections } from '@/components/form/auth/social-connections';
+import { GoogleSignInButton } from '@/components/form/auth/google-button';
+import { AppleSignInButton } from '@/components/form/auth/apple-button';
 import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useSyncQuery } from '@/state/api';
@@ -46,7 +49,6 @@ export function LoginForm() {
 
   const handleLogin = async (data: LoginInput) => {
     // e.preventDefault() //, e: React.FormEvent
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
@@ -56,9 +58,9 @@ export function LoginForm() {
         password: data.password,
       });
       if (error) throw error;
+      router.push('/(auth)/sign-in');
 
       await sync.refetch();
-      router.push('/');
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
@@ -224,7 +226,15 @@ export function LoginForm() {
               <Text className="text-muted-foreground px-4 text-sm">hoặc</Text>
               <Separator className="flex-1" />
             </View>
-            <SocialConnections />
+            {/* <SocialConnections /> */}
+            <View className="flex-row gap-2 justify-center items-center">
+              <View className="flex-1">
+                <GoogleSignInButton/>
+              </View>
+              <View className="flex-1">
+                <AppleSignInButton/>
+              </View>
+            </View>
           </CardContent>
         </Card>
       </View>
@@ -284,7 +294,7 @@ export function SignInForm() {
       }
 
       // toast.success("Đăng nhập thành công!");
-      router.replace('/(main)');
+      router.replace('/(main)/home');
     } catch (error) {
       // toast.error("Có lỗi xảy ra khi đăng nhập");
     } finally {
