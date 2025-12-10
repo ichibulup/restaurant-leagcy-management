@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { 
@@ -23,9 +23,21 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import axios from 'axios';
 
+// Global state to track synced users (prevents duplicate syncs across component mounts)
+const syncedUsers = new Set<string>();
+let syncInProgress = false;
+
 /**
- * useAuth - New pure Supabase Auth implementation
- * Uses Supabase client directly with automatic backend sync
+ * useAuth - Pure Supabase Auth implementation
+ * 
+ * Sync Strategy:
+ * - Only syncs ONCE per user session on SIGNED_IN event
+ * - Uses debounce (500ms) to prevent rapid-fire duplicate calls
+ * - Tracks synced users globally to avoid re-syncing on component remounts
+ * - Profile updates trigger immediate sync (required for metadata changes)
+ * - Sign in/sign up/verify do NOT sync manually - handled by onAuthStateChange
+ * 
+ * This prevents the multiple sync calls issue while ensuring data consistency.
  */
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,6 +45,7 @@ export function useAuth() {
   const [sessions, setSessions] = useState<any[]>([]);
   const router = useRouter();
   const supabase = createClient();
+  const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Initialize and listen to auth state changes
   useEffect(() => {
@@ -56,31 +69,56 @@ export function useAuth() {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('🔄 Auth state change:', event);
+        // console.log('🔄 Auth state change:', event);
         
-        setUser(session?.user ?? null);
+        const newUser = session?.user ?? null;
+        setUser(newUser);
         
-        // Sync with backend on sign in
-        if (event === 'SIGNED_IN' && session) {
-          try {
-            await axios.post('/api/auth/sync', {}, {
-              withCredentials: true,
-            });
-            console.log('✅ User synced to backend');
-          } catch (error) {
-            console.error('❌ Failed to sync user:', error);
+        // Only sync on SIGNED_IN event (not on TOKEN_REFRESHED or INITIAL_SESSION)
+        // and only if user hasn't been synced yet
+        if (event === 'SIGNED_IN' && newUser && !syncedUsers.has(newUser.id) && !syncInProgress) {
+          // Clear any pending sync timeout
+          if (syncTimeoutRef.current) {
+            clearTimeout(syncTimeoutRef.current);
           }
+          
+          // Debounce: only sync after 500ms of no new auth events
+          syncTimeoutRef.current = setTimeout(async () => {
+            if (syncInProgress) return;
+            
+            syncInProgress = true;
+            try {
+              await axios.post('/api/auth/sync', {}, {
+                withCredentials: true,
+              });
+              syncedUsers.add(newUser.id);
+              console.log('✅ User synced to backend');
+            } catch (error) {
+              console.error('❌ Failed to sync user:', error);
+            } finally {
+              syncInProgress = false;
+            }
+          }, 500);
         }
         
         // Clear state on sign out
         if (event === 'SIGNED_OUT') {
+          if (user) {
+            syncedUsers.delete(user.id);
+          }
           setUser(null);
           setSessions([]);
         }
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      // Clean up any pending sync timeouts
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+      }
+    };
   }, [supabase.auth]);
 
   // Sign in with email/password
@@ -114,11 +152,7 @@ export function useAuth() {
         return { data: null, error };
       }
 
-      // Sync with backend
-      await axios.post('/api/auth/sync', {}, {
-        withCredentials: true,
-      });
-
+      // Don't sync here - let onAuthStateChange handle it to avoid duplicates
       setUser(data.user);
       return { data, error: null };
     } catch (error: any) {
@@ -173,11 +207,8 @@ export function useAuth() {
         return { data: null, error };
       }
 
-      // Sync with backend if session is created (instant verification)
+      // Don't sync here - let onAuthStateChange handle it to avoid duplicates
       if (authData.session) {
-        await axios.post('/api/auth/sync', {}, {
-          withCredentials: true,
-        });
         setUser(authData.user);
       }
 
@@ -329,10 +360,7 @@ export function useAuth() {
           return { data: null, error };
         }
 
-        // Sync with backend
-        await axios.post('/api/auth/sync', {}, {
-          withCredentials: true,
-        });
+        // Don't sync here - let onAuthStateChange handle it to avoid duplicates
 
         return { 
           data: { message: 'Email verified successfully' }, 
@@ -425,10 +453,17 @@ export function useAuth() {
         return { data: null, error };
       }
 
-      // Sync with backend
-      await axios.post('/api/auth/sync', {}, {
-        withCredentials: true,
-      });
+      // Sync with backend (profile updates need immediate sync)
+      if (userData.user) {
+        try {
+          await axios.post('/api/auth/sync', {}, {
+            withCredentials: true,
+          });
+          syncedUsers.add(userData.user.id);
+        } catch (syncError) {
+          console.error('Failed to sync profile update:', syncError);
+        }
+      }
 
       setUser(userData.user);
 
@@ -445,41 +480,41 @@ export function useAuth() {
 
   // Revoke session - Supabase doesn't have direct session revocation
   // This is handled by backend if needed
-  const revokeSession = async (sessionId: string) => {
-    try {
-      // Call backend API to revoke session
-      const response = await axios.post('/api/auth/revoke-session', 
-        { sessionId },
-        { withCredentials: true }
-      );
+  // const revokeSession = async (sessionId: string) => {
+  //   try {
+  //     // Call backend API to revoke session
+  //     const response = await axios.post('/api/auth/revoke-session', 
+  //       { sessionId },
+  //       { withCredentials: true }
+  //     );
 
-      return { data: response.data, error: null };
-    } catch (error: any) {
-      return { data: null, error: { message: error.message || 'Session revocation failed' } };
-    }
-  };
+  //     return { data: response.data, error: null };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.message || 'Session revocation failed' } };
+  //   }
+  // };
 
-  // Revoke all sessions
-  const revokeAllSessions = async () => {
-    try {
-      // Sign out from all devices by signing out and invalidating all sessions
-      const { error } = await supabase.auth.signOut({ scope: 'global' });
+  // // Revoke all sessions
+  // const revokeAllSessions = async () => {
+  //   try {
+  //     // Sign out from all devices by signing out and invalidating all sessions
+  //     const { error } = await supabase.auth.signOut({ scope: 'global' });
 
-      if (error) {
-        return { data: null, error };
-      }
+  //     if (error) {
+  //       return { data: null, error };
+  //     }
 
-      setUser(null);
-      setSessions([]);
+  //     setUser(null);
+  //     setSessions([]);
 
-      return { 
-        data: { message: 'All sessions revoked successfully' }, 
-        error: null 
-      };
-    } catch (error: any) {
-      return { data: null, error: { message: error.message || 'Revoke all sessions failed' } };
-    }
-  };
+  //     return { 
+  //       data: { message: 'All sessions revoked successfully' }, 
+  //       error: null 
+  //     };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.message || 'Revoke all sessions failed' } };
+  //   }
+  // };
 
   // Refetch user
   const refetchUser = async () => {
@@ -508,8 +543,8 @@ export function useAuth() {
     verifyEmail,
     resendVerificationEmail,
     updateProfile,
-    revokeSession,
-    revokeAllSessions,
+    // revokeSession,
+    // revokeAllSessions,
     refetchUser,
   };
 }
@@ -841,19 +876,7 @@ export function useAuthOld() {
     }
   };
 
-  const updateProfile = async (data: {
-    firstName?: string;
-    lastName?: string;
-    username?: string;
-    email?: string;
-    phoneNumber?: string;
-    phoneCode?: string;
-    bio?: string;
-    dateOfBirth?: string;
-    gender?: string;
-    avatarUrl?: string;
-    coverUrl?: string;
-  }) => {
+  const updateProfile = async (data: User) => {
     try {
       const result = await updateProfileMutation(data).unwrap();
       if (result.user) {
@@ -866,23 +889,23 @@ export function useAuthOld() {
     }
   };
 
-  const revokeSession = async (sessionId: string) => {
-    try {
-      const result = await revokeSessionMutation({ sessionId }).unwrap();
-      return { data: result, error: null };
-    } catch (error: any) {
-      return { data: null, error: { message: error.data?.message || error.message || 'Session revocation failed' } };
-    }
-  };
+  // const revokeSession = async (sessionId: string) => {
+  //   try {
+  //     const result = await revokeSessionMutation({ sessionId }).unwrap();
+  //     return { data: result, error: null };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.data?.message || error.message || 'Session revocation failed' } };
+  //   }
+  // };
 
-  const revokeAllSessions = async () => {
-    try {
-      const result = await revokeAllSessionsMutation().unwrap();
-      return { data: result, error: null };
-    } catch (error: any) {
-      return { data: null, error: { message: error.data?.message || error.message || 'All sessions revocation failed' } };
-    }
-  };
+  // const revokeAllSessions = async () => {
+  //   try {
+  //     const result = await revokeAllSessionsMutation().unwrap();
+  //     return { data: result, error: null };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.data?.message || error.message || 'All sessions revocation failed' } };
+  //   }
+  // };
 
   return {
     user,
@@ -897,8 +920,6 @@ export function useAuthOld() {
     verifyEmail,
     resendVerificationEmail,
     updateProfile,
-    revokeSession,
-    revokeAllSessions,
     refetchUser: refetchMe,
   };
 }

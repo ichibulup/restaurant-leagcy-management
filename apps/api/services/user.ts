@@ -916,29 +916,29 @@ export async function syncUser(input: unknown) {
       },
     });
 
-    console.log(`✅ Synced user ${dbUser.id} to database`);
+    // console.log(`✅ Synced user ${dbUser.id} to database`);
 
-    // === Update Supabase Auth app_metadata with userRole ===
-    // This allows middleware to read role from JWT without API call
+    // === Update Supabase Auth user_metadata with userRole and DB metadata ===
+    // This allows client to read role and metadata from JWT without API call
     try {
       await createAdministrator().auth.admin.updateUserById(dbUser.id, {
-        app_metadata: {
-          ...user.app_metadata,
-          userRole: dbUser.role || 'customer',
-          // Store DB-specific metadata for reference
-          dbMetadata: {
-            loyaltyPoints: dbUser.loyaltyPoints,
-            totalOrders: dbUser.totalOrders,
-            totalSpent: dbUser.totalSpent?.toString(), // Decimal to string
-            status: dbUser.status,
-            activityStatus: dbUser.activityStatus,
-            isOnline: dbUser.isOnline,
-          },
+        user_metadata: {
+          sub: dbUser.id, // Database ID
+          // ...user.user_metadata,
+          // userRole: dbUser.role || 'customer',
+          // Store DB-specific metadata for client-side access
+          loyaltyPoints: dbUser.loyaltyPoints,
+          totalOrders: dbUser.totalOrders,
+          totalSpent: dbUser.totalSpent?.toString(), // Decimal to string
+          status: dbUser.status,
+          activityStatus: dbUser.activityStatus,
+          isOnline: dbUser.isOnline,
         },
+        app_metadata: {}
       });
-      console.log(`✅ Updated app_metadata for user ${dbUser.id} - Role: ${dbUser.role}`);
+      // console.log(`✅ Updated user_metadata for user ${dbUser.id} - Role: ${dbUser.role}, ID: ${dbUser.id}`);
     } catch (metadataError) {
-      console.error('❌ Failed to update app_metadata:', metadataError);
+      // console.error('❌ Failed to update user_metadata:', metadataError);
       // Don't throw - sync completed, metadata update is optional
     }
 

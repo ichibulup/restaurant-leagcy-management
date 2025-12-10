@@ -1,4 +1,5 @@
-
+import React from 'react';
+import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
@@ -15,9 +16,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { LogOut, } from 'lucide-react-native';
 import { useAuthContext } from '@/components/providers/auth';
+import { createClient } from '@/lib/supabase/client';
+import { supabase } from "@/lib/supabase"
 
 export function SignOutElement() {
-	const { signOut } = useAuthContext();
+  const router = useRouter()
+
+	const logout = async () => {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push('/(auth)/sign-in')
+  }
 
 	return (
 		<>
@@ -53,7 +62,7 @@ export function SignOutElement() {
 						</AlertDialogCancel>
 						<AlertDialogAction
 							className="flex-1 text-center"
-							onPress={signOut}
+							onPress={logout}
 						>
 							<Text>Xác nhận</Text>
 						</AlertDialogAction>
@@ -61,5 +70,22 @@ export function SignOutElement() {
 				</AlertDialogContent>
 			</AlertDialog>
 		</>
+	)
+}
+
+export function SignOutButton() {
+  async function onSignOutButtonPress() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      console.error('Error signing out:', error)
+    }
+  }
+
+  return (
+		<Button onPress={onSignOutButtonPress} >
+			{/* title="Sign out"  */}
+			Đăng xuất
+		</Button>
 	)
 }

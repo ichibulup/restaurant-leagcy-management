@@ -2,11 +2,14 @@ import { User } from '@supabase/supabase-js';
 
 /**
  * Get user role from Supabase user metadata
- * Priority: app_metadata.userRole > user_metadata.role > default 'customer'
+ * Priority: user_metadata.userRole > user_metadata.role > default 'customer'
  */
 export function getUserRole(user: User | null): string {
   if (!user) return 'guest';
-  return user.app_metadata?.userRole || user.user_metadata?.role || 'customer';
+  // Read from user_metadata (synced from backend)
+  const role = user.user_metadata?.userRole || user.user_metadata?.role || 'customer';
+  // Removed log to reduce spam - only log on role changes if needed
+  return role;
 }
 
 /**
@@ -14,14 +17,16 @@ export function getUserRole(user: User | null): string {
  */
 export function getDefaultPathForRole(role: string): string {
   const rolePathMap: Record<string, string> = {
-    master: '/(main)',
-    admin: '/(main)',
-    manager: '/(main)',
-    staff: '/(main)',
-    customer: '/(main)',
+    master: '/(main)/home',
+    admin: '/(main)/home',
+    manager: '/(main)/home',
+    staff: '/(main)/home',
+    customer: '/(main)/home',
     deliver: '/(deliver)/delivery',
   };
-  return rolePathMap[role] || '/(main)';
+  const path = rolePathMap[role] || '/(main)/home';
+  // Removed log to reduce spam
+  return path;
 }
 
 /**

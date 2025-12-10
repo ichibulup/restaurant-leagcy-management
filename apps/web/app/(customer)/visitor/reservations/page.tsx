@@ -33,7 +33,7 @@ import {
   useDeleteReservationMutation
 } from "@/state/api"
 import { toast } from "sonner"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils/formatters"
 
 interface Reservation {
   id: string
@@ -122,7 +122,7 @@ export default function VisitorReservationsPage() {
     try {
       await updateStatus({ 
         id: reservationId, 
-        status: 'cancelled' 
+        data: 'cancelled' 
       }).unwrap()
       toast.success("Đã hủy đặt bàn thành công")
       setDeleteDialogOpen(false)

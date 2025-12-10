@@ -4,6 +4,9 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useAuth } from '@/hooks/use-auth';
 
+// Re-export auth helpers for convenience
+export { getUserRole, getUserDbMetadata, hasRole, isAdmin, isStaff } from '@/lib/auth-helpers';
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -17,8 +20,8 @@ interface AuthContextType {
   verifyEmail: (data: any) => Promise<any>;
   resendVerificationEmail: () => Promise<any>;
   updateProfile: (data: any) => Promise<any>;
-  revokeSession: (sessionId: string) => Promise<any>;
-  revokeAllSessions: () => Promise<any>;
+  // revokeSession: (sessionId: string) => Promise<any>;
+  // revokeAllSessions: () => Promise<any>;
   refetchUser: () => void;
 }
 

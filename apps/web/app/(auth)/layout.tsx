@@ -1,9 +1,11 @@
 "use client";
 
-import React, { ReactNode, useState } from "react";
+import React, { ReactNode, useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
 import { GalleryVerticalEnd } from "lucide-react";
+import { useAuthContext } from "@/components/providers/auth";
 import "./page.css";
 
 export default function AuthLayout({
@@ -12,6 +14,27 @@ export default function AuthLayout({
   children: ReactNode;
 }>) {
   const [layout] = useState(0);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user, loading } = useAuthContext();
+
+  // Redirect authenticated users away from auth pages
+  useEffect(() => {
+    if (!loading && user && (pathname === '/sign-in' || pathname === '/sign-up')) {
+      // console.log('✅ User already authenticated, redirecting to /');
+      router.replace('/');
+    }
+  }, [user, loading, pathname, router]);
+
+  // Show nothing while checking auth to prevent flash of auth page
+  if (loading) {
+    return null;
+  }
+
+  // Don't render auth forms if user is authenticated
+  if (user && (pathname === '/sign-in' || pathname === '/sign-up')) {
+    return null;
+  }
 
   return (
     <>

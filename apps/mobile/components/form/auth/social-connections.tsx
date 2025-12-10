@@ -3,6 +3,7 @@ import { Image, Platform, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { createClient } from '@/lib/supabase/client';
+import { supabase } from "@/lib/supabase";
 import { cn } from '@/lib/utils';
 import * as Linking from 'expo-linking';
 import { GoogleButton } from '@/components/form/auth/google-button';
@@ -55,7 +56,7 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
   const [error, setError] = useState<string | null>(null);
 
   const handleSocialLogin = async (provider: "apple" | "google" | "facebook") => {
-    const supabase = createClient();
+    // const supabase = createClient();
     if (setIsLoading) setIsLoading(true);
     setError(null);
 
@@ -85,7 +86,7 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
           key={strategy.type}
           className="flex-1"
         >
-          {strategy.provider === "google" ? (
+          {/* {strategy.provider === "google" ? (
             <GoogleButton/>
           ) : (
             <Button
@@ -99,7 +100,18 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
                 style={{ width: 16, height: 16 }}
               />
             </Button>
-          )}
+          )} */}
+          <Button
+            variant="outline"
+            onPress={() => handleSocialLogin(strategy.provider)}
+            disabled={isLoading}
+          >
+            <Image
+              className="size-4"
+              source={strategy.source}
+              style={{ width: 16, height: 16 }}
+            />
+          </Button>
         </View>
       ))}
       {error && (

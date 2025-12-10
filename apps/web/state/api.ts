@@ -196,12 +196,13 @@ export const api = createApi({
   ],
   endpoints: (build) => ({
     // ========== AUTHENTICATION API ENDPOINTS ==========
-    sync: build.query<any, void>({
-      query: () => ({
+    sync: build.mutation<any, void>({
+      query: (data) => ({
         url: "/user/sync",
         method: "POST",
+        body: data,
       }),
-      providesTags: ["Auth", "User"],
+      invalidatesTags: ["Auth", "User"],
     }),
     
     // Login
@@ -1857,7 +1858,7 @@ export const {
 
   // CRUD API Hooks
   // Users
-  useSyncQuery,
+  useSyncMutation,
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useCreateUserMutation,

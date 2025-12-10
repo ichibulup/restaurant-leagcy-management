@@ -8,6 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
+import { supabase } from "@/lib/supabase";
 
 // Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
@@ -21,7 +22,7 @@ const baseQueryWithAuth: BaseQueryFn<
     prepareHeaders: async (headers) => {
       try {
         // Get Supabase session
-        const supabase = createClient();
+        // const supabase = createClient();
         const { data: { session } } = await supabase.auth.getSession();
         
         if (session?.access_token) {

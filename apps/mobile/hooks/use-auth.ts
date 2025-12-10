@@ -19,66 +19,27 @@ import {
   useRevokeAllSessionsMutation,
 } from '@/state/api';
 import { createClient } from '@/lib/supabase/client';
-import axios from 'axios';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://192.168.1.191:8080';
-
-// Debounce sync to prevent multiple rapid calls
-const SYNC_DEBOUNCE_MS = 5000; // 5 second minimum between syncs
+import { supabase } from "@/lib/supabase";
+import { syncUser, clearSyncStatus, isUserSynced, isSyncInProgress } from '@/services/sync';
 
 /**
  * useAuth - Pure Supabase Auth implementation for React Native/Expo
- * Uses Supabase client directly with automatic backend sync
+ * 
+ * Sync Strategy (same as web):
+ * - Only syncs ONCE per user session on SIGNED_IN event
+ * - Uses debounce (500ms) to prevent rapid-fire duplicate calls
+ * - Tracks synced users globally to avoid re-syncing on component remounts
+ * - Sign in/sign up/verify do NOT sync manually - handled by onAuthStateChange
+ * 
+ * This prevents the multiple sync calls issue while ensuring data consistency.
  */
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState<any[]>([]);
   const router = useRouter();
-  const supabase = createClient();
-  
-  // Debounce refs to prevent rapid consecutive syncs
-  const lastSyncTimeRef = useRef<number>(0);
+  // const supabase = createClient();
   const syncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Helper function to debounce user sync
-  const debouncedSync = async (user: User, session: any) => {
-    const now = Date.now();
-    
-    // Cancel any pending sync
-    if (syncTimeoutRef.current) {
-      clearTimeout(syncTimeoutRef.current);
-    }
-    
-    // If last sync was recent, schedule for later
-    if (now - lastSyncTimeRef.current < SYNC_DEBOUNCE_MS) {
-      syncTimeoutRef.current = setTimeout(() => {
-        debouncedSync(user, session);
-      }, SYNC_DEBOUNCE_MS - (now - lastSyncTimeRef.current));
-      return;
-    }
-    
-    lastSyncTimeRef.current = now;
-    
-    try {
-      await axios.post(
-        `${API_BASE_URL}/user/sync`,
-        {
-          user,
-          session,
-        },
-        {
-          headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-      console.log('✅ User synced to backend');
-    } catch (error) {
-      console.error('❌ Failed to sync user:', error);
-    }
-  };
 
   // Initialize and listen to auth state changes
   useEffect(() => {
@@ -102,30 +63,42 @@ export function useAuth() {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('🔄 Auth state change:', event);
+        const newUser = session?.user ?? null;
+        console.log('🔄 Auth state change:', event, newUser ? 'User ID: ' + newUser.id : 'No user');
         
-        setUser(session?.user ?? null);
+        setUser(newUser);
         
-        // Sync with backend on sign in (debounced to prevent rapid calls)
-        if (event === 'SIGNED_IN' && session) {
-          debouncedSync(session.user, session);
+        // Set loading to false after auth state is updated
+        setLoading(false);
+        
+        // Only sync on SIGNED_IN event (not on TOKEN_REFRESHED or INITIAL_SESSION)
+        // and only if user hasn't been synced yet
+        if (event === 'SIGNED_IN' && newUser && session && !isUserSynced(newUser.id) && !isSyncInProgress()) {
+          // Clear any pending sync timeout
+          if (syncTimeoutRef.current) {
+            clearTimeout(syncTimeoutRef.current);
+          }
+          
+          // Debounce: only sync after 500ms of no new auth events
+          syncTimeoutRef.current = setTimeout(async () => {
+            await syncUser(newUser, session);
+          }, 500);
         }
         
         // Clear state on sign out
         if (event === 'SIGNED_OUT') {
+          if (user) {
+            clearSyncStatus(user.id);
+          }
           setUser(null);
           setSessions([]);
-          // Cancel any pending sync
-          if (syncTimeoutRef.current) {
-            clearTimeout(syncTimeoutRef.current);
-          }
         }
       }
     );
 
     return () => {
       subscription.unsubscribe();
-      // Cleanup on unmount
+      // Clean up any pending sync timeouts
       if (syncTimeoutRef.current) {
         clearTimeout(syncTimeoutRef.current);
       }
@@ -158,20 +131,16 @@ export function useAuth() {
       const { data, error } = signInResult;
 
       if (error) {
+        setLoading(false);
         return { data: null, error };
       }
 
-      // Sync with backend (debounced)
-      if (data.session) {
-        debouncedSync(data.user, data.session);
-      }
-
-      setUser(data.user);
+      // Don't manually set user here - onAuthStateChange will handle it
+      // Keep loading true until auth state is updated
       return { data, error: null };
     } catch (error: any) {
-      return { data: null, error: { message: error.message || 'Sign in failed' } };
-    } finally {
       setLoading(false);
+      return { data: null, error: { message: error.message || 'Sign in failed' } };
     }
   };
 
@@ -216,54 +185,49 @@ export function useAuth() {
       });
 
       if (error) {
+        setLoading(false);
         return { data: null, error };
       }
 
-      // Sync with backend if session is created (instant verification)
-      if (authData.session) {
-        // await axios.post(
-        //   `${API_BASE_URL}/user/sync`,
-        //   {
-        //     user: authData.user,
-        //     session: authData.session,
-        //   },
-        //   {
-        //     headers: {
-        //       'Authorization': `Bearer ${authData.session.access_token}`,
-        //       'Content-Type': 'application/json',
-        //     },
-        //   }
-        // );
-        debouncedSync(authData.user!, authData.session);
-        setUser(authData.user);
-      }
-
+      // Don't manually set user here - onAuthStateChange will handle it
+      // Keep loading true until auth state is updated
       return { data: authData, error: null };
     } catch (error: any) {
-      return { data: null, error: { message: error.message || 'Sign up failed' } };
-    } finally {
       setLoading(false);
+      return { data: null, error: { message: error.message || 'Sign up failed' } };
     }
   };
 
   // Sign out
   const signOut = async () => {
     try {
+      console.log('🚪 Signing out...');
+      
+      // Clear local state FIRST (synchronously)
+      setUser(null);
+      setSessions([]);
+      clearSyncStatus();
       setLoading(true);
 
       // Sign out from Supabase
       const { error } = await supabase.auth.signOut();
 
       if (error) {
+        console.error('❌ Sign out error:', error);
+        setLoading(false);
         return { error };
       }
 
-      // Clear local state
-      setUser(null);
-      setSessions([]);
+      console.log('✅ Signed out successfully');
+      
+      // Set loading to false before navigation so Index sees clean state
+      setLoading(false);
+      
+      // Small delay to ensure React finishes state updates
+      await new Promise(resolve => setTimeout(resolve, 50));
       
       // Navigate to sign in
-      router.replace('/sign-in');
+      router.replace('/(auth)/sign-in');
       
       return { error: null };
     } catch (error: any) {
@@ -390,16 +354,19 @@ export function useAuth() {
         return { data: null, error };
       }
 
-      // Get updated user
+      // Sync with backend (profile updates need immediate sync)
       const { data: { user: updatedUser } } = await supabase.auth.getUser();
       if (updatedUser) {
-        setUser(updatedUser);
-        
-        // Sync with backend (debounced)
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          debouncedSync(updatedUser, session);
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            await syncUser(updatedUser, session);
+          }
+        } catch (syncError) {
+          console.error('Failed to sync profile update:', syncError);
         }
+        
+        setUser(updatedUser);
       }
 
       return { 
@@ -521,6 +488,516 @@ export function useAuth() {
     updateProfile,
     revokeSession,
     revokeAllSessions,
+    refetchUser,
+  };
+}
+
+export function useAuthWeb() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const router = useRouter();
+  const supabase = createClient();
+  const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Initialize and listen to auth state changes
+  useEffect(() => {
+    // Get initial session
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        
+        setUser(session?.user ?? null);
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        // console.log('🔄 Auth state change:', event);
+        
+        const newUser = session?.user ?? null;
+        setUser(newUser);
+        
+        // Only sync on SIGNED_IN event (not on TOKEN_REFRESHED or INITIAL_SESSION)
+        // and only if user hasn't been synced yet
+        if (event === 'SIGNED_IN' && newUser && !syncedUsers.has(newUser.id) && !syncInProgress) {
+          // Clear any pending sync timeout
+          if (syncTimeoutRef.current) {
+            clearTimeout(syncTimeoutRef.current);
+          }
+          
+          // Debounce: only sync after 500ms of no new auth events
+          // syncTimeoutRef.current = setTimeout(async () => {
+          //   if (syncInProgress) return;
+            
+          //   syncInProgress = true;
+          //   try {
+          //     await axios.post('/api/auth/sync', {}, {
+          //       withCredentials: true,
+          //     });
+          //     syncedUsers.add(newUser.id);
+          //     console.log('✅ User synced to backend');
+          //   } catch (error) {
+          //     console.error('❌ Failed to sync user:', error);
+          //   } finally {
+          //     syncInProgress = false;
+          //   }
+          // }, 500);
+        }
+        
+        // Clear state on sign out
+        if (event === 'SIGNED_OUT') {
+          if (user) {
+            // syncedUsers.delete(user.id);
+          }
+          setUser(null);
+          setSessions([]);
+        }
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+      // Clean up any pending sync timeouts
+      if (syncTimeoutRef.current) {
+        clearTimeout(syncTimeoutRef.current);
+      }
+    };
+  }, [supabase.auth]);
+
+  // Sign in with email/password
+  const signIn = async (identifier: string, password: string) => {
+    try {
+      setLoading(true);
+      
+      // Determine if identifier is email or username
+      const isEmail = identifier.includes('@');
+      
+      let signInResult;
+      if (isEmail) {
+        // Sign in with email
+        signInResult = await supabase.auth.signInWithPassword({
+          email: identifier,
+          password,
+        });
+      } else {
+        // For username, we need to query backend first to get email
+        // Or use Supabase metadata if stored
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: identifier, // Try as email first
+          password,
+        });
+        signInResult = { data, error };
+      }
+
+      const { data, error } = signInResult;
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      // Don't sync here - let onAuthStateChange handle it to avoid duplicates
+      setUser(data.user);
+      return { data, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Sign in failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Sign up with email/password
+  const signUp = async (data: {
+    firstName: string;
+    lastName: string;
+    username?: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    phoneNumber?: string;
+    phoneCode?: string;
+    termsAccepted: boolean;
+    newsletterSubscription?: boolean;
+  }) => {
+    try {
+      setLoading(true);
+
+      // Validate passwords match
+      if (data.password !== data.confirmPassword) {
+        return { 
+          data: null, 
+          error: { message: 'Passwords do not match' } 
+        };
+      }
+
+      // Sign up with Supabase
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            first_name: data.firstName,
+            last_name: data.lastName,
+            username: data.username,
+            phone_number: data.phoneNumber,
+            phone_code: data.phoneCode,
+            newsletter_subscription: data.newsletterSubscription,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      // Don't sync here - let onAuthStateChange handle it to avoid duplicates
+      if (authData.session) {
+        setUser(authData.user);
+      }
+
+      return { data: authData, error: null };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Sign up failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Sign out
+  const signOut = async () => {
+    try {
+      setLoading(true);
+
+      // Sign out from Supabase
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error('Supabase sign out error:', error);
+      }
+
+      // Clear all cookies client-side
+      if (typeof document !== 'undefined') {
+        const cookies = document.cookie.split(';');
+        cookies.forEach(cookie => {
+          const name = cookie.split('=')[0].trim();
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${window.location.hostname};`;
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname};`;
+        });
+      }
+
+      // Clear local state
+      setUser(null);
+      setSessions([]);
+
+      // Redirect to sign-in
+      router.push('/sign-in');
+
+      return { error: null };
+    } catch (error: any) {
+      return { error: { message: error.message || 'Sign out failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Reset password
+  const resetPassword = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      });
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      return { 
+        data: { message: 'Password reset email sent' }, 
+        error: null 
+      };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Reset password failed' } };
+    }
+  };
+
+  // Update password
+  const updatePassword = async (data: {
+    currentPassword?: string;
+    newPassword: string;
+    confirmNewPassword?: string;
+  }) => {
+    try {
+      setLoading(true);
+
+      // Validate new passwords match if confirmNewPassword provided
+      if (data.confirmNewPassword && data.newPassword !== data.confirmNewPassword) {
+        return { 
+          data: null, 
+          error: { message: 'New passwords do not match' } 
+        };
+      }
+
+      // Update password in Supabase
+      const { error } = await supabase.auth.updateUser({
+        password: data.newPassword,
+      });
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      return { 
+        data: { message: 'Password updated successfully' }, 
+        error: null 
+      };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Password update failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Sign in with OAuth
+  const signInWithOAuth = async (
+    provider: 'google' | 'facebook' | 'apple',
+    options?: { redirectTo?: string }
+  ) => {
+    try {
+      const redirectTo = options?.redirectTo || `${window.location.origin}/auth/callback`;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo,
+        },
+      });
+
+      return { data, error };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'OAuth sign in failed' } };
+    }
+  };
+
+  // Verify email
+  const verifyEmail = async (data: {
+    email?: string;
+    token?: string;
+    token_hash?: string;
+    access_token?: string;
+    refresh_token?: string;
+    type: string;
+  }) => {
+    try {
+      setLoading(true);
+
+      // Supabase handles email verification via callback URL
+      // This method is mainly for compatibility
+      if (data.token_hash && data.type) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: data.token_hash,
+          type: data.type as any,
+        });
+
+        if (error) {
+          return { data: null, error };
+        }
+
+        // Don't sync here - let onAuthStateChange handle it to avoid duplicates
+
+        return { 
+          data: { message: 'Email verified successfully' }, 
+          error: null 
+        };
+      }
+
+      return { 
+        data: null, 
+        error: { message: 'Invalid verification data' } 
+      };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Email verification failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Resend verification email
+  const resendVerificationEmail = async () => {
+    try {
+      if (!user?.email) {
+        return { 
+          data: null, 
+          error: { message: 'No user email found' } 
+        };
+      }
+
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: user.email,
+      });
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      return { 
+        data: { message: 'Verification email resent' }, 
+        error: null 
+      };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Resend verification failed' } };
+    }
+  };
+
+  // Update profile
+  const updateProfile = async (data: {
+    firstName?: string;
+    lastName?: string;
+    username?: string;
+    email?: string;
+    phoneNumber?: string;
+    phoneCode?: string;
+    bio?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    avatarUrl?: string;
+    coverUrl?: string;
+  }) => {
+    try {
+      setLoading(true);
+
+      // Update user metadata in Supabase
+      const updateData: any = {};
+      
+      if (data.email) {
+        updateData.email = data.email;
+      }
+
+      if (data.firstName || data.lastName || data.username || data.phoneNumber || 
+          data.bio || data.dateOfBirth || data.gender || data.avatarUrl || data.coverUrl) {
+        updateData.data = {
+          first_name: data.firstName,
+          last_name: data.lastName,
+          username: data.username,
+          phone_number: data.phoneNumber,
+          phone_code: data.phoneCode,
+          bio: data.bio,
+          date_of_birth: data.dateOfBirth,
+          gender: data.gender,
+          avatar_url: data.avatarUrl,
+          cover_url: data.coverUrl,
+        };
+      }
+
+      const { data: userData, error } = await supabase.auth.updateUser(updateData);
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      // Sync with backend (profile updates need immediate sync)
+      // if (userData.user) {
+      //   try {
+      //     await axios.post('/api/auth/sync', {}, {
+      //       withCredentials: true,
+      //     });
+      //     syncedUsers.add(userData.user.id);
+      //   } catch (syncError) {
+      //     console.error('Failed to sync profile update:', syncError);
+      //   }
+      // }
+
+      setUser(userData.user);
+
+      return { 
+        data: { user: userData.user, message: 'Profile updated successfully' }, 
+        error: null 
+      };
+    } catch (error: any) {
+      return { data: null, error: { message: error.message || 'Profile update failed' } };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Revoke session - Supabase doesn't have direct session revocation
+  // This is handled by backend if needed
+  // const revokeSession = async (sessionId: string) => {
+  //   try {
+  //     // Call backend API to revoke session
+  //     const response = await axios.post('/api/auth/revoke-session', 
+  //       { sessionId },
+  //       { withCredentials: true }
+  //     );
+
+  //     return { data: response.data, error: null };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.message || 'Session revocation failed' } };
+  //   }
+  // };
+
+  // // Revoke all sessions
+  // const revokeAllSessions = async () => {
+  //   try {
+  //     // Sign out from all devices by signing out and invalidating all sessions
+  //     const { error } = await supabase.auth.signOut({ scope: 'global' });
+
+  //     if (error) {
+  //       return { data: null, error };
+  //     }
+
+  //     setUser(null);
+  //     setSessions([]);
+
+  //     return { 
+  //       data: { message: 'All sessions revoked successfully' }, 
+  //       error: null 
+  //     };
+  //   } catch (error: any) {
+  //     return { data: null, error: { message: error.message || 'Revoke all sessions failed' } };
+  //   }
+  // };
+
+  // Refetch user
+  const refetchUser = async () => {
+    try {
+      const { data: { user: freshUser }, error } = await supabase.auth.getUser();
+      
+      if (error) throw error;
+      
+      setUser(freshUser);
+    } catch (error) {
+      console.error('Error refetching user:', error);
+      setUser(null);
+    }
+  };
+
+  return {
+    user,
+    loading,
+    sessions,
+    signIn,
+    signUp,
+    signOut,
+    resetPassword,
+    updatePassword,
+    signInWithOAuth,
+    verifyEmail,
+    resendVerificationEmail,
+    updateProfile,
+    // revokeSession,
+    // revokeAllSessions,
     refetchUser,
   };
 }
