@@ -214,7 +214,7 @@ export default function CartScreen() {
           <Text className="text-muted-foreground text-center mb-6">
             Thêm món ăn vào giỏ hàng để đặt hàng
           </Text>
-          <Button onPress={() => router.push('/(protected)/search' as any)}>
+          <Button onPress={() => router.push('/(shared)/search' as any)}>
             <ShoppingBag size={18} className="mr-2" />
             <Text>Khám phá thực đơn</Text>
           </Button>

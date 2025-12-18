@@ -128,17 +128,30 @@ export function ReservationForm({
     defaultValues: {
       restaurantId: propRestaurantId || initialValues?.restaurantId || "",
       tableId: initialValues?.tableId || "",
-      customerId: "f594a593-3cad-4429-b595-7731c0f75ca8",
-      customerName: initialValues?.customerName || user?.fullName || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : "") || "",
+      customerId: "f21c67ee-2c02-4283-8190-2292a8becf9f",
+      customerName:
+        initialValues?.customerName ||
+        user?.fullName ||
+        (user?.firstName && user?.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : "") ||
+        "",
       customerPhone: initialValues?.customerPhone || "",
-      customerEmail: initialValues?.customerEmail || user?.primaryEmailAddress?.emailAddress || "",
+      customerEmail:
+        initialValues?.customerEmail ||
+        user?.primaryEmailAddress?.emailAddress ||
+        "",
       partySize: initialValues?.partySize || 2,
-      reservationDate: initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined,
-      durationHours: initialValues?.durationHours ? Number(initialValues.durationHours as any) : 2,
+      reservationDate: initialValues?.reservationDate
+        ? new Date(initialValues.reservationDate)
+        : undefined,
+      durationHours: initialValues?.durationHours
+        ? Number(initialValues.durationHours as any)
+        : 2,
       specialRequests: initialValues?.specialRequests || "",
       notes: initialValues?.notes || "",
     },
-    mode: "onBlur"
+    mode: "onBlur",
   });
 
   const watchedRestaurantId = form.watch("restaurantId");

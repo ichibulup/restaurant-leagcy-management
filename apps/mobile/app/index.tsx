@@ -6,6 +6,47 @@ import { useAuthContext } from '@/hooks/use-auth-context'
 
 export default function IndexScreen() {
   const router = useRouter();
+  const { session, profile, isLoggedIn, isLoading } = useAuthContext();
+  const hasRedirected = useRef(false);
+
+  // Do NOT navigate from here - let _layout.tsx + Stack.Protected handle routing
+  // Navigation from here causes conflicts with the guard system
+
+  useEffect(() => {
+    // Wait for auth state to stabilize
+    if (isLoading || hasRedirected.current) return;
+
+    // Add small delay to ensure auth state updates are complete
+    const timer = setTimeout(() => {
+      if (hasRedirected.current) return;
+
+      hasRedirected.current = true;
+
+      if (!session?.user) {
+        // Not logged in, redirect to sign-in
+        // console.log('🔒 Index: Not authenticated, redirecting to sign-in');
+        router.replace('/(tabs)/guest');
+      } else {
+        // Logged in, redirect to role-based default
+        const userRole = getUserRole(session.user);
+        const defaultPath = getDefaultPathForRole(userRole);
+        // console.log('✅ Index: Authenticated as', userRole, ', redirecting to:', defaultPath);
+        router.replace(defaultPath as any);
+      }
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [session, isLoading, router]);
+
+  return (
+    <View className="flex-1 justify-center items-center">
+      <ActivityIndicator size="large" />
+    </View>
+  )
+}
+
+export function IndexScreenOld() {
+  const router = useRouter();
   const hasRedirected = useRef(false);
   const { session, isLoading } = useAuthContext();
 
@@ -16,18 +57,18 @@ export default function IndexScreen() {
     // Add small delay to ensure auth state updates are complete
     const timer = setTimeout(() => {
       if (hasRedirected.current) return;
-      
+
       hasRedirected.current = true;
 
       if (!session?.user) {
         // Not logged in, redirect to sign-in
-        console.log('🔒 Index: Not authenticated, redirecting to sign-in');
+        // console.log('🔒 Index: Not authenticated, redirecting to sign-in');
         router.replace('/(auth)/sign-in');
       } else {
         // Logged in, redirect to role-based default
         const userRole = getUserRole(session.user);
         const defaultPath = getDefaultPathForRole(userRole);
-        console.log('✅ Index: Authenticated as', userRole, ', redirecting to:', defaultPath);
+        // console.log('✅ Index: Authenticated as', userRole, ', redirecting to:', defaultPath);
         router.replace(defaultPath as any);
       }
     }, 100);

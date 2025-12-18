@@ -1,18 +1,34 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ScrollView,
-  TouchableOpacity,
-  View
+  View,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, Camera, EllipsisVertical } from 'lucide-react-native';
+import { ArrowLeft, EllipsisVertical } from 'lucide-react-native';
+import { supabase } from '@/lib/supabase';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { updateProfileSchema } from '@/schemas/user';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Select,
   SelectContent,
@@ -38,17 +54,48 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { AvatarEdit } from '@/components/element/avatar';
 
+// Create mobile form schema based on updateProfileSchema (without userId)
+const mobileUpdateProfileSchema = updateProfileSchema.omit({ userId: true });
+type MobileUpdateProfileInput = z.infer<typeof mobileUpdateProfileSchema>;
+
 export default function InformationSetting() {
   const router = useRouter()
+  const { session, profile } = useAuthContext()
 
-  // Local state for form fields (no react-hook-form)
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [gender, setGender] = useState<Option>(undefined);
+  // Alert dialog state
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    title: string;
+    description: string;
+    action?: { label: string; onPress: () => void };
+    cancel?: boolean;
+  }>({ title: '', description: '' });
+
+  const showAlert = (config: typeof alertConfig) => {
+    setAlertConfig(config);
+    setAlertOpen(true);
+  };
+
+  // React Hook Form setup
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    reset,
+  } = useForm<MobileUpdateProfileInput>({
+    resolver: zodResolver(mobileUpdateProfileSchema),
+    defaultValues: {
+      email: '',
+      firstName: '',
+      lastName: '',
+      username: '',
+      avatarUrl: '',
+      phoneCode: '',
+      phoneNumber: '',
+      gender: '',
+      dateOfBirth: '',
+    },
+  });
 
   const insets = useSafeAreaInsets();
   const contentInsets = {
@@ -58,47 +105,144 @@ export default function InformationSetting() {
     right: 16,
   };
 
-  const genderOptions = useMemo(
-    () => [
-      { label: 'Nam', value: 'male' },
-      { label: 'Nữ', value: 'female' },
-      { label: 'Khác', value: 'other' },
-    ],
-    []
-  );
-
-  async function onSubmit() {
-    const values = {
-      firstName,
-      lastName,
-      username,
-      phoneNumber,
-      email,
-      dateOfBirth,
-      gender: gender?.value ?? '',
-    };
-    // Log fields
-    console.log('onSubmit values:', values);
-
-    // Demo fetch: POST to a public test endpoint. Replace with your API.
+  // Load profile data from user_metadata on mount
+  useEffect(() => {
     try {
-      const res = await fetch('https://jsonplaceholder.typicode.com/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
+      if (!session?.user?.id) {
+        showAlert({
+          title: 'Error',
+          description: 'User session not found',
+          cancel: false,
+        });
+        return;
+      }
+
+      // Get user metadata directly from session
+      const userMeta = session.user.user_metadata;
+      if (userMeta) {
+        reset({
+          email: session.user.email || '',
+          firstName: userMeta.first_name || '',
+          lastName: userMeta.last_name || '',
+          username: userMeta.username || '',
+          avatarUrl: userMeta.avatar_url || '',
+          phoneCode: userMeta.phone_code || '',
+          phoneNumber: userMeta.phone_number || '',
+          gender: userMeta.gender || '',
+          dateOfBirth: userMeta.date_of_birth || '',
+        });
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+      showAlert({
+        title: 'Error',
+        description: 'Có lỗi xảy ra khi tải thông tin',
+        cancel: false,
       });
-      const data = await res.json();
-      console.log('fetch result:', data);
-      // success("Cập nhật thông tin thành công")
-      alert("Cập nhật thông tin thành công")
-      router.back()
+    }
+  }, [session?.user?.id, reset]);
+
+  const genderOptions = [
+    { label: 'Nam', value: 'male' },
+    { label: 'Nữ', value: 'female' },
+    { label: 'Khác', value: 'other' },
+  ];
+
+  async function onSubmit(data: MobileUpdateProfileInput) {
+    if (!session?.user?.id) {
+      showAlert({
+        title: 'Error',
+        description: 'User session not found',
+        cancel: false,
+      });
+      return;
+    }
+
+    try {
+      // Convert camelCase to snake_case for user_metadata
+      const updateData = {
+        email: data.email || '',
+        first_name: data.firstName || '',
+        last_name: data.lastName || '',
+        username: data.username || '',
+        avatar_url: data.avatarUrl || '',
+        phone_code: data.phoneCode || '',
+        phone_number: data.phoneNumber || '',
+        gender: data.gender || '',
+        date_of_birth: data.dateOfBirth || '',
+      };
+
+      // Update user_metadata ONLY via Supabase Auth
+      // Do NOT query the profiles table - it doesn't exist in schema
+      const { data: user, error } = await supabase.auth.updateUser({
+        data: updateData,
+      });
+
+      if (error) {
+        console.error('Error updating profile:', error);
+        showAlert({
+          title: 'Error',
+          description: 'Không thể cập nhật thông tin: ' + error.message,
+          cancel: false,
+        });
+        return;
+      }
+
+      console.log('Profile updated successfully:', user);
+
+      showAlert({
+        title: 'Success',
+        description: 'Cập nhật thông tin thành công',
+        action: { label: 'OK', onPress: () => router.back() },
+        cancel: false,
+      });
     } catch (err) {
-      console.error('fetch error:', err);
+      console.error('Submit error:', err);
+      showAlert({
+        title: 'Error',
+        description: 'Có lỗi xảy ra: ' + (err instanceof Error ? err.message : 'Unknown error'),
+        cancel: false,
+      });
     }
   }
 
+  // if (isInitializing) {
+  //   return (
+  //     <View className="flex-1 justify-center items-center">
+  //       <ActivityIndicator size="large" />
+  //       <Text className="mt-4 text-muted-foreground">Đang tải thông tin...</Text>
+  //     </View>
+  //   );
+  // }
+
   return (
     <>
+      <AlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertConfig.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertConfig.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            {alertConfig.cancel !== false && (
+              <AlertDialogCancel>
+                <Text>Cancel</Text>
+              </AlertDialogCancel>
+            )}
+            <AlertDialogAction onPress={() => {
+              if (alertConfig.action?.onPress) {
+                alertConfig.action.onPress();
+              }
+              setAlertOpen(false);
+            }}>
+              <Text>{alertConfig.action?.label || 'OK'}</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* <HeaderStack
         title="Thông tin cá nhân"
         position="sides"
@@ -111,6 +255,7 @@ export default function InformationSetting() {
         <View className="flex-row items-center justify-between gap-3">
           <Button
             onPress={() => router.back()}
+            disabled={isSubmitting}
             size="icon"
             variant="ghost"
             className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
@@ -228,119 +373,176 @@ export default function InformationSetting() {
           <View className="flex-row flex-wrap -mx-2">
             <View className="w-1/2 px-2 gap-1.5">
               <Label htmlFor="firstName">Tên</Label>
-              <Input
-                id="firstName"
-                value={firstName}
-                onChangeText={setFirstName}
-                placeholder="Tên"
-                // Use generic keyboard props for name fields on mobile
-                autoComplete="name"
-                autoCapitalize="words"
-                returnKeyType="done"
-                submitBehavior="submit"
+              <Controller
+                control={control}
+                name="firstName"
+                render={({ field }) => (
+                  <>
+                    <Input
+                      id="firstName"
+                      {...field}
+                      placeholder="Tên"
+                      autoComplete="name"
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                    />
+                    {errors.firstName && (
+                      <Text className="text-sm text-destructive">{errors.firstName.message}</Text>
+                    )}
+                  </>
+                )}
               />
             </View>
             <View className="w-1/2 px-2 gap-1.5">
               <Label htmlFor="lastName">Họ</Label>
-              <Input
-                id="lastName"
-                value={lastName}
-                onChangeText={setLastName}
-                placeholder="Họ"
-                autoComplete="name-family"
-                autoCapitalize="words"
-                returnKeyType="next"
-                submitBehavior="submit"
+              <Controller
+                control={control}
+                name="lastName"
+                render={({ field }) => (
+                  <>
+                    <Input
+                      id="lastName"
+                      {...field}
+                      placeholder="Họ"
+                      autoComplete="name-family"
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                    />
+                    {errors.lastName && (
+                      <Text className="text-sm text-destructive">{errors.lastName.message}</Text>
+                    )}
+                  </>
+                )}
               />
             </View>
           </View>
           <View className="gap-1.5">
-            <Label htmlFor="username">Tên người dùng</Label>
-            <Input
-              id="username"
-              value={username}
-              onChangeText={setUsername}
-              placeholder="username"
-              // keyboardType="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              returnKeyType="next"
-              submitBehavior="submit"
-            />
-          </View>
-          <View className="gap-1.5">
-            <Label htmlFor="phoneNumber">Số điện thoại</Label>
-            <Input
-              id="phoneNumber"
-              value={phoneNumber}
-              onChangeText={setPhoneNumber}
-              placeholder="Số điện thoại"
-              keyboardType="phone-pad"
-              // autoComplete="username"
-              autoCapitalize="none"
-              returnKeyType="next"
-              submitBehavior="submit"
+            <Label htmlFor="fullName">Tên người dùng</Label>
+            <Controller
+              control={control}
+              name="username"
+              render={({ field }) => (
+                <Input
+                  id="username"
+                  {...field}
+                  placeholder="Tên người dùng"
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                />
+              )}
             />
           </View>
           <View className="gap-1.5">
             <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="m@example.com"
-              keyboardType="email-address"
-              autoComplete="email"
-              autoCapitalize="none"
-              returnKeyType="next"
-              submitBehavior="submit"
+            <Controller
+              control={control}
+              name="email"
+              render={({ field }) => (
+                <Input
+                  id="email"
+                  {...field}
+                  placeholder="Email"
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                />
+              )}
             />
           </View>
-          {/* <View className="gap-1.5">
-            <View className="flex-row items-center">
-              <Label htmlFor="password">Password</Label>
+          <View className="flex-row flex-wrap -mx-2">
+            <View className="w-1/4 px-2 gap-1.5">
+              <Label htmlFor="phoneCode">Mã quốc gia</Label>
+              <Controller
+                control={control}
+                name="phoneCode"
+                render={({ field }) => (
+                  <Input
+                    id="phoneCode"
+                    {...field}
+                    placeholder="+84"
+                    autoCapitalize="none"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                  />
+                )}
+              />
             </View>
-            <Input
-              // ref={passwordInputRef}
-              id="password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="********"
-              secureTextEntry
-              returnKeyType="send"
-            />
-          </View> */}
+            <View className="w-3/4 px-2 gap-1.5">
+              <Label htmlFor="phoneNumber">Số điện thoại</Label>
+              <Controller
+                control={control}
+                name="phoneNumber"
+                render={({ field }) => (
+                  <>
+                    <Input
+                      id="phoneNumber"
+                      {...field}
+                      placeholder="Số điện thoại"
+                      keyboardType="phone-pad"
+                      autoCapitalize="none"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                    />
+                    {errors.phoneNumber && (
+                      <Text className="text-sm text-destructive">{errors.phoneNumber.message}</Text>
+                    )}
+                  </>
+                )}
+              />
+            </View>
+          </View>
           <View className="gap-1.5">
             <Label htmlFor="gender">Giới tính</Label>
-            <Select value={gender} onValueChange={setGender}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Chọn giới tính" />
-              </SelectTrigger>
-              <SelectContent insets={{ ...contentInsets, left: 16, right: 16 }} className="w-full">
-                <SelectGroup>
-                  <SelectLabel>Chọn</SelectLabel>
-                  {genderOptions.map((option) => (
-                    <SelectItem
-                      key={option.value}
-                      label={option.label}
-                      value={option.value}
-                    />
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <Controller
+              control={control}
+              name="gender"
+              render={({ field }) => (
+                <Select value={field.value ? { label: genderOptions.find(g => g.value === field.value)?.label || '', value: field.value } : undefined} onValueChange={(val) => field.onChange(val?.value)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Chọn giới tính" />
+                  </SelectTrigger>
+                  <SelectContent insets={{ ...contentInsets, left: 16, right: 16 }} className="w-full">
+                    <SelectGroup>
+                      <SelectLabel>Chọn</SelectLabel>
+                      {genderOptions.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          label={option.label}
+                          value={option.value}
+                        />
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </View>
           <View className="gap-1.5">
             <Label htmlFor="dateOfBirth">Ngày sinh</Label>
-            <Input
-              id="dateOfBirth"
-              value={dateOfBirth}
-              onChangeText={setDateOfBirth}
-              placeholder="YYYY-MM-DD"
-              autoComplete="birthdate-full"
-              autoCapitalize="none"
-              returnKeyType="next"
-              submitBehavior="submit"
+            <Controller
+              control={control}
+              name="dateOfBirth"
+              render={({ field }) => (
+                <>
+                  <Input
+                    id="dateOfBirth"
+                    {...field}
+                    placeholder="YYYY-MM-DD"
+                    autoComplete="birthdate-full"
+                    autoCapitalize="none"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                  />
+                  {errors.dateOfBirth && (
+                    <Text className="text-sm text-destructive">{errors.dateOfBirth.message}</Text>
+                  )}
+                </>
+              )}
             />
           </View>
           {/*<Button*/}
@@ -360,9 +562,14 @@ export default function InformationSetting() {
         <View className="flex-row items-center justify-between gap-3">
           <Button
             className="w-full"
-            onPress={onSubmit}
+            disabled={isSubmitting}
+            onPress={handleSubmit(onSubmit)}
           >
-            <Text>Lưu thay đổi</Text>
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <Text>Lưu thay đổi</Text>
+            )}
           </Button>
           {/*<View className="flex-1 justify-center items-center">*/}
           {/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}

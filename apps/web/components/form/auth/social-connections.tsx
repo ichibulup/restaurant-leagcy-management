@@ -74,7 +74,7 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
         // provider: 'github',
         provider,
         options: {
-          redirectTo: `${window.location.origin}/api/auth/oauth?next=/protected`,
+          redirectTo: `${window.location.origin}/api/auth/oauth?next=/`,
           // redirectTo: `${window.location.origin}/auth/callback`,
         },
       })

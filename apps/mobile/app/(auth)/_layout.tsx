@@ -53,7 +53,7 @@ export default function AuthLayout() {
                   </Text>
                 </View>
                 <Button
-                  onPress={() => router.replace("/(main)/home")}
+                  onPress={() => router.replace("/(tabs)/guest")}
                   size="icon"
                   variant="ghost"
                   className="rounded-full p-4"

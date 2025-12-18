@@ -17,8 +17,8 @@ export function getUserRole(user: User | null): string {
  */
 export function getDefaultPathForRole(role: string): string {
   const rolePathMap: Record<string, string> = {
-    master: '/(main)/home',
-    admin: '/(main)/home',
+    master: '/(deliver)/delivery',
+    admin: '/(main)/dashboard',
     manager: '/(main)/home',
     staff: '/(main)/home',
     customer: '/(main)/home',

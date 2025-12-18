@@ -1,9 +1,7 @@
 import '@/global.css';
-import '@/lib/polyfills'; // Import polyfills for React Native
-
 import React, { useEffect, useState } from 'react';
 import { router, useSegments, useRootNavigationState } from 'expo-router';
-// import * as Notifications from 'expo-notifications';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { PortalHost } from '@rn-primitives/portal';
 import { Stack } from 'expo-router';
@@ -69,35 +67,19 @@ SplashScreen.preventAutoHideAsync();
 // }
 
 export function Routes() {
-  const { isLoggedIn } = useAuthContext()
-  // const [isLoaded, setIsLoaded] = useState(false)
-
-  // const isSignedIn = !!user
-
-  // React.useEffect(() => {
-  //   // Wait for both auth to load and initial mount
-  //   if (!loading) {
-  //     setIsLoaded(true)
-  //     SplashScreen.hideAsync();
-  //   }
-  // }, [loading]);
-
-  // if (!isLoaded || loading) {
-  //   return null;
-  // }
-  console.log(isLoggedIn)
-
+  const { isLoggedIn, session } = useAuthContext()
+  const role = session?.user ? getUserRole(session.user) : 'guest'
+  
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         animation: 'none',
-      }}
-    >
+      }}>
       {/* Screens only shown when the user is NOT signed in */}
       <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen 
-          name="(auth)" 
+        <Stack.Screen
+          name="index"
           options={{
             headerShown: false,
           }}
@@ -105,7 +87,16 @@ export function Routes() {
       </Stack.Protected>
 
       <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen 
+        <Stack.Screen
+          name="(auth)"
+          options={{
+            headerShown: false,
+          }}
+        />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!isLoggedIn}>
+        <Stack.Screen
           name="(shared)"
           options={{
             headerShown: false,
@@ -114,8 +105,8 @@ export function Routes() {
       </Stack.Protected>
 
       <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen 
-          name="(test)"
+        <Stack.Screen
+          name="(tabs)"
           options={{
             headerShown: false,
           }}
@@ -123,36 +114,78 @@ export function Routes() {
       </Stack.Protected>
 
       <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen 
-          name="index"
+        <Stack.Screen
+          name="(test)"
           options={{
             headerShown: false,
           }}
         />
       </Stack.Protected>
 
-      {/* Screens only shown when the user IS signed in */}
-      <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(main)"/>
+      {/* Screens shown when the user IS signed in - routed by role */}
+
+      {/* Master, Admin, Manager, Staff routes */}
+      <Stack.Protected guard={isLoggedIn && ['master', 'admin', 'customer'].includes(role)}>
+        <Stack.Screen
+          name="(main)"
+          options={
+            {
+              // headerShown: false,
+            }
+          }
+        />
       </Stack.Protected>
 
-      <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(customer)"/>
+      {/* Customer routes */}
+      <Stack.Protected guard={isLoggedIn && ['master', 'admin', 'customer'].includes(role)}>
+        <Stack.Screen
+          name="(customer)"
+          options={
+            {
+              // headerShown: false,
+            }
+          }
+        />
       </Stack.Protected>
 
-      <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(deliver)"/>
+      {/* Delivery routes */}
+      <Stack.Protected guard={isLoggedIn && ['master', 'admin', 'delivery'].includes(role)}>
+        <Stack.Screen
+          name="(deliver)"
+          options={
+            {
+              // headerShown: false,
+            }
+          }
+        />
       </Stack.Protected>
 
-      <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(protected)"/>
+      {/* Protected routes (accessible by multiple roles) */}
+      <Stack.Protected
+        guard={isLoggedIn && ['master', 'admin', 'delivery', 'customer'].includes(role)}>
+        <Stack.Screen
+          name="(protected)"
+          options={
+            {
+              // headerShown: false,
+            }
+          }
+        />
       </Stack.Protected>
 
+      {/* Settings routes (accessible by all authenticated users) */}
       <Stack.Protected guard={isLoggedIn}>
-        <Stack.Screen name="(settings)"/>
+        <Stack.Screen
+          name="(settings)"
+          options={
+            {
+              // headerShown: false,
+            }
+          }
+        />
       </Stack.Protected>
 
-      <Stack.Screen name="+not-found" />
+      {/* <Stack.Screen name="+not-found" /> */}
 
       {/* Screens outside the guards are accessible to everyone (e.g. not found) */}
     </Stack>

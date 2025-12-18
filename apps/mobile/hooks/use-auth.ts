@@ -20,7 +20,6 @@ import {
 } from '@/state/api';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
-import { syncUser, clearSyncStatus, isUserSynced, isSyncInProgress } from '@/services/sync';
 
 /**
  * useAuth - Pure Supabase Auth implementation for React Native/Expo
@@ -73,26 +72,36 @@ export function useAuth() {
         
         // Only sync on SIGNED_IN event (not on TOKEN_REFRESHED or INITIAL_SESSION)
         // and only if user hasn't been synced yet
-        if (event === 'SIGNED_IN' && newUser && session && !isUserSynced(newUser.id) && !isSyncInProgress()) {
-          // Clear any pending sync timeout
-          if (syncTimeoutRef.current) {
-            clearTimeout(syncTimeoutRef.current);
-          }
+        // if (event === 'SIGNED_IN' && newUser && session && !isUserSynced(newUser.id) && !isSyncInProgress()) {
+        //   // Clear any pending sync timeout
+        //   if (syncTimeoutRef.current) {
+        //     clearTimeout(syncTimeoutRef.current);
+        //   }
           
-          // Debounce: only sync after 500ms of no new auth events
-          syncTimeoutRef.current = setTimeout(async () => {
-            await syncUser(newUser, session);
-          }, 500);
-        }
+        //   // Debounce: only sync after 500ms of no new auth events
+        //   await syncUser(newUser, session);
+        //   // syncTimeoutRef.current = setTimeout(async () => {
+        //   //   try {
+        //   //     await syncUser(newUser, session);
+        //   //     console.log('✅ User sync completed, navigating to home');
+        //   //     // Navigate AFTER sync is complete
+        //   //     router.replace('/(main)/home');
+        //   //   } catch (error) {
+        //   //     console.error('❌ Sync failed:', error);
+        //   //     // Still navigate even if sync fails
+        //   //     router.replace('/(main)/home');
+        //   //   }
+        //   // }, 500);
+        // }
         
         // Clear state on sign out
-        if (event === 'SIGNED_OUT') {
-          if (user) {
-            clearSyncStatus(user.id);
-          }
-          setUser(null);
-          setSessions([]);
-        }
+        // if (event === 'SIGNED_OUT') {
+        //   if (user) {
+        //     clearSyncStatus(user.id);
+        //   }
+        //   setUser(null);
+        //   setSessions([]);
+        // }
       }
     );
 
@@ -206,7 +215,7 @@ export function useAuth() {
       // Clear local state FIRST (synchronously)
       setUser(null);
       setSessions([]);
-      clearSyncStatus();
+      // clearSyncStatus();
       setLoading(true);
 
       // Sign out from Supabase
@@ -360,7 +369,7 @@ export function useAuth() {
         try {
           const { data: { session } } = await supabase.auth.getSession();
           if (session) {
-            await syncUser(updatedUser, session);
+            // await syncUser(updatedUser, session);
           }
         } catch (syncError) {
           console.error('Failed to sync profile update:', syncError);
@@ -701,7 +710,7 @@ export function useAuthWeb() {
       setSessions([]);
 
       // Redirect to sign-in
-      router.push('/sign-in');
+      router.push('/(auth)/sign-in');
 
       return { error: null };
     } catch (error: any) {
@@ -1237,11 +1246,11 @@ export function useAuthOld() {
       setUser(null);
       setHasAccessToken(false);
       
-      router.replace('/sign-in');
+      router.replace('/(auth)/sign-in');
       return { error: null };
     } catch (error: any) {
       // Even if server logout fails, we are logged out locally
-      router.replace('/sign-in');
+      router.replace('/(auth)/sign-in');
       return { error: { message: error.data?.message || error.message || 'Logout failed' } };
     }
   };

@@ -31,7 +31,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log('Auth state changed:', { event: _event, session })
+      // console.log('Auth state changed:', { event: _event, session })
       setSession(session)
     })
 
@@ -70,6 +70,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         session,
         isLoading,
         profile,
+        user: session?.user ?? null,
         isLoggedIn: !!session && !!session.user,
       }}
     >

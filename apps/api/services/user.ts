@@ -235,6 +235,93 @@ function normalizeEmail(email: string): string {
 }
 
 /**
+ * Convert camelCase to snake_case
+ */
+function camelToSnakeCase(str: string): string {
+  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+}
+
+/**
+ * Sync all DB fields to Supabase user_metadata in snake_case
+ * Excludes: id, email, phone, created_at, confirmed_at, last_sign_in_at, updated_at
+ */
+function buildUserMetadataFromDB(dbUser: any): Record<string, any> {
+  const reservedFields = new Set([
+    'id',
+    'supabaseUserId', // Already in id
+    'email',
+    'emailNormalized',
+    'emailVerifiedAt', // Should use email_verified_at if needed
+    'phone',
+    'phoneCode',
+    'phoneNumber',
+    'createdAt',
+    'updatedAt',
+    'publicMetadata',
+    'privateMetadata',
+    'externalAccounts',
+    'locked',
+    'lockoutExpiresInSeconds',
+    'deleteSelfEnabled',
+  ]);
+
+  const metadata: Record<string, any> = {};
+
+  // Convert all fields to snake_case and add to metadata
+  for (const [key, value] of Object.entries(dbUser)) {
+    if (reservedFields.has(key) || value === null || value === undefined) {
+      continue;
+    }
+
+    const snakeKey = camelToSnakeCase(key);
+    
+    // Handle specific conversions
+    if (key === 'emailVerifiedAt') {
+      metadata['email_verified_at'] = value;
+    } else if (key === 'phoneVerifiedAt') {
+      metadata['phone_verified_at'] = value;
+    } else if (key === 'dateOfBirth') {
+      metadata['date_of_birth'] = value;
+    } else if (key === 'lastSignInAt') {
+      metadata['last_sign_in_at'] = value;
+    } else if (key === 'lastProvider') {
+      metadata['last_provider'] = value;
+    } else if (key === 'avatarUrl') {
+      metadata['avatar_url'] = value;
+    } else if (key === 'activityStatus') {
+      metadata['activity_status'] = value;
+    } else if (key === 'isOnline') {
+      metadata['is_online'] = value;
+    } else if (key === 'totalOrders') {
+      metadata['total_orders'] = value;
+    } else if (key === 'totalSpent') {
+      metadata['total_spent'] = value?.toString?.() || value;
+    } else if (key === 'loyaltyPoints') {
+      metadata['loyalty_points'] = value;
+    } else if (key === 'lastActivityAt') {
+      metadata['last_activity_at'] = value;
+    } else if (key === 'lastSeenAt') {
+      metadata['last_seen_at'] = value;
+    } else if (key === 'firstName') {
+      metadata['first_name'] = value;
+    } else if (key === 'lastName') {
+      metadata['last_name'] = value;
+    } else if (key === 'fullName') {
+      metadata['name'] = value;
+      // metadata['full_name'] = value;
+    } else if (typeof value === 'object' && !Array.isArray(value)) {
+      // Skip complex objects
+      continue;
+    } else {
+      // Generic conversion for other fields
+      metadata[snakeKey] = value;
+    }
+  }
+
+  return metadata;
+}
+
+/**
  * Get users with filtering, searching and pagination
  */
 export async function getUser(query: {
@@ -746,7 +833,28 @@ export async function syncUser(input: unknown) {
       throw httpError(400, "User and session are required");
     }
 
-    // === Parse and validate Supabase user data ===
+    const admin = createAdministrator();
+
+    // === STEP 1: Sync DB → Auth first (if user exists) ===
+    const existingDbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+    });
+
+    if (existingDbUser) {
+      try {
+        const userMetadata = buildUserMetadataFromDB(existingDbUser);
+        await admin.auth.admin.updateUserById(user.id, {
+          user_metadata: userMetadata,
+          app_metadata: {},
+        });
+        console.log(`✅ Synced DB → Auth metadata for user ${user.id}`);
+      } catch (error) {
+        console.error(`⚠️ Failed to sync DB → Auth for user ${user.id}:`, error);
+      }
+    }
+
+    // === STEP 2: Sync Auth → DB ===
+    // Parse and validate Supabase user data
     const u = syncFromSupabaseSchema.parse(user);
 
     // === Extract all fields from Supabase Auth ===
@@ -810,15 +918,10 @@ export async function syncUser(input: unknown) {
     if (lastProvider) providersSet.add(lastProvider);
     const providers = Array.from(providersSet);
 
-    // === Check if user exists to preserve DB-specific fields ===
-    const existingUser = await prisma.user.findUnique({
-      where: { id: u.id },
-    });
-
     // Prepare metadata
     const publicMetadata = u.user_metadata ?? {};
     const privateMetadata = {
-      ...(existingUser?.privateMetadata as any || {}),
+      ...(existingDbUser?.privateMetadata as any || {}),
     };
     const externalAccounts = u.identities ? { identities: u.identities } : undefined;
 
@@ -916,80 +1019,342 @@ export async function syncUser(input: unknown) {
       },
     });
 
-    // console.log(`✅ Synced user ${dbUser.id} to database`);
+    console.log(`✅ Synced Auth → DB for user ${dbUser.id}`);
 
-    // === Update Supabase Auth user_metadata with userRole and DB metadata ===
-    // This allows client to read role and metadata from JWT without API call
+    // === STEP 3: Sync final state DB → Auth again ===
     try {
-      await createAdministrator().auth.admin.updateUserById(dbUser.id, {
-        user_metadata: {
-          sub: dbUser.id, // Database ID
-          // ...user.user_metadata,
-          // userRole: dbUser.role || 'customer',
-          // Store DB-specific metadata for client-side access
-          loyaltyPoints: dbUser.loyaltyPoints,
-          totalOrders: dbUser.totalOrders,
-          totalSpent: dbUser.totalSpent?.toString(), // Decimal to string
-          status: dbUser.status,
-          activityStatus: dbUser.activityStatus,
-          isOnline: dbUser.isOnline,
-        },
-        app_metadata: {}
+      const finalMetadata = buildUserMetadataFromDB(dbUser);
+      await admin.auth.admin.updateUserById(dbUser.id, {
+        user_metadata: finalMetadata,
+        app_metadata: {},
       });
-      // console.log(`✅ Updated user_metadata for user ${dbUser.id} - Role: ${dbUser.role}, ID: ${dbUser.id}`);
+      console.log(`✅ Synced final DB → Auth metadata for user ${dbUser.id}`);
     } catch (metadataError) {
-      // console.error('❌ Failed to update user_metadata:', metadataError);
-      // Don't throw - sync completed, metadata update is optional
+      console.error(`⚠️ Failed to sync final metadata for user ${dbUser.id}:`, metadataError);
     }
 
     // === Return result ===
     return {
       success: true,
       message: 'User synced successfully',
-      user: {
-        id: dbUser.id,
-        email: dbUser.email,
-        username: dbUser.username,
-        fullName: dbUser.fullName,
-        avatarUrl: dbUser.avatarUrl,
-        role: dbUser.role,
-        status: dbUser.status,
-        activityStatus: dbUser.activityStatus,
-      },
-      dbUser: {
-        id: dbUser.id,
-        email: dbUser.email,
-        emailNormalized: dbUser.emailNormalized,
-        username: dbUser.username,
-        firstName: dbUser.firstName,
-        lastName: dbUser.lastName,
-        fullName: dbUser.fullName,
-        phoneNumber: dbUser.phoneNumber,
-        phoneCode: dbUser.phoneCode,
-        avatarUrl: dbUser.avatarUrl,
-        dateOfBirth: dbUser.dateOfBirth,
-        gender: dbUser.gender,
-        role: dbUser.role,
-        status: dbUser.status,
-        activityStatus: dbUser.activityStatus,
-        isOnline: dbUser.isOnline,
-        loyaltyPoints: dbUser.loyaltyPoints,
-        totalOrders: dbUser.totalOrders,
-        totalSpent: dbUser.totalSpent,
-        providers: dbUser.providers,
-        lastProvider: dbUser.lastProvider,
-        emailVerifiedAt: dbUser.emailVerifiedAt,
-        phoneVerifiedAt: dbUser.phoneVerifiedAt,
-        lastSignInAt: dbUser.lastSignInAt,
-        createdAt: dbUser.createdAt,
-        updatedAt: dbUser.updatedAt,
-      },
     };
   } catch (error: any) {
     console.error('❌ Error syncing user:', error);
     throw error;
   }
 }
+
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+
+// =========================
+// HELPER FUNCTIONS
+// =========================
+
+/**
+ * Check if user exists
+ */
+const checkUserExists = async (userId: string): Promise<boolean> => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+    return !!user;
+  } catch (error) {
+    console.error('Error checking user existence:', error);
+    throw error;
+  }
+};
+
+// =========================
+// ADDRESS SERVICES
+// =========================
+
+/**
+ * Create a new address
+ */
+export const createAddress = async (data: CreateAddress): Promise<Address> => {
+  try {
+    // Validate user exists
+    const userExists = await checkUserExists(data.userId);
+    if (!userExists) {
+      throw new Error('User not found');
+    }
+
+    // If this address is set as default, unset other default addresses for this user
+    if (data.isDefault) {
+      await prisma.address.updateMany({
+        where: { userId: data.userId, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+
+    const address = await prisma.address.create({
+      data: {
+        userId: data.userId,
+        recipientName: data.recipientName,
+        recipientPhone: data.recipientPhone,
+        streetAddress: data.streetAddress,
+        ward: data.ward || null,
+        district: data.district,
+        city: data.city,
+        country: data.country || 'Vietnam',
+        lat: data.lat !== undefined ? new Prisma.Decimal(data.lat) : null,
+        lng: data.lng !== undefined ? new Prisma.Decimal(data.lng) : null,
+        tag: data.tag || null,
+        note: data.note || null,
+        isDefault: data.isDefault ?? false,
+      },
+    });
+
+    return address as Address;
+  } catch (error) {
+    console.error('Error creating address:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get address by ID
+ */
+export const getAddressById = async (id: string): Promise<Address | null> => {
+  try {
+    const address = await prisma.address.findUnique({
+      where: { id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    return address as Address | null;
+  } catch (error) {
+    console.error('Error getting address by ID:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get all addresses with filtering and pagination
+ */
+export const getAddresses = async (
+  query: AddressQuery
+): Promise<{ data: Address[]; pagination: any }> => {
+  try {
+    const { userId, city, district, tag, isDefault, search, page, limit, sortBy, sortOrder } =
+      query;
+
+    // Build where clause
+    const where: Prisma.AddressWhereInput = {};
+
+    if (userId) {
+      where.userId = userId;
+    }
+
+    if (city) {
+      where.city = city;
+    }
+
+    if (district) {
+      where.district = district;
+    }
+
+    if (tag) {
+      where.tag = tag;
+    }
+
+    if (isDefault !== undefined) {
+      where.isDefault = isDefault;
+    }
+
+    // Search across multiple fields
+    if (search) {
+      where.OR = [
+        { recipientName: { contains: search, mode: 'insensitive' } },
+        { streetAddress: { contains: search, mode: 'insensitive' } },
+        { district: { contains: search, mode: 'insensitive' } },
+        { city: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    // Calculate pagination
+    const skip = (page - 1) * limit;
+
+    // Execute queries in parallel
+    const [addresses, total] = await Promise.all([
+      prisma.address.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { [sortBy]: sortOrder },
+        include: {
+          user: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+            },
+          },
+        },
+      }),
+      prisma.address.count({ where }),
+    ]);
+
+    return {
+      data: addresses as Address[],
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } catch (error) {
+    console.error('Error getting addresses:', error);
+    throw error;
+  }
+};
+
+/**
+ * Update address by ID
+ */
+export const updateAddress = async (id: string, data: UpdateAddress): Promise<Address> => {
+  try {
+    // Check if address exists
+    const existingAddress = await prisma.address.findUnique({
+      where: { id },
+    });
+
+    if (!existingAddress) {
+      throw new Error('Address not found');
+    }
+
+    // If setting this address as default, unset other default addresses for this user
+    if (data.isDefault === true) {
+      await prisma.address.updateMany({
+        where: { userId: existingAddress.userId, isDefault: true, NOT: { id } },
+        data: { isDefault: false },
+      });
+    }
+
+    // Prepare update data
+    const updateData: Prisma.AddressUpdateInput = {};
+
+    if (data.recipientName !== undefined) updateData.recipientName = data.recipientName;
+    if (data.recipientPhone !== undefined) updateData.recipientPhone = data.recipientPhone;
+    if (data.streetAddress !== undefined) updateData.streetAddress = data.streetAddress;
+    if (data.ward !== undefined) updateData.ward = data.ward;
+    if (data.district !== undefined) updateData.district = data.district;
+    if (data.city !== undefined) updateData.city = data.city;
+    if (data.country !== undefined) updateData.country = data.country;
+    if (data.lat !== undefined)
+      updateData.lat = data.lat !== null ? new Prisma.Decimal(data.lat) : null;
+    if (data.lng !== undefined)
+      updateData.lng = data.lng !== null ? new Prisma.Decimal(data.lng) : null;
+    if (data.tag !== undefined) updateData.tag = data.tag;
+    if (data.note !== undefined) updateData.note = data.note;
+    if (data.isDefault !== undefined) updateData.isDefault = data.isDefault;
+
+    const address = await prisma.address.update({
+      where: { id },
+      data: updateData,
+    });
+
+    return address as Address;
+  } catch (error) {
+    console.error('Error updating address:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete address by ID
+ */
+export const deleteAddress = async (id: string): Promise<void> => {
+  try {
+    await prisma.address.delete({
+      where: { id },
+    });
+  } catch (error) {
+    console.error('Error deleting address:', error);
+    throw error;
+  }
+};
+
+/**
+ * Set address as default
+ */
+export const setDefaultAddress = async (id: string): Promise<Address> => {
+  try {
+    // Get the address to update
+    const address = await prisma.address.findUnique({
+      where: { id },
+    });
+
+    if (!address) {
+      throw new Error('Address not found');
+    }
+
+    // Unset other default addresses for this user
+    await prisma.address.updateMany({
+      where: { userId: address.userId, isDefault: true, NOT: { id } },
+      data: { isDefault: false },
+    });
+
+    // Set this address as default
+    const updatedAddress = await prisma.address.update({
+      where: { id },
+      data: { isDefault: true },
+    });
+
+    return updatedAddress as Address;
+  } catch (error) {
+    console.error('Error setting default address:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user's default address
+ */
+export const getDefaultAddress = async (userId: string): Promise<Address | null> => {
+  try {
+    const address = await prisma.address.findFirst({
+      where: { userId, isDefault: true },
+    });
+
+    return address as Address | null;
+  } catch (error) {
+    console.error('Error getting default address:', error);
+    throw error;
+  }
+};
+
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
+
+
 
 export const User = {
   /** Upsert User + UserIdentity từ Supabase user (UUID giống nhau) */
@@ -1342,307 +1707,4 @@ export const User = {
       throw err;
     }
   },
-};
-
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
-
-// =========================
-// HELPER FUNCTIONS
-// =========================
-
-/**
- * Check if user exists
- */
-const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-    return !!user;
-  } catch (error) {
-    console.error('Error checking user existence:', error);
-    throw error;
-  }
-};
-
-// =========================
-// ADDRESS SERVICES
-// =========================
-
-/**
- * Create a new address
- */
-export const createAddress = async (data: CreateAddress): Promise<Address> => {
-  try {
-    // Validate user exists
-    const userExists = await checkUserExists(data.userId);
-    if (!userExists) {
-      throw new Error('User not found');
-    }
-
-    // If this address is set as default, unset other default addresses for this user
-    if (data.isDefault) {
-      await prisma.address.updateMany({
-        where: { userId: data.userId, isDefault: true },
-        data: { isDefault: false },
-      });
-    }
-
-    const address = await prisma.address.create({
-      data: {
-        userId: data.userId,
-        recipientName: data.recipientName,
-        recipientPhone: data.recipientPhone,
-        streetAddress: data.streetAddress,
-        ward: data.ward || null,
-        district: data.district,
-        city: data.city,
-        country: data.country || 'Vietnam',
-        lat: data.lat !== undefined ? new Prisma.Decimal(data.lat) : null,
-        lng: data.lng !== undefined ? new Prisma.Decimal(data.lng) : null,
-        tag: data.tag || null,
-        note: data.note || null,
-        isDefault: data.isDefault ?? false,
-      },
-    });
-
-    return address as Address;
-  } catch (error) {
-    console.error('Error creating address:', error);
-    throw error;
-  }
-};
-
-/**
- * Get address by ID
- */
-export const getAddressById = async (id: string): Promise<Address | null> => {
-  try {
-    const address = await prisma.address.findUnique({
-      where: { id },
-      include: {
-        user: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-          },
-        },
-      },
-    });
-
-    return address as Address | null;
-  } catch (error) {
-    console.error('Error getting address by ID:', error);
-    throw error;
-  }
-};
-
-/**
- * Get all addresses with filtering and pagination
- */
-export const getAddresses = async (
-  query: AddressQuery
-): Promise<{ data: Address[]; pagination: any }> => {
-  try {
-    const { userId, city, district, tag, isDefault, search, page, limit, sortBy, sortOrder } =
-      query;
-
-    // Build where clause
-    const where: Prisma.AddressWhereInput = {};
-
-    if (userId) {
-      where.userId = userId;
-    }
-
-    if (city) {
-      where.city = city;
-    }
-
-    if (district) {
-      where.district = district;
-    }
-
-    if (tag) {
-      where.tag = tag;
-    }
-
-    if (isDefault !== undefined) {
-      where.isDefault = isDefault;
-    }
-
-    // Search across multiple fields
-    if (search) {
-      where.OR = [
-        { recipientName: { contains: search, mode: 'insensitive' } },
-        { streetAddress: { contains: search, mode: 'insensitive' } },
-        { district: { contains: search, mode: 'insensitive' } },
-        { city: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    // Calculate pagination
-    const skip = (page - 1) * limit;
-
-    // Execute queries in parallel
-    const [addresses, total] = await Promise.all([
-      prisma.address.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { [sortBy]: sortOrder },
-        include: {
-          user: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true,
-            },
-          },
-        },
-      }),
-      prisma.address.count({ where }),
-    ]);
-
-    return {
-      data: addresses as Address[],
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
-  } catch (error) {
-    console.error('Error getting addresses:', error);
-    throw error;
-  }
-};
-
-/**
- * Update address by ID
- */
-export const updateAddress = async (id: string, data: UpdateAddress): Promise<Address> => {
-  try {
-    // Check if address exists
-    const existingAddress = await prisma.address.findUnique({
-      where: { id },
-    });
-
-    if (!existingAddress) {
-      throw new Error('Address not found');
-    }
-
-    // If setting this address as default, unset other default addresses for this user
-    if (data.isDefault === true) {
-      await prisma.address.updateMany({
-        where: { userId: existingAddress.userId, isDefault: true, NOT: { id } },
-        data: { isDefault: false },
-      });
-    }
-
-    // Prepare update data
-    const updateData: Prisma.AddressUpdateInput = {};
-
-    if (data.recipientName !== undefined) updateData.recipientName = data.recipientName;
-    if (data.recipientPhone !== undefined) updateData.recipientPhone = data.recipientPhone;
-    if (data.streetAddress !== undefined) updateData.streetAddress = data.streetAddress;
-    if (data.ward !== undefined) updateData.ward = data.ward;
-    if (data.district !== undefined) updateData.district = data.district;
-    if (data.city !== undefined) updateData.city = data.city;
-    if (data.country !== undefined) updateData.country = data.country;
-    if (data.lat !== undefined)
-      updateData.lat = data.lat !== null ? new Prisma.Decimal(data.lat) : null;
-    if (data.lng !== undefined)
-      updateData.lng = data.lng !== null ? new Prisma.Decimal(data.lng) : null;
-    if (data.tag !== undefined) updateData.tag = data.tag;
-    if (data.note !== undefined) updateData.note = data.note;
-    if (data.isDefault !== undefined) updateData.isDefault = data.isDefault;
-
-    const address = await prisma.address.update({
-      where: { id },
-      data: updateData,
-    });
-
-    return address as Address;
-  } catch (error) {
-    console.error('Error updating address:', error);
-    throw error;
-  }
-};
-
-/**
- * Delete address by ID
- */
-export const deleteAddress = async (id: string): Promise<void> => {
-  try {
-    await prisma.address.delete({
-      where: { id },
-    });
-  } catch (error) {
-    console.error('Error deleting address:', error);
-    throw error;
-  }
-};
-
-/**
- * Set address as default
- */
-export const setDefaultAddress = async (id: string): Promise<Address> => {
-  try {
-    // Get the address to update
-    const address = await prisma.address.findUnique({
-      where: { id },
-    });
-
-    if (!address) {
-      throw new Error('Address not found');
-    }
-
-    // Unset other default addresses for this user
-    await prisma.address.updateMany({
-      where: { userId: address.userId, isDefault: true, NOT: { id } },
-      data: { isDefault: false },
-    });
-
-    // Set this address as default
-    const updatedAddress = await prisma.address.update({
-      where: { id },
-      data: { isDefault: true },
-    });
-
-    return updatedAddress as Address;
-  } catch (error) {
-    console.error('Error setting default address:', error);
-    throw error;
-  }
-};
-
-/**
- * Get user's default address
- */
-export const getDefaultAddress = async (userId: string): Promise<Address | null> => {
-  try {
-    const address = await prisma.address.findFirst({
-      where: { userId, isDefault: true },
-    });
-
-    return address as Address | null;
-  } catch (error) {
-    console.error('Error getting default address:', error);
-    throw error;
-  }
 };

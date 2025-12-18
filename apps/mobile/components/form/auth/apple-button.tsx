@@ -2,7 +2,10 @@ import { supabase } from '@/lib/supabase';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import type { SignInWithIdTokenCredentials } from '@supabase/supabase-js';
 import { router } from 'expo-router';
-import { Platform, Alert } from 'react-native';
+import { Platform, Alert, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { Image } from 'expo-image';
 
 async function onAppleButtonPress() {
   try {
@@ -54,12 +57,45 @@ export function AppleSignInButton() {
   }
 
   return (
-    <AppleAuthentication.AppleAuthenticationButton
-      buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-      cornerRadius={5}
-      style={{ width: 200, height: 44 }}
+    <Button
+      // <AppleAuthentication.AppleAuthenticationButton
+      //   buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+      //   buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+      //   cornerRadius={5}
+      //   style={{ width: 200, height: 44 }}
+      //   onPress={onAppleButtonPress}
+      // />
       onPress={onAppleButtonPress}
-    />
+      // variant="outline"
+      // size="lg"
+      className="bg-white w-full border border-border active:bg-white/90"
+    >
+      <Image
+        source={require('public/logos/Apple.png')}
+        style={{ width: 24, height: 24 }}
+      />
+      <Text className="text-black">Apple</Text>
+    </Button>
   );
+}
+
+export function AppleSignInButtonOld() {
+  return (
+    <Button
+      onPress={async () => {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'apple',
+          options: {
+            redirectTo: 'your-app-scheme://auth/callback',
+            skipBrowserRedirect: false,
+          },
+        })
+        if (error) {
+          console.error('Sign in error:', error)
+        }
+      }}
+    >
+      Apple
+    </Button>
+  )
 }

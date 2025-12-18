@@ -293,7 +293,7 @@ export default function HomeScreen() {
       >
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
-          onPress={() => router.push('/(protected)/search')}
+          onPress={() => router.push('/(shared)/search')}
         />
       </HeaderDrawer>
       {/*<HeaderStack*/}

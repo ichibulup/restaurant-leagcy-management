@@ -31,7 +31,8 @@ import {
   CreditCard,
   LogOut,
   Sparkles,
-  Bolt
+  Bolt,
+  LucideIcon
 } from "lucide-react"
 import { AppSidebarUserProps } from "@/constants/interfaces"
 import { useAuthContext } from "@/components/providers/auth";
@@ -41,6 +42,8 @@ import { User } from "@supabase/supabase-js"
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from "@/hooks/use-auth";
 import { formatUserForUI } from "@/lib/auth/get-user-role";
+import { syncUser } from "@/services/sync";
+import { Nav } from "react-day-picker";
 
 interface NavUserDropdownProps {
   // user: {
@@ -53,7 +56,7 @@ interface NavUserDropdownProps {
   //   // fullName?: string
   //   // imageUrl?: string
   // } | null | undefined
-  user: User | null | undefined
+  user?: User | null | undefined
 }
 
 export function NavUserDropdown({
@@ -64,6 +67,7 @@ export function NavUserDropdown({
   const handleLogout = async () => {
     try {
       const supabase = createClient()
+      await syncUser();
       await supabase.auth.signOut()
       router.push('/sign-in')
     } catch (error) {
@@ -73,64 +77,46 @@ export function NavUserDropdown({
     }
   };
 
+  console.log(user)
+
   return (
     <>
       <DropdownMenuLabel className="p-0 font-normal">
         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-          <Avatar className="h-9 w-9 rounded-md">
-            <AvatarImage
-              src={user?.user_metadata?.avatar ?? undefined}
-              alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
-            />
-            <AvatarFallback className="rounded-md" suppressHydrationWarning>
-              {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-              {(user?.user_metadata?.last_name?.charAt(0) ?? 'A').toUpperCase()}
-            </AvatarFallback>
-            {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
-            {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
-            {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
-            {/* <AvatarFallback className="rounded-md">CN</AvatarFallback> */}
-          </Avatar>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium" suppressHydrationWarning>
-              {user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`}
-            </span>
-            <span className="truncate text-xs" suppressHydrationWarning>
-              {user?.email}
-            </span>
-            {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
-            {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
-            {/* <span className="truncate font-medium">{user?.name}</span> */}
-            {/* <span className="truncate text-xs">{user?.email}</span> */}
-          </div>
+          <NavAvatar user={user} />
+          <NavName user={user} />
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem className="h-9 gap-3 p-2.5">
-          <BadgeCheck className="h-4 w-4" />
-          <Link href="/setting/information">Tài khoản</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-2.5">
-          <CreditCard className="h-4 w-4" />
-          Thanh toán
-        </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-2.5">
-          <Bell className="h-4 w-4" />
-          Thông báo
-        </DropdownMenuItem>
-        <DropdownMenuItem className="h-9 gap-3 p-2.5">
-          <Bolt className="h-4 w-4" />
-          <Link href="/setting">Cài đặt</Link>
-        </DropdownMenuItem>
+        <NavDropdownItem
+          icon={BadgeCheck}
+          title="Tài khoản"
+          link="/setting/information"
+        />
+        <NavDropdownItem
+          icon={CreditCard}
+          title="Thanh toán"
+          link="/setting/payment"
+        />
+        <NavDropdownItem
+          icon={Bolt}
+          title="Cài đặt"
+          link="/setting"
+        />
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem className="h-9 gap-3 p-2.5" onClick={handleLogout}>
-        {/*   disabled={isLoggingOut} */}
+      <NavDropdownItem
+        icon={LogOut}
+        title="Đăng xuất"
+        action={handleLogout}
+      />
+      {/* <DropdownMenuItem className="h-9 gap-3 p-2.5" onClick={handleLogout}>
+        disabled={isLoggingOut}
         <LogOut className="h-4 w-4" />
-        {/*{isLoggingOut ? 'Logging out...' : 'Log out'}*/}
+        {isLoggingOut ? 'Logging out...' : 'Log out'}
         Đăng xuất
-      </DropdownMenuItem>
+      </DropdownMenuItem> */}
     </>
   );
 }
@@ -176,18 +162,7 @@ export function NavUser({
                 size="icon"
                 className="h-9 p-0 cursor-pointer"
               >
-                <Avatar className="h-9 w-9 rounded-md">
-                  <AvatarImage
-                    src={user?.user_metadata?.avatar ?? undefined}
-                    alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
-                  />
-                  <AvatarFallback className="rounded-md" suppressHydrationWarning>
-                    {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-                  </AvatarFallback>
-                  {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
-                  {/* <AvatarImage src={user?.avatar!} alt={`${user?.name}`} /> */}
-                  {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
-                </Avatar>
+                <NavAvatar user={user} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -211,30 +186,8 @@ export function NavUser({
                       size="lg"
                       className="h-14 data-[active=true]:bg-professional-main/24 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                     >
-                      <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage
-                          src={user?.user_metadata?.avatar ?? undefined}
-                          alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
-                        />
-                        <AvatarFallback className="bg-professional-main rounded-md" suppressHydrationWarning>
-                          {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-                        </AvatarFallback>
-                        {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
-                        {/* <AvatarImage src={user?.avatar!} alt={`${user?.name}`} /> */}
-                        {/* <AvatarFallback className="bg-professional-main rounded-md">JG</AvatarFallback> */}
-                        {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
-                        {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
-                      </Avatar>
-                      <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium" suppressHydrationWarning>
-                          {user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`}
-                        </span>
-                        <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
-                        {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
-                        {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
-                        {/* <span className="truncate font-medium">{user?.name}</span> */}
-                        {/* <span className="truncate text-xs">{user?.email}</span> */}
-                      </div>
+                      <NavAvatar user={user} />
+                      <NavName user={user} />
                       <ChevronsUpDown className="ml-auto size-4" />
                     </SidebarMenuButton>
                   ) : size === "icon" ? (
@@ -242,27 +195,8 @@ export function NavUser({
                       size="default"
                       className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-9 md:p-0"
                     >
-                      <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage
-                          src={user?.user_metadata?.avatar ?? undefined}
-                          alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
-                        />
-                        <AvatarFallback className="bg-professional-main rounded-md" suppressHydrationWarning>
-                          {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-                        </AvatarFallback>
-                        {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
-                        {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
-                        {/* <AvatarImage src={nullToUndefined(user?.avatar)} alt={nullToUndefined(user?.name)} /> */}
-                        {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
-                      </Avatar>
-                      <div className="grid flex-1 text-left text-sm leading-tight">
-                        <span className="truncate font-medium" suppressHydrationWarning>{user?.user_metadata?.first_name} {user?.user_metadata?.last_name}</span>
-                        <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
-                        {/* <span className="truncate font-medium">{user?.username || user?.fullName}</span> */}
-                        {/* <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span> */}
-                        {/* <span className="truncate font-medium">{user?.name}</span> */}
-                        {/* <span className="truncate text-xs">{user?.email}</span> */}
-                      </div>
+                      <NavAvatar user={user} />
+                      <NavName user={user} />
                       <ChevronsUpDown className="ml-auto size-4" />
                     </SidebarMenuButton>
                   ) : (
@@ -270,31 +204,10 @@ export function NavUser({
                       <SidebarMenuButton
                         className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground h-9 md:p-0"
                       >
-                        <Avatar className="h-9 w-9 rounded-md">
-                          <AvatarImage
-                            src={user?.user_metadata?.avatar ?? undefined}
-                            alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
-                          />
-                          <AvatarFallback className="rounded-md" suppressHydrationWarning>
-                            {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="grid flex-1 text-left text-sm leading-tight">
-                          <span className="truncate font-medium" suppressHydrationWarning>{user?.user_metadata?.first_name} {user?.user_metadata?.last_name}</span>
-                          <span className="truncate text-xs" suppressHydrationWarning>{user?.email}</span>
-                        </div>
+                        <NavAvatar user={user} />
+                        <NavName user={user} />
                         <ChevronsUpDown className="ml-auto size-4" />
                       </SidebarMenuButton>
-                      {/* <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 p-0 cursor-pointer"
-                      >
-                        <Avatar className="h-9 w-9 rounded-md">
-                          <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />
-                          <AvatarFallback className="rounded-md">JG</AvatarFallback>
-                        </Avatar>
-                      </Button> */}
                     </>
                   )}
                 </DropdownMenuTrigger>
@@ -314,6 +227,87 @@ export function NavUser({
       ) : (
         <></>
       )}
+    </>
+  )
+}
+
+export function NavAvatar({
+  user,
+}: {
+  user?: User | null | undefined
+}) {
+  return (
+    <>
+      <Avatar className="h-9 w-9 rounded-md">
+        {user ? (
+          <>
+            <AvatarImage
+              src={user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? undefined}
+              alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
+            />
+            <AvatarFallback className="bg-professional-main/24 rounded-md" suppressHydrationWarning>
+              {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
+              {(user?.user_metadata?.last_name?.charAt(0) ?? 'A').toUpperCase()}
+            </AvatarFallback>
+            {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
+            {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
+            {/* <AvatarImage src={nullToUndefined(user?.avatar_url)} alt={nullToUndefined(user?.name)} /> */}
+            {/* <AvatarFallback className="rounded-lg">WD</AvatarFallback> */}
+          </>
+        ) : (
+          <>
+            {/* <AvatarImage src={user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? undefined} alt={`${user?.user_metadata?.name}`} /> */}
+            <AvatarFallback className="rounded-md">VA</AvatarFallback>
+          </>
+        )}
+      </Avatar>
+    </>
+  )
+}
+
+export function NavName({
+  user,
+}: {
+  user?: User | null | undefined
+}) {
+  return (
+    <>
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium" suppressHydrationWarning>
+          {user ? (
+            user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`
+          ) : (
+            "Visitor"
+          )}
+        </span>
+        <span className="truncate text-xs" suppressHydrationWarning>
+          {user ? user.email : "user@gorth.org"}
+        </span>
+      </div>
+    </>
+  )
+}
+
+export function NavDropdownItem({
+  icon: Icon,
+  title,
+  link,
+  action
+}: {
+  icon: LucideIcon;
+  title: string;
+  link?: string;
+  action?: () => void;
+}) {
+  return (
+    <>
+      <DropdownMenuItem
+        className="h-9 gap-3 p-2.5"
+        onClick={action}
+      >
+        <Icon className="h-4 w-4" />
+        {link ? <Link href={link}>{title}</Link> : <span>{title}</span>}
+      </DropdownMenuItem>
     </>
   )
 }
