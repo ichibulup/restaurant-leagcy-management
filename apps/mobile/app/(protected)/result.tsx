@@ -10,7 +10,7 @@ export default function ResultScreen() {
       <HeaderStack>
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
-          onPress={() => router.replace('/(protected)/search')}
+          onPress={() => router.replace('/(shared)/search')}
         />
       </HeaderStack>
     </>

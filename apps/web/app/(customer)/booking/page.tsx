@@ -8,12 +8,14 @@ import { CheckCircle, Clock, Users, MapPin, Phone, AlertCircle } from "lucide-re
 import { ReservationForm } from "@/components/form/mock/restaurant"
 import { TextBanner } from "@/components/layout/banner"
 import { useGetAllRestaurantsQuery } from "@/state/api"
+import { useAuth } from "@/hooks/use-auth"
 
 export default function BookingPage() {
+  const { user } = useAuth()
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("")
-  
+
   // Fetch restaurants data
   const { data: restaurants = [] } = useGetAllRestaurantsQuery()
   

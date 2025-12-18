@@ -44,7 +44,7 @@ import { Separator } from "@/components/ui/separator";
 // import { logout as logoutAction } from "@/store/slices/userSlice";
 // import { useLogoutMutation } from "@/state/api";
 import { SearchBarHolder } from "@/components/elements/search-bar";
-import { NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
+import { NavAvatar, NavDropdownItem, NavName, NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
 import { navigation, appGlobal } from "@/constants/constants";
 import { CartButton } from "@/components/elements/cart";
 import { NotifyButton } from "@/components/elements/notify";
@@ -180,8 +180,8 @@ export function Navbar() {
                       <NavigationMenuTrigger className="text-base bg-transparent">
                         {item.title}
                       </NavigationMenuTrigger>
-                      <NavigationMenuContent>
-                        <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2">
+                      <NavigationMenuContent className="p-1 w-80">
+                        <ul className="grid gap-1 md:w-[500px] md:grid-cols-2 rounded-md">
                           {item.children.map((child) => (
                             <li key={child.title}>
                               <NavigationMenuLink asChild>
@@ -330,15 +330,8 @@ export function Navbar() {
 
             {/* Theme Toggle */}
             <ModeToggle />
+            {/* Theme Custom */}
             <Customizer />
-
-            {/* <Link
-              href="/favorite"
-            >
-              <Button variant="ghost" size="icon" className="cursor-pointer">
-                <Heart className="h-6 w-6" />
-              </Button>
-            </Link> */}
 
             {/* <Tooltip>
               <TooltipTrigger asChild>
@@ -350,72 +343,9 @@ export function Navbar() {
             </Tooltip> */}
             {/* Notifications */}
             <NotifyButton/>
-            {/*<DropdownMenu>*/}
-            {/*  <DropdownMenuTrigger asChild>*/}
-            {/*    <Button variant="ghost" size="icon" className="relative">*/}
-            {/*      <Bell className="h-6 w-6" />*/}
-            {/*      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] text-white">*/}
-            {/*        8*/}
-            {/*      </span>*/}
-            {/*    </Button>*/}
-            {/*  </DropdownMenuTrigger>*/}
-            {/*  <DropdownMenuContent align="end" className="w-80">*/}
-            {/*    <DropdownMenuLabel>Thông báo</DropdownMenuLabel>*/}
-            {/*    <DropdownMenuSeparator />*/}
-            {/*    <div className="max-h-[320px] overflow-auto">*/}
-            {/*      <DropdownMenuItem className="flex flex-col items-start gap-1">*/}
-            {/*        <div className="flex items-center gap-2">*/}
-            {/*          <span className="font-medium">Tin nhắn mới</span>*/}
-            {/*          <span className="text-xs text-muted-foreground">1h ago</span>*/}
-            {/*        </div>*/}
-            {/*        <p className="text-sm text-muted-foreground">Bạn có tin nhắn mới từ Natalie</p>*/}
-            {/*      </DropdownMenuItem>*/}
-            {/*      <DropdownMenuItem className="flex flex-col items-start gap-1">*/}
-            {/*        <div className="flex items-center gap-2">*/}
-            {/*          <span className="font-medium">Tin nhắn mới</span>*/}
-            {/*          <span className="text-xs text-muted-foreground">1h ago</span>*/}
-            {/*        </div>*/}
-            {/*        <p className="text-sm text-muted-foreground">Bạn có tin nhắn mới từ Natalie</p>*/}
-            {/*      </DropdownMenuItem>*/}
-            {/*       Add more notification items */}
-            {/*    </div>*/}
-            {/*  </DropdownMenuContent>*/}
-            {/*</DropdownMenu>*/}
-
             {/* Carts */}
             <CartButton/>
-            {/*<DropdownMenu>*/}
-            {/*  <DropdownMenuTrigger asChild>*/}
-            {/*    <Button variant="ghost" size="icon" className="relative">*/}
-            {/*      <ShoppingCart className="h-6 w-6" />*/}
-            {/*      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] text-white">*/}
-            {/*        {99}*/}
-            {/*      </span>*/}
-            {/*    </Button>*/}
-            {/*  </DropdownMenuTrigger>*/}
-            {/*  <DropdownMenuContent align="end" className="w-80">*/}
-            {/*    <DropdownMenuLabel>Giỏ hàng</DropdownMenuLabel>*/}
-            {/*    <DropdownMenuSeparator />*/}
-            {/*    <div className="max-h-[360px] overflow-auto">*/}
-            {/*      <DropdownMenuItem className="flex flex-col items-start gap-1">*/}
-            {/*        <div className="flex items-center gap-2">*/}
-            {/*          <span className="font-medium">New Message</span>*/}
-            {/*          <span className="text-xs text-muted-foreground">1h ago</span>*/}
-            {/*        </div>*/}
-            {/*        <p className="text-sm text-muted-foreground">You have new message from Natalie</p>*/}
-            {/*      </DropdownMenuItem>*/}
-            {/*      <DropdownMenuItem className="flex flex-col items-start gap-1">*/}
-            {/*        <div className="flex items-center gap-2">*/}
-            {/*          <span className="font-medium">New Message</span>*/}
-            {/*          <span className="text-xs text-muted-foreground">1h ago</span>*/}
-            {/*        </div>*/}
-            {/*        <p className="text-sm text-muted-foreground">You have new message from Natalie</p>*/}
-            {/*      </DropdownMenuItem>*/}
-            {/*       Add more notification items */}
-            {/*    </div>*/}
-            {/*  </DropdownMenuContent>*/}
-            {/*</DropdownMenu>*/}
-
+            {/* Utility */}
             <Utility/>
 
             {user ? (
@@ -425,44 +355,20 @@ export function Navbar() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 p-0 cursor-pointer"
+                      className="h-9 w-9 p-0 cursor-pointer"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
-                        {/*<AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />*/}
-                        <AvatarFallback className="rounded-md">JG</AvatarFallback>
+                        <AvatarImage src={user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? undefined} alt={`${user?.user_metadata?.name}`} />
+                        {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
+                        <AvatarFallback className="rounded-md" suppressHydrationWarning>
+                          {(
+                            user?.user_metadata?.first_name?.charAt(0) ?? "U"
+                          ).toUpperCase()}
+                          {(user?.user_metadata?.last_name?.charAt(0) ?? "A").toUpperCase()}
+                        </AvatarFallback>
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
-
-                  {/* <div className="flex justify-end items-center">
-                    <SignedOut>
-                      <ClerkSignIn
-                        label="Sign in"
-                        buttonProps={{
-                          variant: "ghost",
-                          size: "sm",
-                          className: "mr-2",
-                        }}
-                      />
-                      <ClerkSignUp
-                        label="Sign Up"
-                        buttonProps={{
-                          size: "sm",
-                          className:
-                            "bg-[#6c47ff] text-ceramic-white rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5",
-                        }}
-                      />
-                    </SignedOut>
-                    <SignedIn>
-                      <UserButton 
-                        userProfileMode="navigation" 
-                        userProfileUrl="/settings/information"
-                        appearance={{
-                          baseTheme: dark
-                        }}
-                      />
-                    </SignedIn>
-                  </div> */}
                   <DropdownMenuContent
                     className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
                     // side={isMobile ? "bottom" : "right"}
@@ -470,43 +376,6 @@ export function Navbar() {
                     sideOffset={4}
                   >
                     <NavUserDropdown user={user}/>
-                  {/*  <DropdownMenuLabel className="p-0 font-normal">*/}
-                  {/*    <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">*/}
-                  {/*      <Avatar className="h-8 w-8 rounded-md">*/}
-                  {/*        <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} />*/}
-                  {/*        <AvatarFallback className="rounded-md">JG</AvatarFallback>*/}
-                  {/*      </Avatar>*/}
-                  {/*      <div className="grid flex-1 text-left text-sm leading-tight">*/}
-                  {/*        <span className="truncate font-medium">{user?.username || user?.fullName}</span>*/}
-                  {/*        <span className="truncate text-xs">{user?.emailAddresses?.[0]?.emailAddress}</span>*/}
-                  {/*      </div>*/}
-                  {/*    </div>*/}
-                  {/*  </DropdownMenuLabel>*/}
-                  {/*  <DropdownMenuSeparator />*/}
-                  {/*  <DropdownMenuGroup>*/}
-                  {/*    <DropdownMenuItem>*/}
-                  {/*      <BadgeCheck className="mr-2 h-4 w-4" />*/}
-                  {/*      <Link href="/settings/information">Tài khoản</Link>*/}
-                  {/*    </DropdownMenuItem>*/}
-                  {/*    <DropdownMenuItem>*/}
-                  {/*      <CreditCard className="mr-2 h-4 w-4" />*/}
-                  {/*      Thanh toán*/}
-                  {/*    </DropdownMenuItem>*/}
-                  {/*    <DropdownMenuItem>*/}
-                  {/*      <Bell className="mr-2 h-4 w-4" />*/}
-                  {/*      Thông báo*/}
-                  {/*    </DropdownMenuItem>*/}
-                  {/*    <DropdownMenuItem>*/}
-                  {/*      <Bolt className="mr-2 h-4 w-4" />*/}
-                  {/*      <Link href="/settings">Cài đặt</Link>*/}
-                  {/*    </DropdownMenuItem>*/}
-                  {/*  </DropdownMenuGroup>*/}
-                  {/*  <DropdownMenuSeparator />*/}
-                  {/*  <DropdownMenuItem onClick={handleLogout}>/!*   disabled={isLoggingOut} *!/*/}
-                  {/*    <LogOut className="mr-2 h-4 w-4" />*/}
-                  {/*    /!*{isLoggingOut ? 'Logging out...' : 'Log out'}*!/*/}
-                  {/*    Đăng xuất*/}
-                  {/*  </DropdownMenuItem>*/}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
@@ -526,26 +395,22 @@ export function Navbar() {
                   >
                     <DropdownMenuLabel className="p-0 font-normal">
                       <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                        <Avatar className="h-8 w-8 rounded-lg">
-                          {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
-                          <AvatarFallback className="rounded-lg">VT</AvatarFallback>
-                        </Avatar>
-                        <div className="grid flex-1 text-left text-sm leading-tight">
-                          <span className="truncate font-medium">user</span>
-                          <span className="truncate text-xs">Visitor</span>
-                        </div>
+                        <NavAvatar />
+                        <NavName />
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                      <DropdownMenuItem>
-                        <LogIn className="mr-2 h-4 w-4" />
-                        <Link href="/sign-in">Đăng nhập</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <KeySquare className="mr-2 h-4 w-4" />
-                        <Link href="/sign-up">Đăng ký</Link>
-                      </DropdownMenuItem>
+                      <NavDropdownItem
+                        icon={LogIn}
+                        title="Đăng nhập"
+                        link="/sign-in"
+                      />
+                      <NavDropdownItem
+                        icon={KeySquare}
+                        title="Đăng ký"
+                        link="/sign-up"
+                      />
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>

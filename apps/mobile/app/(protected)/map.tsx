@@ -144,7 +144,8 @@ export default function Map() {
       {/*<View className="absolute top-0 left-0 right-0 z-50 bg-transparent pt-16 pb-4 px-4 border-b border-transparent">*/}
         <View className="flex-row items-center justify-between gap-3">
           <Button
-            onPress={() => router.back()}
+            onPress={() => router.replace('/(main)/home')}
+            // onPress={() => router.back()}
             size="icon"
             variant="ghost"
             className="rounded-full p-4">

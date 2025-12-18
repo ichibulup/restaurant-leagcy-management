@@ -4,7 +4,7 @@ import { createClient, processLock } from '@supabase/supabase-js'
 
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL!,
-  process.env.EXPO_PUBLIC_SUPABASE_KEY!,
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
   {
     auth: {
       storage: AsyncStorage,
@@ -13,4 +13,22 @@ export const supabase = createClient(
       detectSessionInUrl: false,
       lock: processLock,
     },
-  })
+  }
+)
+
+// import 'react-native-url-polyfill/auto'
+// import { createClient as createMobileClient } from '@supabase/supabase-js'
+// import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// export const supabase = createMobileClient(
+//   process.env.EXPO_PUBLIC_SUPABASE_URL!,
+//   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
+//   {
+//     auth: {
+//       storage: AsyncStorage,
+//       autoRefreshToken: true,
+//       persistSession: true,
+//       detectSessionInUrl: false,
+//     },
+//   }
+// );

@@ -70,9 +70,10 @@ export const DevicePlatform = z.enum(["ios", "android", "web", "desktop"]);
 // Dùng cho cập nhật hồ sơ người dùng
 export const updateProfileSchema = z.object({
   userId: z.string().uuid(),
+  email: z.string().email().optional(),
   firstName: z.string().trim().min(1).optional(),
   lastName: z.string().trim().min(1).optional(),
-  fullName: z.string().trim().min(1).optional(),
+  username: z.string().trim().min(1).optional(),
   avatarUrl: z.string().url().optional(),
   phoneCode: z.string().max(8).optional(),
   phoneNumber: z.string().max(20).optional(),

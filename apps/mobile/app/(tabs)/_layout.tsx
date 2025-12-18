@@ -21,27 +21,29 @@ import { HeaderStack } from '@/components/layout/header';
 // import { IconSymbol } from '@/components/element/icon-symbol';
 // import { Colors } from '@/lib/color';
 // import { useColorScheme } from '@/hooks/use-color-scheme';
-import { THEME } from "@/lib/theme";
+import { THEME } from '@/lib/color';
+// import { THEME } from '@/lib/theme';
 import { useColorScheme } from 'nativewind';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
-import { DrawerMainContent } from '@/components/element/drawer-content';
+import { DrawerGuestContent } from '@/components/element/drawer-content';
 import {
   Home,
-  UtensilsCrossed,
-  Bell,
+  Menu,
   MessageCircle,
   User,
-  Search,
-  Menu
-} from "lucide-react-native";
-import { useNotifications } from '@/hooks/notification-context';
+  Info,
+  Building2,
+  Bell,
+  Newspaper,
+} from 'lucide-react-native';
+// import { useNotifications } from '@/hooks/notification-context';
 
 export default function TabsLayout() {
   return (
     <>
       <Drawer.Navigator
-        drawerContent={DrawerMainContent}
+        drawerContent={DrawerGuestContent}
         screenOptions={{
           // header: () => <DrawerContent />,
           headerShown: false,
@@ -70,7 +72,7 @@ export default function TabsLayout() {
 function DrawerComponent() {
   const { colorScheme } = useColorScheme();
   const navigation = useNavigation();
-  const { unreadCount } = useNotifications();
+  // const { unreadCount } = useNotifications();
 
   const toggleDrawer = () => {
     navigation.dispatch(DrawerActions.toggleDrawer());
@@ -133,24 +135,31 @@ function DrawerComponent() {
 
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].foreground,
+          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].professionalMain,
           tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
           // tabBarShowLabel: false,
-          animation: "shift",
-          tabBarLabelStyle: {
-            fontSize: 9,
-            // fontWeight: 500,
-            marginTop: 4,
-          },
-          tabBarIconStyle: {
-            marginTop: 8,
-          },
+          animation: 'shift',
           headerShown: false,
           tabBarButton: HapticTab,
           // tabBarBackground: TabBarBackground,
           tabBarStyle: {
-
-          }
+            height: 88,
+          },
+          tabBarLabelStyle: {
+            fontSize: 10,
+            // fontWeight: 500,
+            marginTop: 4,
+          },
+          tabBarIconStyle: {
+            marginTop: 4,
+          },
+          tabBarBadgeStyle: {
+            fontSize: 10,
+          },
+          tabBarItemStyle: {
+            // padding: 10
+            // marginBottom: 16
+          },
           // tabBarStyle: Platform.select({
           //   ios: {
           //     // Use a transparent background on iOS to show the blur effect
@@ -163,7 +172,7 @@ function DrawerComponent() {
           // }),
         }}>
         <Tabs.Screen
-          name="index"
+          name="guest"
           options={{
             title: 'Trang chủ',
             tabBarIcon: ({ color }) => <Icon as={Home} color={color} size={24} />,
@@ -171,40 +180,40 @@ function DrawerComponent() {
               // backgroundColor: 'red',
               color: 'white',
             },
-            tabBarBadge: 1,
+            // tabBarBadge: 1,
           }}
         />
         <Tabs.Screen
-          name="menu"
+          name="overview"
+          options={{
+            title: 'Giới thiệu',
+            tabBarIcon: ({ color }) => <Icon as={Info} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="restaurant-list"
+          options={{
+            title: 'Nhà hàng',
+            tabBarIcon: ({ color }) => <Icon as={Building2} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="menu-list"
           options={{
             title: 'Thực đơn',
-            tabBarIcon: ({ color }) => <Icon as={UtensilsCrossed} color={color} size={24} />,
+            tabBarIcon: ({ color }) => <Icon as={Newspaper} color={color} size={24} />,
           }}
         />
         <Tabs.Screen
-          name="order"
-          options={{
-            title: 'Đặt món',
-            tabBarIcon: ({ color }) => <Icon as={UtensilsCrossed} color={color} size={24} />,
-          }}
-        />
-        <Tabs.Screen
-          name="message"
-          options={{
-            title: 'Tin nhắn',
-            tabBarIcon: ({ color }) => <Icon as={MessageCircle} color={color} size={24} />,
-          }}
-        />
-        <Tabs.Screen
-          name="notification"
+          name="guest-notify"
           options={{
             title: 'Thông báo',
             tabBarIcon: ({ color }) => <Icon as={Bell} color={color} size={24} />,
-            tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+            // tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
           }}
         />
         <Tabs.Screen
-          name="profile"
+          name="guest-profile"
           options={{
             title: 'Cá nhân',
             headerShown: false,
@@ -213,7 +222,7 @@ function DrawerComponent() {
         />
       </Tabs>
     </>
-  )
+  );
 }
 
 export function TabLayout0() {

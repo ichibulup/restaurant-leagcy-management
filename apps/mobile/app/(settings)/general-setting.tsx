@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ScrollView, View, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Label } from '@/components/ui/label';
@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Switch } from '@/components/ui/switch';
 import { HeaderStack } from '@/components/layout/header';
 import { SettingAction } from '@/lib/utils/renderers';
-import { useAuthContext } from '@/components/providers/auth';
+// import { useAuthContext } from '@/components/providers/auth';
 import {
   ArrowLeft,
   LogOut,
@@ -39,12 +39,17 @@ import {
 import { useColorScheme } from 'nativewind';
 import * as Haptics from 'expo-haptics';
 import { SignOutElement } from '@/components/form/auth/sign-out-button';
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 export default function GeneralSetting() {
   const router = useRouter();
   const [biometricEnabled, setBiometricEnabled] = React.useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
   const { colorScheme, toggleColorScheme } = useColorScheme();
+  const { session, profile, user, isLoggedIn, isLoading } = useAuthContext();
+  
+  // Do NOT navigate from here - let _layout.tsx + Stack.Protected handle routing
+  // Navigation from here causes conflicts with the guard system
 
   const toggleBiometric = (checked: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

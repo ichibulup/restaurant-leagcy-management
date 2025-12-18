@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
@@ -15,18 +15,111 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LogOut, } from 'lucide-react-native';
-import { useAuthContext } from '@/components/providers/auth';
-import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase"
+import axios from 'axios';
 
 export function SignOutElement() {
+	const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
 	const logout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.push('/(auth)/sign-in')
+		// try {
+		// 	setIsLoading(true)
+		// 	const { error } = await supabase.auth.signOut()
+		// 	if (error) {
+		// 		console.error('Error signing out:', error)
+		// 	} else {
+		// 		router.replace('/(auth)/sign-in')
+		// 	}
+		// } catch (error) {
+		// 	console.error('Error during sign out:', error)
+		// } finally {
+		// 	setIsLoading(false)
+		// }
+
+		// await supabase.auth.signOut()
+    // // router.replace('/')
+    // router.replace('/(auth)/sign-in')
+		// try {
+		// 	await axios.post('/api/auth/demo', {}, {
+		// 		withCredentials: true,
+		// 	});
+		// 	console.log('✅ User synced to backend');
+		// } catch (error) {
+		// 	console.error('❌ Failed to sync user:', error);
+		// }
+
+		setIsLoading(true)
+
+    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+
+    try {
+      // Get current session before signing out
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      // Optionally sync logout to backend if session exists
+      if (session?.access_token) {
+        try {
+          await axios.post(`${apiUrl}/api/auth/demo`, {}, {
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+            },
+            withCredentials: true,
+          })
+          console.log('✅ Logout synced to backend')
+        } catch (error) {
+          console.error('❌ Failed to sync logout:', error)
+        }
+      }
+
+      // Sign out from Supabase
+      await supabase.auth.signOut()
+      
+      // Navigate to sign-in
+      router.replace('/(tabs)/guest')
+      // router.replace('/(auth)/sign-in')
+    } catch (error) {
+      console.error('❌ Sign out error:', error)
+    } finally {
+      setIsLoading(false)
+    }
   }
+
+	const handleLogout = async () => {
+    // try {
+    //   await supabase.auth.signOut();
+    //   router.push("/sign-in");
+    // } catch (error) {
+    //   console.error("Logout error:", error);
+    //   // Fallback: redirect to home page anyway
+    //   router.push("/");
+    // }
+		setIsLoading(true)
+
+    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+
+    try {
+			try {
+				await axios.post(`${apiUrl}/api/auth/sync`, {}, {
+					withCredentials: true,
+				})
+				console.log('✅ Logout synced to backend')
+			} catch (error) {
+				console.error('❌ Failed to sync logout:', error)
+			}
+
+      // Sign out from Supabase
+      await supabase.auth.signOut()
+      
+      // Navigate to sign-in
+      router.replace('/(tabs)/guest')
+      // router.replace('/(auth)/sign-in')
+    } catch (error) {
+      console.error('❌ Sign out error:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  };
 
 	return (
 		<>
@@ -34,6 +127,7 @@ export function SignOutElement() {
 				<AlertDialogTrigger asChild>
 					<Button
 						// onPress={handleSignOut}
+						disabled={isLoading}
 						variant="default"
 						className="flex justify-center items-center"
 					>

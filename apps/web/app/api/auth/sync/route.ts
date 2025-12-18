@@ -1,10 +1,10 @@
-import { createClient } from '@/lib/supabase/server'
+import { createServer } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import axios from 'axios'
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient()
+    const supabase = await createServer()
 
     // Get the current user from Supabase Auth
     const {

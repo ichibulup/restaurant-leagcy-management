@@ -24,6 +24,7 @@ import { AppleSignInButton } from '@/components/form/auth/apple-button';
 import { loginSchema, type LoginInput } from "@/schemas/auth";
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useSyncQuery } from '@/state/api';
+import axios from 'axios';
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -52,20 +53,62 @@ export function LoginForm() {
     setIsLoading(true);
     setError(null);
 
+    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: { session }, error } = await supabase.auth.signInWithPassword({
         email: data.identifier,
         password: data.password,
       });
       if (error) throw error;
-      router.push('/(auth)/sign-in');
+      router.replace('/');
 
-      await sync.refetch();
+      if (session?.access_token) {
+        try {
+          await axios.post(`${apiUrl}/api/auth/demo`, {}, {
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+            },
+            withCredentials: true,
+          })
+          console.log('✅ User synced to backend')
+        } catch (error) {
+          console.error('❌ Failed to sync user:', error)
+        }
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setIsLoading(false);
     }
+
+    // try {
+    //   const { data: authData, error } = await supabase.auth.signInWithPassword({
+    //     email: data.identifier,
+    //     password: data.password,
+    //   });
+    //   if (error) throw error;
+    //   router.replace('/');
+
+    //   // Sync user to backend with access token
+    //   if (authData.session?.access_token) {
+    //     try {
+    //       await axios.post('http://localhost:8081/api/auth/sync', {}, {
+    //         headers: {
+    //           'Authorization': `Bearer ${authData.session.access_token}`,
+    //         },
+    //         withCredentials: true,
+    //       });
+    //       console.log('✅ User synced to backend');
+    //     } catch (error) {
+    //       console.error('❌ Failed to sync user:', error);
+    //     }
+    //   }
+    // } catch (error: unknown) {
+    //   setError(error instanceof Error ? error.message : 'An error occurred');
+    // } finally {
+    //   setIsLoading(false);
+    // }
   };
 
   const onEmailSubmitEditing = () => {
@@ -356,7 +399,7 @@ export function SignInForm() {
                     size="sm"
                     className="web:h-fit ml-auto h-4 px-1 py-0 sm:h-4"
                     onPress={() => {
-                      router.push('/forgot-password');
+                      router.push('/(auth)/forgot-password');
                     }}
                     disabled={isLoading}
                   >

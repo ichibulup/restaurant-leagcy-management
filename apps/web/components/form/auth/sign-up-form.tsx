@@ -33,7 +33,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
 import { Separator } from "@/components/ui/separator";
-import { useSyncQuery } from "@/state/api";
+// import { useSyncQuery } from "@/state/api";
 
 export function RegisterForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
   const [showPassword, setShowPassword] = useState(false);
@@ -45,7 +45,7 @@ export function RegisterForm({ className, ...props }: React.ComponentPropsWithou
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
-  const sync = useSyncQuery()
+  // const sync = useSyncQuery()
 
   const {
     register,
@@ -99,7 +99,7 @@ export function RegisterForm({ className, ...props }: React.ComponentPropsWithou
       });
       if (error) throw error
 
-      await sync.refetch();
+      // await sync.refetch();
       router.push('/sign-up/success')
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')

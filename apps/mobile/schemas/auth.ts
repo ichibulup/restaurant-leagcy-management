@@ -1,4 +1,5 @@
-import { z } from "zod";
+// import { z } from "zod";
+import * as z from "zod";
 
 // === PHONE NUMBER VALIDATION FOR VIETNAM ===
 const VIETNAM_PHONE_REGEX = /^(\+84|84|0)(3[2-9]|5[689]|7[06-9]|8[1-9]|9[0-46-9])[0-9]{7}$/;
@@ -278,28 +279,28 @@ export const revokeSessionSchema = z.object({
 //   coverUrl: z.string().url().optional()
 // });
 
-export const validateVietnamesePhone = (phone: string): boolean => {
-  const cleaned = cleanVietnamesePhone(phone);
-  return VIETNAM_PHONE_REGEX.test(cleaned);
-};
-
-export const formatVietnamesePhone = (phone: string): string => {
-  const cleaned = cleanVietnamesePhone(phone);
-  // Format: 0xxx xxx xxx
-  if (cleaned.length === 10) {
-    return `${cleaned.slice(0, 4)} ${cleaned.slice(4, 7)} ${cleaned.slice(7)}`;
-  }
-  return cleaned;
-};
-
-// === ERROR MESSAGES ===
-export const ValidationMessages = {
-  REQUIRED: 'Trường này là bắt buộc',
-  INVALID_EMAIL: 'Email không hợp lệ',
-  INVALID_PHONE: 'Số điện thoại không hợp lệ',
-  PASSWORD_TOO_SHORT: 'Mật khẩu phải có ít nhất 8 ký tự',
-  PASSWORD_MISMATCH: 'Mật khẩu xác nhận không khớp',
-  USERNAME_INVALID: 'Tên đăng nhập không hợp lệ',
-  NAME_INVALID: 'Tên chỉ được chứa chữ cái',
-  TERMS_NOT_ACCEPTED: 'Bạn phải đồng ý với điều khoản sử dụng'
-} as const;
+// export const validateVietnamesePhone = (phone: string): boolean => {
+//   const cleaned = cleanVietnamesePhone(phone);
+//   return VIETNAM_PHONE_REGEX.test(cleaned);
+// };
+//
+// export const formatVietnamesePhone = (phone: string): string => {
+//   const cleaned = cleanVietnamesePhone(phone);
+//   // Format: 0xxx xxx xxx
+//   if (cleaned.length === 10) {
+//     return `${cleaned.slice(0, 4)} ${cleaned.slice(4, 7)} ${cleaned.slice(7)}`;
+//   }
+//   return cleaned;
+// };
+//
+// // === ERROR MESSAGES ===
+// export const ValidationMessages = {
+//   REQUIRED: 'Trường này là bắt buộc',
+//   INVALID_EMAIL: 'Email không hợp lệ',
+//   INVALID_PHONE: 'Số điện thoại không hợp lệ',
+//   PASSWORD_TOO_SHORT: 'Mật khẩu phải có ít nhất 8 ký tự',
+//   PASSWORD_MISMATCH: 'Mật khẩu xác nhận không khớp',
+//   USERNAME_INVALID: 'Tên đăng nhập không hợp lệ',
+//   NAME_INVALID: 'Tên chỉ được chứa chữ cái',
+//   TERMS_NOT_ACCEPTED: 'Bạn phải đồng ý với điều khoản sử dụng'
+// } as const;

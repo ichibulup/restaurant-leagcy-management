@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-import { LogoutButton } from '@/components/form/auth/logout-button'
+import { LogoutButton } from '@/components/form/auth/sign-out-button'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function ProtectedPage() {

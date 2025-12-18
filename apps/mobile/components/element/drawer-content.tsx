@@ -232,6 +232,51 @@ export function DrawerDeliveryContent() {
   )
 }
 
+export function DrawerGuestContent() {
+  const router = useRouter();
+
+  return (
+    <>
+      <ScrollView className="bg-background px-4 pb-4 pt-16">
+        <View className="mb-4 flex items-center gap-3">
+          <Card className="w-full items-center justify-center">
+            <Text>Main</Text>
+          </Card>
+        </View>
+        <Button
+          // onPress={iconRightAction}
+          // size="icon"
+          variant="default"
+          className="mb-4">
+          {/*<Icon*/}
+          {/*  as={}*/}
+          {/*  className="size-6"*/}
+          {/*/>*/}
+          <Text>Japtor</Text>
+        </Button>
+        <Button
+          onPress={() => router.push('/(auth)/sign-in')}
+          // size="icon"
+          variant="default"
+          className="mb-4">
+          <Text>Sign in</Text>
+        </Button>
+        <Button
+          onPress={() => router.push('/(auth)/sign-up')}
+          // size="icon"
+          variant="default"
+          className="mb-4">
+          <Text>Sign up</Text>
+        </Button>
+        <Button className="">
+          <Icon as={Settings} size={24} className="text-background" />
+          <Text>Japtor</Text>
+        </Button>
+      </ScrollView>
+    </>
+  );
+}
+
 export function DrawerSettingContent() {
   return (
     <>

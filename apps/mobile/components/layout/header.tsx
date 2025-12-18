@@ -57,7 +57,7 @@ export function HeaderDrawer({
         <View className="flex-row items-center gap-3">
           {shouldShowLeftButton && (
             <>
-              {icon && (
+              {icon ? (
                 <Button
                   onPress={action}
                   size="icon"
@@ -69,6 +69,19 @@ export function HeaderDrawer({
                     size={24}
                     // className="size-6"
                   />
+                </Button>
+              ) : (
+                <Button
+                  disabled
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full p-4"
+                >
+                  {/* <Icon
+                    as={icon!}
+                    size={24}
+                    // className="size-6"
+                  /> */}
                 </Button>
               )}
 
@@ -132,8 +145,7 @@ export function HeaderDrawer({
               ) : (
                 <View className="flex-1" />
               )}
-
-              {icon && (
+              {icon ? (
                 <Button
                   onPress={action}
                   size="icon"
@@ -145,6 +157,19 @@ export function HeaderDrawer({
                     size={24}
                     // className="size-6"
                   />
+                </Button>
+              ) : (
+                <Button
+                  disabled
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full p-4"
+                >
+                  {/* <Icon
+                    as={icon!}
+                    size={24}
+                    // className="size-6"
+                  /> */}
                 </Button>
               )}
             </>
