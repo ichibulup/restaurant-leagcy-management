@@ -17,7 +17,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 
 export function TeamSwitcher({
   teams,

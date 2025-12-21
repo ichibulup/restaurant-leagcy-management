@@ -40,11 +40,11 @@ import { toast } from 'sonner'
 
 // Import form components and services
 import { TableForm } from '@/components/form/mock/restaurant';
-import { ConfirmDialog } from '@/components/elements/confirm-dialog';
+import { ConfirmDialog } from '@/components/element/confirm-dialog';
 import { useAppDispatch } from '@/state/redux';
 import { TableDataColumn } from "@/constants/interfaces"
 import { useGetAllTablesQuery } from '@/state/api'
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 import { StatsBoxProps } from "@/constants/interfaces";
 import { getTableStatus } from "@/lib/general/old/status-utils"
 

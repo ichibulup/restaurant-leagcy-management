@@ -17,7 +17,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 // import { appGlobal } from "@/constants/constants";
 import { AppSidebarProps } from "@/constants/interfaces"
 
@@ -33,8 +33,8 @@ export function AppSidebar({ sidebar, global, user, ...props }: AppSidebarProps)
                 {/* <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"> */}
                   {/* <Command className="size-4" /> */}
                 {/* </div> */}
-                {/* <Image src="/logos/logo.png" alt={global.name} width={40} height={40} /> */}
-                <Image src="/logos/icon.png" alt={global.name} width={36} height={36} />
+                {/* <Image src="/logo/logo.png" alt={global.name} width={40} height={40} /> */}
+                <Image src="/logo/icon.png" alt={global.name} width={36} height={36} />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{global.name}</span>
                   <span className="truncate text-xs">{sidebar.role}</span>

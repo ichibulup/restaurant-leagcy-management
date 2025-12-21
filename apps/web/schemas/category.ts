@@ -26,6 +26,9 @@ export const CategorySchema = z.object({
   isActive: z.boolean().default(true),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
 });
 
 // Create category schema (without auto-generated fields)
@@ -35,7 +38,7 @@ export const CreateCategorySchema = z.object({
   slug: z.string().min(1, "Slug is required").max(120, "Slug must be less than 120 characters")
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens only"),
   description: z.string().optional(),
-  imageUrl: z.string().url("Invalid URL format").nullable().optional(),
+  imageUrl: z.string().url("Invalid URL format").optional(),
   displayOrder: z.number().int().min(0).default(0).optional(),
   isActive: z.boolean().default(true).optional(),
 }).refine(async (data) => {

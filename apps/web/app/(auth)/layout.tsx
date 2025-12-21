@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { GalleryVerticalEnd } from "lucide-react";
-import { useAuthContext } from "@/components/providers/auth";
+import { useAuthContext } from "@/components/provider/auth";
 import "./page.css";
 
 export default function AuthLayout({
@@ -77,7 +77,7 @@ export default function AuthLayout({
                   {/*</div>*/}
                   <div className="flex size-12 items-center justify-center rounded-md">
                     <Image
-                      src="/logos/logo.png"
+                      src="/logo/logo.png"
                       alt="Gorth Inc."
                       width={64}
                       height={64}
@@ -96,13 +96,13 @@ export default function AuthLayout({
             </div>
             <div className="bg-muted relative hidden lg:block">
               {/*<img*/}
-              {/*  src="/backgrounds/placeholder.svg"*/}
+              {/*  src="/background/placeholder.svg"*/}
               {/*  alt="Image"*/}
               {/*  className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"*/}
               {/*/>*/}
               <img
-                // src="/backgrounds/placeholder.svg"
-                src="/avatars/suit-gradient.jpeg"
+                // src="/background/placeholder.svg"
+                src="/avatar/suit-gradient.jpeg"
                 alt="Image"
                 className="absolute inset-0 h-full w-full object-cover brightness-[0.9] dark:invert dark:grayscale"
               />

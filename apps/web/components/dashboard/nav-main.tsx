@@ -23,8 +23,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   useSidebar
-} from "@/components/elements/sidebar";
-import { Badge } from "@/components/elements/badge";
+} from "@/components/element/sidebar";
+import { Badge } from "@/components/element/badge";
 import { cn } from "@/lib/utils";
 
 interface NavMainItem {

@@ -4,7 +4,7 @@ import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DataTable } from "@/components/elements/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Plus, Edit, Trash2, Phone, Mail, MapPin, Building2, Star, CheckCircle, XCircle } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -21,7 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Supplier, SupplierStatus, StatsBoxProps } from "@/constants/interfaces"
-import { StatsBox } from "@/components/elements/stats-box"
+import { StatsBox } from "@/components/element/stats-box"
 import { toast } from "sonner"
 
 // Mock data

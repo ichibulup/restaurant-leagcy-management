@@ -13,10 +13,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { ModeToggle } from "@/components/elements/mode-toggle"
-import { Customizer } from "@/components/elements/customizer"
-import { NotifyButton } from "@/components/elements/notify"
-import { Utility } from "@/components/elements/utility"
+import { ModeToggle } from "@/components/element/mode-toggle"
+import { Customizer } from "@/components/element/customizer"
+import { NotifyButton } from "@/components/element/notify"
+import { Utility } from "@/components/element/utility"
 import { appGlobal } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
 

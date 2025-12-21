@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -39,7 +39,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/components/elements/pill-tabs";
+} from "@/components/element/pill-tabs";
 import {
   Popover,
   PopoverContent,
@@ -82,13 +82,6 @@ import {
   UpdatePromotionSchema
 } from "@/schemas/promotion";
 import {
-  MenuItemInterface,
-  MenuInterface,
-  Category,
-  TableInterface,
-  InventoryItemInterface,
-  ReservationInterface,
-  PromotionInterface,
   CategoryDataColumn,
   IngredientDataColumn
 } from "@/constants/interfaces";
@@ -139,23 +132,18 @@ export function CategoryForm({
   });
 
   // Watch name field to auto-generate slug
-  const watchedName = form.watch("name");
-  React.useEffect(() => {
-    if (mode === "create" && watchedName && !form.getValues("slug")) {
-      const generatedSlug = watchedName.toString()
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, '-')           // Replace spaces with -
-        .replace(/[^\w\-]+/g, '')       // Remove all non-word chars
-        .replace(/\-\-+/g, '-')         // Replace multiple - with single -
-        .replace(/^-+/, '')             // Trim - from start of text
-        .replace(/-+$/, ''); ;
-          form.setValue("slug", generatedSlug);
-        }
-  }, [watchedName, form, mode]);
+  // const watchedName = form.watch("name");
+  // useEffect(() => {
+  //   if (mode === "create" && watchedName && !form.getValues("slug")) {
+  //     const generatedSlug = watchedName.toString()
+  //       .toLowerCase()
+  //       .trim()
+  //         form.setValue("slug", generatedSlug);
+  //       }
+  // }, [watchedName, form, mode]);
 
   // Clear imageUrl when switching to 'none' tab
-  React.useEffect(() => {
+  useEffect(() => {
     if (imageTab === 'none') {
       form.setValue("imageUrl", undefined);
     }
@@ -163,7 +151,7 @@ export function CategoryForm({
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
-      console.log("Submitting category:", data);
+      // console.log("Submitting category:", data);
 
       // Here you would call your API mutation
       // For now, just call onSuccess with the data
@@ -243,7 +231,7 @@ export function CategoryForm({
                           <Input
                             placeholder="ten-danh-muc"
                             {...field}
-                            disabled={mode === "create"}
+                            // disabled={mode === "create"}
                           />
                         </FormControl>
                         <FormMessage />
@@ -251,36 +239,6 @@ export function CategoryForm({
                     )}
                   />
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="parentId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Danh mục cha</FormLabel>
-                      <Select
-                        onValueChange={(value) => field.onChange(value === "root" ? null : value)}
-                        defaultValue={field.value || "root"}
-                        value={field.value || "root"}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Chọn danh mục cha" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="root">Không có (Danh mục gốc)</SelectItem>
-                          {parentOptions.map((category) => (
-                            <SelectItem key={category.id} value={category.id}>
-                              {category.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 <FormField
                   control={form.control}
@@ -351,7 +309,7 @@ export function CategoryForm({
 
           <div className="col-span-1 flex flex-col gap-6">
             <Card>
-              <CardContent className="pt-6">
+              <CardContent className="flex flex-col gap-4">
                 <FormField
                   control={form.control}
                   name="isActive"
@@ -372,35 +330,64 @@ export function CategoryForm({
                     </FormItem>
                   )}
                 />
-              </CardContent>
-            </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Cài đặt hiển thị</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
                 <FormField
                   control={form.control}
-                  name="displayOrder"
+                  name="parentId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">Thứ tự hiển thị</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="0"
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      </FormControl>
+                      <FormLabel>Danh mục cha</FormLabel>
+                      <Select
+                        onValueChange={(value) => field.onChange(value === "root" ? null : value)}
+                        defaultValue={field.value || "root"}
+                        value={field.value || "root"}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Chọn danh mục cha" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="root">Không có (Danh mục gốc)</SelectItem>
+                          {parentOptions.map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
               </CardContent>
             </Card>
+
+            {/*<Card>*/}
+            {/*  <CardHeader>*/}
+            {/*    <CardTitle>Cài đặt hiển thị</CardTitle>*/}
+            {/*  </CardHeader>*/}
+            {/*  <CardContent className="flex flex-col gap-4">*/}
+            {/*    <FormField*/}
+            {/*      control={form.control}*/}
+            {/*      name="displayOrder"*/}
+            {/*      render={({ field }) => (*/}
+            {/*        <FormItem>*/}
+            {/*          <FormLabel className="text-sm font-medium">Thứ tự hiển thị</FormLabel>*/}
+            {/*          <FormControl>*/}
+            {/*            <Input*/}
+            {/*              type="number"*/}
+            {/*              placeholder="0"*/}
+            {/*              {...field}*/}
+            {/*              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}*/}
+            {/*            />*/}
+            {/*          </FormControl>*/}
+            {/*          <FormMessage />*/}
+            {/*        </FormItem>*/}
+            {/*      )}*/}
+            {/*    />*/}
+            {/*  </CardContent>*/}
+            {/*</Card>*/}
           </div>
         </div>
       </form>

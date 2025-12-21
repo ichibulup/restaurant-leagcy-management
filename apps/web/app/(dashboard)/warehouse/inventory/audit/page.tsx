@@ -15,7 +15,7 @@ import {
   DataTable,
   DataTableColumnHeader,
   DataTableSortButton
-} from "@/components/elements/data-table"
+} from "@/components/element/data-table"
 import { InventoryBalance } from "@/constants/interfaces"
 import { useGetInventoryBalancesQuery } from "@/state/api"
 import {

@@ -59,7 +59,7 @@ export default function HomePage() {
           <div className="max-w-4xl mx-auto">
             <div className="flex justify-center mb-8">
               <Image
-                src="/logos/logo.png"
+                src="/logo/logo.png"
                 alt={appGlobal.name}
                 width={120}
                 height={120}
@@ -187,7 +187,7 @@ export default function HomePage() {
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Image
-                    src="/logos/logo.png"
+                    src="/logo/logo.png"
                     alt={appGlobal.name}
                     width={32}
                     height={32}
@@ -346,7 +346,7 @@ export function Home() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Image
-                src="/logos/logo.png"
+                src="/logo/logo.png"
                 alt="Restaurant Chain Management"
                 width={40}
                 height={40}
@@ -560,7 +560,7 @@ export function Home() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <Image
-                  src="/logos/logo.png"
+                  src="/logo/logo.png"
                   alt="Restaurant Chain Management"
                   width={32}
                   height={32}

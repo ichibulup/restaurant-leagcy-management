@@ -23,7 +23,7 @@ import {
   RestaurantStaffRole
 } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 import type { Request, Response } from "express";
 import { createAdministrator } from "@/lib/supabase/admin";
 import jwt from "jsonwebtoken";

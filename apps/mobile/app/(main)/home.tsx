@@ -35,7 +35,7 @@ import { ThemeToggle } from '@/components/element/theme-toggle';
 import { UserMenu } from '@/components/form/auth/user-menu';
 import { Icon } from "@/components/ui/icon";
 import { HeaderDrawer, HeaderStack } from '@/components/layout/header';
-import { useAuthContext } from '@/components/providers/auth';
+import { useAuthContext } from '@/components/provider/auth';
 import { useGetAllMenuItemsQuery } from '@/state/api';
 
 const { width } = Dimensions.get('window');

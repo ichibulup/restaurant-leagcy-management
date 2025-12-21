@@ -4,12 +4,12 @@
     "slug": "gorthenburg",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./public/logos/logo.png",
+    "icon": "./public/logo/logo.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./public/images/splash.png",
+      "image": "./public/image/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -30,7 +30,7 @@
     "android": {
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "foregroundImage": "./public/images/adaptive-icon.png",
+        "foregroundImage": "./public/image/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
       "package": "dev.expo.gorthenburg"
@@ -38,7 +38,7 @@
     "web": {
       "bundler": "metro",
       "output": "server",
-      "favicon": "./public/logos/logo.png"
+      "favicon": "./public/logo/logo.png"
     },
     "plugins": [
       [

@@ -39,7 +39,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react-native";
 import { NotificationProvider, useNotifications } from '@/hooks/notification-context';
-import { useAuthContext } from '@/components/providers/auth';
+import { useAuthContext } from '@/components/provider/auth';
 import { useAuth } from '@/hooks/use-auth';
 import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from '@/lib/auth-helpers';
 

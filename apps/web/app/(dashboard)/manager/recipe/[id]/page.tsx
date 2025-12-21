@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
+import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { CheckCircle, Clock, Edit, MoreHorizontal, Trash2, Utensils, XCircle } from "lucide-react";
 import { RecipeDataColumn } from "@/constants/interfaces";
 import { formatCurrency } from "@/lib/general/old/format-utils";

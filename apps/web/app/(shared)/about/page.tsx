@@ -77,7 +77,7 @@ export default function AboutPage() {
               </div>
               <div className="flex justify-center">
                 <Image
-                  src="/logos/logo.png"
+                  src="/logo/logo.png"
                   alt="About us"
                   width={300}
                   height={300}

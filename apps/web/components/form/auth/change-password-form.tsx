@@ -154,7 +154,7 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
 //               <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
 //                 <div className="flex size-24 items-center justify-center rounded-md">
 //                   <img
-//                     src="/logos/logo.png"
+//                     src="/logo/logo.png"
 //                     alt="Restaurant Chain Management"
 //                     className="w-24 h-24 object-contain"
 //                   />
@@ -213,7 +213,7 @@ export function UpdatePasswordForm({ className, ...props }: React.ComponentProps
 //             <Link href="/apps/web/public" className="flex flex-col items-center gap-2 font-medium">
 //               <div className="flex size-24 items-center justify-center rounded-md">
 //                 <img
-//                   src="/logos/logo.png"
+//                   src="/logo/logo.png"
 //                   alt="Restaurant Chain Management"
 //                   className="w-24 h-24 object-contain"
 //                 />

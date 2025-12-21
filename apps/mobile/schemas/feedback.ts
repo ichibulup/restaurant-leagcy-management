@@ -19,6 +19,10 @@ export const ReviewSchema = z.object({
   respondedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type Review = z.infer<typeof ReviewSchema>;

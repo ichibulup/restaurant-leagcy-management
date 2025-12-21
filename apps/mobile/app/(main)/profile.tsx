@@ -33,7 +33,7 @@ import {
   Pencil,
 } from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
-import { useAuthContext } from "@/components/providers/auth";
+import { useAuthContext } from "@/components/provider/auth";
 import { ActionTile } from "@/lib/utils/renderers";
 import { useColorScheme } from "nativewind";
 import { useAuth } from "@/hooks/use-auth";

@@ -66,7 +66,7 @@ import { toast } from 'sonner';
 
 // Import form components and API hooks
 import { ReservationForm } from '@/components/form/mock/restaurant';
-import { ConfirmDialog } from '@/components/elements/confirm-dialog';
+import { ConfirmDialog } from '@/components/element/confirm-dialog';
 import {
   useGetReservationsQuery,
   useCreateReservationMutation,

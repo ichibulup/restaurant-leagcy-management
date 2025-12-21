@@ -109,7 +109,7 @@ export default function SettingsPage() {
       <Card className="overflow-hidden mb-6 py-0">
         <div className="">{/**user-profile-header-banner */}
           <img
-            src="/backgrounds/profile-banner.png"
+            src="/background/profile-banner.png"
             alt="Banner image"
             className="rounded-top w-full"
           />
@@ -121,7 +121,7 @@ export default function SettingsPage() {
               {/*<Avatar className="user-profile-img block h-auto ms-0 sm:ms-6 rounded-2xl">*/}
               <AvatarImage
                 src={user?.imageUrl}
-                // src="/avatars/waddles.jpeg"
+                // src="/avatar/waddles.jpeg"
                 alt="user image"
                 width={128}
                 height={128}
@@ -130,7 +130,7 @@ export default function SettingsPage() {
               <AvatarFallback className="rounded-none text-2xl font-bold">SW</AvatarFallback>
             </Avatar>
             {/*<Image*/}
-            {/*  src="/avatars/waddles.jpeg"*/}
+            {/*  src="/avatar/waddles.jpeg"*/}
             {/*  alt="user image"*/}
             {/*  width={128}*/}
             {/*  height={128}*/}

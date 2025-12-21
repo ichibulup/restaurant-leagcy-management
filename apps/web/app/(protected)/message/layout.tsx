@@ -1,5 +1,5 @@
 import { MessSidebar } from "@/components/dashboard/mess-sidebar"
-import { ModeToggle } from "@/components/elements/mode-toggle"
+import { ModeToggle } from "@/components/element/mode-toggle"
 import { Copyright } from "@/components/layout/copyright"
 import {
   Breadcrumb,
@@ -13,7 +13,7 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 import {
   Avatar,
   AvatarImage,

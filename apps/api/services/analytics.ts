@@ -11,7 +11,7 @@ import type {
   UpdateUserStatistics,
   UserStatisticsQuery,
 } from '@/schemas/analytics';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

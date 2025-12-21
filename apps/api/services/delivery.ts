@@ -20,7 +20,7 @@ import {
   DeliveryStatisticsQuery,
   DeliveryPerformanceQuery,
 } from '@/schemas/delivery';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // DELIVERY STAFF SERVICES

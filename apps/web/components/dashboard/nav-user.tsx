@@ -22,7 +22,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 import { Button } from "@/components/ui/button";
 import {
   BadgeCheck,
@@ -35,7 +35,7 @@ import {
   LucideIcon
 } from "lucide-react"
 import { AppSidebarUserProps } from "@/constants/interfaces"
-import { useAuthContext } from "@/components/providers/auth";
+import { useAuthContext } from "@/components/provider/auth";
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 // import { UserResource } from "@clerk/types";
 import { User } from "@supabase/supabase-js"
@@ -77,7 +77,7 @@ export function NavUserDropdown({
     }
   };
 
-  console.log(user)
+  // console.log(user)
 
   return (
     <>
@@ -144,7 +144,7 @@ export function NavUser({
   //     imageUrl: "https://example.com/avatar.jpg",
   //   }
   // };
-  console.log("NavUser user:", user);
+  // console.log("NavUser user:", user);
 
   // Helper function để chuyển đổi null thành undefined
   const nullToUndefined = (value: string | null | undefined): string | undefined => {
@@ -270,15 +270,19 @@ export function NavName({
 }: {
   user?: User | null | undefined
 }) {
+  const name = user ? (
+    user?.user_metadata?.full_name || (
+      user?.user_metadata?.first_name && user?.user_metadata?.last_name 
+      ? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}` 
+      : null
+    ) || "User Account"
+  ) : "Visitor Account";
+  
   return (
     <>
       <div className="grid flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium" suppressHydrationWarning>
-          {user ? (
-            user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`
-          ) : (
-            "Visitor"
-          )}
+          {name}
         </span>
         <span className="truncate text-xs" suppressHydrationWarning>
           {user ? user.email : "user@gorth.org"}

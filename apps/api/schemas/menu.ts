@@ -7,7 +7,7 @@ import { z } from 'zod';
 // Base Menu schema
 export const MenuSchema = z.object({
   id: z.string().uuid(),
-  restaurantId: z.string().uuid(),
+  organizationId: z.string().uuid(),
   name: z.string(),
   description: z.string().nullable(),
   isActive: z.boolean(),
@@ -15,11 +15,15 @@ export const MenuSchema = z.object({
   imageUrl: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Menu schema
 export const CreateMenuSchema = z.object({
-  restaurantId: z.string().uuid(),
+  organizationId: z.string().uuid(),
   name: z.string().min(1, 'Menu name is required').max(100, 'Menu name too long'),
   description: z.string().max(500, 'Description too long').optional(),
   isActive: z.boolean().default(true),
@@ -38,7 +42,7 @@ export const UpdateMenuSchema = z.object({
 
 // Menu Query schema
 export const MenuQuerySchema = z.object({
-  restaurantId: z.string().uuid().optional(),
+  organizationId: z.string().uuid().optional(),
   isActive: z.boolean().optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
@@ -54,7 +58,6 @@ export const MenuQuerySchema = z.object({
 // Base MenuItem schema
 export const MenuItemSchema = z.object({
   id: z.string().uuid(),
-  restaurantId: z.string().uuid(),
   menuId: z.string().uuid(),
   categoryId: z.string().uuid().nullable(),
   slug: z.string().nullable(),
@@ -72,11 +75,13 @@ export const MenuItemSchema = z.object({
   deletedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
 });
 
 // Create MenuItem schema
 export const CreateMenuItemSchema = z.object({
-  restaurantId: z.string().uuid(),
   menuId: z.string().uuid(),
   categoryId: z.string().uuid().optional(),
   slug: z.string().min(1).max(100).optional(),
@@ -112,7 +117,6 @@ export const UpdateMenuItemSchema = z.object({
 
 // MenuItem Query schema
 export const MenuItemQuerySchema = z.object({
-  restaurantId: z.string().uuid().optional(),
   menuId: z.string().uuid().optional(),
   categoryId: z.string().uuid().optional(),
   isAvailable: z.boolean().optional(),
@@ -142,6 +146,10 @@ export const RecipeSchema = z.object({
   servingSize: z.number().int().positive().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Recipe schema
@@ -212,6 +220,10 @@ export const OptionGroupSchema = z.object({
   isActive: z.boolean(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create OptionGroup schema
@@ -249,6 +261,10 @@ export const OptionSchema = z.object({
   displayOrder: z.number().int(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Option schema
@@ -315,7 +331,6 @@ export const BulkToggleAvailabilitySchema = z.object({
 
 // Featured items query schema
 export const FeaturedItemsQuerySchema = z.object({
-  restaurantId: z.string().uuid().optional(),
   menuId: z.string().uuid().optional(),
   limit: z.number().int().min(1).max(50).default(10),
 });

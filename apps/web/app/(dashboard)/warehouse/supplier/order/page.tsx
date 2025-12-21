@@ -44,7 +44,7 @@ import {
   TruckIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { StatsBox } from '@/components/elements/stats-box';
+import { StatsBox } from '@/components/element/stats-box';
 // Import form components and API hooks
 import { CreatePurchaseOrderForm } from '@/components/form/mock/warehouse';
 import {

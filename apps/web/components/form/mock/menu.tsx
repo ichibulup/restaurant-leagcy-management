@@ -39,7 +39,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/components/elements/pill-tabs";
+} from "@/components/element/pill-tabs";
 import {
   Popover,
   PopoverContent,
@@ -91,11 +91,7 @@ import {
 import {
   MenuItem,
   Menu,
-  CategoryInterface,
-  TableInterface,
-  InventoryItemInterface,
-  ReservationInterface,
-  PromotionInterface,
+  InventoryItem,
   CategoryDataColumn,
   IngredientDataColumn
 } from "@/constants/interfaces";
@@ -107,13 +103,13 @@ import {
   useCreateReservationMutation,
   useCheckAvailabilityMutation,
   useGetAllCategoriesQuery,
-  useGetAllMenusQuery
+  useGetAllMenusQuery,
+  useGetMeQuery
 } from "@/state/api";
 import { ArrowLeft } from "lucide-react";
 
 export interface MenuItemFormProps {
   mode?: "create" | "update"
-  restaurantId?: string
   menuId?: string
   categoryId?: string
   initialValues?: any
@@ -126,7 +122,7 @@ export interface MenuItemFormProps {
 
 export interface MenuFormProps {
   mode?: "create" | "update"
-  restaurantId?: string
+  organizationId?: string
   initialValues?: Partial<Menu>
   onSuccess?: (data: Menu) => void
   onCancel?: () => void
@@ -138,7 +134,7 @@ export interface InventoryItemFormProps {
   mode?: "create" | "update"
   restaurantId?: string
   initialValues?: IngredientDataColumn
-  onSuccess?: (data: InventoryItemInterface) => void
+  onSuccess?: (data: InventoryItem) => void
   onCancel?: () => void
   submitText?: string
   isLoading?: boolean
@@ -146,7 +142,6 @@ export interface InventoryItemFormProps {
 
 export function MenuItemForm({
   mode = "create",
-  restaurantId,
   menuId,
   categoryId,
   initialValues,
@@ -157,7 +152,9 @@ export function MenuItemForm({
   isLoading = false
 }: MenuItemFormProps) {
   const { data: categories = [] } = useGetAllCategoriesQuery();
-  const { data: menus = [] } = useGetAllMenusQuery();
+  const { data: meData } = useGetMeQuery();
+  const organizationId = meData?.dbUser?.organizationId;
+  const { data: menus = [] } = useGetAllMenusQuery(organizationId ? { organizationId } : undefined);
   
   const [allergens, setAllergens] = useState<string[]>(initialValues?.allergens || []);
   const [dietaryInfo, setDietaryInfo] = useState<string[]>(initialValues?.dietaryInfo || []);
@@ -189,15 +186,14 @@ export function MenuItemForm({
     const form = useForm({
       resolver: zodResolver(schema),
       defaultValues: {
-        restaurantId: restaurantId || initialValues?.restaurantId || "4ac60dce-ce60-4df4-a950-3585cbef426f", // Default or passed prop
         menuId: menuId || initialValues?.menuId || "",
-        categoryId: categoryId || initialValues?.categoryId || "",
+        categoryId: categoryId || initialValues?.categoryId || undefined,
         name: initialValues?.name || "",
         description: initialValues?.description || "",
         price: initialValues?.price !== undefined
           ? (typeof initialValues.price === 'number' ? initialValues.price : Number(initialValues.price || 0))
           : 0,
-        imageUrl: initialValues?.imageUrl || "",
+        imageUrl: initialValues?.imageUrl ?? undefined,
         isAvailable: initialValues?.isAvailable ?? true,
         allergens: initialValues?.allergens || [],
         calories: initialValues?.calories || undefined,
@@ -648,7 +644,7 @@ export function MenuItemForm({
 
 export function MenuForm({
   mode = "create",
-  restaurantId,
+  organizationId,
   initialValues,
   onSuccess,
   onCancel,
@@ -659,7 +655,7 @@ export function MenuForm({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      restaurantId: restaurantId || initialValues?.restaurantId || "4ac60dce-ce60-4df4-a950-3585cbef426f",
+      organizationId: organizationId || (initialValues as any)?.organizationId || "2c41b63e-4a3f-4e96-bb24-9781786ae2cf",
       name: initialValues?.name || "",
       description: initialValues?.description || "",
       isActive: initialValues?.isActive ?? true,

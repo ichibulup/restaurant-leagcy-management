@@ -1,9 +1,32 @@
 import { z } from 'zod';
-import {
-  RevenueReportType,
-  KpiPeriod,
-  AnalyticsEvent,
-} from '@/prisma/generated/client';
+
+// =========================
+// ENUMS
+// =========================
+
+export const RevenueReportType = z.enum(['daily', 'weekly', 'monthly', 'yearly']);
+export const KpiPeriod = z.enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']);
+export const AnalyticsEvent = z.enum([
+  'pageView',
+  'menuItemView',
+  'orderCreated',
+  'orderCompleted',
+  'userRegistration',
+  'reservationCreated',
+  'reviewSubmitted',
+  'searchPerformed',
+  'deliveryAssigned',
+  'deliveryCompleted',
+  'inventoryLow',
+  'supplierOrderCreated',
+  'warehouseReceiptCreated',
+  'warehouseIssueCreated',
+  'staffCheckIn',
+  'staffCheckOut',
+  'paymentProcessed',
+  'voucherUsed',
+  'promotionApplied',
+]);
 
 // =========================
 // REVENUE REPORT SCHEMAS
@@ -13,7 +36,7 @@ export const RevenueReportSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
   reportDate: z.date(),
-  reportType: z.nativeEnum(RevenueReportType),
+  reportType: RevenueReportType,
   totalRevenue: z.number(),
   totalOrders: z.number().int(),
   totalCustomers: z.number().int(),
@@ -25,12 +48,16 @@ export const RevenueReportSchema = z.object({
   paymentBreakdown: z.any().nullable(), // Json
   hourlyBreakdown: z.any().nullable(), // Json
   createdAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export const CreateRevenueReportSchema = z.object({
   restaurantId: z.string().uuid(),
   reportDate: z.coerce.date(),
-  reportType: z.nativeEnum(RevenueReportType),
+  reportType: RevenueReportType,
   totalRevenue: z.number().min(0, 'Total revenue must be non-negative'),
   totalOrders: z.number().int().min(0, 'Total orders must be non-negative').default(0),
   totalCustomers: z.number().int().min(0, 'Total customers must be non-negative').default(0),
@@ -58,7 +85,7 @@ export const UpdateRevenueReportSchema = z.object({
 
 export const RevenueReportQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
-  reportType: z.nativeEnum(RevenueReportType).optional(),
+  reportType: RevenueReportType.optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
   page: z.number().int().min(1).default(1),
@@ -77,8 +104,12 @@ export const KpiMetricSchema = z.object({
   metricName: z.string(),
   metricValue: z.number(),
   metricDate: z.date(),
-  periodType: z.nativeEnum(KpiPeriod),
+  periodType: KpiPeriod,
   createdAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export const CreateKpiMetricSchema = z.object({
@@ -86,20 +117,20 @@ export const CreateKpiMetricSchema = z.object({
   metricName: z.string().min(1, 'Metric name is required').max(100, 'Metric name too long'),
   metricValue: z.number(),
   metricDate: z.coerce.date(),
-  periodType: z.nativeEnum(KpiPeriod),
+  periodType: KpiPeriod,
 });
 
 export const UpdateKpiMetricSchema = z.object({
   metricName: z.string().min(1).max(100).optional(),
   metricValue: z.number().optional(),
   metricDate: z.coerce.date().optional(),
-  periodType: z.nativeEnum(KpiPeriod).optional(),
+  periodType: KpiPeriod.optional(),
 });
 
 export const KpiMetricQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   metricName: z.string().optional(),
-  periodType: z.nativeEnum(KpiPeriod).optional(),
+  periodType: KpiPeriod.optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
   page: z.number().int().min(1).default(1),
@@ -114,7 +145,7 @@ export const KpiMetricQuerySchema = z.object({
 
 export const AnalyticsEventLogSchema = z.object({
   id: z.string().uuid(),
-  eventType: z.nativeEnum(AnalyticsEvent),
+  eventType: AnalyticsEvent,
   entityType: z.string(),
   entityId: z.string(),
   restaurantId: z.string().uuid().nullable(),
@@ -124,7 +155,7 @@ export const AnalyticsEventLogSchema = z.object({
 });
 
 export const CreateAnalyticsEventLogSchema = z.object({
-  eventType: z.nativeEnum(AnalyticsEvent),
+  eventType: AnalyticsEvent,
   entityType: z.string().min(1, 'Entity type is required').max(100, 'Entity type too long'),
   entityId: z.string().uuid(),
   restaurantId: z.string().uuid().optional(),
@@ -133,7 +164,7 @@ export const CreateAnalyticsEventLogSchema = z.object({
 });
 
 export const AnalyticsEventLogQuerySchema = z.object({
-  eventType: z.nativeEnum(AnalyticsEvent).optional(),
+  eventType: AnalyticsEvent.optional(),
   entityType: z.string().optional(),
   entityId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),

@@ -53,3 +53,15 @@ export function formatDateTime({
   //   day: "numeric",
   // }).format(date)
 }
+
+export function formatSupabaseUser({
+  user
+}: {
+  user: any
+}) {
+  const formatUser = {
+
+  }
+
+  return formatUser
+}

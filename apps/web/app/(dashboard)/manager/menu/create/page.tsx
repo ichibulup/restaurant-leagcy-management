@@ -4,7 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { MenuForm } from '@/components/form/mock/menu';
-import { useCreateMenuMutation } from '@/state/api';
+import { useCreateMenuMutation, useGetMeQuery } from '@/state/api';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
@@ -34,6 +34,7 @@ export default function CreateMenuPage() {
 
       <MenuForm 
         mode="create"
+        organizationId={"2c41b63e-4a3f-4e96-bb24-9781786ae2cf"}
         onSuccess={handleSuccess} 
         onCancel={() => router.back()}
         isLoading={isLoading} 

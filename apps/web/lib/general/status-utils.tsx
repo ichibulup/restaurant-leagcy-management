@@ -1,4 +1,4 @@
-import { Badge } from "@/components/elements/badge";
+import { Badge } from "@/components/element/badge";
 import {
   CheckCircle,
   Users,

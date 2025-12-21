@@ -40,7 +40,7 @@ export default function StaffPage() {
       status: "active",
       startDate: "2023-01-15",
       rating: 4.8,
-      avatar: "/avatars/staff1.jpg",
+      avatar: "/avatar/staff1.jpg",
       salary: 15000000,
       workHours: "6:00 - 14:00"
     },
@@ -54,7 +54,7 @@ export default function StaffPage() {
       status: "active",
       startDate: "2023-03-20",
       rating: 4.6,
-      avatar: "/avatars/staff2.jpg",
+      avatar: "/avatar/staff2.jpg",
       salary: 8000000,
       workHours: "9:00 - 17:00"
     },
@@ -68,7 +68,7 @@ export default function StaffPage() {
       status: "active",
       startDate: "2023-06-10",
       rating: 4.5,
-      avatar: "/avatars/staff3.jpg",
+      avatar: "/avatar/staff3.jpg",
       salary: 7000000,
       workHours: "11:00 - 19:00"
     },
@@ -82,7 +82,7 @@ export default function StaffPage() {
       status: "leave",
       startDate: "2022-11-05",
       rating: 4.7,
-      avatar: "/avatars/staff4.jpg",
+      avatar: "/avatar/staff4.jpg",
       salary: 10000000,
       workHours: "14:00 - 22:00"
     }

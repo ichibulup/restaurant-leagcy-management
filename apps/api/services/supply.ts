@@ -27,7 +27,7 @@ import {
   ReceivePurchaseOrder,
   CancelPurchaseOrder,
 } from '@/schemas/supply';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // SUPPLIER SERVICES
@@ -36,7 +36,7 @@ import prisma from '@/lib/prisma';
 /**
  * Create a new supplier
  */
-export const createSupplier = async (data: CreateSupplier) => {
+export const createSupplier = async (data: CreateSupplier, userId?: string | null) => {
   try {
     // Check if organization exists
     const organization = await prisma.organization.findUnique({
@@ -69,6 +69,7 @@ export const createSupplier = async (data: CreateSupplier) => {
         paymentTerms: data.paymentTerms,
         rating: data.rating,
         status: data.status,
+        createdById: userId || null,
       },
       include: {
         organization: true,
@@ -245,12 +246,13 @@ export const getSuppliers = async (query: SupplierQuery) => {
 /**
  * Update supplier
  */
-export const updateSupplier = async (id: string, data: UpdateSupplier) => {
+export const updateSupplier = async (id: string, data: UpdateSupplier, userId?: string | null) => {
   try {
     const supplier = await prisma.supplier.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -280,7 +282,8 @@ export const updateSupplier = async (id: string, data: UpdateSupplier) => {
 /**
  * Delete supplier
  */
-export const deleteSupplier = async (id: string) => {
+
+export const deleteSupplier = async (id: string, userId?: string | null) => {
   try {
     // Check if supplier has purchase orders
     const purchaseOrders = await prisma.purchaseOrder.count({
@@ -300,11 +303,15 @@ export const deleteSupplier = async (id: string) => {
       throw new Error('Cannot delete supplier with existing warehouse receipts');
     }
 
-    await prisma.supplier.delete({
+    const supplier = await prisma.supplier.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Supplier deleted successfully' };
+    return { message: 'Supplier deleted successfully', data: supplier };
   } catch (error) {
     console.error('Error deleting supplier:', error);
     throw new Error('Failed to delete supplier');
@@ -318,7 +325,7 @@ export const deleteSupplier = async (id: string) => {
 /**
  * Create a new supplier item
  */
-export const createSupplierItem = async (data: CreateSupplierItem) => {
+export const createSupplierItem = async (data: CreateSupplierItem, userId?: string | null) => {
   try {
     // Check if supplier exists
     const supplier = await prisma.supplier.findUnique({
@@ -361,6 +368,7 @@ export const createSupplierItem = async (data: CreateSupplierItem) => {
         minOrderQty: data.minOrderQty,
         leadTimeDays: data.leadTimeDays,
         isPreferred: data.isPreferred,
+        createdById: userId || null,
       },
       include: {
         supplier: true,
@@ -479,12 +487,13 @@ export const getSupplierItems = async (query: SupplierItemQuery) => {
 /**
  * Update supplier item
  */
-export const updateSupplierItem = async (id: string, data: UpdateSupplierItem) => {
+export const updateSupplierItem = async (id: string, data: UpdateSupplierItem, userId?: string | null) => {
   try {
     const supplierItem = await prisma.supplierItem.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -503,13 +512,17 @@ export const updateSupplierItem = async (id: string, data: UpdateSupplierItem) =
 /**
  * Delete supplier item
  */
-export const deleteSupplierItem = async (id: string) => {
+export const deleteSupplierItem = async (id: string, userId?: string | null) => {
   try {
-    await prisma.supplierItem.delete({
+    const supplierItem = await prisma.supplierItem.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Supplier item deleted successfully' };
+    return { message: 'Supplier item deleted successfully', data: supplierItem };
   } catch (error) {
     console.error('Error deleting supplier item:', error);
     throw new Error('Failed to delete supplier item');
@@ -523,7 +536,7 @@ export const deleteSupplierItem = async (id: string) => {
 /**
  * Create a new purchase order
  */
-export const createPurchaseOrder = async (data: CreatePurchaseOrder) => {
+export const createPurchaseOrder = async (data: CreatePurchaseOrder, userId?: string | null) => {
   try {
     // Check if supplier exists
     const supplier = await prisma.supplier.findUnique({
@@ -572,7 +585,7 @@ export const createPurchaseOrder = async (data: CreatePurchaseOrder) => {
         receivedDate: data.receivedDate,
         totalAmount: data.totalAmount,
         notes: data.notes,
-        createdById: data.createdById,
+        createdById: userId || data.createdById,
       },
       include: {
         supplier: true,
@@ -749,13 +762,17 @@ export const updatePurchaseOrder = async (id: string, data: UpdatePurchaseOrder)
 /**
  * Delete purchase order
  */
-export const deletePurchaseOrder = async (id: string) => {
+export const deletePurchaseOrder = async (id: string, userId?: string | null) => {
   try {
-    await prisma.purchaseOrder.delete({
+    const purchaseOrder = await prisma.purchaseOrder.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Purchase order deleted successfully' };
+    return { message: 'Purchase order deleted successfully', data: purchaseOrder };
   } catch (error) {
     console.error('Error deleting purchase order:', error);
     throw new Error('Failed to delete purchase order');

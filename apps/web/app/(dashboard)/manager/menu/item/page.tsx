@@ -62,12 +62,12 @@ import {
   useDeleteMenuItemMutation,
   useBulkToggleMenuItemsAvailabilityMutation
 } from '@/state/api';
-import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
+import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { Switch } from "@/components/ui/switch";
 import { MenuItemDataColumn, StatsBoxProps } from "@/constants/interfaces";
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 
 export default function MenuItemsPage() {
   const router = useRouter();
@@ -154,32 +154,69 @@ export default function MenuItemsPage() {
           </div>
         )
       },
-      size: 300, // Width cho Profile column
+      size: 300,
     },
-    // {
-    //   accessorKey: "email",
-    //   // header: "Email",
-    //   header: ({ column }) => (
-    //     <DataTableSortButton column={column} title="Email" />
-    //   )
-    // },
     {
-      accessorKey: "categories",
+      accessorKey: "category",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Phân loại" />
+        <DataTableSortButton column={column} title="Danh mục n Phân loại" />
       ),
       cell: ({ row }) => {
         return (
-          <div className="flex items-center justify-center">
-            {row.original.categories?.name || "Không có danh mục"}
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              {row.original.category.imageUrl ? (
+                <Image
+                  className="h-9 w-9 rounded-md object-cover bg-muted"
+                  src={row.original.category.imageUrl}
+                  // src={"/logo/logo.png"}
+                  alt="avatar"
+                  width={36}
+                  height={36}
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+                  <span className="text-sm font-medium text-primary">
+                    FD
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">
+                {row.original.category.name}
+              </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {row.original.category.description ? (
+                  `${row.original.category.slug} | ${row.original.category.description}`
+                ) : (row.original.category.slug)}
+              </div>
+            </div>
           </div>
         )
       },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id))
-      },
-      size: 140, // Width cho User column
+      // filterFn: (row, id, value) => {
+      //   return value.includes(row.getValue(id))
+      // },
+      size: 300,
     },
+    // {
+    //   accessorKey: "category",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="" />
+    //   ),
+    //   cell: ({ row }) => {
+    //     return (
+    //       <div className="flex items-center justify-center">
+    //         {row.original.category?.name || "Không có danh mục"}
+    //       </div>
+    //     )
+    //   },
+    //   filterFn: (row, id, value) => {
+    //     return value.includes(row.getValue(id))
+    //   },
+    //   size: 140, // Width cho User column
+    // },
     {
       accessorKey: "status",
       header: "Trạng thái",
@@ -634,10 +671,11 @@ export default function MenuItemsPage() {
                 placeholder: "Tìm kiếm tên món ăn..."
               }}
               max="name"
+              onCreate={() => router.push('/manager/menu/item/create')}
               // isLoading={isLoading}
               filter={[
                 {
-                  column: "categories",
+                  column: "category",
                   title: "Danh mục",
                   options: [
                     {
@@ -666,177 +704,6 @@ export default function MenuItemsPage() {
                 }
               ]}
             />
-
-            <Card className="m-0">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Utensils className="h-5 w-5" />
-                  Danh sách món ăn
-                </CardTitle>
-                <CardDescription>
-                  Quản lý và cấu hình các món ăn trong menu
-                </CardDescription>
-              </CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-3xl font-bold tracking-tight">Quản lý món ăn</h1>
-                  <p className="text-muted-foreground">
-                    Quản lý và cấu hình các món ăn trong menu
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button onClick={() => router.push('/manager/menu/item/create')}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Thêm món
-                  </Button>
-                </div>
-              </div>
-              <CardContent>
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Tìm kiếm theo tên món hoặc mô tả..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-8"
-                    />
-                  </div>
-                  <Select value={selectedAvailability} onValueChange={setSelectedAvailability}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Trạng thái" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tất cả</SelectItem>
-                      <SelectItem value="available">Có sẵn</SelectItem>
-                      <SelectItem value="unavailable">Hết hàng</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button variant="outline" size="sm" onClick={() => refetchMenuItems()}>
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Làm mới
-                  </Button>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredMenuItems.length === 0 ? (
-                    <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
-                      <Utensils className="h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-semibold text-muted-foreground mb-2">
-                        Chưa có món ăn nào
-                      </h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {menuItems.length === 0
-                          ? "Chưa có món ăn nào trong hệ thống. Hãy thêm món đầu tiên!"
-                          : "Không tìm thấy món ăn nào phù hợp với bộ lọc."
-                        }
-                      </p>
-                      {menuItems.length === 0 && (
-                        <Button onClick={() => router.push('/manager/menu/item/create')}>
-                          <Plus className="mr-2 h-4 w-4" />
-                          Thêm món đầu tiên
-                        </Button>
-                      )}
-                    </div>
-                  ) : (
-                    filteredMenuItems.map((item: MenuItemDataColumn) => (
-                      <Card key={item.id} className="hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <div>
-                              <h3 className="font-semibold text-lg">{item.name}</h3>
-                              <p className="text-sm text-muted-foreground">
-                                {item.description || 'Không có mô tả'}
-                              </p>
-                            </div>
-                            <Badge variant={item.isAvailable ? "default" : "secondary"}>
-                              {item.isAvailable ? (
-                                <>
-                                  <CheckCircle className="w-3 h-3 mr-1" />
-                                  Có sẵn
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="w-3 h-3 mr-1" />
-                                  Hết hàng
-                                </>
-                              )}
-                            </Badge>
-                          </div>
-
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">Giá:</span>
-                              <span className="font-medium">
-                                {formatCurrency({ value: item.price, currency: "VND" })}
-                              </span>
-                            </div>
-                            {item.preparationTime && (
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">Thời gian chế biến:</span>
-                                <span className="font-medium">{item.preparationTime} phút</span>
-                              </div>
-                            )}
-                            {item.calories && (
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">Calories:</span>
-                                <span className="font-medium">{item.calories} kcal</span>
-                              </div>
-                            )}
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">Thứ tự:</span>
-                              <span className="font-medium">{item.displayOrder}</span>
-                            </div>
-                            {/*<div className="flex gap-1 mt-2">*/}
-                            {/*  {(item.is_vegetarian || false) && (*/}
-                            {/*    <Badge variant="outline" className="text-xs">Chay</Badge>*/}
-                            {/*  )}*/}
-                            {/*  {(item.is_vegan || false) && (*/}
-                            {/*    <Badge variant="outline" className="text-xs">Thuần chay</Badge>*/}
-                            {/*  )}*/}
-                            {/*</div>*/}
-                          </div>
-
-                          <div className="flex items-center gap-2 mt-4">
-                            <Button variant="outline" size="sm" className="flex-1">
-                              <Eye className="h-4 w-4 mr-2" />
-                              Chi tiết
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="sm">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => router.push(`/manager/menu/item/update/${item.id}`)}>
-                                  <Edit className="mr-2 h-4 w-4"/>
-                                  Chỉnh sửa
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Utensils className="mr-2 h-4 w-4"/>
-                                  Xem công thức
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Clock className="mr-2 h-4 w-4"/>
-                                  Lịch sử thay đổi
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openDeleteDialog(item)}
-                                  className="text-destructive"
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4"/>
-                                  Xóa
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )))}
-                </div>
-              </CardContent>
-            </Card>
 
             {/* Delete Confirmation Dialog */}
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

@@ -21,7 +21,7 @@ import {
   TransferOwnership, TransferManagership,
 } from '@/schemas/organization';
 import { z } from "zod";
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // ORGANIZATION SERVICES
@@ -30,7 +30,7 @@ import prisma from '@/lib/prisma';
 /**
  * Create a new organization
  */
-export const createOrganization = async (data: CreateOrganization) => {
+export const createOrganization = async (data: CreateOrganization, userId?: string | null) => {
   try {
     const organization = await prisma.organization.create({
       data: {
@@ -39,6 +39,7 @@ export const createOrganization = async (data: CreateOrganization) => {
         description: data.description || null,
         ownerId: data.ownerId,
         logoUrl: data.logoUrl || null,
+        createdById: userId || null,
       },
       include: {
         owner: {
@@ -61,12 +62,13 @@ export const createOrganization = async (data: CreateOrganization) => {
     });
 
     return organization;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('Organization code already exists');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('Owner not found');
       }
     }
@@ -128,7 +130,7 @@ export const getOrganizationById = async (id: string) => {
     }
 
     return organization;
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -192,7 +194,7 @@ export const getOrganizations = async (query: OrganizationQuery) => {
         totalPages: Math.ceil(total / limit),
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -200,7 +202,7 @@ export const getOrganizations = async (query: OrganizationQuery) => {
 /**
  * Update organization
  */
-export const updateOrganization = async (id: string, data: UpdateOrganization) => {
+export const updateOrganization = async (id: string, data: UpdateOrganization, userId?: string | null) => {
   try {
     const organization = await prisma.organization.update({
       where: { id },
@@ -209,6 +211,7 @@ export const updateOrganization = async (id: string, data: UpdateOrganization) =
         code: data.code,
         description: data.description !== undefined ? data.description || null : undefined,
         logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
+        updatedById: userId || undefined,
       },
       include: {
         owner: {
@@ -231,12 +234,13 @@ export const updateOrganization = async (id: string, data: UpdateOrganization) =
     });
 
     return organization;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('Organization code already exists');
       }
-      if (error.code === 'P2025') {
+      if (prismaError.code === 'P2025') {
         throw new Error('Organization not found');
       }
     }
@@ -247,16 +251,21 @@ export const updateOrganization = async (id: string, data: UpdateOrganization) =
 /**
  * Delete organization
  */
-export const deleteOrganization = async (id: string) => {
+export const deleteOrganization = async (id: string, userId?: string | null) => {
   try {
-    await prisma.organization.delete({
+    const organization = await prisma.organization.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Organization deleted successfully' };
-  } catch (error) {
+    return { message: 'Organization deleted successfully', data: organization };
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Organization not found');
       }
     }
@@ -314,9 +323,10 @@ export const transferOwnership = async (data: TransferOwnership) => {
     });
 
     return organization;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Organization not found');
       }
     }
@@ -363,12 +373,13 @@ export const createOrganizationMembership = async (data: CreateOrganizationMembe
     });
 
     return membership;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('User is already a member of this organization');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('Organization or user not found');
       }
     }
@@ -409,7 +420,7 @@ export const getOrganizationMembershipById = async (id: string) => {
     }
 
     return membership;
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -474,7 +485,7 @@ export const getOrganizationMemberships = async (query: OrganizationMembershipQu
         totalPages: Math.ceil(total / limit),
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -513,9 +524,10 @@ export const updateOrganizationMembership = async (id: string, data: UpdateOrgan
     });
 
     return membership;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Membership not found');
       }
     }
@@ -533,9 +545,10 @@ export const deleteOrganizationMembership = async (id: string) => {
     });
 
     return { message: 'Membership deleted successfully' };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Membership not found');
       }
     }
@@ -587,12 +600,13 @@ export const bulkAddMembers = async (data: BulkAddMembers) => {
       added: memberships.length,
       memberships,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('One or more users are already members');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('One or more users not found');
       }
     }
@@ -638,9 +652,10 @@ export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
       updated: updatedMemberships.length,
       memberships: updatedMemberships,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('One or more memberships not found');
       }
     }
@@ -655,7 +670,7 @@ export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
 /**
  * Create a new restaurant
  */
-export const createRestaurant = async (data: CreateRestaurant) => {
+export const createRestaurant = async (data: CreateRestaurant, userId?: string | null) => {
   try {
     const restaurant = await prisma.restaurant.create({
       data: {
@@ -672,6 +687,7 @@ export const createRestaurant = async (data: CreateRestaurant) => {
         logoUrl: data.logoUrl,
         status: data.status,
         timezone: data.timezone,
+        createdById: userId || null,
       },
       include: {
         manager: {
@@ -693,12 +709,13 @@ export const createRestaurant = async (data: CreateRestaurant) => {
     });
 
     return restaurant;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('Restaurant code already exists');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('Owner not found');
       }
     }
@@ -758,7 +775,7 @@ export const getRestaurantById = async (id: string) => {
     }
 
     return restaurant;
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -820,7 +837,7 @@ export const getRestaurants = async (query: RestaurantQuery) => {
         totalPages: Math.ceil(total / limit),
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -828,7 +845,7 @@ export const getRestaurants = async (query: RestaurantQuery) => {
 /**
  * Update organization
  */
-export const updateRestaurant = async (id: string, data: UpdateRestaurant) => {
+export const updateRestaurant = async (id: string, data: UpdateRestaurant, userId?: string | null) => {
   try {
     const restaurant = await prisma.restaurant.update({
       where: { id },
@@ -844,6 +861,7 @@ export const updateRestaurant = async (id: string, data: UpdateRestaurant) => {
         logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
         status: data.status,
         timezone: data.timezone,
+        updatedById: userId || undefined,
       },
       include: {
         manager: {
@@ -864,12 +882,13 @@ export const updateRestaurant = async (id: string, data: UpdateRestaurant) => {
     });
 
     return restaurant;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('Restaurant code already exists');
       }
-      if (error.code === 'P2025') {
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant not found');
       }
     }
@@ -880,16 +899,21 @@ export const updateRestaurant = async (id: string, data: UpdateRestaurant) => {
 /**
  * Delete restaurant
  */
-export const deleteRestaurant = async (id: string) => {
+export const deleteRestaurant = async (id: string, userId?: string | null) => {
   try {
-    await prisma.restaurant.delete({
+    const restaurant = await prisma.restaurant.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Restaurant deleted successfully' };
-  } catch (error) {
+    return { message: 'Restaurant deleted successfully', data: restaurant };
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant not found');
       }
     }
@@ -948,9 +972,10 @@ export const transferManagership = async (data: TransferManagership) => {
     });
 
     return restaurant;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant not found');
       }
     }
@@ -965,7 +990,7 @@ export const transferManagership = async (data: TransferManagership) => {
 /**
  * Create restaurant chain
  */
-export const createRestaurantChain = async (data: CreateRestaurantChain) => {
+export const createRestaurantChain = async (data: CreateRestaurantChain, userId?: string | null) => {
   try {
     const chain = await prisma.restaurantChain.create({
       data: {
@@ -973,6 +998,7 @@ export const createRestaurantChain = async (data: CreateRestaurantChain) => {
         description: data.description || null,
         logoUrl: data.logoUrl || null,
         organizationId: data.organizationId,
+        createdById: userId || null,
       },
       include: {
         organization: {
@@ -991,9 +1017,10 @@ export const createRestaurantChain = async (data: CreateRestaurantChain) => {
     });
 
     return chain;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2003') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2003') {
         throw new Error('Organization not found');
       }
     }
@@ -1039,7 +1066,7 @@ export const getRestaurantChainById = async (id: string) => {
     }
 
     return chain;
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -1098,7 +1125,7 @@ export const getRestaurantChains = async (query: RestaurantChainQuery) => {
         totalPages: Math.ceil(total / limit),
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -1106,7 +1133,7 @@ export const getRestaurantChains = async (query: RestaurantChainQuery) => {
 /**
  * Update restaurant chain
  */
-export const updateRestaurantChain = async (id: string, data: UpdateRestaurantChain) => {
+export const updateRestaurantChain = async (id: string, data: UpdateRestaurantChain, userId?: string | null) => {
   try {
     const chain = await prisma.restaurantChain.update({
       where: { id },
@@ -1114,6 +1141,7 @@ export const updateRestaurantChain = async (id: string, data: UpdateRestaurantCh
         name: data.name,
         description: data.description !== undefined ? data.description || null : undefined,
         logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
+        updatedById: userId || undefined,
       },
       include: {
         organization: {
@@ -1132,9 +1160,10 @@ export const updateRestaurantChain = async (id: string, data: UpdateRestaurantCh
     });
 
     return chain;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant chain not found');
       }
     }
@@ -1145,16 +1174,21 @@ export const updateRestaurantChain = async (id: string, data: UpdateRestaurantCh
 /**
  * Delete restaurant chain
  */
-export const deleteRestaurantChain = async (id: string) => {
+export const deleteRestaurantChain = async (id: string, userId?: string | null) => {
   try {
-    await prisma.restaurantChain.delete({
+    const chain = await prisma.restaurantChain.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Restaurant chain deleted successfully' };
-  } catch (error) {
+    return { message: 'Restaurant chain deleted successfully', data: chain };
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant chain not found');
       }
     }
@@ -1206,12 +1240,13 @@ export const createRestaurantUserRole = async (data: CreateRestaurantUserRole) =
       ...role,
       hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('User already has a role in this restaurant');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('Restaurant or user not found');
       }
     }
@@ -1255,7 +1290,7 @@ export const getRestaurantUserRoleById = async (id: string) => {
       ...role,
       hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -1327,7 +1362,7 @@ export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => 
         totalPages: Math.ceil(total / limit),
       },
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -1370,9 +1405,10 @@ export const updateRestaurantUserRole = async (id: string, data: UpdateRestauran
       ...role,
       hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant user role not found');
       }
     }
@@ -1390,9 +1426,10 @@ export const deleteRestaurantUserRole = async (id: string) => {
     });
 
     return { message: 'Restaurant user role deleted successfully' };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2025') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2025') {
         throw new Error('Restaurant user role not found');
       }
     }
@@ -1449,12 +1486,13 @@ export const bulkAddStaff = async (data: BulkAddStaff) => {
         hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
       })),
     };
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
+      const prismaError = error as Prisma.PrismaClientKnownRequestError;
+      if (prismaError.code === 'P2002') {
         throw new Error('One or more users already have roles in this restaurant');
       }
-      if (error.code === 'P2003') {
+      if (prismaError.code === 'P2003') {
         throw new Error('One or more users not found');
       }
     }
@@ -1515,7 +1553,7 @@ export const getOrganizationStatistics = async (organizationId: string) => {
       pendingMembers: totalMembers - activeMembers,
       recentMembers,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };
@@ -1576,7 +1614,7 @@ export const getRestaurantStaffStatistics = async (restaurantId: string) => {
         hourlyRate: role.hourlyRate ? Number(role.hourlyRate) : null,
       })),
     };
-  } catch (error) {
+  } catch (error: unknown) {
     throw error;
   }
 };

@@ -49,7 +49,7 @@ import { toast } from 'sonner';
 
 // Import form components and API hooks
 import { PromotionForm, VoucherForm } from '@/components/form/mock/promotion';
-import { ConfirmDialog } from '@/components/elements/confirm-dialog';
+import { ConfirmDialog } from '@/components/element/confirm-dialog';
 // import { useGetPromotionsQuery, useCreatePromotionMutation, useUpdatePromotionMutation, useDeletePromotionMutation, useGetVouchersQuery, useCreateVoucherMutation, useUpdateVoucherMutation, useDeleteVoucherMutation } from '@/state/api';
 import { Promotion, Voucher } from "@/constants/interfaces"
 

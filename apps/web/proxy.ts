@@ -1,5 +1,5 @@
-import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
+import { updateSession } from '@/lib/supabase/middleware'
 import {
   PROTECTED_ROUTES,
   PUBLIC_ROUTES,
@@ -37,7 +37,10 @@ function hasAccess(userRole: string, pathname: string): boolean {
 
 // Helper function to check if route is public
 function isPublicRoute(pathname: string): boolean {
-  return PUBLIC_ROUTES.some(route => pathname.startsWith(route))
+  return PUBLIC_ROUTES.some(route => {
+    if (route === '/') return pathname === '/'
+    return pathname.startsWith(route)
+  })
 }
 
 // Helper function to get default redirect path based on role
@@ -48,44 +51,20 @@ function getDefaultPath(userRole: string): string {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  let supabaseResponse = NextResponse.next({
-    request,
-  })
-
-  // Create Supabase client
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({
-            request,
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
-
-  // Get user session
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Always refresh/keep Supabase session in sync (do not modify this helper).
+  // This response may contain updated auth cookies.
+  const supabaseResponse = await updateSession(request)
 
   // Step 1: Check if route is public
   if (isPublicRoute(pathname)) {
     return supabaseResponse
   }
 
+  const userId = supabaseResponse.headers.get('x-user-id') || ''
+  const userRoleFromSession = supabaseResponse.headers.get('x-user-role') || 'customer'
+
   // Step 2: Check authentication
-  if (!user) {
+  if (!userId) {
     // No user, redirect to sign-in
     const signInUrl = new URL('/sign-in', request.url)
     signInUrl.searchParams.set('from', pathname)
@@ -100,13 +79,13 @@ export async function proxy(request: NextRequest) {
   }
 
   // Step 3: Extract user role from app_metadata
-  const userRole = user.app_metadata?.userRole || user.user_metadata?.role || 'customer'
+  // Requirement: role stored as session.user.meta_data.role
+  const userRole = userRoleFromSession
 
   // Step 4: Check role-based access
   if (!hasAccess(userRole, pathname)) {
-    // Redirect to appropriate dashboard based on role
-    const redirectPath = getDefaultPath(userRole)
-    const redirectResponse = NextResponse.redirect(new URL(redirectPath, request.url))
+    // Wrong role -> block and redirect to home
+    const redirectResponse = NextResponse.redirect(new URL('/', request.url))
     
     // Copy Supabase cookies to redirect response
     supabaseResponse.cookies.getAll().forEach(cookie => {
@@ -128,7 +107,7 @@ export async function proxy(request: NextRequest) {
 
   // Add user info to headers for server components
   finalResponse.headers.set('x-user-role', userRole)
-  finalResponse.headers.set('x-user-id', user.id)
+  finalResponse.headers.set('x-user-id', userId)
 
   return finalResponse
 }

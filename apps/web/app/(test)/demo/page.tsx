@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Dropzone as DR } from "@/components/io/dropzone";
 import { useDemo } from "@/hooks/use-demo";
-import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/elements/dropzone'
+import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/element/dropzone'
 import { Button } from "@/components/ui/button";
 import { useSupabaseUpload } from "@/hooks/use-supabase-upload";
 

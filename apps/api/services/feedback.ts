@@ -12,7 +12,7 @@ import type {
   MarkMessagesAsRead,
 } from '@/schemas/feedback';
 import { Prisma } from '@/prisma/generated/client';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // REVIEW SERVICES

@@ -307,7 +307,7 @@ export default function CartScreen() {
                   {/* Item Image */}
                   {item.image && (
                     <Image
-                      source={require('@/public/avatars/shadcn.jpg')}
+                      source={require('@/public/avatar/shadcn.jpg')}
                       className="w-20 h-20 rounded-md mr-3"
                     />
                   )}

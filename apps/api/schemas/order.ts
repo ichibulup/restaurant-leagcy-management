@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const OrderType = z.enum(['dineIn', 'takeaway', 'delivery']);
+export const OrderStatus = z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']);
+export const PaymentStatus = z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']);
+export const CookingStatus = z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']);
+export const PaymentMethod = z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']);
+export const RefundStatus = z.enum(['processing', 'completed', 'failed', 'cancelled']);
+export const PaymentIntentStatus = z.enum(['created', 'requiresAction', 'processing', 'succeeded', 'cancelled', 'failed']);
+export const GroupByPeriod = z.enum(['day', 'week', 'month']);
+
+// =========================
 // ORDER SCHEMAS
 // =========================
 
@@ -11,9 +24,9 @@ export const OrderSchema = z.object({
   restaurantId: z.string().uuid(),
   customerId: z.string().uuid(),
   addressId: z.string().uuid().nullable(),
-  orderType: z.enum(['dineIn', 'takeaway', 'delivery']),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']),
-  paymentStatus: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']),
+  orderType: OrderType,
+  status: OrderStatus,
+  paymentStatus: PaymentStatus,
   totalAmount: z.number().positive(),
   discountAmount: z.number().min(0).default(0),
   taxAmount: z.number().min(0).default(0),
@@ -32,6 +45,10 @@ export const OrderSchema = z.object({
   deliveryRating: z.number().int().min(1).max(5).nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Order schema
@@ -39,7 +56,7 @@ export const CreateOrderSchema = z.object({
   restaurantId: z.string().uuid(),
   customerId: z.string().uuid(),
   addressId: z.string().uuid().optional(),
-  orderType: z.enum(['dineIn', 'takeaway', 'delivery']).default('dineIn'),
+  orderType: OrderType.default('dineIn'),
   totalAmount: z.number().positive('Total amount must be positive'),
   discountAmount: z.number().min(0, 'Discount amount cannot be negative').default(0),
   taxAmount: z.number().min(0, 'Tax amount cannot be negative').default(0),
@@ -58,8 +75,8 @@ export const CreateOrderSchema = z.object({
 
 // Update Order schema
 export const UpdateOrderSchema = z.object({
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']).optional(),
-  paymentStatus: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']).optional(),
+  status: OrderStatus.optional(),
+  paymentStatus: PaymentStatus.optional(),
   totalAmount: z.number().positive('Total amount must be positive').optional(),
   discountAmount: z.number().min(0, 'Discount amount cannot be negative').optional(),
   taxAmount: z.number().min(0, 'Tax amount cannot be negative').optional(),
@@ -80,9 +97,9 @@ export const UpdateOrderSchema = z.object({
 export const OrderQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   customerId: z.string().uuid().optional(),
-  orderType: z.enum(['dineIn', 'takeaway', 'delivery']).optional(),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']).optional(),
-  paymentStatus: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']).optional(),
+  orderType: OrderType.optional(),
+  status: OrderStatus.optional(),
+  paymentStatus: PaymentStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   minAmount: z.number().positive().optional(),
@@ -106,7 +123,7 @@ export const OrderItemSchema = z.object({
   quantity: z.number().int().positive(),
   unitPrice: z.number().positive(),
   totalPrice: z.number().positive(),
-  cookingStatus: z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']),
+  cookingStatus: CookingStatus,
   preparedAt: z.date().nullable(),
   servedAt: z.date().nullable(),
   specialInstructions: z.string().nullable(),
@@ -120,7 +137,7 @@ export const CreateOrderItemSchema = z.object({
   quantity: z.number().int().positive('Quantity must be positive'),
   unitPrice: z.number().positive('Unit price must be positive'),
   totalPrice: z.number().positive('Total price must be positive'),
-  cookingStatus: z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']).default('pending'),
+  cookingStatus: CookingStatus.default('pending'),
   specialInstructions: z.string().max(500, 'Special instructions too long').optional(),
 });
 
@@ -129,7 +146,7 @@ export const UpdateOrderItemSchema = z.object({
   quantity: z.number().int().positive('Quantity must be positive').optional(),
   unitPrice: z.number().positive('Unit price must be positive').optional(),
   totalPrice: z.number().positive('Total price must be positive').optional(),
-  cookingStatus: z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']).optional(),
+  cookingStatus: CookingStatus.optional(),
   preparedAt: z.date().optional(),
   servedAt: z.date().optional(),
   specialInstructions: z.string().max(500, 'Special instructions too long').optional(),
@@ -139,7 +156,7 @@ export const UpdateOrderItemSchema = z.object({
 export const OrderItemQuerySchema = z.object({
   orderId: z.string().uuid().optional(),
   menuItemId: z.string().uuid().optional(),
-  cookingStatus: z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']).optional(),
+  cookingStatus: CookingStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   page: z.number().int().min(1).default(1),
@@ -180,7 +197,7 @@ export const UpdateOrderItemOptionSchema = z.object({
 export const OrderStatusHistorySchema = z.object({
   id: z.string().uuid(),
   orderId: z.string().uuid(),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']),
+  status: OrderStatus,
   changedByUserId: z.string().uuid().nullable(),
   notes: z.string().nullable(),
   createdAt: z.date(),
@@ -189,7 +206,7 @@ export const OrderStatusHistorySchema = z.object({
 // Create OrderStatusHistory schema
 export const CreateOrderStatusHistorySchema = z.object({
   orderId: z.string().uuid(),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']),
+  status: OrderStatus,
   changedByUserId: z.string().uuid().optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
@@ -197,7 +214,7 @@ export const CreateOrderStatusHistorySchema = z.object({
 // OrderStatusHistory Query schema
 export const OrderStatusHistoryQuerySchema = z.object({
   orderId: z.string().uuid().optional(),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']).optional(),
+  status: OrderStatus.optional(),
   changedByUserId: z.string().uuid().optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
@@ -217,8 +234,8 @@ export const PaymentSchema = z.object({
   orderId: z.string().uuid(),
   amount: z.number().positive(),
   currency: z.string().default('VND'),
-  method: z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']),
-  status: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']),
+  method: PaymentMethod,
+  status: PaymentStatus,
   provider: z.string().nullable(),
   transactionId: z.string().nullable(),
   gatewayResponse: z.any().nullable(),
@@ -234,8 +251,8 @@ export const CreatePaymentSchema = z.object({
   orderId: z.string().uuid(),
   amount: z.number().positive('Amount must be positive'),
   currency: z.string().default('VND'),
-  method: z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']),
-  status: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']).default('pending'),
+  method: PaymentMethod,
+  status: PaymentStatus.default('pending'),
   provider: z.string().max(100, 'Provider name too long').optional(),
   transactionId: z.string().max(100, 'Transaction ID too long').optional(),
   gatewayResponse: z.any().optional(),
@@ -247,8 +264,8 @@ export const CreatePaymentSchema = z.object({
 export const UpdatePaymentSchema = z.object({
   amount: z.number().positive('Amount must be positive').optional(),
   currency: z.string().optional(),
-  method: z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']).optional(),
-  status: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']).optional(),
+  method: PaymentMethod.optional(),
+  status: PaymentStatus.optional(),
   provider: z.string().max(100, 'Provider name too long').optional(),
   transactionId: z.string().max(100, 'Transaction ID too long').optional(),
   gatewayResponse: z.any().optional(),
@@ -260,8 +277,8 @@ export const UpdatePaymentSchema = z.object({
 export const PaymentQuerySchema = z.object({
   orderId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
-  method: z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']).optional(),
-  status: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']).optional(),
+  method: PaymentMethod.optional(),
+  status: PaymentStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   minAmount: z.number().positive().optional(),
@@ -283,7 +300,7 @@ export const RefundSchema = z.object({
   paymentId: z.string().uuid(),
   amount: z.number().positive(),
   reason: z.string().nullable(),
-  status: z.enum(['processing', 'completed', 'failed', 'cancelled']),
+  status: RefundStatus,
   providerRef: z.string().nullable(),
   createdAt: z.date(),
   processedAt: z.date().nullable(),
@@ -294,7 +311,7 @@ export const CreateRefundSchema = z.object({
   paymentId: z.string().uuid(),
   amount: z.number().positive('Amount must be positive'),
   reason: z.string().max(500, 'Reason too long').optional(),
-  status: z.enum(['processing', 'completed', 'failed', 'cancelled']).default('processing'),
+  status: RefundStatus.default('processing'),
   providerRef: z.string().max(100, 'Provider reference too long').optional(),
 });
 
@@ -330,7 +347,7 @@ export const PaymentIntentSchema = z.object({
   provider: z.string(),
   clientSecret: z.string().nullable(),
   externalId: z.string().nullable(),
-  status: z.enum(['created', 'requiresAction', 'processing', 'succeeded', 'cancelled', 'failed']),
+  status: PaymentIntentStatus,
   metadata: z.any().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -342,7 +359,7 @@ export const CreatePaymentIntentSchema = z.object({
   provider: z.string().min(1, 'Provider is required').max(50, 'Provider name too long'),
   clientSecret: z.string().max(200, 'Client secret too long').optional(),
   externalId: z.string().max(100, 'External ID too long').optional(),
-  status: z.enum(['created', 'requiresAction', 'processing', 'succeeded', 'cancelled', 'failed']).default('created'),
+  status: PaymentIntentStatus.default('created'),
   metadata: z.any().optional(),
 });
 
@@ -350,7 +367,7 @@ export const CreatePaymentIntentSchema = z.object({
 export const UpdatePaymentIntentSchema = z.object({
   clientSecret: z.string().max(200, 'Client secret too long').optional(),
   externalId: z.string().max(100, 'External ID too long').optional(),
-  status: z.enum(['created', 'requiresAction', 'processing', 'succeeded', 'cancelled', 'failed']).optional(),
+  status: PaymentIntentStatus.optional(),
   metadata: z.any().optional(),
 });
 
@@ -358,7 +375,7 @@ export const UpdatePaymentIntentSchema = z.object({
 export const PaymentIntentQuerySchema = z.object({
   orderId: z.string().uuid().optional(),
   provider: z.string().optional(),
-  status: z.enum(['created', 'requiresAction', 'processing', 'succeeded', 'cancelled', 'failed']).optional(),
+  status: PaymentIntentStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   page: z.number().int().min(1).default(1),
@@ -374,7 +391,7 @@ export const PaymentIntentQuerySchema = z.object({
 // Bulk update order status schema
 export const BulkUpdateOrderStatusSchema = z.object({
   orderIds: z.array(z.string().uuid()).min(1, 'At least one order is required'),
-  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled']),
+  status: OrderStatus,
   notes: z.string().max(500, 'Notes too long').optional(),
   changedByUserId: z.string().uuid().optional(),
 });
@@ -382,14 +399,14 @@ export const BulkUpdateOrderStatusSchema = z.object({
 // Bulk update order item cooking status schema
 export const BulkUpdateOrderItemCookingStatusSchema = z.object({
   orderItemIds: z.array(z.string().uuid()).min(1, 'At least one order item is required'),
-  cookingStatus: z.enum(['pending', 'preparing', 'cooking', 'ready', 'served', 'cancelled']),
+  cookingStatus: CookingStatus,
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
 // Bulk update payment status schema
 export const BulkUpdatePaymentStatusSchema = z.object({
   paymentIds: z.array(z.string().uuid()).min(1, 'At least one payment is required'),
-  status: z.enum(['pending', 'completed', 'failed', 'processing', 'cancelled', 'refunded']),
+  status: PaymentStatus,
   processedById: z.string().uuid().optional(),
 });
 
@@ -402,7 +419,7 @@ export const OrderStatisticsQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   startDate: z.date(),
   endDate: z.date(),
-  groupBy: z.enum(['day', 'week', 'month']).default('day'),
+  groupBy: GroupByPeriod.default('day'),
 });
 
 // Payment summary query schema
@@ -410,7 +427,7 @@ export const PaymentSummaryQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   startDate: z.date(),
   endDate: z.date(),
-  method: z.enum(['cash', 'card', 'bankTransfer', 'momo', 'zalopay', 'viettelpay', 'vnpay', 'shopeepay', 'paypal']).optional(),
+  method: PaymentMethod.optional(),
 });
 
 // Order revenue query schema
@@ -418,7 +435,7 @@ export const OrderRevenueQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   startDate: z.date(),
   endDate: z.date(),
-  orderType: z.enum(['dineIn', 'takeaway', 'delivery']).optional(),
+  orderType: OrderType.optional(),
 });
 
 // =========================

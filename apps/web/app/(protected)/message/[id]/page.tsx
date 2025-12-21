@@ -1,8 +1,8 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import { MessageApp } from "@/components/elements/message"
-import { ModeToggle } from "@/components/elements/mode-toggle";
+import { MessageApp } from "@/components/element/message"
+import { ModeToggle } from "@/components/element/mode-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +35,7 @@ const conversations = [
     id: 1,
     name: "William Smith",
     email: "williamsmith@example.com",
-    avatar: "/avatars/william.jpg",
+    avatar: "/avatar/william.jpg",
     isOnline: true,
     subject: "Meeting Tomorrow",
   },
@@ -43,7 +43,7 @@ const conversations = [
     id: 2,
     name: "Alice Smith",
     email: "alicesmith@example.com",
-    avatar: "/avatars/alice.jpg",
+    avatar: "/avatar/alice.jpg",
     isOnline: false,
     subject: "Re: Project Update",
   },
@@ -51,7 +51,7 @@ const conversations = [
     id: 3,
     name: "Bob Johnson",
     email: "bobjohnson@example.com",
-    avatar: "/avatars/bob.jpg",
+    avatar: "/avatar/bob.jpg",
     isOnline: true,
     subject: "Weekend Plans",
   },
@@ -59,7 +59,7 @@ const conversations = [
     id: 4,
     name: "Emily Davis",
     email: "emilydavis@example.com",
-    avatar: "/avatars/emily.jpg",
+    avatar: "/avatar/emily.jpg",
     isOnline: false,
     subject: "Re: Question about Budget",
   },
@@ -67,7 +67,7 @@ const conversations = [
     id: 5,
     name: "Michael Wilson",
     email: "michaelwilson@example.com",
-    avatar: "/avatars/michael.jpg",
+    avatar: "/avatar/michael.jpg",
     isOnline: true,
     subject: "Important Announcement",
   },
@@ -75,7 +75,7 @@ const conversations = [
     id: 6,
     name: "Sarah Brown",
     email: "sarahbrown@example.com",
-    avatar: "/avatars/sarah.jpg",
+    avatar: "/avatar/sarah.jpg",
     isOnline: false,
     subject: "Re: Feedback on Proposal",
   },
@@ -83,7 +83,7 @@ const conversations = [
     id: 7,
     name: "David Lee",
     email: "davidlee@example.com",
-    avatar: "/avatars/david.jpg",
+    avatar: "/avatar/david.jpg",
     isOnline: true,
     subject: "New Project Idea",
   },
@@ -91,7 +91,7 @@ const conversations = [
     id: 8,
     name: "Olivia Wilson",
     email: "oliviawilson@example.com",
-    avatar: "/avatars/olivia.jpg",
+    avatar: "/avatar/olivia.jpg",
     isOnline: false,
     subject: "Vacation Plans",
   },
@@ -99,7 +99,7 @@ const conversations = [
     id: 9,
     name: "James Martin",
     email: "jamesmartin@example.com",
-    avatar: "/avatars/james.jpg",
+    avatar: "/avatar/james.jpg",
     isOnline: true,
     subject: "Re: Conference Registration",
   },
@@ -107,7 +107,7 @@ const conversations = [
     id: 10,
     name: "Sophia White",
     email: "sophiawhite@example.com",
-    avatar: "/avatars/sophia.jpg",
+    avatar: "/avatar/sophia.jpg",
     isOnline: false,
     subject: "Team Dinner",
   },
@@ -126,7 +126,7 @@ export default function MessageDetailPage() {
   const displayData = conversation || {
     name: "Japtor Gorthenburg",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
     isOnline: true,
     subject: "Conversation"
   }

@@ -1,9 +1,24 @@
 import { z } from 'zod';
-import {
-  OrganizationRole,
-  RestaurantStaffRole,
-  StaffStatus
-} from '@/prisma/generated/client';
+
+// =========================
+// ENUMS
+// =========================
+
+export const OrganizationRole = z.enum(['admin', 'member', 'guest']);
+export const RestaurantStaffRole = z.enum([
+  'staff',
+  'manager',
+  'chef',
+  'cashier',
+  'security',
+  'cleaner',
+  'supervisor',
+  'sousChef',
+  'waiter',
+  'host'
+]);
+export const StaffStatus = z.enum(['active', 'inactive', 'onLeave', 'suspended', 'terminated']);
+export const RestaurantStatus = z.enum(['active', 'inactive', 'maintenance', 'closed']);
 
 // =========================
 // ORGANIZATION SCHEMAS
@@ -18,6 +33,10 @@ export const OrganizationSchema = z.object({
   logoUrl: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type Organization = z.infer<typeof OrganizationSchema>;
@@ -60,7 +79,7 @@ export const OrganizationMembershipSchema = z.object({
   id: z.string().uuid(),
   organizationId: z.string().uuid(),
   userId: z.string().uuid(),
-  role: z.nativeEnum(OrganizationRole),
+  role: OrganizationRole,
   joinedAt: z.date().nullable(),
   invitedAt: z.date().nullable(),
   createdAt: z.date(),
@@ -72,7 +91,7 @@ export type OrganizationMembership = z.infer<typeof OrganizationMembershipSchema
 export const CreateOrganizationMembershipSchema = z.object({
   organizationId: z.string().uuid('Invalid organization ID'),
   userId: z.string().uuid('Invalid user ID'),
-  role: z.nativeEnum(OrganizationRole).default(OrganizationRole.member),
+  role: OrganizationRole.default('member'),
   joinedAt: z.date().optional(),
   invitedAt: z.date().optional(),
 });
@@ -80,7 +99,7 @@ export const CreateOrganizationMembershipSchema = z.object({
 export type CreateOrganizationMembership = z.infer<typeof CreateOrganizationMembershipSchema>;
 
 export const UpdateOrganizationMembershipSchema = z.object({
-  role: z.nativeEnum(OrganizationRole).optional(),
+  role: OrganizationRole.optional(),
   joinedAt: z.date().optional(),
   invitedAt: z.date().optional(),
 });
@@ -90,7 +109,7 @@ export type UpdateOrganizationMembership = z.infer<typeof UpdateOrganizationMemb
 export const OrganizationMembershipQuerySchema = z.object({
   organizationId: z.string().uuid().optional(),
   userId: z.string().uuid().optional(),
-  role: z.nativeEnum(OrganizationRole).optional(),
+  role: OrganizationRole.optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
   sortBy: z.enum(['joinedAt', 'invitedAt', 'createdAt', 'updatedAt']).default('createdAt'),
@@ -100,10 +119,8 @@ export const OrganizationMembershipQuerySchema = z.object({
 export type OrganizationMembershipQuery = z.infer<typeof OrganizationMembershipQuerySchema>;
 
 // =========================
-// ORGANIZATION SCHEMAS
+// RESTAURANT SCHEMAS
 // =========================
-
-export const RestaurantStatus = z.enum(["active", "inactive", "maintenance", "closed"]);
 
 export const RestaurantSchema = z.object({
   id: z.string().uuid(),
@@ -122,6 +139,10 @@ export const RestaurantSchema = z.object({
   timezone: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type Restaurant = z.infer<typeof RestaurantSchema>;
@@ -184,6 +205,10 @@ export const RestaurantChainSchema = z.object({
   organizationId: z.string().uuid(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type RestaurantChain = z.infer<typeof RestaurantChainSchema>;
@@ -224,8 +249,8 @@ export const RestaurantUserRoleSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
   userId: z.string().uuid(),
-  role: z.nativeEnum(RestaurantStaffRole),
-  status: z.nativeEnum(StaffStatus),
+  role: RestaurantStaffRole,
+  status: StaffStatus,
   hourlyRate: z.number().positive().nullable(),
   joinedAt: z.date(),
   leftAt: z.date().nullable(),
@@ -236,8 +261,8 @@ export type RestaurantUserRole = z.infer<typeof RestaurantUserRoleSchema>;
 export const CreateRestaurantUserRoleSchema = z.object({
   restaurantId: z.string().uuid('Invalid restaurant ID'),
   userId: z.string().uuid('Invalid user ID'),
-  role: z.nativeEnum(RestaurantStaffRole),
-  status: z.nativeEnum(StaffStatus).default(StaffStatus.active),
+  role: RestaurantStaffRole,
+  status: StaffStatus.default('active'),
   hourlyRate: z.number().positive('Hourly rate must be positive').optional(),
   joinedAt: z.date().default(() => new Date()),
   leftAt: z.date().optional(),
@@ -246,8 +271,8 @@ export const CreateRestaurantUserRoleSchema = z.object({
 export type CreateRestaurantUserRole = z.infer<typeof CreateRestaurantUserRoleSchema>;
 
 export const UpdateRestaurantUserRoleSchema = z.object({
-  role: z.nativeEnum(RestaurantStaffRole).optional(),
-  status: z.nativeEnum(StaffStatus).optional(),
+  role: RestaurantStaffRole.optional(),
+  status: StaffStatus.optional(),
   hourlyRate: z.number().positive('Hourly rate must be positive').optional(),
   leftAt: z.date().optional(),
 });
@@ -257,8 +282,8 @@ export type UpdateRestaurantUserRole = z.infer<typeof UpdateRestaurantUserRoleSc
 export const RestaurantUserRoleQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   userId: z.string().uuid().optional(),
-  role: z.nativeEnum(RestaurantStaffRole).optional(),
-  status: z.nativeEnum(StaffStatus).optional(),
+  role: RestaurantStaffRole.optional(),
+  status: StaffStatus.optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
   sortBy: z.enum(['joinedAt', 'leftAt', 'hourlyRate']).default('joinedAt'),
@@ -275,7 +300,7 @@ export const BulkAddMembersSchema = z.object({
   organizationId: z.string().uuid('Invalid organization ID'),
   members: z.array(z.object({
     userId: z.string().uuid('Invalid user ID'),
-    role: z.nativeEnum(OrganizationRole).default(OrganizationRole.member),
+    role: OrganizationRole.default('member'),
   })).min(1, 'At least one member is required'),
 });
 
@@ -285,7 +310,7 @@ export const BulkUpdateMemberRolesSchema = z.object({
   organizationId: z.string().uuid('Invalid organization ID'),
   updates: z.array(z.object({
     userId: z.string().uuid('Invalid user ID'),
-    role: z.nativeEnum(OrganizationRole),
+    role: OrganizationRole,
   })).min(1, 'At least one update is required'),
 });
 
@@ -295,7 +320,7 @@ export const BulkAddStaffSchema = z.object({
   restaurantId: z.string().uuid('Invalid restaurant ID'),
   staff: z.array(z.object({
     userId: z.string().uuid('Invalid user ID'),
-    role: z.nativeEnum(RestaurantStaffRole),
+    role: RestaurantStaffRole,
     hourlyRate: z.number().positive('Hourly rate must be positive').optional(),
   })).min(1, 'At least one staff member is required'),
 });

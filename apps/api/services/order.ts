@@ -26,7 +26,7 @@ import {
   PaymentSummaryQuery,
   OrderRevenueQuery,
 } from '@/schemas/order';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // ORDER SERVICES
@@ -35,7 +35,7 @@ import prisma from '@/lib/prisma';
 /**
  * Create a new order
  */
-export const createOrder = async (data: CreateOrder) => {
+export const createOrder = async (data: CreateOrder, userId?: string | null) => {
   try {
     // Check if restaurant exists
     const restaurant = await prisma.restaurant.findUnique({
@@ -101,6 +101,7 @@ export const createOrder = async (data: CreateOrder) => {
         notes: data.notes,
         deliveryZoneId: data.deliveryZoneId,
         deliveryNotes: data.deliveryNotes,
+        createdById: userId || null,
       },
       include: {
         restaurant: true,
@@ -311,12 +312,13 @@ export const getOrders = async (query: OrderQuery) => {
 /**
  * Update order
  */
-export const updateOrder = async (id: string, data: UpdateOrder) => {
+export const updateOrder = async (id: string, data: UpdateOrder, userId?: string | null) => {
   try {
     const order = await prisma.order.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -352,9 +354,9 @@ export const updateOrder = async (id: string, data: UpdateOrder) => {
 };
 
 /**
- * Delete order
+ * Delete order (soft delete)
  */
-export const deleteOrder = async (id: string) => {
+export const deleteOrder = async (id: string, userId?: string | null) => {
   try {
     // Check if order has payments
     const payments = await prisma.payment.count({
@@ -365,11 +367,16 @@ export const deleteOrder = async (id: string) => {
       throw new Error('Cannot delete order with existing payments');
     }
 
-    await prisma.order.delete({
+    // Soft delete by setting deletedAt and deletedById
+    const order = await prisma.order.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Order deleted successfully' };
+    return { message: 'Order deleted successfully', data: order };
   } catch (error) {
     console.error('Error deleting order:', error);
     throw new Error('Failed to delete order');
@@ -383,7 +390,7 @@ export const deleteOrder = async (id: string) => {
 /**
  * Create a new order item
  */
-export const createOrderItem = async (data: CreateOrderItem) => {
+export const createOrderItem = async (data: CreateOrderItem, userId?: string | null) => {
   try {
     // Check if order exists
     const order = await prisma.order.findUnique({
@@ -412,6 +419,7 @@ export const createOrderItem = async (data: CreateOrderItem) => {
         totalPrice: data.totalPrice,
         cookingStatus: data.cookingStatus,
         specialInstructions: data.specialInstructions,
+        createdById: userId || null,
       },
       include: {
         order: true,
@@ -536,12 +544,13 @@ export const getOrderItems = async (query: OrderItemQuery) => {
 /**
  * Update order item
  */
-export const updateOrderItem = async (id: string, data: UpdateOrderItem) => {
+export const updateOrderItem = async (id: string, data: UpdateOrderItem, userId?: string | null) => {
   try {
     const orderItem = await prisma.orderItem.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
       },
       include: {
         order: true,
@@ -562,12 +571,16 @@ export const updateOrderItem = async (id: string, data: UpdateOrderItem) => {
 };
 
 /**
- * Delete order item
+ * Delete order item (soft delete)
  */
-export const deleteOrderItem = async (id: string) => {
+export const deleteOrderItem = async (id: string, userId?: string | null) => {
   try {
-    await prisma.orderItem.delete({
+    const orderItem = await prisma.orderItem.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
     return { message: 'Order item deleted successfully' };
@@ -790,7 +803,7 @@ export const getOrderStatusHistory = async (query: OrderStatusHistoryQuery) => {
 /**
  * Create a new payment
  */
-export const createPayment = async (data: CreatePayment) => {
+export const createPayment = async (data: CreatePayment, userId?: string | null) => {
   try {
     // Check if order exists
     const order = await prisma.order.findUnique({
@@ -824,6 +837,7 @@ export const createPayment = async (data: CreatePayment) => {
         gatewayResponse: data.gatewayResponse,
         processedById: data.processedById,
         restaurantId: data.restaurantId || order.restaurantId,
+        createdById: userId || null,
       },
       include: {
         order: true,
@@ -964,12 +978,13 @@ export const getPayments = async (query: PaymentQuery) => {
 /**
  * Update payment
  */
-export const updatePayment = async (id: string, data: UpdatePayment) => {
+export const updatePayment = async (id: string, data: UpdatePayment, userId?: string | null) => {
   try {
     const payment = await prisma.payment.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -990,7 +1005,7 @@ export const updatePayment = async (id: string, data: UpdatePayment) => {
 /**
  * Delete payment
  */
-export const deletePayment = async (id: string) => {
+export const deletePayment = async (id: string, userId?: string | null) => {
   try {
     // Check if payment has refunds
     const refunds = await prisma.refund.count({
@@ -1001,11 +1016,15 @@ export const deletePayment = async (id: string) => {
       throw new Error('Cannot delete payment with existing refunds');
     }
 
-    await prisma.payment.delete({
+    const payment = await prisma.payment.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Payment deleted successfully' };
+    return { message: 'Payment deleted successfully', data: payment };
   } catch (error) {
     console.error('Error deleting payment:', error);
     throw new Error('Failed to delete payment');
@@ -1019,7 +1038,7 @@ export const deletePayment = async (id: string) => {
 /**
  * Create a new refund
  */
-export const createRefund = async (data: CreateRefund) => {
+export const createRefund = async (data: CreateRefund, userId?: string | null) => {
   try {
     // Check if payment exists
     const payment = await prisma.payment.findUnique({
@@ -1042,6 +1061,7 @@ export const createRefund = async (data: CreateRefund) => {
         reason: data.reason,
         status: data.status,
         providerRef: data.providerRef,
+        createdById: userId || null,
       },
       include: {
         payment: true,
@@ -1143,12 +1163,13 @@ export const getRefunds = async (query: RefundQuery) => {
 /**
  * Update refund
  */
-export const updateRefund = async (id: string, data: UpdateRefund) => {
+export const updateRefund = async (id: string, data: UpdateRefund, userId?: string | null) => {
   try {
     const refund = await prisma.refund.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
       },
       include: {
         payment: true,
@@ -1165,13 +1186,17 @@ export const updateRefund = async (id: string, data: UpdateRefund) => {
 /**
  * Delete refund
  */
-export const deleteRefund = async (id: string) => {
+export const deleteRefund = async (id: string, userId?: string | null) => {
   try {
-    await prisma.refund.delete({
+    const refund = await prisma.refund.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Refund deleted successfully' };
+    return { message: 'Refund deleted successfully', data: refund };
   } catch (error) {
     console.error('Error deleting refund:', error);
     throw new Error('Failed to delete refund');
@@ -1185,7 +1210,7 @@ export const deleteRefund = async (id: string) => {
 /**
  * Create a new payment intent
  */
-export const createPaymentIntent = async (data: CreatePaymentIntent) => {
+export const createPaymentIntent = async (data: CreatePaymentIntent, userId?: string | null) => {
   try {
     // Check if order exists
     const order = await prisma.order.findUnique({
@@ -1213,6 +1238,7 @@ export const createPaymentIntent = async (data: CreatePaymentIntent) => {
         externalId: data.externalId,
         status: data.status,
         metadata: data.metadata,
+        createdById: userId || null,
       },
       include: {
         order: true,
@@ -1319,12 +1345,13 @@ export const getPaymentIntents = async (query: PaymentIntentQuery) => {
 /**
  * Update payment intent
  */
-export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent) => {
+export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent, userId?: string | null) => {
   try {
     const paymentIntent = await prisma.paymentIntent.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -1342,13 +1369,17 @@ export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent)
 /**
  * Delete payment intent
  */
-export const deletePaymentIntent = async (id: string) => {
+export const deletePaymentIntent = async (id: string, userId?: string | null) => {
   try {
-    await prisma.paymentIntent.delete({
+    const paymentIntent = await prisma.paymentIntent.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Payment intent deleted successfully' };
+    return { message: 'Payment intent deleted successfully', data: paymentIntent };
   } catch (error) {
     console.error('Error deleting payment intent:', error);
     throw new Error('Failed to delete payment intent');

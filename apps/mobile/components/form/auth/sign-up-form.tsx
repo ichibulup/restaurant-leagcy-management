@@ -107,7 +107,7 @@ export function RegisterForm() {
               <Link href="/" className="flex flex-col items-center gap-2 font-medium">
                 <View className="flex size-24 items-center justify-center rounded-md">
                   <Image
-                    source={require('@/public/logos/logo.png')}
+                    source={require('@/public/logo/logo.png')}
                     alt="Restaurant Chain Management"
                     className="w-24 h-24 object-contain"
                   />
@@ -538,7 +538,7 @@ export function SignUpForm() {
               <Link href="/" className="flex flex-col items-center gap-2 font-medium">
                 <View className="flex size-24 items-center justify-center rounded-md">
                   <Image
-                    source={require('@/public/logos/logo.png')}
+                    source={require('@/public/logo/logo.png')}
                     alt="Restaurant Chain Management"
                     className="w-24 h-24 object-contain"
                   />

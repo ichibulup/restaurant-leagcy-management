@@ -11,11 +11,11 @@ import {
   CardTitle
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 // import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/elements/pill-tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/element/pill-tabs"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -50,16 +50,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 import {
   DataTable,
   DataTableSortButton,
   DataTableColumnHeader
-} from "@/components/elements/data-table"
+} from "@/components/element/data-table"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
 import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/constants/interfaces'
 import {
   useGetAllInventoryItemsQuery,
+  useGetMeQuery,
   useCreateInventoryItemMutation,
   useUpdateInventoryItemMutation,
   // useUpdateStatusInventoryItemMutation,
@@ -235,13 +236,16 @@ export default function InventoryDashboardPage() {
 
 
 export function InventoryXPage() {
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [selectedStatus, setSelectedStatus] = useState<string>("all")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingIngredient, setEditingIngredient] = useState<IngredientDataColumn | null>(null)
   const [deletingIngredient, setDeletingIngredient] = useState<IngredientDataColumn | null>(null)
+
+  const { data: meData } = useGetMeQuery()
+  const organizationId = meData?.dbUser?.organizationId
 
   const {
     data: ingredients = [],
@@ -469,11 +473,11 @@ export function InventoryXPage() {
 
   }, []);
 
-  const filteredItems = inventoryItems.filter((item: InventoryItem) => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === "all" || item.category === selectedCategory
-    const matchesStatus = selectedStatus === "all" || item.status === selectedStatus
+  const filteredItems = inventoryItems.filter((item: any) => {
+    const matchesSearch = (item?.name ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item?.supplier ?? '').toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesCategory = selectedCategory === "all" || item?.category === selectedCategory
+    const matchesStatus = selectedStatus === "all" || item?.status === selectedStatus
     return matchesSearch && matchesCategory && matchesStatus
   })
 
@@ -541,7 +545,7 @@ export function InventoryXPage() {
     },
   ], [stats])
 
-  const getStatusBadge = (status: InventoryItem['status']) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'in-stock':
         return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Còn hàng</Badge>
@@ -556,7 +560,7 @@ export function InventoryXPage() {
     }
   }
 
-  const getCategoryIcon = (category: InventoryItem['category']) => {
+  const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'ingredient':
         return <Package2 className="w-4 h-4 text-blue-500" />
@@ -578,7 +582,7 @@ export function InventoryXPage() {
   }
 
   // CRUD Handlers
-  const handleCreateInventoryItem = async (itemData: InventoryItem) => {
+  const handleCreateInventoryItem = async (itemData: any) => {
     try {
       await createInventoryItem(itemData).unwrap()
       toast.success('Tạo nguyên liệu thành công')
@@ -590,7 +594,7 @@ export function InventoryXPage() {
     }
   }
 
-  const handleUpdateInventoryItem = async (itemData: Partial<InventoryItem>) => {
+  const handleUpdateInventoryItem = async (itemData: any) => {
     if (!editingIngredient) return
 
     try {
@@ -633,12 +637,21 @@ export function InventoryXPage() {
   //   }
   // }
 
-  const handleFormSuccess = (data: InventoryItem) => {
+  const handleFormSuccess = (data: any) => {
     if (editingIngredient) {
       handleUpdateInventoryItem(data)
     } else {
       handleCreateInventoryItem(data)
     }
+  }
+
+  const openEditDialog = (item: any) => {
+    setEditingIngredient(item as any)
+    setIsDialogOpen(true)
+  }
+
+  const openDeleteDialog = (item: any) => {
+    setDeletingIngredient(item as any)
   }
 
   // if (isLoading) {
@@ -669,7 +682,7 @@ export function InventoryXPage() {
           </DialogHeader>
           <InventoryItemForm
             mode={editingIngredient ? "update" : "create"}
-            restaurantId={editingIngredient ? undefined : "5dc89877-8c0b-482d-a71d-609d6e14cb9e"}
+            organizationId={organizationId}
             initialValues={editingIngredient || undefined}
             onSuccess={handleFormSuccess}
             onCancel={() => {
@@ -849,7 +862,7 @@ export function InventoryXPage() {
                     </div>
 
                     <div className="grid gap-4">
-                      {filteredItems.map((item: InventoryItem) => (
+                      {filteredItems.map((item: any) => (
                         <Card key={item.id} className="p-4">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -865,11 +878,11 @@ export function InventoryXPage() {
                                 <div className="text-xs text-muted-foreground">Hiện tại</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-sm font-medium">{formatCurrency({ value: item.unitCost, currency: "VND" })}</div>
+                                <div className="text-sm font-medium">{formatCurrency({ value: item.unitCost ?? 0, currency: "VND" })}</div>
                                 <div className="text-xs text-muted-foreground">Đơn giá</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-sm font-medium">{formatCurrency({ value: item.totalValue, currency: "VND" })}</div>
+                                <div className="text-sm font-medium">{formatCurrency({ value: item.totalValue ?? 0, currency: "VND" })}</div>
                                 <div className="text-xs text-muted-foreground">Tổng giá trị</div>
                               </div>
                               <div className="text-center">
@@ -898,7 +911,9 @@ export function InventoryXPage() {
                               <span>{item.currentStock} / {item.maxThreshold} {item.unit}</span>
                             </div>
                             <Progress
-                              value={(item.currentStock / item.maxThreshold) * 100}
+                              value={((item.maxThreshold ?? 0) > 0 && (item.currentStock ?? 0) >= 0)
+                                ? ((item.currentStock ?? 0) / (item.maxThreshold ?? 1)) * 100
+                                : 0}
                               className="h-2"
                             />
                           </div>

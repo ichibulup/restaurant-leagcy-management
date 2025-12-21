@@ -8,7 +8,7 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 import { appGlobal, staffSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
@@ -35,7 +35,7 @@ export default function StaffLayout({ children }: { children: ReactNode } ) {
       <AppSidebar 
         sidebar={staffSidebar} 
         global={appGlobal} 
-        user={formatUserForUI(user)}
+        user={user}
       />
       <SidebarInset>
         <Dashbar>

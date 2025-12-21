@@ -70,10 +70,9 @@ export const DevicePlatform = z.enum(["ios", "android", "web", "desktop"]);
 // Dùng cho cập nhật hồ sơ người dùng
 export const updateProfileSchema = z.object({
   userId: z.string().uuid(),
-  email: z.string().email().optional(),
   firstName: z.string().trim().min(1).optional(),
   lastName: z.string().trim().min(1).optional(),
-  username: z.string().trim().min(1).optional(),
+  fullName: z.string().trim().min(1).optional(),
   avatarUrl: z.string().url().optional(),
   phoneCode: z.string().max(8).optional(),
   phoneNumber: z.string().max(20).optional(),
@@ -321,6 +320,42 @@ export const UpdateUserSchema = z.object({
   privateMetadata: z.record(z.string(), z.any()).nullable().optional(),
   unsafeMetadata: z.record(z.string(), z.any()).nullable().optional(),
 });
+
+// Query schema for getting users with filters
+export const GetUserQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(10),
+  search: z.string().optional(), // Search by email, username, fullName
+  status: UserStatus.optional(),
+  role: UserRole.optional(),
+  activityStatus: UserActivityStatus.optional(),
+  isOnline: z.coerce.boolean().optional(),
+  sortBy: z.enum(['createdAt', 'updatedAt', 'email', 'fullName', 'lastSignInAt']).default('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+// Schema for updating user status
+export const UpdateUserStatusSchema = z.object({
+  id: z.string().uuid(),
+  status: UserStatus,
+  reason: z.string().optional(), // Optional reason for status change
+});
+
+// Schema for updating user activity
+export const UpdateUserActivitySchema = z.object({
+  id: z.string().uuid(),
+  activityStatus: UserActivityStatus.optional(),
+  isOnline: z.boolean().optional(),
+  lastActivityAt: z.coerce.date().optional(),
+  lastSeenAt: z.coerce.date().optional(),
+});
+
+// Type exports for User CRUD
+export type CreateUser = z.infer<typeof CreateUserSchema>;
+export type UpdateUser = z.infer<typeof UpdateUserSchema>;
+export type GetUserQuery = z.infer<typeof GetUserQuerySchema>;
+export type UpdateUserStatus = z.infer<typeof UpdateUserStatusSchema>;
+export type UpdateUserActivity = z.infer<typeof UpdateUserActivitySchema>;
 
 /** ===== Address ===== */
 // export const AddressSchema = z.object({

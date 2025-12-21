@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const SupplierStatus = z.enum(['active', 'inactive', 'suspended', 'blacklisted']);
+export const PurchaseOrderStatus = z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']);
+export const PriceAdjustmentType = z.enum(['percentage', 'fixed']);
+export const PerformanceMetric = z.enum(['deliveryTime', 'quality', 'price', 'reliability']);
+export const GroupByOption = z.enum(['supplier', 'month', 'week', 'day']);
+export const GroupByStatus = z.enum(['supplier', 'status', 'month', 'week']);
+export const PaymentMethodSupply = z.enum(['cash', 'credit', 'bank_transfer', 'check']);
+export const SendMethod = z.enum(['email', 'fax', 'phone', 'portal']);
+
+// =========================
 // SUPPLIER SCHEMAS
 // =========================
 
@@ -17,9 +30,13 @@ export const SupplierSchema = z.object({
   taxCode: z.string().nullable(),
   paymentTerms: z.string().nullable(),
   rating: z.number().min(0).max(5).nullable(),
-  status: z.enum(['active', 'inactive', 'suspended', 'blacklisted']),
+  status: SupplierStatus,
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Supplier schema
@@ -34,7 +51,7 @@ export const CreateSupplierSchema = z.object({
   taxCode: z.string().max(50, 'Tax code too long').optional(),
   paymentTerms: z.string().max(200, 'Payment terms too long').optional(),
   rating: z.number().min(0).max(5).optional(),
-  status: z.enum(['active', 'inactive', 'suspended', 'blacklisted']).default('active'),
+  status: SupplierStatus.default('active'),
 });
 
 // Update Supplier schema
@@ -47,14 +64,14 @@ export const UpdateSupplierSchema = z.object({
   taxCode: z.string().max(50, 'Tax code too long').optional(),
   paymentTerms: z.string().max(200, 'Payment terms too long').optional(),
   rating: z.number().min(0).max(5).optional(),
-  status: z.enum(['active', 'inactive', 'suspended', 'blacklisted']).optional(),
+  status: SupplierStatus.optional(),
 });
 
 // Supplier Query schema
 export const SupplierQuerySchema = z.object({
   organizationId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
-  status: z.enum(['active', 'inactive', 'suspended', 'blacklisted']).optional(),
+  status: SupplierStatus.optional(),
   rating: z.number().min(0).max(5).optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
@@ -125,7 +142,7 @@ export const PurchaseOrderSchema = z.object({
   supplierId: z.string().uuid(),
   restaurantId: z.string().uuid(),
   orderNumber: z.string(),
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']),
+  status: PurchaseOrderStatus,
   orderDate: z.date(),
   expectedDate: z.date().nullable(),
   receivedDate: z.date().nullable(),
@@ -134,6 +151,9 @@ export const PurchaseOrderSchema = z.object({
   createdById: z.string().uuid(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create PurchaseOrder schema
@@ -141,7 +161,7 @@ export const CreatePurchaseOrderSchema = z.object({
   supplierId: z.string().uuid(),
   restaurantId: z.string().uuid(),
   orderNumber: z.string().min(1, 'Order number is required').max(50, 'Order number too long'),
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']).default('draft'),
+  status: PurchaseOrderStatus.default('draft'),
   orderDate: z.date(),
   expectedDate: z.date().optional(),
   receivedDate: z.date().optional(),
@@ -152,7 +172,7 @@ export const CreatePurchaseOrderSchema = z.object({
 
 // Update PurchaseOrder schema
 export const UpdatePurchaseOrderSchema = z.object({
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']).optional(),
+  status: PurchaseOrderStatus.optional(),
   orderDate: z.date().optional(),
   expectedDate: z.date().optional(),
   receivedDate: z.date().optional(),
@@ -164,7 +184,7 @@ export const UpdatePurchaseOrderSchema = z.object({
 export const PurchaseOrderQuerySchema = z.object({
   supplierId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']).optional(),
+  status: PurchaseOrderStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   createdById: z.string().uuid().optional(),
@@ -232,20 +252,20 @@ export const PurchaseOrderItemQuerySchema = z.object({
 // Bulk update supplier status schema
 export const BulkUpdateSupplierStatusSchema = z.object({
   supplierIds: z.array(z.string().uuid()).min(1, 'At least one supplier is required'),
-  status: z.enum(['active', 'inactive', 'suspended', 'blacklisted']),
+  status: SupplierStatus,
 });
 
 // Bulk update purchase order status schema
 export const BulkUpdatePurchaseOrderStatusSchema = z.object({
   purchaseOrderIds: z.array(z.string().uuid()).min(1, 'At least one purchase order is required'),
-  status: z.enum(['draft', 'sent', 'confirmed', 'partiallyReceived', 'received', 'cancelled']),
+  status: PurchaseOrderStatus,
 });
 
 // Bulk update supplier item prices schema
 export const BulkUpdateSupplierItemPricesSchema = z.object({
   supplierItemIds: z.array(z.string().uuid()).min(1, 'At least one supplier item is required'),
   priceAdjustment: z.number(),
-  adjustmentType: z.enum(['percentage', 'fixed']),
+  adjustmentType: PriceAdjustmentType,
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
@@ -259,7 +279,7 @@ export const SupplierPerformanceQuerySchema = z.object({
   supplierId: z.string().uuid().optional(),
   startDate: z.date(),
   endDate: z.date(),
-  metrics: z.array(z.enum(['deliveryTime', 'quality', 'price', 'reliability'])).optional(),
+  metrics: z.array(PerformanceMetric).optional(),
 });
 
 // Purchase order summary query schema
@@ -268,7 +288,7 @@ export const PurchaseOrderSummaryQuerySchema = z.object({
   supplierId: z.string().uuid().optional(),
   startDate: z.date(),
   endDate: z.date(),
-  groupBy: z.enum(['supplier', 'month', 'week', 'day']).default('month'),
+  groupBy: GroupByOption.default('month'),
 });
 
 // Supplier comparison query schema
@@ -283,7 +303,7 @@ export const PurchaseOrderAnalyticsQuerySchema = z.object({
   restaurantId: z.string().uuid(),
   startDate: z.date(),
   endDate: z.date(),
-  groupBy: z.enum(['supplier', 'status', 'month', 'week']).default('month'),
+  groupBy: GroupByStatus.default('month'),
   includeItems: z.boolean().default(false),
 });
 
@@ -313,7 +333,7 @@ export const SupplierPaymentTermsUpdateSchema = z.object({
   supplierId: z.string().uuid(),
   paymentTerms: z.string().max(200, 'Payment terms too long'),
   creditLimit: z.number().min(0, 'Credit limit cannot be negative').optional(),
-  paymentMethod: z.enum(['cash', 'credit', 'bank_transfer', 'check']).optional(),
+  paymentMethod: PaymentMethodSupply.optional(),
 });
 
 // =========================
@@ -323,7 +343,7 @@ export const SupplierPaymentTermsUpdateSchema = z.object({
 // Send purchase order schema
 export const SendPurchaseOrderSchema = z.object({
   purchaseOrderId: z.string().uuid(),
-  sendMethod: z.enum(['email', 'fax', 'phone', 'portal']).default('email'),
+  sendMethod: SendMethod.default('email'),
   recipientEmail: z.string().email('Invalid email format').optional(),
   message: z.string().max(1000, 'Message too long').optional(),
 });

@@ -13,7 +13,7 @@ import type {
   UpdateCartItemOption,
   CartItemOptionQuery,
 } from '@/schemas/marketplace';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // ============================================================================
 // HELPER FUNCTIONS

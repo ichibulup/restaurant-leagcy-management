@@ -116,7 +116,7 @@ export function RegisterForm({ className, ...props }: React.ComponentPropsWithou
             <Link href="/" className="flex flex-col items-center gap-2 font-medium">
               <div className="flex size-24 items-center justify-center rounded-md">
                 <Image
-                  src="/logos/logo.png"
+                  src="/logo/logo.png"
                   alt="Restaurant Chain Management"
                   className="w-24 h-24 object-contain"
                   loading="eager"
@@ -539,7 +539,7 @@ export function SignUpForm() {
             <Link href="/" className="flex flex-col items-center gap-2 font-medium">
               <div className="flex size-24 items-center justify-center rounded-md">
                 <Image
-                  src="/logos/logo.png"
+                  src="/logo/logo.png"
                   alt="Restaurant Chain Management"
                   className="w-24 h-24 object-contain"
                   loading="eager"
