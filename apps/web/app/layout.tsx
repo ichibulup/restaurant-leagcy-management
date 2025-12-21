@@ -3,10 +3,10 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
-import { ThemeProvider } from "@/components/providers/theme";
-import { StoreProvider }  from "@/components/providers/store";
-import { ToasterProvider } from "@/components/providers/toaster";
-import { AuthProvider } from "@/components/providers/auth";
+import { ThemeProvider } from "@/components/provider/theme";
+import { StoreProvider }  from "@/components/provider/store";
+import { ToasterProvider } from "@/components/provider/toaster";
+import { AuthProvider } from "@/components/provider/auth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

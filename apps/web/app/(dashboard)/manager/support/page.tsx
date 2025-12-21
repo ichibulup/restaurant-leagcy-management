@@ -63,7 +63,7 @@ export default function SupportPage() {
       createdAt: "2024-12-20 14:30",
       updatedAt: "2024-12-20 14:45",
       assignedTo: "Trần Văn Nam",
-      avatar: "/avatars/customer1.jpg"
+      avatar: "/avatar/customer1.jpg"
     },
     {
       id: 2,
@@ -80,7 +80,7 @@ export default function SupportPage() {
       updatedAt: "2024-12-20 14:00",
       rating: 4,
       assignedTo: "Phạm Thị Lan",
-      avatar: "/avatars/customer2.jpg"
+      avatar: "/avatar/customer2.jpg"
     },
     {
       id: 3,
@@ -95,7 +95,7 @@ export default function SupportPage() {
       status: "new",
       createdAt: "2024-12-20 15:00",
       updatedAt: "2024-12-20 15:00",
-      avatar: "/avatars/customer3.jpg"
+      avatar: "/avatar/customer3.jpg"
     },
     {
       id: 4,
@@ -112,7 +112,7 @@ export default function SupportPage() {
       updatedAt: "2024-12-20 09:00",
       rating: 5,
       assignedTo: "Nguyễn Văn An",
-      avatar: "/avatars/customer4.jpg"
+      avatar: "/avatar/customer4.jpg"
     }
   ]
 

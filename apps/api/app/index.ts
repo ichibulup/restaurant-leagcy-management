@@ -20,8 +20,7 @@ import { Server } from "socket.io";
 import http, { createServer } from "http";
 import { WebSocketServer } from "ws";
 import { createRealtime } from "@/lib/supabase/realtime";
-import { createClient } from "@/lib/supabase/client";
-import prisma from "@/lib/prisma";
+// import { prisma } from "@/lib/prisma";
 
 /* ROUTE IMPORTS */
 import authRoutes from "@/routes/auth";

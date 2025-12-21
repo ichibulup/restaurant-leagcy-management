@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, Home, Menu, SquarePen } from 'lucide-react-native';
-import { useAuthContext } from '@/components/providers/auth';
+import { useAuthContext } from '@/components/provider/auth';
 import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';
 
 export default function AuthLayout() {

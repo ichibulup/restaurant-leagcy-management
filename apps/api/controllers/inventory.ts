@@ -86,6 +86,7 @@ import {
   getInventoryExpiry as getInventoryExpiryService,
   getInventoryValuation as getInventoryValuationService,
   getInventoryMovement as getInventoryMovementService,
+  checkOrganizationExists,
   checkRestaurantExists,
   checkWarehouseExists,
   checkInventoryItemExists,
@@ -307,19 +308,19 @@ export const createInventoryItem = async (req: Request, res: Response) => {
     const validatedData = CreateInventoryItemSchema.parse(req.body);
 
     // Validate UUIDs
-    if (!validate(validatedData.restaurantId)) {
+    if (!validate(validatedData.organizationId)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid restaurant ID format',
+        message: 'Invalid organization ID format',
       });
     }
 
-    // Check if restaurant exists
-    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
-    if (!restaurantExists) {
+    // Check if organization exists
+    const organizationExists = await checkOrganizationExists(validatedData.organizationId);
+    if (!organizationExists) {
       return res.status(404).json({
         success: false,
-        message: 'Restaurant not found',
+        message: 'Organization not found',
       });
     }
 
@@ -385,10 +386,10 @@ export const getInventoryItems = async (req: Request, res: Response) => {
     const query = InventoryItemQuerySchema.parse(req.query);
 
     // Validate UUIDs if provided
-    if (query.restaurantId && !validate(query.restaurantId)) {
+    if (query.organizationId && !validate(query.organizationId)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid restaurant ID format',
+        message: 'Invalid organization ID format',
       });
     }
 
@@ -2153,10 +2154,10 @@ export const getInventoryExpiry = async (req: Request, res: Response) => {
     const query = InventoryExpiryQuerySchema.parse(req.query);
 
     // Validate UUIDs
-    if (!validate(query.restaurantId)) {
+    if (!validate(query.organizationId)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid restaurant ID format',
+        message: 'Invalid organization ID format',
       });
     }
 

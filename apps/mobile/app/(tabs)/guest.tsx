@@ -114,7 +114,7 @@ export default function GuestScreen() {
       >
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
-          onPress={() => router.push('/')}
+          onPress={() => router.push('/(shared)/search')}
         />
       </HeaderDrawer>
       {/*<HeaderStack*/}

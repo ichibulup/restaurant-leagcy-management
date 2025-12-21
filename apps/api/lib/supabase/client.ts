@@ -12,7 +12,7 @@ import {
  * - Use makeSupabaseForToken() or makeSupabaseForSession() for authenticated requests
  */
 export function createClient(): SupabaseClient {
-  const supabase = createBrowserClient(
+  return createBrowserClient(
     process.env.EXPRESS_PUBLIC_SUPABASE_URL!,
     process.env.EXPRESS_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -34,8 +34,6 @@ export function createClient(): SupabaseClient {
       },
     }
   )
-
-  return supabase
 }
 
 

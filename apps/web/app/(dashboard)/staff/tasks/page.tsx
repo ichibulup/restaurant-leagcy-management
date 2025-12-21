@@ -30,7 +30,7 @@ export default function StaffTasksPage() {
       priority: "high",
       status: "pending",
       assignedBy: "Nguyễn Văn Quản lý",
-      assignedByAvatar: "/avatars/manager.jpg",
+      assignedByAvatar: "/avatar/manager.jpg",
       dueDate: "2025-01-20T10:00:00",
       createdDate: "2025-01-20T08:00:00",
       category: "cleaning",

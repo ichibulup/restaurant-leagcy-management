@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   // Menu services
+  getAllMenus as getAllMenusService,
   createMenu as createMenuService,
   getMenuById as getMenuByIdService,
   getMenus as getMenusService,
@@ -9,6 +11,7 @@ import {
   deleteMenu as deleteMenuService,
   
   // Menu item services
+  getAllMenuItems as getAllMenuItemsService,
   createMenuItem as createMenuItemService,
   getMenuItemById as getMenuItemByIdService,
   getMenuItems as getMenuItemsService,
@@ -49,6 +52,7 @@ import {
   getFeaturedItems as getFeaturedItemsService,
   
   // Existence check services
+  checkOrganizationExists,
   checkRestaurantExists,
   checkMenuExists,
   checkCategoryExists,
@@ -84,6 +88,29 @@ import {
 // MENU CONTROLLERS
 // =========================
 
+export async function getAllMenus(
+  req: Request,
+  res: Response,
+) {
+  try {
+    // Validate query parameters
+    const menus = await getAllMenusService();
+
+    res.status(200).json({
+      success: true,
+      message: 'Menus retrieved successfully',
+      data: menus.data,
+      total: menus.total
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to get menus';
+    res.status(500).json({
+      success: false,
+      message: errorMessage
+    });
+  }
+}
+
 /**
  * Create a new menu
  */
@@ -102,17 +129,18 @@ export const createMenu = async (req: Request, res: Response) => {
 
     const validatedData = result.data;
 
-    // Validate restaurant exists
-    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
+    // Validate organization exists
+    const organizationExists = await checkOrganizationExists(validatedData.organizationId);
 
-    if (!restaurantExists) {
+    if (!organizationExists) {
       return res.status(404).json({
         success: false,
-        message: 'Restaurant not found'
+        message: 'Organization not found'
       });
     }
 
-    const menu = await createMenuService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const menu = await createMenuService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -254,7 +282,8 @@ export const updateMenu = async (req: Request, res: Response) => {
       });
     }
 
-    const menu = await updateMenuService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const menu = await updateMenuService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -302,7 +331,8 @@ export const deleteMenu = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteMenuService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteMenuService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -321,6 +351,29 @@ export const deleteMenu = async (req: Request, res: Response) => {
 // MENU ITEM CONTROLLERS
 // =========================
 
+export async function getAllMenuItems(
+  req: Request,
+  res: Response,
+) {
+  try {
+    // Validate query parameters
+    const menus = await getAllMenuItemsService();
+
+    res.status(200).json({
+      success: true,
+      message: 'Menu Items retrieved successfully',
+      data: menus.data,
+      total: menus.total
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to get menus';
+    res.status(500).json({
+      success: false,
+      message: errorMessage
+    });
+  }
+}
+
 /**
  * Create a new menu item
  */
@@ -338,16 +391,6 @@ export const createMenuItem = async (req: Request, res: Response) => {
     }
 
     const validatedData = result.data;
-
-    // Validate restaurant exists
-    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
-
-    if (!restaurantExists) {
-      return res.status(404).json({
-        success: false,
-        message: 'Restaurant not found'
-      });
-    }
 
     // Validate menu exists
     const menuExists = await checkMenuExists(validatedData.menuId);
@@ -525,7 +568,8 @@ export const updateMenuItem = async (req: Request, res: Response) => {
       }
     }
 
-    const menuItem = await updateMenuItemService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const menuItem = await updateMenuItemService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -573,7 +617,8 @@ export const deleteMenuItem = async (req: Request, res: Response) => {
       });
     }
 
-    const menuItem = await deleteMenuItemService(id);
+    const userId = getUserIdFromRequest(req);
+    const menuItem = await deleteMenuItemService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -668,7 +713,8 @@ export const createRecipe = async (req: Request, res: Response) => {
       });
     }
 
-    const recipe = await createRecipeService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const recipe = await createRecipeService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -774,7 +820,8 @@ export const updateRecipe = async (req: Request, res: Response) => {
       });
     }
 
-    const recipe = await updateRecipeService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const recipe = await updateRecipeService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -822,7 +869,8 @@ export const deleteRecipe = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteRecipeService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteRecipeService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -1023,11 +1071,12 @@ export const createOptionGroup = async (req: Request, res: Response) => {
     if (!restaurantExists) {
       return res.status(404).json({
         success: false,
-        message: 'Restaurant not found'
+        message: 'Organization not found'
       });
     }
 
-    const optionGroup = await createOptionGroupService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const optionGroup = await createOptionGroupService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1133,7 +1182,8 @@ export const updateOptionGroup = async (req: Request, res: Response) => {
       });
     }
 
-    const optionGroup = await updateOptionGroupService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const optionGroup = await updateOptionGroupService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1181,7 +1231,8 @@ export const deleteOptionGroup = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteOptionGroupService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteOptionGroupService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -1228,7 +1279,8 @@ export const createOption = async (req: Request, res: Response) => {
       });
     }
 
-    const option = await createOptionService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const option = await createOptionService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1289,7 +1341,8 @@ export const updateOption = async (req: Request, res: Response) => {
       });
     }
 
-    const option = await updateOptionService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const option = await updateOptionService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1337,7 +1390,8 @@ export const deleteOption = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteOptionService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteOptionService(id, userId);
 
     res.status(200).json({
       success: true,

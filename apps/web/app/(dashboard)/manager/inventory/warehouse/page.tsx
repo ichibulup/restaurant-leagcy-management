@@ -44,10 +44,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 import { toast } from 'sonner'
 
-import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
+import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { useGetWarehousesQuery, useDeleteWarehouseMutation } from "@/state/api"
 

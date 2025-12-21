@@ -62,7 +62,8 @@ const baseQueryWithAuth: BaseQueryFn<
                 }
               }
             } catch (e) {
-              console.warn('Failed to parse Supabase cookie:', e);
+              // Silently fail - cookie format không được hỗ trợ
+              // console.warn('Failed to parse Supabase cookie:', e);
             }
           }
         }
@@ -436,6 +437,7 @@ export const api = createApi({
       query: () => ({
         url: `/category`
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Category"],
     }),
     getCategoryById: build.query<any, string>({
@@ -463,7 +465,7 @@ export const api = createApi({
       }),
       invalidatesTags: ["Category"],
     }),
-    updateStatusCategory: build.mutation<any, { id: string, status: { is_active: boolean } }>({
+    updateStatusCategory: build.mutation<any, { id: string, status: { isActive: boolean } }>({
       query: ({ id, status }) => ({
         url: `/category/${id}`,
         method: "PATCH",
@@ -487,17 +489,21 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     // Menus CRUD
     // ------------------------------------------------------------------------
-    getAllMenus: build.query<MenuDataColumn[], void>({
-      query: () => ({
-        url: `/menu`
+    getAllMenus: build.query<MenuDataColumn[], { organizationId?: string } | void>({
+      query: (params) => ({
+        url: `/menu`,
+        params: { page: 1, limit: 100, ...(params ?? {}) },
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
-    getMenus: build.query<MenuDataColumn[], void>({
-      query: () => ({
-        url: `/menu/page`
+    getMenus: build.query<MenuDataColumn[], Record<string, any> | void>({
+      query: (params) => ({
+        url: `/menu`,
+        params: params ?? undefined,
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Menu"],
     }),
     getMenuById: build.query<any, string>({
@@ -543,9 +549,10 @@ export const api = createApi({
     }),
     getMenuItems: build.query<any[], Record<string, any> | void>({
       query: (params) => ({
-        url: `/menu/item/page`,
-        params: params ?? {}
+        url: `/menu/item`,
+        params: params ?? undefined
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Menu"],
     }),
     createMenuItem: build.mutation<any, any>({
@@ -577,16 +584,16 @@ export const api = createApi({
     }),
     bulkUpdateMenuItems: build.mutation<any, any>({
       query: (data) => ({
-        url: `/menu/item/bulk/update`,
-        method: "PUT",
+        url: `/menu/item/bulk-update`,
+        method: "PATCH",
         body: data
       }),
       invalidatesTags: ["Menu"],
     }),
     bulkToggleMenuItemsAvailability: build.mutation<any, any>({
       query: (data) => ({
-        url: `/menu/item/bulk/availability`,
-        method: "PUT",
+        url: `/menu/item/bulk-toggle-availability`,
+        method: "PATCH",
         body: data
       }),
       invalidatesTags: ["Menu"],
@@ -594,8 +601,10 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     getAllMenuItems: build.query<MenuItemDataColumn[], void>({
       query: () => ({
-        url: `/menu/item`
+        url: `/menu/item`,
+        // params: { page: 1, limit: 100 },
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Menu"],
     }),
     // ------------------------------------------------------------------------
@@ -612,37 +621,42 @@ export const api = createApi({
     // ------------------------------------------------------------------------
     getAllInventoryItems: build.query<IngredientDataColumn[], void>({
       query: () => ({
-        url: "/inventory"
+        url: "/inventory/item"
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Inventory"],
     }),
     // ------------------------------------------------------------------------
     // Inventory
     createInventoryItem: build.mutation<any, any>({
       query: (data) => ({
-        url: `/inventory`,
+        url: `/inventory/item`,
         method: "POST",
         body: data
       }),
     }),
     getInventoryItems: build.query<any, Record<string, any> | void>({
       query: (params) => ({ url: `/inventory/item`, params: params ?? {} }),
+      transformResponse: (response: any) => response?.data ?? response,
     }),
     bulkUpdateInventory: build.mutation<any, any>({
       query: (data) => ({ url: `/inventory/item/bulk-update`, method: "PATCH", body: data }),
     }),
     getLowStockAlert: build.query<any, void>({ query: () => `/inventory/item/low-stock-alert` }),
-    getInventoryItemById: build.query<any, string>({ query: (id) => `/inventory/item/${id}` }),
+    getInventoryItemById: build.query<any, string>({
+      query: (id) => `/inventory/item/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+    }),
     updateInventoryItem: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/inventory/${id}`,
+        url: `/inventory/item/${id}`,
         method: "PUT",
         body: data
       }),
     }),
     deleteInventoryItem: build.mutation<any, string>({
       query: (id) => ({
-        url: `/inventory/${id}`,
+        url: `/inventory/item/${id}`,
         method: "DELETE"
       }),
     }),
@@ -1592,14 +1606,14 @@ export const api = createApi({
     getSalesAnalytics: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/sales",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Analytics"],
     }),
     getRevenueAnalytics: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/revenue",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Analytics"],
     }),
@@ -1610,7 +1624,7 @@ export const api = createApi({
     getProductPerformance: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/product-performance",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Analytics"],
     }),
@@ -1621,7 +1635,7 @@ export const api = createApi({
     getStaffPerformance: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/analytics/staff-performance",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Analytics"],
     }),
@@ -1745,28 +1759,28 @@ export const api = createApi({
     getFinancialReports: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/reports",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Finance"],
     }),
     getRevenueSummary: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/revenue-summary",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Finance"],
     }),
     getExpenseSummary: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/expense-summary",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Finance"],
     }),
     getProfitMargin: build.query<any, Record<string, any> | void>({
       query: (params) => ({
         url: "/finance/profit-margin",
-        params,
+        params: params ?? undefined,
       }),
       providesTags: ["Finance"],
     }),

@@ -43,7 +43,7 @@ export default function CustomersPage() {
       totalSpent: 12500000,
       lastVisit: "2024-12-18",
       loyaltyPoints: 2500,
-      avatar: "/avatars/customer1.jpg",
+      avatar: "/avatar/customer1.jpg",
       address: "123 Đường ABC, Quận 1, TP.HCM"
     },
     {
@@ -58,7 +58,7 @@ export default function CustomersPage() {
       totalSpent: 8200000,
       lastVisit: "2024-12-20",
       loyaltyPoints: 1640,
-      avatar: "/avatars/customer2.jpg",
+      avatar: "/avatar/customer2.jpg",
       address: "456 Đường XYZ, Quận 3, TP.HCM"
     },
     {
@@ -73,7 +73,7 @@ export default function CustomersPage() {
       totalSpent: 4500000,
       lastVisit: "2024-12-15",
       loyaltyPoints: 900,
-      avatar: "/avatars/customer3.jpg",
+      avatar: "/avatar/customer3.jpg",
       address: "789 Đường DEF, Quận 7, TP.HCM"
     },
     {
@@ -88,7 +88,7 @@ export default function CustomersPage() {
       totalSpent: 1800000,
       lastVisit: "2024-11-20",
       loyaltyPoints: 360,
-      avatar: "/avatars/customer4.jpg",
+      avatar: "/avatar/customer4.jpg",
       address: "321 Đường GHI, Quận 5, TP.HCM"
     }
   ]

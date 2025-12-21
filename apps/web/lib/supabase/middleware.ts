@@ -38,6 +38,26 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
 
+  // Expose basic auth info via headers so the proxy middleware can do RBAC.
+  // Use getUser() (server-verified) instead of getSession() to avoid trusting
+  // potentially tampered cookie/session payload.
+  const {
+    data: { user: verifiedUser },
+  } = await supabase.auth.getUser()
+
+  const userId = verifiedUser?.id ?? ''
+  const userRole =
+    (verifiedUser as any)?.meta_data?.role ||
+    verifiedUser?.user_metadata?.role ||
+    (verifiedUser as any)?.metadata?.role ||
+    (verifiedUser?.app_metadata as any)?.role ||
+    verifiedUser?.app_metadata?.userRole ||
+    'customer'
+
+  supabaseResponse.headers.set('x-user-id', userId)
+  supabaseResponse.headers.set('x-user-role', userRole)
+  supabaseResponse.headers.set('x-user-authenticated', userId ? '1' : '0')
+
   if (
     !user &&
     !request.nextUrl.pathname.startsWith('/') &&

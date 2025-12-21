@@ -8,9 +8,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Session, User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { ThemeProvider } from '@/components/providers/theme';
-import { StoreProvider } from '@/components/providers/store';
-import { AuthProvider } from '@/components/providers/auth';
+import { ThemeProvider } from '@/components/provider/theme';
+import { StoreProvider } from '@/components/provider/store';
+import { AuthProvider } from '@/components/provider/auth';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { SplashScreenController } from '@/components/element/splash-screen-controller'
 import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';

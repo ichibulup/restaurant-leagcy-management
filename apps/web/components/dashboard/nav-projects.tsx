@@ -25,7 +25,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 
 interface NavProjectsProps {
   projects: {

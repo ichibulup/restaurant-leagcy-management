@@ -9,7 +9,7 @@ import type {
   OrderTaxQuery,
   OrderTax,
 } from '@/schemas/finance';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

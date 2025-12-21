@@ -12,7 +12,7 @@ import type {
   UpdateDeviceToken,
   DeviceTokenQuery,
 } from '@/schemas/notification';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // HELPER FUNCTIONS

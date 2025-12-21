@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   // Table services
   createTable as createTableService,
@@ -250,7 +251,8 @@ export const updateTable = async (req: Request, res: Response) => {
       });
     }
 
-    const table = await updateTableService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const table = await updateTableService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -335,14 +337,16 @@ export const createReservation = async (req: Request, res: Response) => {
 
     const validatedData = result.data;
 
-    // Validate table exists
-    const tableExists = await checkTableExists(validatedData.tableId);
+    // Validate table exists (only when tableId is provided)
+    if (validatedData.tableId) {
+      const tableExists = await checkTableExists(validatedData.tableId);
 
-    if (!tableExists) {
-      return res.status(404).json({
-        success: false,
-        message: 'Table not found'
-      });
+      if (!tableExists) {
+        return res.status(404).json({
+          success: false,
+          message: 'Table not found'
+        });
+      }
     }
 
     // Validate customer exists if provided
@@ -357,7 +361,8 @@ export const createReservation = async (req: Request, res: Response) => {
       }
     }
 
-    const reservation = await createReservationService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const reservation = await createReservationService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -439,7 +444,11 @@ export const getReservations = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Reservations retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages,
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get reservations';
@@ -509,7 +518,8 @@ export const updateReservation = async (req: Request, res: Response) => {
       }
     }
 
-    const reservation = await updateReservationService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const reservation = await updateReservationService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -547,7 +557,8 @@ export const deleteReservation = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteReservationService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteReservationService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -618,7 +629,8 @@ export const createTableOrder = async (req: Request, res: Response) => {
       }
     }
 
-    const tableOrder = await createTableOrderService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const tableOrder = await createTableOrderService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -758,7 +770,8 @@ export const updateTableOrder = async (req: Request, res: Response) => {
       }
     }
 
-    const tableOrder = await updateTableOrderService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const tableOrder = await updateTableOrderService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -796,7 +809,8 @@ export const deleteTableOrder = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteTableOrderService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteTableOrderService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -853,7 +867,8 @@ export const createStaffSchedule = async (req: Request, res: Response) => {
       });
     }
 
-    const staffSchedule = await createStaffScheduleService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const staffSchedule = await createStaffScheduleService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -991,7 +1006,8 @@ export const updateStaffSchedule = async (req: Request, res: Response) => {
       });
     }
 
-    const staffSchedule = await updateStaffScheduleService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const staffSchedule = await updateStaffScheduleService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1039,7 +1055,8 @@ export const deleteStaffSchedule = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteStaffScheduleService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteStaffScheduleService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -1108,7 +1125,8 @@ export const createStaffAttendance = async (req: Request, res: Response) => {
       }
     }
 
-    const staffAttendance = await createStaffAttendanceService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const staffAttendance = await createStaffAttendanceService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1246,7 +1264,8 @@ export const updateStaffAttendance = async (req: Request, res: Response) => {
       });
     }
 
-    const staffAttendance = await updateStaffAttendanceService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const staffAttendance = await updateStaffAttendanceService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1294,7 +1313,8 @@ export const deleteStaffAttendance = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteStaffAttendanceService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteStaffAttendanceService(id, userId);
 
     res.status(200).json({
       success: true,

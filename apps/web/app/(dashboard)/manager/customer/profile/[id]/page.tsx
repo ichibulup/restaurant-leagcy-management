@@ -53,7 +53,7 @@ export default function CustomerProfile() {
                     {/*<Avatar className="user-profile-img block h-auto ms-0 sm:ms-6 rounded-2xl">*/}
                     <AvatarImage
                       src={user?.imageUrl}
-                      // src="/avatars/waddles.jpeg"
+                      // src="/avatar/waddles.jpeg"
                       alt="user image"
                       width={128}
                       height={128}

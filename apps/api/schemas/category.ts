@@ -26,6 +26,9 @@ export const CategorySchema = z.object({
   isActive: z.boolean().default(true),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
 });
 
 // Create category schema (without auto-generated fields)
@@ -65,7 +68,7 @@ export const CategoryQuerySchema = z.object({
   slug: z.string().optional(),
   page: z.number().int().positive().default(1).optional(),
   limit: z.number().int().positive().max(100).default(10).optional(),
-  sortBy: z.enum(['createdAt', 'name', 'displayOrder', 'updatedAt']).default('displayOrder').optional(),
+  sortBy: z.enum(['createdAt', 'name', 'displayOrder', 'updatedAt', 'isActive']).default('isActive').optional(),
   sortOrder: z.enum(['asc', 'desc']).default('asc').optional(),
   includeChildren: z.boolean().default(false).optional(),
   includeParent: z.boolean().default(false).optional(),

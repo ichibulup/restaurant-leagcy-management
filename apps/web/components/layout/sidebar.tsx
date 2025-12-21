@@ -39,7 +39,7 @@ const data = {
   user: {
     name: "japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   teams: [
     {
@@ -215,7 +215,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
                 {/* <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"> */}
                   {/* <Command className="size-4" /> */}
                 {/* </div> */}
-                <Image src="/logos/logo.png" alt={appGlobal.name} width={36} height={36} />
+                <Image src="/logo/logo.png" alt={appGlobal.name} width={36} height={36} />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{appGlobal.name}</span>
                   <span className="truncate text-xs">Manager</span>

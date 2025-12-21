@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   CreateSupplierSchema,
   UpdateSupplierSchema,
@@ -112,7 +113,8 @@ export const createSupplierController = async (req: Request, res: Response) => {
       });
     }
 
-    const supplier = await createSupplier(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const supplier = await createSupplier(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -236,7 +238,8 @@ export const updateSupplierController = async (req: Request, res: Response) => {
       });
     }
 
-    const supplier = await updateSupplier(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const supplier = await updateSupplier(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -276,7 +279,8 @@ export const deleteSupplierController = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await deleteSupplier(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await deleteSupplier(id, userId);
 
     res.status(200).json({
       success: true,
@@ -451,7 +455,8 @@ export const updateSupplierItemController = async (req: Request, res: Response) 
     // Validate request body
     const validatedData = UpdateSupplierItemSchema.parse(req.body);
 
-    const supplierItem = await updateSupplierItem(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const supplierItem = await updateSupplierItem(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -482,7 +487,8 @@ export const deleteSupplierItemController = async (req: Request, res: Response) 
       });
     }
 
-    const result = await deleteSupplierItem(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await deleteSupplierItem(id, userId);
 
     res.status(200).json({
       success: true,
@@ -558,7 +564,8 @@ export const createPurchaseOrderController = async (req: Request, res: Response)
       });
     }
 
-    const purchaseOrder = await createPurchaseOrder(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const purchaseOrder = await createPurchaseOrder(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -711,7 +718,8 @@ export const deletePurchaseOrderController = async (req: Request, res: Response)
       });
     }
 
-    const result = await deletePurchaseOrder(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await deletePurchaseOrder(id, userId);
 
     res.status(200).json({
       success: true,

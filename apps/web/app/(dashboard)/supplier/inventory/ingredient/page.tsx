@@ -11,13 +11,13 @@ import {
   CardTitle
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   DataTable,
   DataTableColumnHeader,
   DataTableSortButton
-} from "@/components/elements/data-table"
+} from "@/components/element/data-table"
 import { IngredientDataColumn, StatsBoxProps } from "@/constants/interfaces"
 import { useGetInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 import {
@@ -51,7 +51,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { StatsBox } from "@/components/elements/stats-box"
+import { StatsBox } from "@/components/element/stats-box"
 
 export default function IngredientListPage() {
   const router = useRouter()

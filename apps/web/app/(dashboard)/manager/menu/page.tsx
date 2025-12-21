@@ -44,20 +44,23 @@ import { toast } from 'sonner'
 import { ColumnDef } from "@tanstack/react-table";
 
 // Import form components and services
-import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
+import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { useAppDispatch } from '@/state/redux';
 import { formatCurrency } from "@/lib/general/old/format-utils";
-import { MenuDataColumn, StatsBoxProps, MenuInterface } from "@/constants/interfaces";
+import { MenuDataColumn, StatsBoxProps, Menu } from "@/constants/interfaces";
 import {
   useGetAllMenusQuery,
   useUpdateMenuMutation,
-  useDeleteMenuMutation
+  useDeleteMenuMutation,
+  useGetMeQuery
 } from "@/state/api";
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 
 export default function MenusPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("")
+
+  const organizationId = "2c41b63e-4a3f-4e96-bb24-9781786ae2cf"
 
   const [deletingMenu, setDeletingMenu] = useState<MenuDataColumn | null>(null)
   // const [isLoading, setIsLoading] = useState(true)
@@ -67,7 +70,7 @@ export default function MenusPage() {
     error,
     isLoading,
     refetch: refetchMenus
-  } = useGetAllMenusQuery();
+  } = useGetAllMenusQuery(organizationId ? { organizationId } : undefined);
 
   // Mutations
   const [updateMenu, { isLoading: isUpdating }] = useUpdateMenuMutation();
@@ -140,6 +143,45 @@ export default function MenusPage() {
       size: 300, // Width cho Profile column
     },
     {
+      accessorKey: "organization",
+      header: ({ column }) => (
+        // <DataTableColumnHeader column={column} title="Món ăn" />
+        <DataTableSortButton column={column} title="Tổ chức" />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              {row.original.organization.logoUrl ? (
+                <Image
+                  className="h-9 w-9 rounded-md object-cover"
+                  src={row.original.organization.logoUrl}
+                  alt="avatar"
+                  width={36}
+                  height={36}
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+                  <span className="text-sm font-medium text-primary">
+                    OR
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">
+                {row.original.organization.name}
+              </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {row.original.organization.description}
+              </div>
+            </div>
+          </div>
+        )
+      },
+      size: 300, // Width cho Profile column
+    },
+    {
       accessorKey: "status",
       header: "Trạng thái",
       cell: ({ row }) => {
@@ -164,7 +206,7 @@ export default function MenusPage() {
       cell: ({ row }) => {
         return (
           <div className="text-right font-medium">
-            {row.original._count?.menuItems}
+            {row.original._count?.items}
           </div>
         )
       },
@@ -277,7 +319,7 @@ export default function MenusPage() {
     const totalMenus = menus.length
     const activeMenus = menus.filter((m: MenuDataColumn) => m.isActive).length
     const inactiveMenus = menus.filter((m: MenuDataColumn) => !m.isActive).length
-    const totalMenuItems = menus.reduce((sum: number, menu: MenuDataColumn) => sum + (menu._count?.menuItems || 0), 0)
+    const totalMenuItems = menus.reduce((sum: number, menu: MenuDataColumn) => sum + (menu._count?.items || 0), 0)
 
     return { totalMenus, activeMenus, inactiveMenus, totalMenuItems }
   }, [menus])
@@ -467,7 +509,7 @@ export default function MenusPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Số món:</span>
-                      <span className="font-medium">{menu._count?.menuItems || 0} món</span>
+                      <span className="font-medium">{menu._count?.items || 0} món</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Thứ tự:</span>

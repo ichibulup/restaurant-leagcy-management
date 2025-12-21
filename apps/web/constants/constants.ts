@@ -498,14 +498,14 @@ export const footer = {
 export const userDefault = {
   name: "japtor",
   email: "japtor@gorth.org",
-  avatar: "/avatars/waddles.jpeg",
+  avatar: "/avatar/waddles.jpeg",
 }
 
 export const demoSidebar = {
   user: {
     name: "Japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   item: [
     {
@@ -545,7 +545,7 @@ export const managerSidebar = {
   user: {
     name: "japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   route: "/manager",
   role: "Quản lý",
@@ -919,7 +919,7 @@ export const administratorSidebar = {
   user: {
     name: "japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   route: "/administrator",
   role: "Quản trị hệ thống",
@@ -1100,7 +1100,7 @@ export const settingsSidebar = {
   user: {
     name: "japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   route: "/settings",
   role: "Cài đặt",
@@ -1287,7 +1287,7 @@ export const staffSidebar = {
   user: {
     name: "Nhân viên",
     email: "staff@waddles.com",
-    avatar: "/avatars/staff.jpeg",
+    avatar: "/avatar/staff.jpeg",
   },
   route: "/staff",
   role: "Nhân viên",
@@ -1434,7 +1434,7 @@ export const customerSidebar = {
   user: {
     name: "Khách hàng",
     email: "customer@example.com",
-    avatar: "/avatars/customer.jpeg",
+    avatar: "/avatar/customer.jpeg",
   },
   route: "/customer",
   role: "Khách hàng",
@@ -1563,7 +1563,7 @@ export const warehouseSidebar = {
   user: {
     name: "japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   route: "/warehouse",
   role: "Quản lý kho",

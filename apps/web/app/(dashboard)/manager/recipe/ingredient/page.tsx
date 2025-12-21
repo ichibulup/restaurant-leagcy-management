@@ -57,15 +57,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 import { toast } from 'sonner'
 
 // Import form components and services
-import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/elements/data-table";
+import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/general/old/format-utils";
 import { IngredientDataColumn, StatsBoxProps } from "@/constants/interfaces";
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 
 export default function IngredientsPage() {

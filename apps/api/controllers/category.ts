@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   createCategory as createCategoryService,
   getCategoryById as getCategoryByIdService,
@@ -87,7 +88,8 @@ export const createCategory = async (req: Request, res: Response) => {
       }
     }
 
-    const category = await createCategoryService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const category = await createCategoryService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -321,7 +323,8 @@ export const updateCategory = async (req: Request, res: Response) => {
       }
     }
 
-    const category = await updateCategoryService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const category = await updateCategoryService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -447,7 +450,8 @@ export const deleteCategory = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteCategoryService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteCategoryService(id, userId);
 
     res.status(200).json({
       success: true,

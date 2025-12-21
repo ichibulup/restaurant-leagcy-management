@@ -49,7 +49,7 @@ import {
 import {
   DataTable,
   DataTableSortButton
-} from '@/components/elements/data-table';
+} from '@/components/element/data-table';
 import { toast } from 'sonner';
 import { CategoryDataColumn } from '@/constants/interfaces';
 import {
@@ -113,9 +113,9 @@ export default function CategoriesPage() {
             <div className="flex-shrink-0">
               {row.original.imageUrl ? (
                 <Image
-                  className="h-9 w-9 rounded-md object-cover"
-                  // src={row.original.imageUrl}
-                  src={"/logos/logo.png"}
+                  className="h-9 w-9 rounded-md object-cover bg-muted"
+                  src={row.original.imageUrl}
+                  // src={"/logo/logo.png"}
                   alt="avatar"
                   width={36}
                   height={36}
@@ -133,7 +133,52 @@ export default function CategoriesPage() {
                 {row.original.name}
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {row.original.description}
+                {row.original.description ? (
+                  `${row.original.slug} | ${row.original.description}`
+                ) : (row.original.slug)}
+              </div>
+            </div>
+          </div>
+        )
+      },
+      size: 300,
+    },
+    {
+      accessorKey: "parent",
+      header: ({ column }) => (
+        <DataTableSortButton column={column} title="Phụ thuộc" />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              {row.original.parent && row.original.parent.imageUrl ? (
+                <Image
+                  className="h-9 w-9 rounded-md object-cover bg-muted"
+                  src={row.original.parent.imageUrl}
+                  // src={"/logo/logo.png"}
+                  alt="avatar"
+                  width={36}
+                  height={36}
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+                  <span className="text-sm font-medium text-primary">
+                    {row.original.parent ? "FD" : "KO"}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">
+                {row.original.parent ? (
+                  `${row.original.parent.name}`
+                ) : "Không có"}
+              </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {row.original.parent ? (
+                  `${row.original.parent.slug}`
+                ) : "null"}
               </div>
             </div>
           </div>
@@ -288,7 +333,7 @@ export default function CategoriesPage() {
     try {
       await updateStatusCategory({
         id: categoryId,
-        status: { is_active: isActive }
+        status: { isActive }
       }).unwrap();
       toast.success(`Danh mục đã được ${isActive ? 'kích hoạt' : 'vô hiệu hóa'}`);
       refetchCategories();

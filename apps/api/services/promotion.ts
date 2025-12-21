@@ -10,7 +10,7 @@ import type {
   CreatePromotionMenuItem,
   BulkAddPromotionMenuItems,
 } from '@/schemas/promotion';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 
 // =========================
 // VOUCHER SERVICES
@@ -487,7 +487,7 @@ export const createPromotion = async (data: CreatePromotion) => {
       const menuItems = await prisma.menuItem.findMany({
         where: {
           id: { in: data.menuItemIds },
-          restaurantId: data.restaurantId,
+          // MenuItem doesn't have restaurantId, it links through menu
         },
       });
 
@@ -679,12 +679,21 @@ export const updatePromotion = async (id: string, data: UpdatePromotion) => {
 
     // Verify menu items if provided
     if (data.menuItemIds) {
-      const menuItems = await prisma.menuItem.findMany({
-        where: {
-          id: { in: data.menuItemIds },
-          restaurantId: promotion.restaurantId,
+    // MenuItem doesn't have restaurantId, it links through menu
+    const menuItems = await prisma.menuItem.findMany({
+      where: {
+        id: { in: data.menuItemIds },
+        menu: {
+          organization: {
+            restaurants: {
+              some: {
+                id: promotion.restaurantId,
+              },
+            },
+          },
         },
-      });
+      },
+    });
 
       if (menuItems.length !== data.menuItemIds.length) {
         throw new Error('One or more menu items not found or do not belong to this restaurant');
@@ -830,15 +839,27 @@ export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
     }
 
     // Verify menu item exists and belongs to the same restaurant
-    const menuItem = await prisma.menuItem.findUnique({
+    // MenuItem links through menu -> organization -> restaurants
+    const menuItemWithMenu = await prisma.menuItem.findUnique({
       where: { id: data.menuItemId },
+      include: {
+        menu: {
+          include: {
+            organization: {
+              include: {
+                restaurants: true,
+              },
+            },
+          },
+        },
+      },
     });
 
-    if (!menuItem) {
+    if (!menuItemWithMenu) {
       throw new Error('Menu item not found');
     }
 
-    if (menuItem.restaurantId !== promotion.restaurantId) {
+    if (!menuItemWithMenu.menu.organization.restaurants.some(r => r.id === promotion.restaurantId)) {
       throw new Error('Menu item does not belong to the same restaurant as the promotion');
     }
 
@@ -930,7 +951,15 @@ export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems)
     const menuItems = await prisma.menuItem.findMany({
       where: {
         id: { in: data.menuItemIds },
-        restaurantId: promotion.restaurantId,
+        menu: {
+          organization: {
+            restaurants: {
+              some: {
+                id: promotion.restaurantId,
+              },
+            },
+          },
+        },
       },
     });
 

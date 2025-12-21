@@ -1,8 +1,7 @@
 import {
-  useCheckAvailabilityMutation,
   useCreateReservationMutation,
-  useGetAllTablesQuery,
   useGetAllRestaurantsQuery,
+  useUpdateReservationMutation,
 } from "@/state/api";
 import React, { useState } from "react";
 import {
@@ -25,11 +24,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Reservation, Table } from "@/constants/interfaces";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import { Calendar } from "@/components/ui/calendar";
 import { toast } from "sonner";
+import { useAuthContext } from "@/hooks/use-auth-context";
 
 export interface ReservationFormProps {
   mode?: "create" | "update"
@@ -60,55 +60,24 @@ export function ReservationForm({
   submitText,
   isLoading = false
 }: ReservationFormProps) {
-  const user = {
-    id: "user-123",
-    firstName: "Nguyen",
-    lastName: "An",
-    fullName: "Nguyen An",
-    primaryEmailAddress: {
-      emailAddress: "nguyen.an@example.com"
-    }
-  }
+  const { user } = useAuthContext();
+  // console.log(user)
   
   // RTK Query hooks
   const { data: restaurantsData = [], isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery();
-  const { data: tablesData = [], isLoading: isLoadingTables } = useGetAllTablesQuery();
   const [createReservation, { isLoading: isCreatingReservation }] = useCreateReservationMutation();
+  const [updateReservation, { isLoading: isUpdatingReservation }] = useUpdateReservationMutation();
 
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(propRestaurantId || "");
-  const [selectedTable, setSelectedTable] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined
   );
-  const [selectedTime, setSelectedTime] = useState("");
+  const [selectedTime, setSelectedTime] = useState(() => {
+    if (!initialValues?.reservationDate) return "";
+    const d = new Date(initialValues.reservationDate);
+    return format(d, "HH:mm");
+  });
   const [guestCount, setGuestCount] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("");
-
-  // const availableTables = tablesData?.data || [];
-
-  // Check availability when date, time, and table are selected
-  const [checkAvailability] = useCheckAvailabilityMutation();
-  const [availabilityResult, setAvailabilityResult] = useState<any>(null);
-
-  // Function to check availability
-  const checkTableAvailability = async () => {
-    if (selectedDate && selectedTime && selectedTable) {
-      try {
-        const result = await checkAvailability({
-          tableId: selectedTable,
-          reservationDate: selectedDate.toISOString(),
-          durationHours: form.watch("durationHours") || 2,
-          partySize: parseInt(guestCount) || 2
-        }).unwrap();
-        setAvailabilityResult(result);
-      } catch (error) {
-        console.error("Error checking availability:", error);
-        setAvailabilityResult(null);
-      }
-    }
-  };
-
-  const isTableAvailable = availabilityResult?.available ?? true;
 
   const timeSlots = [
     "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
@@ -117,56 +86,71 @@ export function ReservationForm({
     "20:00", "20:30", "21:00", "21:30"
   ];
 
-  // Filter tables by selected restaurant
-  const availableTables = selectedRestaurantId
-    ? tablesData.filter((table: any) => table.restaurantId === selectedRestaurantId)
-    : [];
+  type CreateReservationFormValues = z.infer<typeof CreateReservationSchema>;
+  type UpdateReservationFormValues = z.infer<typeof UpdateReservationSchema>;
+  type ReservationFormValues = CreateReservationFormValues | UpdateReservationFormValues;
 
   const schema = mode === "create" ? CreateReservationSchema : UpdateReservationSchema;
-  const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      restaurantId: propRestaurantId || initialValues?.restaurantId || "",
-      tableId: initialValues?.tableId || "",
-      customerId: "f21c67ee-2c02-4283-8190-2292a8becf9f",
-      customerName:
-        initialValues?.customerName ||
-        user?.fullName ||
-        (user?.firstName && user?.lastName
-          ? `${user.firstName} ${user.lastName}`
-          : "") ||
-        "",
-      customerPhone: initialValues?.customerPhone || "",
-      customerEmail:
-        initialValues?.customerEmail ||
-        user?.primaryEmailAddress?.emailAddress ||
-        "",
-      partySize: initialValues?.partySize || 2,
-      reservationDate: initialValues?.reservationDate
-        ? new Date(initialValues.reservationDate)
-        : undefined,
-      durationHours: initialValues?.durationHours
-        ? Number(initialValues.durationHours as any)
-        : 2,
-      specialRequests: initialValues?.specialRequests || "",
-      notes: initialValues?.notes || "",
-    },
+  const form = useForm<ReservationFormValues>({
+    resolver: zodResolver(schema as any),
+    defaultValues: (mode === "create"
+      ? {
+          restaurantId: propRestaurantId || initialValues?.restaurantId || "",
+          tableId: initialValues?.tableId ?? "ff06b1f3-52f0-4635-90b1-c082529919e4",
+          customerId: initialValues?.customerId ?? undefined,
+          customerName:
+            initialValues?.customerName ||
+            user?.user_metadata?.full_name || user?.user_metadata?.name ||
+            (user?.user_metadata?.first_name && user?.user_metadata?.last_name
+              ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
+              : "") ||
+            "",
+          customerPhone: initialValues?.customerPhone || "",
+          customerEmail:
+            initialValues?.customerEmail ||
+            user?.primaryEmailAddress?.emailAddress ||
+            undefined,
+          partySize: initialValues?.partySize || 2,
+          reservationDate: initialValues?.reservationDate
+            ? new Date(initialValues.reservationDate)
+            : undefined,
+          durationHours: initialValues?.durationHours
+            ? Number(initialValues.durationHours as any)
+            : 2,
+          specialRequests: initialValues?.specialRequests || "",
+          notes: initialValues?.notes || "",
+        }
+      : {
+          tableId: initialValues?.tableId ?? null,
+          customerId: initialValues?.customerId ?? undefined,
+          customerName: initialValues?.customerName || "",
+          customerPhone: initialValues?.customerPhone || "",
+          customerEmail: initialValues?.customerEmail || undefined,
+          partySize: initialValues?.partySize || 2,
+          reservationDate: initialValues?.reservationDate
+            ? new Date(initialValues.reservationDate)
+            : undefined,
+          durationHours: initialValues?.durationHours
+            ? Number(initialValues.durationHours as any)
+            : 2,
+          specialRequests: initialValues?.specialRequests || "",
+          notes: initialValues?.notes || "",
+        }) as any,
     mode: "onBlur",
   });
 
-  const watchedRestaurantId = form.watch("restaurantId");
-
-  // Update selectedRestaurantId when form value changes
-  React.useEffect(() => {
-    if (watchedRestaurantId) {
-      setSelectedRestaurantId(watchedRestaurantId);
-    }
-  }, [watchedRestaurantId]);
-
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  const onSubmit = async (data: ReservationFormValues) => {
     try {
-      // Validate required fields
-      if (!data.reservationDate) {
+      const isCreateMode = mode === "create";
+      const createData = data as CreateReservationFormValues;
+
+      if (isCreateMode && !selectedRestaurantId && !createData.restaurantId) {
+        toast.error("Vui lòng chọn nhà hàng");
+        return;
+      }
+
+      const effectiveDate = data.reservationDate ?? selectedDate;
+      if (!effectiveDate) {
         toast.error("Vui lòng chọn ngày đặt bàn");
         return;
       }
@@ -176,40 +160,51 @@ export function ReservationForm({
         return;
       }
 
-      if (!data.tableId) {
-        toast.error("Vui lòng chọn bàn");
-        return;
-      }
-
       // Combine date and time into a single Date object
       const [hours, minutes] = selectedTime.split(":");
-      const reservationDateTime = new Date(data.reservationDate);
+      const reservationDateTime = new Date(effectiveDate);
       reservationDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
-      // Prepare data for submission
-      const reservationData = {
-        restaurantId: selectedRestaurantId, // data.restaurantId || 
-        tableId: data.tableId,
-        customerId: data.customerId,
-        customerName: data.customerName,
-        customerPhone: data.customerPhone,
-        customerEmail: data.customerEmail || null,
-        partySize: Number(data.partySize),
-        reservationDate: reservationDateTime.toISOString(),
-        durationHours: Number(data.durationHours),
-        specialRequests: data.specialRequests || null,
-        notes: data.notes || null,
-      };
+      if (isCreateMode) {
+        // Prepare data for submission (no tableId; backend assigns virtual table)
+        const reservationData = {
+          restaurantId: selectedRestaurantId || createData.restaurantId,
+          customerId: createData.customerId || undefined,
+          customerName: createData.customerName,
+          customerPhone: createData.customerPhone,
+          customerEmail: createData.customerEmail || undefined,
+          partySize: Number(createData.partySize),
+          reservationDate: reservationDateTime.toISOString(),
+          durationHours: Number(createData.durationHours),
+          specialRequests: createData.specialRequests || undefined,
+          notes: createData.notes || undefined,
+        };
 
-      console.log("Submitting reservation:", reservationData);
+        console.log("Submitting reservation:", reservationData);
 
-      // Use RTK Query mutation
-      const result = await createReservation(reservationData).unwrap();
-      
-      toast.success("Đặt bàn thành công!");
+        const result = await createReservation(reservationData).unwrap();
+        toast.success("Đặt bàn thành công!");
 
-      if (onSuccess) {
-        onSuccess(result);
+        if (onSuccess) {
+          onSuccess(result);
+        }
+      } else {
+        if (!initialValues?.id) {
+          toast.error("Thiếu ID đặt bàn để cập nhật");
+          return;
+        }
+
+        const updateData = {
+          ...data,
+          reservationDate: reservationDateTime.toISOString(),
+        };
+
+        const result = await updateReservation({ id: initialValues.id, data: updateData }).unwrap();
+        toast.success("Cập nhật đặt bàn thành công!");
+
+        if (onSuccess) {
+          onSuccess(result);
+        }
       }
     } catch (error: any) {
       console.error("Error submitting reservation:", error);
@@ -310,26 +305,21 @@ export function ReservationForm({
               )}
             />
 
-            {/* Chọn bàn */}
-            <div className="grid grid-cols-8 gap-4">
-              <div className="col-span-4">
-                {/* Chọn nhà hàng */}
+            {/* Chọn nhà hàng + số người (không chọn bàn trước) */}
+            <div className="grid md:grid-cols-2 gap-4">
+              {mode === "create" && (
                 <FormField
                   control={form.control}
-                  name="restaurantId"
+                  name={"restaurantId" as any}
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nhà hàng *</FormLabel>
-                      <Select 
+                      <Select
                         onValueChange={(value) => {
                           field.onChange(value);
                           setSelectedRestaurantId(value);
-                          // Reset table selection when restaurant changes
-                          form.setValue("tableId", "");
-                          setSelectedTable("");
-                        }} 
+                        }}
                         value={field.value}
-                        // disabled={!!propRestaurantId}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -361,77 +351,30 @@ export function ReservationForm({
                     </FormItem>
                   )}
                 />
-              </div>
-              <div className="col-span-3">
-                <FormField
-                  control={form.control}
-                  name="tableId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Chọn bàn *</FormLabel>
-                      <Select 
-                        onValueChange={(value) => {
-                          field.onChange(value);
-                          setSelectedTable(value);
-                        }} 
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Chọn bàn" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent align="start">
-                          {!selectedRestaurantId ? (
-                            <SelectItem value="no-restaurant" disabled>
-                              Vui lòng chọn nhà hàng trước
-                            </SelectItem>
-                          ) : isLoadingTables ? (
-                            <SelectItem value="loading" disabled>
-                              Đang tải...
-                            </SelectItem>
-                          ) : availableTables.length === 0 ? (
-                            <SelectItem value="empty" disabled>
-                              Không có bàn
-                            </SelectItem>
-                          ) : (
-                            availableTables.map((table: any) => (
-                              <SelectItem key={table.id} value={table.id}>
-                                Bàn {table.tableNumber} - {table.capacity} người ({table.status})
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <div className="">
-                <FormField
-                  control={form.control}
-                  name="partySize"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Số người *</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="20"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(parseInt(e.target.value));
-                            setGuestCount(e.target.value);
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              )}
+
+              <FormField
+                control={form.control}
+                name="partySize"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Số người *</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="20"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(parseInt(e.target.value));
+                          setGuestCount(e.target.value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             {/* Số người và thời gian */}
@@ -574,9 +517,9 @@ export function ReservationForm({
               type="submit"
               className="w-full"
               size="default"
-              disabled={isLoading || isCreatingReservation}
+              disabled={isLoading || isCreatingReservation || isUpdatingReservation}
             >
-              {isLoading || isCreatingReservation ? (
+              {isLoading || isCreatingReservation || isUpdatingReservation ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                   Đang xử lý...

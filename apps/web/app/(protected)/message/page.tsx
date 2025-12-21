@@ -1,4 +1,4 @@
-import { MessageApp } from "@/components/elements/message"
+import { MessageApp } from "@/components/element/message"
 
 export default function Message() {
   return (

@@ -19,7 +19,7 @@ import fs from 'fs';
 import http, { createServer } from "http";
 import { WebSocketServer } from "ws";
 import { createClient } from "@/lib/supabase/client";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 /* ROUTE IMPORTS */
 import authRoutes from "@/routes/auth";

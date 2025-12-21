@@ -36,19 +36,19 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Utility } from "@/components/elements/utility";
-import { Customizer } from "@/components/elements/customizer";
-import { ModeToggle } from "@/components/elements/mode-toggle";
+import { Utility } from "@/components/element/utility";
+import { Customizer } from "@/components/element/customizer";
+import { ModeToggle } from "@/components/element/mode-toggle";
 import { Separator } from "@/components/ui/separator";
 // import { useDispatch } from "react-redux";
 // import { logout as logoutAction } from "@/store/slices/userSlice";
 // import { useLogoutMutation } from "@/state/api";
-import { SearchBarHolder } from "@/components/elements/search-bar";
+import { SearchBarHolder } from "@/components/element/search-bar";
 import { NavAvatar, NavDropdownItem, NavName, NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
 import { navigation, appGlobal } from "@/constants/constants";
-import { CartButton } from "@/components/elements/cart";
-import { NotifyButton } from "@/components/elements/notify";
-import { SearchDialog } from "@/components/elements/search-bar";
+import { CartButton } from "@/components/element/cart";
+import { NotifyButton } from "@/components/element/notify";
+import { SearchDialog } from "@/components/element/search-bar";
 import {
   BadgeCheck,
   CreditCard,
@@ -69,7 +69,7 @@ import {
   Heart
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth"
-import { useAuthContext } from "@/components/providers/auth";
+import { useAuthContext } from "@/components/provider/auth";
 
 export function Navbar() {
   const { signOut, user } = useAuth();
@@ -150,7 +150,7 @@ export function Navbar() {
             <Link href="/" className="flex items-center space-x-2">
               <Image
                 className="w-9 h-9"
-                src="/logos/icon.png"
+                src="/logo/icon.png"
                 alt={appGlobal.name}
                 width={36}
                 height={36}
@@ -230,7 +230,7 @@ export function Navbar() {
                 <SheetTitle>
                   <Link href="/" className="flex items-center gap-2">
                     <Image
-                      src="/logos/logo.png"
+                      src="/logo/logo.png"
                       alt={appGlobal.name}
                       width={48}
                       height={48}

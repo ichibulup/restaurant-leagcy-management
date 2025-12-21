@@ -4,32 +4,32 @@ import {
   CategoryQuery,
   CategoryTreeNode
 } from '@/schemas/category';
-import prisma from '@/lib/prisma';
-
-// Helper function to format category data
-const formatCategory = (category: any) => {
-  return {
-    ...category,
-    menuItemsCount: category._count?.menuItems ?? 0
-  };
-};
+import { prisma } from '@/lib/prisma';
+import { CategoryShortly } from "@/constants/interfaces";
 
 export const getAllCategories = async () => {
   try {
     const categories = await prisma.category.findMany({
       include: {
-        parent: true,
+        parent: {
+          select: CategoryShortly
+        },
         children: {
+          select: CategoryShortly,
           orderBy: {
-            displayOrder: 'asc'
+            isActive: 'desc'
           }
         },
         _count: {
           select: {
             menuItems: true
           }
-        }
-      }
+        },
+      },
+      orderBy: [
+        { isActive: 'desc' },
+        { updatedAt: 'desc' }
+      ]
     });
 
     return {
@@ -47,7 +47,7 @@ export const getAllCategories = async () => {
 /**
  * Create a new category
  */
-export const createCategory = async (data: CreateCategory) => {
+export const createCategory = async (data: CreateCategory, userId?: string | null) => {
   try {
     // Check if slug already exists
     const existingCategory = await prisma.category.findUnique({
@@ -71,18 +71,24 @@ export const createCategory = async (data: CreateCategory) => {
 
     // If displayOrder not provided, set it as the next order in the same level
     let displayOrder = data.displayOrder ?? 0;
-    if (displayOrder === 0) {
-      const maxOrder = await prisma.category.aggregate({
-        where: { parentId: data.parentId },
-        _max: { displayOrder: true }
-      });
-      displayOrder = (maxOrder._max.displayOrder ?? 0) + 1;
-    }
+    // if (displayOrder === 0) {
+    //   const maxOrder = await prisma.category.aggregate({
+    //     where: { parentId: data.parentId },
+    //     _max: { displayOrder: true }
+    //   });
+    //   displayOrder = (maxOrder._max.displayOrder ?? 0) + 1;
+    // }
 
     const category = await prisma.category.create({
       data: {
-        ...data,
-        displayOrder
+        name: data.name,
+        slug: data.slug,
+        description: data.description,
+        imageUrl: data.imageUrl,
+        parentId: data.parentId,
+        isActive: data.isActive,
+        displayOrder,
+        createdById: userId || null,
       },
       include: {
         parent: true,
@@ -92,10 +98,10 @@ export const createCategory = async (data: CreateCategory) => {
             menuItems: true
           }
         }
-      }
+      },
     });
 
-    return formatCategory(category);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to create category: ${error.message}`);
@@ -115,7 +121,7 @@ export const getCategoryById = async (id: string) => {
         parent: true,
         children: {
           orderBy: {
-            displayOrder: 'asc'
+            isActive: 'desc'
           }
         },
         _count: {
@@ -123,12 +129,12 @@ export const getCategoryById = async (id: string) => {
             menuItems: true
           }
         }
-      }
+      },
     });
 
     if (!category) return null;
 
-    return formatCategory(category);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to get category: ${error.message}`);
@@ -148,7 +154,7 @@ export const getCategoryBySlug = async (slug: string) => {
         parent: true,
         children: {
           orderBy: {
-            displayOrder: 'asc'
+            isActive: 'desc'
           }
         },
         _count: {
@@ -161,7 +167,7 @@ export const getCategoryBySlug = async (slug: string) => {
 
     if (!category) return null;
 
-    return formatCategory(category);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to get category by slug: ${error.message}`);
@@ -182,8 +188,8 @@ export const getCategories = async (query: CategoryQuery) => {
       slug,
       page = 1,
       limit = 10,
-      sortBy = 'displayOrder',
-      sortOrder = 'asc'
+      sortBy = 'isActive',
+      sortOrder = 'desc'
     } = query;
 
     const where: any = {};
@@ -218,7 +224,7 @@ export const getCategories = async (query: CategoryQuery) => {
         parent: true,
         children: {
           orderBy: {
-            displayOrder: 'asc'
+            isActive: 'desc'
           }
         },
         _count: {
@@ -227,17 +233,18 @@ export const getCategories = async (query: CategoryQuery) => {
           }
         }
       },
-      orderBy: {
-        [sortBy]: sortOrder
-      },
-      skip: (page - 1) * limit,
-      take: limit
+      orderBy: [
+        { [sortBy]: sortOrder },
+        { isActive: 'desc' }
+      ],
+      // skip: (page - 1) * limit,
+      // take: limit
     });
 
     const totalPages = Math.ceil(total / limit);
 
     return {
-      categories: categories.map(formatCategory),
+      categories: categories,
       total,
       page,
       limit,
@@ -303,7 +310,7 @@ export const getCategories = async (query: CategoryQuery) => {
 /**
  * Update category
  */
-export const updateCategory = async (id: string, data: UpdateCategory) => {
+export const updateCategory = async (id: string, data: UpdateCategory, userId?: string | null) => {
   try {
     // Check if category exists
     const existingCategory = await prisma.category.findUnique({
@@ -344,7 +351,14 @@ export const updateCategory = async (id: string, data: UpdateCategory) => {
     const category = await prisma.category.update({
       where: { id },
       data: {
-        ...data,
+        name: data.name,
+        slug: data.slug,
+        description: data.description,
+        imageUrl: data.imageUrl,
+        parentId: data.parentId,
+        isActive: data.isActive,
+        displayOrder: data.displayOrder,
+        updatedById: userId || undefined,
         updatedAt: new Date()
       },
       include: {
@@ -358,7 +372,7 @@ export const updateCategory = async (id: string, data: UpdateCategory) => {
       }
     });
 
-    return formatCategory(category);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to update category: ${error.message}`);
@@ -395,7 +409,7 @@ export async function updateStatusCategory(id: string, data: { isActive: boolean
       }
     });
 
-    return formatCategory(category);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to update category: ${error.message}`);
@@ -407,7 +421,7 @@ export async function updateStatusCategory(id: string, data: { isActive: boolean
 /**
  * Delete category (soft delete by setting is_active to false)
  */
-export const deleteCategory = async (id: string): Promise<void> => {
+export const deleteCategory = async (id: string, userId?: string | null): Promise<void> => {
   try {
     const existingCategory = await prisma.category.findUnique({
       where: { id },
@@ -440,6 +454,8 @@ export const deleteCategory = async (id: string): Promise<void> => {
       where: { id },
       data: {
         isActive: false,
+        deletedAt: new Date(),
+        deletedById: userId || null,
         updatedAt: new Date()
       }
     });
@@ -575,7 +591,7 @@ export const moveCategory = async (categoryId: string, newParentId: string | nul
       }
     });
 
-    return formatCategory(updatedCategory);
+    return category;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to move category: ${error.message}`);

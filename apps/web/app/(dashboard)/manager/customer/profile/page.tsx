@@ -17,7 +17,7 @@ export default function StaffProfilePage() {
     position: "Nhân viên phục vụ",
     department: "Dịch vụ khách hàng",
     joinDate: "2024-01-15",
-    avatar: "/avatars/staff-nam.jpg",
+    avatar: "/avatar/staff-nam.jpg",
     status: "active",
     shift: "morning"
   }

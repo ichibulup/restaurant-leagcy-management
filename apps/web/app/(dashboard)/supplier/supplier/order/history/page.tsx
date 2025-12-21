@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { DataTable } from '@/components/elements/data-table';
+import { DataTable } from '@/components/element/data-table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ColumnDef } from '@tanstack/react-table';
 import {
@@ -35,7 +35,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from '@/constants/interfaces';
-import { StatsBox } from '@/components/elements/stats-box';
+import { StatsBox } from '@/components/element/stats-box';
 
 interface PurchaseOrderItemDetail extends PurchaseOrderItem {
   itemName: string;

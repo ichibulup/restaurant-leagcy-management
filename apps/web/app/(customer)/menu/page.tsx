@@ -12,10 +12,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 // React Table imports
-import { DataTablePagination } from "@/components/elements/data-table"
+import { DataTablePagination } from "@/components/element/data-table"
 import { Search, Utensils, Coffee, Cake, Soup } from "lucide-react"
 import { MenuItemDataColumn } from "@/constants/interfaces"
-import { MenuItemCard } from "@/components/elements/menu"
+import { MenuItemCard } from "@/components/element/menu"
 import { useGetAllMenuItemsQuery } from "@/state/api";
 import { toast } from "sonner"
 
@@ -33,24 +33,7 @@ export default function MenuPage() {
 
   // Xử lý lỗi từ RTK Query
   useEffect(() => {
-    if (error) {
-      console.log('Lỗi khi tải menu items:', error);
-      let errorMessage = 'Có lỗi xảy ra khi tải danh sách món ăn!';
-
-      if ('status' in error) {
-        if (error.status === 'FETCH_ERROR') {
-          errorMessage = 'Không thể kết nối đến server. Vui lòng kiểm tra server backend có đang chạy không!';
-        } else if (error.status === 401) {
-          errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!';
-        } else if (error.status === 404) {
-          errorMessage = 'API endpoint không tồn tại. Vui lòng kiểm tra cấu hình backend!';
-        } else if (error.status === 500) {
-          errorMessage = 'Lỗi server nội bộ. Vui lòng thử lại sau!';
-        }
-      }
-
-      toast.error(errorMessage);
-    }
+    if (error) toast.error("Không thể tải danh sách thực đơn");
   }, [error]);
 
   // Define columns for React Table (used for pagination only)
@@ -65,16 +48,16 @@ export default function MenuPage() {
   const filteredAndSortedItems = useMemo(() => {
     const filtered = menuItems.filter((item: MenuItemDataColumn) => {
       // Only show available items
-      if (!item.is_available) return false;
+      if (!item.isAvailable) return false;
 
       const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
       const matchesCategory = selectedCategory === "all" ||
-                             (selectedCategory === "appetizer" && item.categories?.name?.toLowerCase().includes('kha')) ||
-                             (selectedCategory === "main" && item.categories?.name?.toLowerCase().includes('chính')) ||
-                             (selectedCategory === "soup" && (item.categories?.name?.toLowerCase().includes('súp') || item.categories?.name?.toLowerCase().includes('canh'))) ||
-                             (selectedCategory === "dessert" && item.categories?.name?.toLowerCase().includes('tráng')) ||
-                             (selectedCategory === "beverage" && item.categories?.name?.toLowerCase().includes('uống'))
+                             (selectedCategory === "appetizer" && item.category?.name?.toLowerCase().includes('kha')) ||
+                             (selectedCategory === "main" && item.category?.name?.toLowerCase().includes('chính')) ||
+                             (selectedCategory === "soup" && (item.category?.name?.toLowerCase().includes('súp') || item.category?.name?.toLowerCase().includes('canh'))) ||
+                             (selectedCategory === "dessert" && item.category?.name?.toLowerCase().includes('tráng')) ||
+                             (selectedCategory === "beverage" && item.category?.name?.toLowerCase().includes('uống'))
 
       return matchesSearch && matchesCategory
     })
@@ -91,9 +74,9 @@ export default function MenuPage() {
         case "popular":
         default:
           // Sort by featured first, then by display order
-          if (a.is_featured && !b.is_featured) return -1
-          if (!a.is_featured && b.is_featured) return 1
-          return a.display_order - b.display_order
+          if (a.isFeatured && !b.isFeatured) return -1
+          if (!a.isFeatured && b.isFeatured) return 1
+          return a.displayOrder - b.displayOrder
       }
     })
 
@@ -108,12 +91,12 @@ export default function MenuPage() {
     getPaginationRowModel: getPaginationRowModel(),
     initialState: {
       pagination: {
-        pageSize: 6,
+        pageSize: 12,
       },
     },
   })
 
-  const categories = [
+  const category = [
     { id: "all", name: "Tất cả", icon: Utensils },
     { id: "appetizer", name: "Khai vị", icon: Utensils },
     { id: "main", name: "Món chính", icon: Utensils },
@@ -121,8 +104,6 @@ export default function MenuPage() {
     { id: "dessert", name: "Tráng miệng", icon: Cake },
     { id: "beverage", name: "Đồ uống", icon: Coffee }
   ]
-
-
 
   return (
     <div className="flex flex-col gap-6">
@@ -149,8 +130,23 @@ export default function MenuPage() {
                 className="pl-10"
               />
             </div>
+            <Select
+              value={`${table.getState().pagination.pageSize}`}
+              onValueChange={(value) => table.setPageSize(Number(value))}
+            >
+              <SelectTrigger className="w-24">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="w-24">
+                {[12, 24, 48, 100].map((size) => (
+                  <SelectItem key={size} value={`${size}`}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-44">
                 <SelectValue placeholder="Sắp xếp theo" />
               </SelectTrigger>
               <SelectContent>
@@ -163,23 +159,23 @@ export default function MenuPage() {
           </div>
 
           {/* Category Buttons */}
-          <div className="flex flex-wrap gap-2">
-            {categories.map((category) => {
-              const Icon = category.icon
-              return (
-                <Button
-                  key={category.id}
-                  variant={selectedCategory === category.id ? "default" : "outline"}
-                  // size=""
-                  onClick={() => setSelectedCategory(category.id)}
-                  className="text-xs"
-                >
-                  <Icon className="h-4 w-4 mr-1" />
-                  {category.name}
-                </Button>
-              )
-            })}
-          </div>
+          {/*<div className="flex flex-wrap gap-2">*/}
+          {/*  {category.map((category) => {*/}
+          {/*    const Icon = category.icon*/}
+          {/*    return (*/}
+          {/*      <Button*/}
+          {/*        key={category.id}*/}
+          {/*        variant={selectedCategory === category.id ? "default" : "outline"}*/}
+          {/*        // size=""*/}
+          {/*        onClick={() => setSelectedCategory(category.id)}*/}
+          {/*        className="text-xs"*/}
+          {/*      >*/}
+          {/*        <Icon className="h-4 w-4 mr-1" />*/}
+          {/*        {category.name}*/}
+          {/*      </Button>*/}
+          {/*    )*/}
+          {/*  })}*/}
+          {/*</div>*/}
         </div>
 
         {/* Menu Grid */}
@@ -209,7 +205,7 @@ export default function MenuPage() {
             ))}
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-4 gap-6">
             {table.getRowModel().rows.map((row) => {
               const item = row.original
               return (

@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const TableStatus = z.enum(['available', 'occupied', 'reserved', 'maintenance', 'outOfOrder']);
+export const ReservationStatus = z.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'noShow']);
+export const TableOrderStatus = z.enum(['active', 'completed', 'cancelled']);
+export const StaffShiftType = z.enum(['morning', 'afternoon', 'evening', 'night', 'fullDay', 'splitShift']);
+export const StaffScheduleStatus = z.enum(['scheduled', 'confirmed', 'inProgress', 'completed', 'absent', 'late', 'cancelled']);
+
+// =========================
 // TABLE SCHEMAS
 // =========================
 
@@ -11,10 +21,14 @@ export const TableSchema = z.object({
   tableNumber: z.string(),
   capacity: z.number().int().positive(),
   location: z.string().nullable(),
-  status: z.enum(['available', 'occupied', 'reserved', 'maintenance', 'outOfOrder']),
+  status: TableStatus,
   qrCode: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Table schema
@@ -23,7 +37,7 @@ export const CreateTableSchema = z.object({
   tableNumber: z.string().min(1, 'Table number is required').max(20, 'Table number too long'),
   capacity: z.number().int().positive('Capacity must be positive').max(20, 'Capacity too large'),
   location: z.string().max(100, 'Location too long').optional(),
-  status: z.enum(['available', 'occupied', 'reserved', 'maintenance', 'outOfOrder']).default('available'),
+  status: TableStatus.default('available'),
   qrCode: z.string().max(100, 'QR code too long').optional(),
 });
 
@@ -32,14 +46,14 @@ export const UpdateTableSchema = z.object({
   tableNumber: z.string().min(1, 'Table number is required').max(20, 'Table number too long').optional(),
   capacity: z.number().int().positive('Capacity must be positive').max(20, 'Capacity too large').optional(),
   location: z.string().max(100, 'Location too long').optional(),
-  status: z.enum(['available', 'occupied', 'reserved', 'maintenance', 'outOfOrder']).optional(),
+  status: TableStatus.optional(),
   qrCode: z.string().max(100, 'QR code too long').optional(),
 });
 
 // Table Query schema
 export const TableQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
-  status: z.enum(['available', 'occupied', 'reserved', 'maintenance', 'outOfOrder']).optional(),
+  status: TableStatus.optional(),
   capacity: z.number().int().positive().optional(),
   minCapacity: z.number().int().positive().optional(),
   maxCapacity: z.number().int().positive().optional(),
@@ -65,17 +79,22 @@ export const ReservationSchema = z.object({
   partySize: z.number().int().positive(),
   reservationDate: z.coerce.date(),
   durationHours: z.number().positive().max(24),
-  status: z.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'noShow']),
+  status: ReservationStatus,
   specialRequests: z.string().nullable(),
   notes: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
   restaurantId: z.string().uuid().nullable(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Reservation schema
 export const CreateReservationSchema = z.object({
-  tableId: z.string().uuid(),
+  restaurantId: z.string().uuid().optional(),
+  tableId: z.string().uuid().optional(),
   customerId: z.string().uuid().optional(),
   customerName: z.string().min(1, 'Customer name is required').max(100, 'Name too long'),
   customerPhone: z.string().min(1, 'Customer phone is required').max(20, 'Phone too long'),
@@ -85,7 +104,9 @@ export const CreateReservationSchema = z.object({
   durationHours: z.number().positive('Duration must be positive').max(24, 'Duration too long').default(2),
   specialRequests: z.string().max(500, 'Special requests too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
-  restaurantId: z.string().uuid().optional(),
+}).refine((data) => !!data.tableId || !!data.restaurantId, {
+  message: 'Either tableId or restaurantId is required',
+  path: ['restaurantId'],
 });
 
 // Update Reservation schema
@@ -98,7 +119,7 @@ export const UpdateReservationSchema = z.object({
   partySize: z.number().int().positive('Party size must be positive').max(20, 'Party size too large').optional(),
   reservationDate: z.coerce.date().optional(),
   durationHours: z.number().positive('Duration must be positive').max(24, 'Duration too long').optional(),
-  status: z.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'noShow']).optional(),
+  status: ReservationStatus.optional(),
   specialRequests: z.string().max(500, 'Special requests too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
@@ -108,9 +129,9 @@ export const ReservationQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   tableId: z.string().uuid().optional(),
   customerId: z.string().uuid().optional(),
-  status: z.enum(['pending', 'confirmed', 'seated', 'completed', 'cancelled', 'noShow']).optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  status: ReservationStatus.optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   partySize: z.number().int().positive().optional(),
   minPartySize: z.number().int().positive().optional(),
   maxPartySize: z.number().int().positive().optional(),
@@ -131,12 +152,16 @@ export const TableOrderSchema = z.object({
   tableId: z.string().uuid(),
   orderId: z.string().uuid().nullable(),
   sessionCode: z.string(),
-  status: z.enum(['active', 'completed', 'cancelled']),
+  status: TableOrderStatus,
   openedAt: z.date(),
   closedAt: z.date().nullable(),
   totalAmount: z.number().positive().nullable(),
   staffId: z.string().uuid().nullable(),
   restaurantId: z.string().uuid().nullable(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create TableOrder schema
@@ -144,7 +169,7 @@ export const CreateTableOrderSchema = z.object({
   tableId: z.string().uuid(),
   orderId: z.string().uuid().optional(),
   sessionCode: z.string().min(1, 'Session code is required').max(50, 'Session code too long'),
-  status: z.enum(['active', 'completed', 'cancelled']).default('active'),
+  status: TableOrderStatus.default('active'),
   staffId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
 });
@@ -152,7 +177,7 @@ export const CreateTableOrderSchema = z.object({
 // Update TableOrder schema
 export const UpdateTableOrderSchema = z.object({
   orderId: z.string().uuid().optional(),
-  status: z.enum(['active', 'completed', 'cancelled']).optional(),
+  status: TableOrderStatus.optional(),
   totalAmount: z.number().positive().optional(),
   staffId: z.string().uuid().optional(),
 });
@@ -162,7 +187,7 @@ export const TableOrderQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   tableId: z.string().uuid().optional(),
   staffId: z.string().uuid().optional(),
-  status: z.enum(['active', 'completed', 'cancelled']).optional(),
+  status: TableOrderStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   search: z.string().optional(),
@@ -181,14 +206,18 @@ export const StaffScheduleSchema = z.object({
   id: z.string().uuid(),
   staffId: z.string().uuid(),
   restaurantId: z.string().uuid(),
-  shiftDate: z.date(),
-  shiftType: z.enum(['morning', 'afternoon', 'evening', 'night', 'fullDay', 'splitShift']),
-  startTime: z.date(),
-  endTime: z.date(),
-  status: z.enum(['scheduled', 'confirmed', 'inProgress', 'completed', 'absent', 'late', 'cancelled']),
+  shiftDate: z.coerce.date(),
+  shiftType: StaffShiftType,
+  startTime: z.coerce.date(),
+  endTime: z.coerce.date(),
+  status: StaffScheduleStatus,
   notes: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create StaffSchedule schema
@@ -196,20 +225,20 @@ export const CreateStaffScheduleSchema = z.object({
   staffId: z.string().uuid(),
   restaurantId: z.string().uuid(),
   shiftDate: z.date(),
-  shiftType: z.enum(['morning', 'afternoon', 'evening', 'night', 'fullDay', 'splitShift']),
+  shiftType: StaffShiftType,
   startTime: z.date(),
   endTime: z.date(),
-  status: z.enum(['scheduled', 'confirmed', 'inProgress', 'completed', 'absent', 'late', 'cancelled']).default('scheduled'),
+  status: StaffScheduleStatus.default('scheduled'),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
 // Update StaffSchedule schema
 export const UpdateStaffScheduleSchema = z.object({
   shiftDate: z.date().optional(),
-  shiftType: z.enum(['morning', 'afternoon', 'evening', 'night', 'fullDay', 'splitShift']).optional(),
+  shiftType: StaffShiftType.optional(),
   startTime: z.date().optional(),
   endTime: z.date().optional(),
-  status: z.enum(['scheduled', 'confirmed', 'inProgress', 'completed', 'absent', 'late', 'cancelled']).optional(),
+  status: StaffScheduleStatus.optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
@@ -217,8 +246,8 @@ export const UpdateStaffScheduleSchema = z.object({
 export const StaffScheduleQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   staffId: z.string().uuid().optional(),
-  shiftType: z.enum(['morning', 'afternoon', 'evening', 'night', 'fullDay', 'splitShift']).optional(),
-  status: z.enum(['scheduled', 'confirmed', 'inProgress', 'completed', 'absent', 'late', 'cancelled']).optional(),
+  shiftType: StaffShiftType.optional(),
+  status: StaffScheduleStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   page: z.number().int().min(1).default(1),
@@ -246,6 +275,10 @@ export const StaffAttendanceSchema = z.object({
   notes: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create StaffAttendance schema

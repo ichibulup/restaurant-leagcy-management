@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/elements/pill-tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/pill-tabs';
 import { 
   FileUploadExample
 } from '@/components/form/upload/file-upload-example';

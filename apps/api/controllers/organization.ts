@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   CreateOrganizationSchema,
   UpdateOrganizationSchema,
@@ -39,7 +40,8 @@ export const createOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const organization = await organizationService.createOrganization(validation.data);
+    const userId = getUserIdFromRequest(req);
+    const organization = await organizationService.createOrganization(validation.data, userId);
 
     return res.status(201).json({
       success: true,
@@ -162,7 +164,8 @@ export const updateOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const organization = await organizationService.updateOrganization(id, validation.data);
+    const userId = getUserIdFromRequest(req);
+    const organization = await organizationService.updateOrganization(id, validation.data, userId);
 
     return res.status(200).json({
       success: true,
@@ -208,7 +211,8 @@ export const deleteOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await organizationService.deleteOrganization(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await organizationService.deleteOrganization(id, userId);
 
     return res.status(200).json({
       success: true,
@@ -607,7 +611,8 @@ export const createRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const restaurant = await organizationService.createRestaurant(validation.data);
+    const userId = getUserIdFromRequest(req);
+    const restaurant = await organizationService.createRestaurant(validation.data, userId);
 
     return res.status(201).json({
       success: true,
@@ -730,7 +735,8 @@ export const updateRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const organization = await organizationService.updateRestaurant(id, validation.data);
+    const userId = getUserIdFromRequest(req);
+    const organization = await organizationService.updateRestaurant(id, validation.data, userId);
 
     return res.status(200).json({
       success: true,
@@ -776,7 +782,8 @@ export const deleteRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await organizationService.deleteRestaurant(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await organizationService.deleteRestaurant(id, userId);
 
     return res.status(200).json({
       success: true,
@@ -850,7 +857,8 @@ export const createRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const chain = await organizationService.createRestaurantChain(validation.data);
+    const userId = getUserIdFromRequest(req);
+    const chain = await organizationService.createRestaurantChain(validation.data, userId);
 
     return res.status(201).json({
       success: true,
@@ -973,7 +981,8 @@ export const updateRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const chain = await organizationService.updateRestaurantChain(id, validation.data);
+    const userId = getUserIdFromRequest(req);
+    const chain = await organizationService.updateRestaurantChain(id, validation.data, userId);
 
     return res.status(200).json({
       success: true,
@@ -1012,7 +1021,8 @@ export const deleteRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await organizationService.deleteRestaurantChain(id);
+    const userId = getUserIdFromRequest(req);
+    const result = await organizationService.deleteRestaurantChain(id, userId);
 
     return res.status(200).json({
       success: true,

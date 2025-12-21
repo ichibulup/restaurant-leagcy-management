@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { FooterLink } from "@/components/elements/footer-link";
+import { FooterLink } from "@/components/element/footer-link";
 import { appGlobal, footer } from "@/constants/constants";
 
 export function Footer() {
@@ -17,7 +17,7 @@ export function Footer() {
             <Link href="/customer" className="flex items-center space-x-2 mb-6">
               <div className="w-16 h-16 rounded-lg flex items-center justify-center">
                 <Image
-                  src="/logos/icon.png"
+                  src="/logo/icon.png"
                   alt="Logo"
                   width={64}
                   height={64}

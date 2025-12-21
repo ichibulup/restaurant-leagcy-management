@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const InventoryUnit = z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']);
+export const InventoryTransactionType = z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']);
+export const WarehouseReceiptStatus = z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']);
+export const WarehouseIssueStatus = z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']);
+export const WarehouseIssuePurpose = z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']);
+export const AdjustmentType = z.enum(['adjustment', 'waste', 'return']);
+
+// =========================
 // WAREHOUSE SCHEMAS
 // =========================
 
@@ -15,6 +26,10 @@ export const WarehouseSchema = z.object({
   isActive: z.boolean().default(true),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Warehouse schema
@@ -54,18 +69,16 @@ export const WarehouseQuerySchema = z.object({
 // Base InventoryItem schema
 export const InventoryItemSchema = z.object({
   id: z.string().uuid(),
-  restaurantId: z.string().uuid(),
+  organizationId: z.string().uuid(),
   name: z.string(),
   description: z.string().nullable(),
-  unit: z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']),
-  quantity: z.number().min(0),
-  minQuantity: z.number().min(0).nullable(),
-  maxQuantity: z.number().min(0).nullable(),
-  expiryDate: z.date().nullable(),
+  category: z.string().nullable(),
+  unit: InventoryUnit,
   supplierName: z.string().nullable(),
   unitCost: z.number().min(0).nullable(),
   sku: z.string().nullable(),
   barcode: z.string().nullable(),
+  isActive: z.boolean().default(true),
   deletedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
@@ -73,49 +86,42 @@ export const InventoryItemSchema = z.object({
 
 // Create InventoryItem schema
 export const CreateInventoryItemSchema = z.object({
-  restaurantId: z.string().uuid(),
+  organizationId: z.string().uuid(),
   name: z.string().min(1, 'Item name is required').max(200, 'Item name too long'),
   description: z.string().max(1000, 'Description too long').optional(),
-  unit: z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']).default('kg'),
-  quantity: z.number().min(0, 'Quantity cannot be negative').default(0),
-  minQuantity: z.number().min(0, 'Min quantity cannot be negative').optional(),
-  maxQuantity: z.number().min(0, 'Max quantity cannot be negative').optional(),
-  expiryDate: z.date().optional(),
+  category: z.string().max(100, 'Category too long').optional(),
+  unit: InventoryUnit.default('kg'),
   supplierName: z.string().max(200, 'Supplier name too long').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),
   sku: z.string().max(100, 'SKU too long').optional(),
   barcode: z.string().max(100, 'Barcode too long').optional(),
+  isActive: z.boolean().default(true),
 });
 
 // Update InventoryItem schema
 export const UpdateInventoryItemSchema = z.object({
   name: z.string().min(1, 'Item name is required').max(200, 'Item name too long').optional(),
   description: z.string().max(1000, 'Description too long').optional(),
-  unit: z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']).optional(),
-  quantity: z.number().min(0, 'Quantity cannot be negative').optional(),
-  minQuantity: z.number().min(0, 'Min quantity cannot be negative').optional(),
-  maxQuantity: z.number().min(0, 'Max quantity cannot be negative').optional(),
-  expiryDate: z.date().optional(),
+  category: z.string().max(100, 'Category too long').optional(),
+  unit: InventoryUnit.optional(),
   supplierName: z.string().max(200, 'Supplier name too long').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),
   sku: z.string().max(100, 'SKU too long').optional(),
   barcode: z.string().max(100, 'Barcode too long').optional(),
+  isActive: z.boolean().optional(),
 });
 
 // InventoryItem Query schema
 export const InventoryItemQuerySchema = z.object({
-  restaurantId: z.string().uuid().optional(),
-  unit: z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']).optional(),
-  minQuantity: z.number().min(0).optional(),
-  maxQuantity: z.number().min(0).optional(),
-  isLowStock: z.boolean().optional(),
-  isExpired: z.boolean().optional(),
-  expiryDateFrom: z.date().optional(),
-  expiryDateTo: z.date().optional(),
+  organizationId: z.string().uuid().optional(),
+  category: z.string().optional(),
+  unit: InventoryUnit.optional(),
+  // minQuantity: z.number().min(0).optional(),
+  isActive: z.boolean().optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
-  sortBy: z.enum(['name', 'quantity', 'unitCost', 'expiryDate', 'createdAt', 'updatedAt']).default('name'),
+  sortBy: z.enum(['name', 'category', 'unit', 'unitCost', 'createdAt', 'updatedAt']).default('name'),
   sortOrder: z.enum(['asc', 'desc']).default('asc'),
 });
 
@@ -128,7 +134,7 @@ export const InventoryTransactionSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
   inventoryItemId: z.string().uuid(),
-  type: z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']),
+  type: InventoryTransactionType,
   quantity: z.number(),
   totalCost: z.number().min(0).nullable(),
   unitCost: z.number().min(0).nullable(),
@@ -136,13 +142,17 @@ export const InventoryTransactionSchema = z.object({
   supplierName: z.string().nullable(),
   notes: z.string().nullable(),
   createdAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create InventoryTransaction schema
 export const CreateInventoryTransactionSchema = z.object({
   restaurantId: z.string().uuid(),
   inventoryItemId: z.string().uuid(),
-  type: z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']),
+  type: InventoryTransactionType,
   quantity: z.number(),
   totalCost: z.number().min(0, 'Total cost cannot be negative').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),
@@ -153,7 +163,7 @@ export const CreateInventoryTransactionSchema = z.object({
 
 // Update InventoryTransaction schema
 export const UpdateInventoryTransactionSchema = z.object({
-  type: z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']).optional(),
+  type: InventoryTransactionType.optional(),
   quantity: z.number().optional(),
   totalCost: z.number().min(0, 'Total cost cannot be negative').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),
@@ -166,7 +176,7 @@ export const UpdateInventoryTransactionSchema = z.object({
 export const InventoryTransactionQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   inventoryItemId: z.string().uuid().optional(),
-  type: z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']).optional(),
+  type: InventoryTransactionType.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   supplierName: z.string().optional(),
@@ -195,6 +205,10 @@ export const InventoryBalanceSchema = z.object({
   closingBalance: z.number(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create InventoryBalance schema
@@ -248,6 +262,10 @@ export const WarehouseTransferSchema = z.object({
   notes: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create WarehouseTransfer schema
@@ -322,7 +340,7 @@ export const WarehouseReceiptSchema = z.object({
   receiptNumber: z.string(),
   supplierId: z.string().uuid().nullable(),
   receiptDate: z.date(),
-  status: z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']),
+  status: WarehouseReceiptStatus,
   totalAmount: z.number().min(0),
   notes: z.string().nullable(),
   createdById: z.string().uuid(),
@@ -330,6 +348,9 @@ export const WarehouseReceiptSchema = z.object({
   approvedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create WarehouseReceipt schema
@@ -339,7 +360,7 @@ export const CreateWarehouseReceiptSchema = z.object({
   receiptNumber: z.string().min(1, 'Receipt number is required').max(50, 'Receipt number too long'),
   supplierId: z.string().uuid().optional(),
   receiptDate: z.date(),
-  status: z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']).default('draft'),
+  status: WarehouseReceiptStatus.default('draft'),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
   notes: z.string().max(1000, 'Notes too long').optional(),
   createdById: z.string().uuid(),
@@ -421,8 +442,8 @@ export const WarehouseIssueSchema = z.object({
   warehouseId: z.string().uuid(),
   issueNumber: z.string(),
   issueDate: z.date(),
-  status: z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']),
-  purpose: z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']),
+  status: WarehouseIssueStatus,
+  purpose: WarehouseIssuePurpose,
   totalAmount: z.number().min(0),
   notes: z.string().nullable(),
   createdById: z.string().uuid(),
@@ -430,6 +451,9 @@ export const WarehouseIssueSchema = z.object({
   approvedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create WarehouseIssue schema
@@ -448,8 +472,8 @@ export const CreateWarehouseIssueSchema = z.object({
 // Update WarehouseIssue schema
 export const UpdateWarehouseIssueSchema = z.object({
   issueDate: z.date().optional(),
-  status: z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']).optional(),
-  purpose: z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']).optional(),
+  status: WarehouseIssueStatus.optional(),
+  purpose: WarehouseIssuePurpose.optional(),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').optional(),
   notes: z.string().max(1000, 'Notes too long').optional(),
   approvedById: z.string().uuid().optional(),
@@ -460,8 +484,8 @@ export const UpdateWarehouseIssueSchema = z.object({
 export const WarehouseIssueQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   warehouseId: z.string().uuid().optional(),
-  status: z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']).optional(),
-  purpose: z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']).optional(),
+  status: WarehouseIssueStatus.optional(),
+  purpose: WarehouseIssuePurpose.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   search: z.string().optional(),
@@ -538,7 +562,7 @@ export const InventoryLowStockQuerySchema = z.object({
 
 // Inventory expiry query schema
 export const InventoryExpiryQuerySchema = z.object({
-  restaurantId: z.string().uuid(),
+  organizationId: z.string().uuid(),
   warehouseId: z.string().uuid().optional(),
   daysAhead: z.number().int().min(1).default(30),
 });

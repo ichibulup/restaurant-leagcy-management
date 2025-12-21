@@ -8,7 +8,7 @@ export default function LoadingPage() {
 				<div className="flex flex-col items-center gap-2">
 					<Link href="/" className="flex flex-col items-center gap-2 font-medium">
 						<div className="flex size-24 items-center justify-center rounded-md">
-							<Image src="/logos/logo.png" alt="Gorth Inc." width={96} height={96} />
+							<Image src="/logo/logo.png" alt="Gorth Inc." width={96} height={96} />
 						</div>
 						<span className="sr-only">Gorth Inc.</span>
 					</Link>

@@ -71,7 +71,7 @@ export function AppleSignInButton() {
       className="bg-white w-full border border-border active:bg-white/90"
     >
       <Image
-        source={require('public/logos/Apple.png')}
+        source={require('@/public/logo/Apple.png')}
         style={{ width: 24, height: 24 }}
       />
       <Text className="text-black">Apple</Text>

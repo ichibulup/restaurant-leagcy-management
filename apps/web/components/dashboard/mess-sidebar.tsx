@@ -20,7 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/elements/sidebar"
+} from "@/components/element/sidebar"
 import { Switch } from "@/components/ui/switch"
 import { appGlobal } from "@/constants/constants"
 
@@ -29,7 +29,7 @@ const data = {
   user: {
     name: "Japtor",
     email: "japtor@gorth.org",
-    avatar: "/avatars/waddles.jpeg",
+    avatar: "/avatar/waddles.jpeg",
   },
   navMain: [
     {
@@ -185,7 +185,7 @@ export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) 
                   {/* <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg"> */}
                   {/* <Command className="size-4" /> */}
                   {/* </div> */}
-                  <Image src="/logos/icon.png" alt={appGlobal.name} width={36} height={36} />
+                  <Image src="/logo/icon.png" alt={appGlobal.name} width={36} height={36} />
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{appGlobal.name}</span>
                     <span className="truncate text-xs">Nhà hàng{/** Enterprise */}</span>

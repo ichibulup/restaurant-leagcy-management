@@ -3,7 +3,7 @@
 import React, { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuthContext } from "@/components/providers/auth"
+import { useAuthContext } from "@/components/provider/auth"
 import { useAuth } from "@/hooks/use-auth"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
@@ -19,8 +19,8 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from "@/components/elements/sidebar"
-import { ModeToggle } from "@/components/elements/mode-toggle"
+} from "@/components/element/sidebar"
+import { ModeToggle } from "@/components/element/mode-toggle"
 import { appGlobal, settingsSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"

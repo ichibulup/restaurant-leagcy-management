@@ -11,11 +11,11 @@ import {
   CardTitle
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 // import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/elements/pill-tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/element/pill-tabs"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -50,16 +50,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { StatsBox } from "@/components/elements/stats-box";
+import { StatsBox } from "@/components/element/stats-box";
 import {
   DataTable,
   DataTableSortButton,
   DataTableColumnHeader
-} from "@/components/elements/data-table"
+} from "@/components/element/data-table"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
 import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/constants/interfaces'
 import {
   useGetAllInventoryItemsQuery,
+  useGetMeQuery,
   useCreateInventoryItemMutation,
   useUpdateInventoryItemMutation,
   // useUpdateStatusInventoryItemMutation,
@@ -242,6 +243,9 @@ export function InventoryXPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingIngredient, setEditingIngredient] = useState<IngredientDataColumn | null>(null)
   const [deletingIngredient, setDeletingIngredient] = useState<IngredientDataColumn | null>(null)
+
+  const { data: meData } = useGetMeQuery()
+  const organizationId = meData?.dbUser?.organizationId
 
   const {
     data: ingredients = [],
@@ -669,7 +673,7 @@ export function InventoryXPage() {
           </DialogHeader>
           <InventoryItemForm
             mode={editingIngredient ? "update" : "create"}
-            restaurantId={editingIngredient ? undefined : "5dc89877-8c0b-482d-a71d-609d6e14cb9e"}
+            organizationId={editingIngredient?.organizationId ?? organizationId}
             initialValues={editingIngredient || undefined}
             onSuccess={handleFormSuccess}
             onCancel={() => {

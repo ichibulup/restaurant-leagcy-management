@@ -27,10 +27,10 @@ import {
   AuthProvider
 } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
-import prisma from '@/lib/prisma';
+import { prisma } from "@/lib/prisma";
 
 // const prisma = new PrismaClient();
-const supabase = createClient()
+// const supabase = createClient()
 
 function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
@@ -212,6 +212,7 @@ export const Auth = {
   async forgotPassword(input: unknown) {
     try {
       const { email, redirectTo } = forgotSchema.parse(input);
+      const supabase = createClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw httpError(400, error.message);
       return { sent: true };
@@ -224,6 +225,7 @@ export const Auth = {
   async resetPassword(input: unknown) {
     try {
       const { code, newPassword } = resetSchema.parse(input);
+      const supabase = createClient();
       const ex = await supabase.auth.exchangeCodeForSession(code);
       if (ex.error) throw httpError(400, ex.error.message);
       const upd = await supabase.auth.updateUser({ password: newPassword });
@@ -247,6 +249,7 @@ export const Auth = {
         });
 
         // Create a session with the access_token and refresh_token
+        const supabase = createClient();
         const { data, error } = await supabase.auth.setSession({
           access_token,
           refresh_token: refresh_token || ''
@@ -286,7 +289,7 @@ export const Auth = {
       else if ((input as any).token_hash) {
         const { token_hash, type } = verifyEmailHashSchema.parse(input);
         console.log('🔍 Verifying with token_hash:', { type });
-
+        const supabase = createClient();
         const { data, error } = await supabase.auth.verifyOtp({
           token_hash,
           type
@@ -324,7 +327,7 @@ export const Auth = {
         // Fallback to token verification
         const { email, token, type } = verifyEmailSchema.parse(input);
         console.log('🔍 Verifying with email and token:', { email, type });
-
+        const supabase = createClient();
         const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
 
         if (error) {
@@ -375,6 +378,7 @@ export const Auth = {
   async startOAuth(input: unknown) {
     try {
       const { provider, redirectTo, scopes, queryParams } = startOAuthSchema.parse(input);
+      const supabase = createClient();
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider, options: { redirectTo, scopes, queryParams },
       });
@@ -391,6 +395,7 @@ export const Auth = {
   async oauthCallback(input: unknown) {
     try {
       const { code } = oauthCallbackSchema.parse(input);
+      const supabase = createClient();
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) throw httpError(400, error.message);
 
@@ -429,6 +434,7 @@ export const Auth = {
       }
 
       if (refreshToken) {
+        const supabase = createClient();
         const r = await supabase.auth.refreshSession({ refresh_token: refreshToken });
         if (!r.error && r.data?.session) {
           // if (r.data.user) await User.syncFromSupabase(r.data.user);
@@ -558,6 +564,7 @@ export const Auth = {
       // Case 2: Client sends code (Backend exchange)
       if (provider === 'supabase' && code) {
         // Handle Supabase OAuth callback
+        const supabase = createClient();
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) throw httpError(400, error.message);
 
@@ -1189,6 +1196,7 @@ export const AuthAdvanced = {
       }
 
       // Send verification email via Supabase
+      const supabase = createClient();
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: user.email,

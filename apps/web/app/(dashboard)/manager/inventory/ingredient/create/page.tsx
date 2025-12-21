@@ -35,12 +35,12 @@ export default function CreateIngredientPage() {
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Thêm nguyên liệu mới</h1>
-          <p className="text-muted-foreground">
-            Tạo mới nguyên liệu để quản lý trong kho
-          </p>
-        </div>
+        {/*<div>*/}
+        {/*  <h1 className="text-3xl font-bold tracking-tight">Thêm nguyên liệu mới</h1>*/}
+        {/*  <p className="text-muted-foreground">*/}
+        {/*    Tạo mới nguyên liệu để quản lý trong kho*/}
+        {/*  </p>*/}
+        {/*</div>*/}
       </div>
 
       <InventoryItemForm

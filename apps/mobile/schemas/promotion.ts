@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const VoucherDiscountType = z.enum(['percentage', 'fixedAmount']);
+export const PromotionType = z.enum(['percentage', 'fixedAmount', 'buyOneGetOne', 'comboDeal', 'happyHour', 'seasonal']);
+
+// =========================
 // VOUCHER SCHEMAS
 // =========================
 
@@ -9,7 +16,7 @@ export const VoucherSchema = z.object({
   code: z.string(),
   name: z.string(),
   description: z.string().nullable(),
-  discountType: z.enum(['percentage', 'fixedAmount']),
+  discountType: VoucherDiscountType,
   discountValue: z.number().positive(),
   minOrderValue: z.number().positive().nullable(),
   maxDiscount: z.number().positive().nullable(),
@@ -21,6 +28,10 @@ export const VoucherSchema = z.object({
   isActive: z.boolean(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type Voucher = z.infer<typeof VoucherSchema>;
@@ -36,7 +47,7 @@ export const CreateVoucherSchema = z.object({
   description: z.string()
     .max(500, 'Description too long')
     .optional(),
-  discountType: z.enum(['percentage', 'fixedAmount']).describe('Discount type must be either "percentage" or "fixedAmount"'),
+  discountType: VoucherDiscountType.describe('Discount type must be either "percentage" or "fixedAmount"'),
   discountValue: z.number()
     .positive('Discount value must be positive'),
   minOrderValue: z.number()
@@ -80,7 +91,7 @@ export const UpdateVoucherSchema = z.object({
   description: z.string()
     .max(500, 'Description too long')
     .optional(),
-  discountType: z.enum(['percentage', 'fixedAmount']).optional(),
+  discountType: VoucherDiscountType.optional(),
   discountValue: z.number()
     .positive('Discount value must be positive')
     .optional(),
@@ -105,7 +116,7 @@ export const VoucherQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   isActive: z.boolean().optional(),
   search: z.string().optional(),
-  discountType: z.enum(['percentage', 'fixedAmount']).optional(),
+  discountType: VoucherDiscountType.optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
   sortBy: z.enum(['code', 'name', 'startDate', 'endDate', 'createdAt', 'updatedAt']).default('createdAt'),
@@ -154,7 +165,7 @@ export const PromotionSchema = z.object({
   restaurantId: z.string().uuid(),
   name: z.string(),
   description: z.string().nullable(),
-  type: z.enum(['percentage', 'fixedAmount', 'buyOneGetOne', 'comboDeal', 'happyHour', 'seasonal']),
+  type: PromotionType,
   discountValue: z.number().positive(),
   conditions: z.any().nullable(),
   timeRestrictions: z.any().nullable(),
@@ -163,6 +174,10 @@ export const PromotionSchema = z.object({
   endDate: z.date(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 export type Promotion = z.infer<typeof PromotionSchema>;
@@ -175,7 +190,7 @@ export const CreatePromotionSchema = z.object({
   description: z.string()
     .max(1000, 'Description too long')
     .optional(),
-  type: z.enum(['percentage', 'fixedAmount', 'buyOneGetOne', 'comboDeal', 'happyHour', 'seasonal']).describe('Promotion type must be one of: percentage, fixedAmount, buyOneGetOne, comboDeal, happyHour, seasonal'),
+  type: PromotionType.describe('Promotion type must be one of: percentage, fixedAmount, buyOneGetOne, comboDeal, happyHour, seasonal'),
   discountValue: z.number()
     .positive('Discount value must be positive'),
   conditions: z.any().optional(),
@@ -203,7 +218,7 @@ export const UpdatePromotionSchema = z.object({
   description: z.string()
     .max(1000, 'Description too long')
     .optional(),
-  type: z.enum(['percentage', 'fixedAmount', 'buyOneGetOne', 'comboDeal', 'happyHour', 'seasonal']).optional(),
+  type: PromotionType.optional(),
   discountValue: z.number()
     .positive('Discount value must be positive')
     .optional(),
@@ -220,7 +235,7 @@ export type UpdatePromotion = z.infer<typeof UpdatePromotionSchema>;
 export const PromotionQuerySchema = z.object({
   restaurantId: z.string().uuid().optional(),
   isActive: z.boolean().optional(),
-  type: z.enum(['percentage', 'fixedAmount', 'buyOneGetOne', 'comboDeal', 'happyHour', 'seasonal']).optional(),
+  type: PromotionType.optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),

@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma';
 import {
   // Menu types
   CreateMenu,
@@ -28,36 +28,70 @@ import {
   BulkToggleAvailability,
   FeaturedItemsQuery,
 } from '@/schemas/menu';
+import { CategoryShortly, MenuShortly, OrganizationShortly } from "@/constants/interfaces";
 
 // =========================
 // MENU SERVICES
 // =========================
 
+export const getAllMenus = async () => {
+  try {
+    const categories = await prisma.menu.findMany({
+      // where,
+      include: {
+        organization: {
+          select: OrganizationShortly
+        },
+        _count: {
+          select: {
+            items: true
+          }
+        }
+      },
+      orderBy: [
+        { isActive: 'desc' },
+        { updatedAt: 'desc' },
+      ],
+    });
+
+    return {
+      data: categories,
+      total: categories.length,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Failed to get categories: ${error.message}`);
+    }
+    throw new Error('Failed to get categories');
+  }
+};
+
 /**
  * Create a new menu
  */
-export const createMenu = async (data: CreateMenu) => {
+export const createMenu = async (data: CreateMenu, userId?: string | null) => {
   try {
-    // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: data.restaurantId }
+    // Check if organization exists
+    const organization = await prisma.organization.findUnique({
+      where: { id: data.organizationId }
     });
 
-    if (!restaurant) {
-      throw new Error('Restaurant not found');
+    if (!organization) {
+      throw new Error('Organization not found');
     }
 
     const menu = await prisma.menu.create({
       data: {
-        restaurantId: data.restaurantId,
+        organizationId: data.organizationId,
         name: data.name,
         description: data.description,
         isActive: data.isActive,
         displayOrder: data.displayOrder,
         imageUrl: data.imageUrl,
+        createdById: userId || null,
       },
       include: {
-        restaurant: true,
+        organization: true,
         items: {
           include: {
             category: true,
@@ -81,7 +115,7 @@ export const getMenuById = async (id: string) => {
     const menu = await prisma.menu.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        organization: true,
         items: {
           include: {
             category: true,
@@ -115,7 +149,7 @@ export const getMenuById = async (id: string) => {
 export const getMenus = async (query: MenuQuery) => {
   try {
     const {
-      restaurantId,
+      organizationId,
       isActive,
       search,
       page,
@@ -128,8 +162,8 @@ export const getMenus = async (query: MenuQuery) => {
 
     const where: any = {};
 
-    if (restaurantId) {
-      where.restaurantId = restaurantId;
+    if (organizationId) {
+      where.organizationId = organizationId;
     }
 
     if (isActive !== undefined) {
@@ -147,7 +181,7 @@ export const getMenus = async (query: MenuQuery) => {
       prisma.menu.findMany({
         where,
         include: {
-          restaurant: true,
+          organization: true,
           items: {
             include: {
               category: true,
@@ -179,16 +213,17 @@ export const getMenus = async (query: MenuQuery) => {
 /**
  * Update menu
  */
-export const updateMenu = async (id: string, data: UpdateMenu) => {
+export const updateMenu = async (id: string, data: UpdateMenu, userId?: string | null) => {
   try {
     const menu = await prisma.menu.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
+        organization: true,
         items: {
           include: {
             category: true,
@@ -207,7 +242,7 @@ export const updateMenu = async (id: string, data: UpdateMenu) => {
 /**
  * Delete menu
  */
-export const deleteMenu = async (id: string) => {
+export const deleteMenu = async (id: string, userId?: string | null) => {
   try {
     // Check if menu has items
     const menuItemsCount = await prisma.menuItem.count({
@@ -218,11 +253,15 @@ export const deleteMenu = async (id: string) => {
       throw new Error('Cannot delete menu with items');
     }
 
-    await prisma.menu.delete({
+    const menu = await prisma.menu.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Menu deleted successfully' };
+    return { message: 'Menu deleted successfully', data: menu };
   } catch (error) {
     console.error('Error deleting menu:', error);
     throw new Error('Failed to delete menu');
@@ -233,20 +272,41 @@ export const deleteMenu = async (id: string) => {
 // MENU ITEM SERVICES
 // =========================
 
+export const getAllMenuItems = async () => {
+  try {
+    const menuItems = await prisma.menuItem.findMany({
+      // where,
+      include: {
+        menu: {
+          select: MenuShortly
+        },
+        category: {
+          select: CategoryShortly
+        },
+      },
+      orderBy: [
+        { isAvailable: 'desc' },
+        { updatedAt: 'desc' },
+      ],
+    });
+
+    return {
+      data: menuItems,
+      total: menuItems.length,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Failed to get categories: ${error.message}`);
+    }
+    throw new Error('Failed to get categories');
+  }
+};
+
 /**
  * Create a new menu item
  */
-export const createMenuItem = async (data: CreateMenuItem) => {
+export const createMenuItem = async (data: CreateMenuItem, userId?: string | null) => {
   try {
-    // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: data.restaurantId }
-    });
-
-    if (!restaurant) {
-      throw new Error('Restaurant not found');
-    }
-
     // Check if menu exists
     const menu = await prisma.menu.findUnique({
       where: { id: data.menuId }
@@ -269,7 +329,6 @@ export const createMenuItem = async (data: CreateMenuItem) => {
 
     const menuItem = await prisma.menuItem.create({
       data: {
-        restaurantId: data.restaurantId,
         menuId: data.menuId,
         categoryId: data.categoryId,
         slug: data.slug,
@@ -284,10 +343,14 @@ export const createMenuItem = async (data: CreateMenuItem) => {
         calories: data.calories,
         dietaryInfo: data.dietaryInfo,
         preparationTime: data.preparationTime,
+        createdById: userId || null,
       },
       include: {
-        restaurant: true,
-        menu: true,
+        menu: {
+          include: {
+            organization: true,
+          },
+        },
         category: true,
         optionLinks: {
           include: {
@@ -316,8 +379,11 @@ export const getMenuItemById = async (id: string) => {
     const menuItem = await prisma.menuItem.findUnique({
       where: { id },
       include: {
-        restaurant: true,
-        menu: true,
+        menu: {
+          include: {
+            organization: true,
+          },
+        },
         category: true,
         recipes: {
           include: {
@@ -353,7 +419,6 @@ export const getMenuItemById = async (id: string) => {
 export const getMenuItems = async (query: MenuItemQuery) => {
   try {
     const {
-      restaurantId,
       menuId,
       categoryId,
       isAvailable,
@@ -370,10 +435,6 @@ export const getMenuItems = async (query: MenuItemQuery) => {
     const skip = (page - 1) * limit;
 
     const where: any = {};
-
-    if (restaurantId) {
-      where.restaurantId = restaurantId;
-    }
 
     if (menuId) {
       where.menuId = menuId;
@@ -412,8 +473,11 @@ export const getMenuItems = async (query: MenuItemQuery) => {
       prisma.menuItem.findMany({
         where,
         include: {
-          restaurant: true,
-          menu: true,
+          menu: {
+            include: {
+              organization: true,
+            },
+          },
           category: true,
           optionLinks: {
             include: {
@@ -450,17 +514,21 @@ export const getMenuItems = async (query: MenuItemQuery) => {
 /**
  * Update menu item
  */
-export const updateMenuItem = async (id: string, data: UpdateMenuItem) => {
+export const updateMenuItem = async (id: string, data: UpdateMenuItem, userId?: string | null) => {
   try {
     const menuItem = await prisma.menuItem.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
-        menu: true,
+        menu: {
+          include: {
+            organization: true,
+          },
+        },
         category: true,
         optionLinks: {
           include: {
@@ -484,12 +552,13 @@ export const updateMenuItem = async (id: string, data: UpdateMenuItem) => {
 /**
  * Delete menu item (soft delete)
  */
-export const deleteMenuItem = async (id: string) => {
+export const deleteMenuItem = async (id: string, userId?: string | null) => {
   try {
     const menuItem = await prisma.menuItem.update({
       where: { id },
       data: {
         deletedAt: new Date(),
+        deletedById: userId || null,
       },
     });
 
@@ -523,7 +592,7 @@ export const hardDeleteMenuItem = async (id: string) => {
 /**
  * Create a new recipe
  */
-export const createRecipe = async (data: CreateRecipe) => {
+export const createRecipe = async (data: CreateRecipe, userId?: string | null) => {
   try {
     // Check if menu item exists
     const menuItem = await prisma.menuItem.findUnique({
@@ -543,6 +612,7 @@ export const createRecipe = async (data: CreateRecipe) => {
         cookTime: data.cookTime,
         prepTime: data.prepTime,
         servingSize: data.servingSize,
+        createdById: userId || null,
       },
       include: {
         menuItem: true,
@@ -588,12 +658,13 @@ export const getRecipeById = async (id: string) => {
 /**
  * Update recipe
  */
-export const updateRecipe = async (id: string, data: UpdateRecipe) => {
+export const updateRecipe = async (id: string, data: UpdateRecipe, userId?: string | null) => {
   try {
     const recipe = await prisma.recipe.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -616,13 +687,17 @@ export const updateRecipe = async (id: string, data: UpdateRecipe) => {
 /**
  * Delete recipe
  */
-export const deleteRecipe = async (id: string) => {
+export const deleteRecipe = async (id: string, userId?: string | null) => {
   try {
-    await prisma.recipe.delete({
+    const recipe = await prisma.recipe.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Recipe deleted successfully' };
+    return { message: 'Recipe deleted successfully', data: recipe };
   } catch (error) {
     console.error('Error deleting recipe:', error);
     throw new Error('Failed to delete recipe');
@@ -723,7 +798,7 @@ export const deleteRecipeIngredient = async (id: string) => {
 /**
  * Create a new option group
  */
-export const createOptionGroup = async (data: CreateOptionGroup) => {
+export const createOptionGroup = async (data: CreateOptionGroup, userId?: string | null) => {
   try {
     // Check if restaurant exists
     const restaurant = await prisma.restaurant.findUnique({
@@ -743,9 +818,10 @@ export const createOptionGroup = async (data: CreateOptionGroup) => {
         maxSelect: data.maxSelect,
         displayOrder: data.displayOrder,
         isActive: data.isActive,
+        createdById: userId || null,
       },
       include: {
-        restaurant: true,
+        restaurant: true, // OptionGroup still uses restaurantId
         items: true,
       },
     });
@@ -765,7 +841,7 @@ export const getOptionGroupById = async (id: string) => {
     const optionGroup = await prisma.optionGroup.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        restaurant: true, // OptionGroup still uses restaurantId
         items: true,
         menuLinks: {
           include: {
@@ -785,16 +861,17 @@ export const getOptionGroupById = async (id: string) => {
 /**
  * Update option group
  */
-export const updateOptionGroup = async (id: string, data: UpdateOptionGroup) => {
+export const updateOptionGroup = async (id: string, data: UpdateOptionGroup, userId?: string | null) => {
   try {
     const optionGroup = await prisma.optionGroup.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
+        restaurant: true, // OptionGroup still uses restaurantId
         items: true,
         menuLinks: {
           include: {
@@ -814,13 +891,17 @@ export const updateOptionGroup = async (id: string, data: UpdateOptionGroup) => 
 /**
  * Delete option group
  */
-export const deleteOptionGroup = async (id: string) => {
+export const deleteOptionGroup = async (id: string, userId?: string | null) => {
   try {
-    await prisma.optionGroup.delete({
+    const optionGroup = await prisma.optionGroup.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Option group deleted successfully' };
+    return { message: 'Option group deleted successfully', data: optionGroup };
   } catch (error) {
     console.error('Error deleting option group:', error);
     throw new Error('Failed to delete option group');
@@ -834,7 +915,7 @@ export const deleteOptionGroup = async (id: string) => {
 /**
  * Create a new option
  */
-export const createOption = async (data: CreateOption) => {
+export const createOption = async (data: CreateOption, userId?: string | null) => {
   try {
     // Check if option group exists
     const optionGroup = await prisma.optionGroup.findUnique({
@@ -852,6 +933,7 @@ export const createOption = async (data: CreateOption) => {
         priceDelta: data.priceDelta,
         isAvailable: data.isAvailable,
         displayOrder: data.displayOrder,
+        createdById: userId || null,
       },
       include: {
         group: true,
@@ -868,12 +950,13 @@ export const createOption = async (data: CreateOption) => {
 /**
  * Update option
  */
-export const updateOption = async (id: string, data: UpdateOption) => {
+export const updateOption = async (id: string, data: UpdateOption, userId?: string | null) => {
   try {
     const option = await prisma.option.update({
       where: { id },
       data: {
         ...data,
+        updatedById: userId || undefined,
         updatedAt: new Date(),
       },
       include: {
@@ -891,13 +974,17 @@ export const updateOption = async (id: string, data: UpdateOption) => {
 /**
  * Delete option
  */
-export const deleteOption = async (id: string) => {
+export const deleteOption = async (id: string, userId?: string | null) => {
   try {
-    await prisma.option.delete({
+    const option = await prisma.option.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: userId || null,
+      },
     });
 
-    return { message: 'Option deleted successfully' };
+    return { message: 'Option deleted successfully', data: option };
   } catch (error) {
     console.error('Error deleting option:', error);
     throw new Error('Failed to delete option');
@@ -1054,16 +1141,12 @@ export const bulkToggleAvailability = async (data: BulkToggleAvailability) => {
  */
 export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
   try {
-    const { restaurantId, menuId, limit } = query;
+    const { menuId, limit } = query;
 
     const where: any = {
       isFeatured: true,
       isAvailable: true,
     };
-
-    if (restaurantId) {
-      where.restaurantId = restaurantId;
-    }
 
     if (menuId) {
       where.menuId = menuId;
@@ -1072,8 +1155,11 @@ export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
     const featuredItems = await prisma.menuItem.findMany({
       where,
       include: {
-        restaurant: true,
-        menu: true,
+        menu: {
+          include: {
+            organization: true,
+          },
+        },
         category: true,
         optionLinks: {
           include: {
@@ -1103,7 +1189,23 @@ export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
 // =========================
 
 /**
- * Check if restaurant exists
+ * Check if organization exists
+ */
+export const checkOrganizationExists = async (organizationId: string): Promise<boolean> => {
+  try {
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
+    });
+    return !!organization;
+  } catch (error) {
+    console.error('Error checking organization existence:', error);
+    return false;
+  }
+};
+
+/**
+ * Check if restaurant exists (for OptionGroup which still uses restaurantId)
  */
 export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
   try {

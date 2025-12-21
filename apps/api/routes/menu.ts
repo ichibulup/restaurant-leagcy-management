@@ -2,47 +2,49 @@ import { Router } from 'express';
 import { cacheMiddleware } from '@/middlewares/cache';
 import {
   // Menu controllers
+  getAllMenus,
   createMenu,
   getMenuById,
   getMenus,
   updateMenu,
   deleteMenu,
-  
+
   // Menu item controllers
+  getAllMenuItems,
   createMenuItem,
   getMenuItemById,
   getMenuItems,
   updateMenuItem,
   deleteMenuItem,
   hardDeleteMenuItem,
-  
+
   // Recipe controllers
   createRecipe,
   getRecipeById,
   updateRecipe,
   deleteRecipe,
-  
+
   // Recipe ingredient controllers
   createRecipeIngredient,
   updateRecipeIngredient,
   deleteRecipeIngredient,
-  
+
   // Option group controllers
   createOptionGroup,
   getOptionGroupById,
   updateOptionGroup,
   deleteOptionGroup,
-  
+
   // Option controllers
   createOption,
   updateOption,
   deleteOption,
-  
+
   // Menu item option group controllers
   createMenuItemOptionGroup,
   updateMenuItemOptionGroup,
   deleteMenuItemOptionGroup,
-  
+
   // Bulk operation controllers
   bulkUpdateMenuItems,
   bulkToggleAvailability,
@@ -59,7 +61,8 @@ const router = Router();
 router.post('/item', createMenuItem);
 
 // Get all menu items with filtering and pagination
-router.get('/item', getMenuItems);
+// router.get('/item', getMenuItems);
+router.get('/item', getAllMenuItems);
 
 // Get menu item by ID
 router.get('/item/:id', getMenuItemById);
@@ -78,16 +81,16 @@ router.delete('/item/:id/hard', hardDeleteMenuItem);
 // =========================
 
 // Create a new recipe
-router.post('/recipes', createRecipe);
+router.post('/recipe', createRecipe);
 
 // Get recipe by ID
-router.get('/recipes/:id', getRecipeById);
+router.get('/recipe/:id', getRecipeById);
 
 // Update recipe
-router.put('/recipes/:id', updateRecipe);
+router.put('/recipe/:id', updateRecipe);
 
 // Delete recipe
-router.delete('/recipes/:id', deleteRecipe);
+router.delete('/recipe/:id', deleteRecipe);
 
 // =========================
 // RECIPE INGREDIENT ROUTES
@@ -165,7 +168,8 @@ router.get('/item/featured', getFeaturedItems);
 router.post('/', createMenu);
 
 // Get all menus with filtering and pagination (cached 30s)
-router.get('/', cacheMiddleware(30), getMenus);
+// router.get('/', cacheMiddleware(30), getMenus);
+router.get('/', getAllMenus);
 
 // Get menu by ID
 router.get('/:id', getMenuById);

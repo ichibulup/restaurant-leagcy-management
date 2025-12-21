@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 import {
   // Order services
   createOrder as createOrderService,
@@ -148,7 +149,8 @@ export const createOrder = async (req: Request, res: Response) => {
       }
     }
 
-    const order = await createOrderService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const order = await createOrderService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -286,7 +288,8 @@ export const updateOrder = async (req: Request, res: Response) => {
       });
     }
 
-    const order = await updateOrderService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const order = await updateOrderService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -334,7 +337,8 @@ export const deleteOrder = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteOrderService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteOrderService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -391,7 +395,8 @@ export const createOrderItem = async (req: Request, res: Response) => {
       });
     }
 
-    const orderItem = await createOrderItemService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const orderItem = await createOrderItemService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -529,7 +534,8 @@ export const updateOrderItem = async (req: Request, res: Response) => {
       });
     }
 
-    const orderItem = await updateOrderItemService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const orderItem = await updateOrderItemService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -577,7 +583,8 @@ export const deleteOrderItem = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteOrderItemService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteOrderItemService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -874,7 +881,8 @@ export const createPayment = async (req: Request, res: Response) => {
       }
     }
 
-    const payment = await createPaymentService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const payment = await createPaymentService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1012,7 +1020,8 @@ export const updatePayment = async (req: Request, res: Response) => {
       });
     }
 
-    const payment = await updatePaymentService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const payment = await updatePaymentService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1060,7 +1069,8 @@ export const deletePayment = async (req: Request, res: Response) => {
       });
     }
 
-    await deletePaymentService(id);
+    const userId = getUserIdFromRequest(req);
+    await deletePaymentService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -1107,7 +1117,8 @@ export const createRefund = async (req: Request, res: Response) => {
       });
     }
 
-    const refund = await createRefundService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const refund = await createRefundService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1235,7 +1246,8 @@ export const updateRefund = async (req: Request, res: Response) => {
 
     const validatedData = result.data;
 
-    const refund = await updateRefundService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const refund = await updateRefundService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1273,7 +1285,8 @@ export const deleteRefund = async (req: Request, res: Response) => {
       });
     }
 
-    await deleteRefundService(id);
+    const userId = getUserIdFromRequest(req);
+    await deleteRefundService(id, userId);
 
     res.status(200).json({
       success: true,
@@ -1320,7 +1333,8 @@ export const createPaymentIntent = async (req: Request, res: Response) => {
       });
     }
 
-    const paymentIntent = await createPaymentIntentService(validatedData);
+    const userId = getUserIdFromRequest(req);
+    const paymentIntent = await createPaymentIntentService(validatedData, userId);
 
     res.status(201).json({
       success: true,
@@ -1458,7 +1472,8 @@ export const updatePaymentIntent = async (req: Request, res: Response) => {
       });
     }
 
-    const paymentIntent = await updatePaymentIntentService(id, validatedData);
+    const userId = getUserIdFromRequest(req);
+    const paymentIntent = await updatePaymentIntentService(id, validatedData, userId);
 
     res.status(200).json({
       success: true,
@@ -1506,7 +1521,8 @@ export const deletePaymentIntent = async (req: Request, res: Response) => {
       });
     }
 
-    await deletePaymentIntentService(id);
+    const userId = getUserIdFromRequest(req);
+    await deletePaymentIntentService(id, userId);
 
     res.status(200).json({
       success: true,

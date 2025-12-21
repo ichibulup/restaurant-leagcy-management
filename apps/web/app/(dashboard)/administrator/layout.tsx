@@ -3,13 +3,11 @@
 import React, { JSX, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { usePathname, useRouter } from "next/navigation";
-import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils";
-import { appGlobal, administratorSidebar, } from "@/constants/constants";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/elements/sidebar";
+import { appGlobal, administratorSidebar } from "@/constants/constants";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/element/sidebar";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { Dashbar } from "@/components/layout/dashbar";
 import { Copyright } from "@/components/layout/copyright";
-import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role";
 
 export default function AdministratorLayout({
   children
@@ -27,15 +25,12 @@ export default function AdministratorLayout({
     }
   }, [loading, user, router])
 
-  const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
-  const userRole = getUserRole(user)
-
   return (
     <SidebarProvider>
       <AppSidebar
         sidebar={administratorSidebar}
         global={appGlobal}
-        user={formatUserForUI(user)}
+        user={user}
       />
       <SidebarInset>
         <Dashbar>

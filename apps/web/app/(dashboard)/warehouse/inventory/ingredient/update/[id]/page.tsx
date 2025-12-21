@@ -3,7 +3,7 @@
 import React from "react"
 import { useRouter } from "next/navigation"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
-import { useGetInventoryItemByIdQuery, useUpdateInventoryItemMutation } from "@/state/api"
+import { useGetInventoryItemByIdQuery, useGetMeQuery, useUpdateInventoryItemMutation } from "@/state/api"
 import { toast } from "sonner"
 import { ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -12,13 +12,18 @@ export default function UpdateIngredientPage({ params }: { params: { id: string 
   const router = useRouter()
   const { id } = params
   const { data: itemData, isLoading: isFetching } = useGetInventoryItemByIdQuery(id)
+  const { data: meData } = useGetMeQuery()
   const [updateInventoryItem, { isLoading: isUpdating }] = useUpdateInventoryItemMutation()
+
+  const organizationId =
+    itemData?.organizationId ||
+    meData?.dbUser?.organizationId
 
   const handleUpdate = async (data: any) => {
     try {
       await updateInventoryItem({ id, data }).unwrap()
       toast.success("Cập nhật nguyên liệu thành công")
-      router.push("/manager/inventory/ingredient")
+      router.push("/warehouse/inventory/ingredient")
     } catch (error) {
       console.error("Failed to update ingredient:", error)
       toast.error("Có lỗi xảy ra khi cập nhật nguyên liệu")
@@ -62,6 +67,7 @@ export default function UpdateIngredientPage({ params }: { params: { id: string 
 
       <InventoryItemForm
         mode="update"
+        organizationId={organizationId}
         initialValues={itemData}
         onSuccess={handleUpdate}
         onCancel={() => router.back()}

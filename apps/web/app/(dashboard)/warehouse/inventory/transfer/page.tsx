@@ -11,11 +11,11 @@ import {
   CardTitle
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/elements/badge"
+import { Badge } from "@/components/element/badge"
 import {
   DataTable,
   DataTableColumnHeader
-} from "@/components/elements/data-table"
+} from "@/components/element/data-table"
 import { WarehouseTransfer } from "@/constants/interfaces"
 import { useGetWarehouseTransfersQuery, useDeleteWarehouseTransferMutation } from "@/state/api"
 import {

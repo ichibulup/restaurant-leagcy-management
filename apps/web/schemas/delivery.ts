@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
 // =========================
+// ENUMS
+// =========================
+
+export const DeliveryVehicle = z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']);
+export const DeliveryStaffStatus = z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']);
+export const DeliveryStatus = z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']);
+
+// =========================
 // DELIVERY STAFF SCHEMAS
 // =========================
 
@@ -8,9 +16,9 @@ import { z } from 'zod';
 export const DeliveryStaffSchema = z.object({
   id: z.string().uuid(),
   userId: z.string().uuid(),
-  vehicleType: z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']),
+  vehicleType: DeliveryVehicle,
   licensePlate: z.string().nullable(),
-  status: z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']),
+  status: DeliveryStaffStatus,
   currentZone: z.string().nullable(),
   maxCapacity: z.number().int().positive().default(5),
   rating: z.number().min(0).max(5).nullable(),
@@ -19,14 +27,18 @@ export const DeliveryStaffSchema = z.object({
   totalEarnings: z.number().min(0).default(0),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create DeliveryStaff schema
 export const CreateDeliveryStaffSchema = z.object({
   userId: z.string().uuid(),
-  vehicleType: z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']),
+  vehicleType: DeliveryVehicle,
   licensePlate: z.string().max(20, 'License plate too long').optional(),
-  status: z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']).default('available'),
+  status: DeliveryStaffStatus.default('available'),
   currentZone: z.string().max(100, 'Current zone too long').optional(),
   maxCapacity: z.number().int().positive('Max capacity must be positive').max(20, 'Max capacity too large').default(5),
   rating: z.number().min(0, 'Rating cannot be negative').max(5, 'Rating cannot exceed 5').optional(),
@@ -37,9 +49,9 @@ export const CreateDeliveryStaffSchema = z.object({
 
 // Update DeliveryStaff schema
 export const UpdateDeliveryStaffSchema = z.object({
-  vehicleType: z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']).optional(),
+  vehicleType: DeliveryVehicle.optional(),
   licensePlate: z.string().max(20, 'License plate too long').optional(),
-  status: z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']).optional(),
+  status: DeliveryStaffStatus.optional(),
   currentZone: z.string().max(100, 'Current zone too long').optional(),
   maxCapacity: z.number().int().positive('Max capacity must be positive').max(20, 'Max capacity too large').optional(),
   rating: z.number().min(0, 'Rating cannot be negative').max(5, 'Rating cannot exceed 5').optional(),
@@ -51,8 +63,8 @@ export const UpdateDeliveryStaffSchema = z.object({
 // DeliveryStaff Query schema
 export const DeliveryStaffQuerySchema = z.object({
   userId: z.string().uuid().optional(),
-  vehicleType: z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']).optional(),
-  status: z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']).optional(),
+  vehicleType: DeliveryVehicle.optional(),
+  status: DeliveryStaffStatus.optional(),
   currentZone: z.string().optional(),
   minRating: z.number().min(0).max(5).optional(),
   maxRating: z.number().min(0).max(5).optional(),
@@ -73,7 +85,7 @@ export const DeliverySchema = z.object({
   orderId: z.string().uuid(),
   restaurantId: z.string().uuid(),
   deliveryStaffId: z.string().uuid().nullable(),
-  status: z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']),
+  status: DeliveryStatus,
   assignedAt: z.date().nullable(),
   pickedUpAt: z.date().nullable(),
   deliveredAt: z.date().nullable(),
@@ -99,6 +111,10 @@ export const DeliverySchema = z.object({
   staffNotifiedAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create Delivery schema
@@ -106,7 +122,7 @@ export const CreateDeliverySchema = z.object({
   orderId: z.string().uuid(),
   restaurantId: z.string().uuid(),
   deliveryStaffId: z.string().uuid().optional(),
-  status: z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']).default('assigned'),
+  status: DeliveryStatus.default('assigned'),
   estimatedTimeMin: z.number().int().positive('Estimated time must be positive').optional(),
   deliveryFee: z.number().positive('Delivery fee must be positive'),
   distanceKm: z.number().positive('Distance must be positive').optional(),
@@ -120,7 +136,7 @@ export const CreateDeliverySchema = z.object({
 // Update Delivery schema
 export const UpdateDeliverySchema = z.object({
   deliveryStaffId: z.string().uuid().optional(),
-  status: z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']).optional(),
+  status: DeliveryStatus.optional(),
   estimatedTimeMin: z.number().int().positive('Estimated time must be positive').optional(),
   actualTimeMin: z.number().int().positive('Actual time must be positive').optional(),
   deliveryFee: z.number().positive('Delivery fee must be positive').optional(),
@@ -147,7 +163,7 @@ export const DeliveryQuerySchema = z.object({
   orderId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
   deliveryStaffId: z.string().uuid().optional(),
-  status: z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']).optional(),
+  status: DeliveryStatus.optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
   minRating: z.number().min(1).max(5).optional(),
@@ -224,6 +240,10 @@ export const DeliveryZoneSchema = z.object({
   isActive: z.boolean().default(true),
   createdAt: z.date(),
   updatedAt: z.date(),
+  createdById: z.string().uuid().nullable(),
+  updatedById: z.string().uuid().nullable(),
+  deletedById: z.string().uuid().nullable(),
+  deletedAt: z.date().nullable(),
 });
 
 // Create DeliveryZone schema
@@ -265,13 +285,13 @@ export const DeliveryZoneQuerySchema = z.object({
 // Bulk update delivery staff status schema
 export const BulkUpdateDeliveryStaffStatusSchema = z.object({
   staffIds: z.array(z.string().uuid()).min(1, 'At least one staff is required'),
-  status: z.enum(['available', 'busy', 'offline', 'onBreak', 'maintenance']),
+  status: DeliveryStaffStatus,
 });
 
 // Bulk update delivery status schema
 export const BulkUpdateDeliveryStatusSchema = z.object({
   deliveryIds: z.array(z.string().uuid()).min(1, 'At least one delivery is required'),
-  status: z.enum(['assigned', 'accepted', 'pickedUp', 'inTransit', 'delivered', 'failed', 'cancelled']),
+  status: DeliveryStatus,
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
@@ -282,7 +302,7 @@ export const BulkUpdateDeliveryStatusSchema = z.object({
 // Delivery staff availability query schema
 export const DeliveryStaffAvailabilityQuerySchema = z.object({
   restaurantId: z.string().uuid(),
-  vehicleType: z.enum(['motorcycle', 'bicycle', 'car', 'scooter', 'walking']).optional(),
+  vehicleType: DeliveryVehicle.optional(),
   currentZone: z.string().optional(),
   minRating: z.number().min(0).max(5).optional(),
 });
