@@ -41,13 +41,15 @@ import {
   getDeliveryPerformance as getDeliveryPerformanceService,
   
   // Existence check services
-  checkUserExists,
   checkOrderExists,
-  checkRestaurantExists,
   checkDeliveryStaffExists,
   checkDeliveryExists,
   checkDeliveryZoneExists,
 } from '@/services/delivery';
+import {
+  checkUserExists,
+  checkRestaurantExists
+} from '@/services/helper'
 import {
   CreateDeliveryStaffSchema,
   UpdateDeliveryStaffSchema,

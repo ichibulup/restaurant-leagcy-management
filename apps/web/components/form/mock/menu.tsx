@@ -104,7 +104,6 @@ import {
   useCheckAvailabilityMutation,
   useGetAllCategoriesQuery,
   useGetAllMenusQuery,
-  useGetMeQuery
 } from "@/state/api";
 import { ArrowLeft } from "lucide-react";
 
@@ -152,8 +151,7 @@ export function MenuItemForm({
   isLoading = false
 }: MenuItemFormProps) {
   const { data: categories = [] } = useGetAllCategoriesQuery();
-  const { data: meData } = useGetMeQuery();
-  const organizationId = meData?.dbUser?.organizationId;
+  const organizationId = "2c41b63e-4a3f-4e96-bb24-9781786ae2cf";
   const { data: menus = [] } = useGetAllMenusQuery(organizationId ? { organizationId } : undefined);
   
   const [allergens, setAllergens] = useState<string[]>(initialValues?.allergens || []);
@@ -182,28 +180,28 @@ export function MenuItemForm({
     disabled
   });
 
-    const schema = mode === "create" ? CreateMenuItemSchema : UpdateMenuItemSchema;
-    const form = useForm({
-      resolver: zodResolver(schema),
-      defaultValues: {
-        menuId: menuId || initialValues?.menuId || "",
-        categoryId: categoryId || initialValues?.categoryId || undefined,
-        name: initialValues?.name || "",
-        description: initialValues?.description || "",
-        price: initialValues?.price !== undefined
-          ? (typeof initialValues.price === 'number' ? initialValues.price : Number(initialValues.price || 0))
-          : 0,
-        imageUrl: initialValues?.imageUrl ?? undefined,
-        isAvailable: initialValues?.isAvailable ?? true,
-        allergens: initialValues?.allergens || [],
-        calories: initialValues?.calories || undefined,
-        dietaryInfo: initialValues?.dietaryInfo || [],
-        displayOrder: initialValues?.displayOrder || 0,
-        isFeatured: initialValues?.isFeatured ?? false,
-        preparationTime: initialValues?.preparationTime || undefined,
-      },
-      mode: "onBlur"
-    });
+  const schema = mode === "create" ? CreateMenuItemSchema : UpdateMenuItemSchema;
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      menuId: menuId || initialValues?.menuId || "",
+      categoryId: categoryId || initialValues?.categoryId || undefined,
+      name: initialValues?.name || "",
+      description: initialValues?.description || "",
+      price: initialValues?.price !== undefined
+        ? (typeof initialValues.price === 'number' ? initialValues.price : Number(initialValues.price || 0))
+        : 0,
+      imageUrl: initialValues?.imageUrl ?? undefined,
+      isAvailable: initialValues?.isAvailable ?? true,
+      allergens: initialValues?.allergens || [],
+      calories: initialValues?.calories || undefined,
+      dietaryInfo: initialValues?.dietaryInfo || [],
+      displayOrder: initialValues?.displayOrder || 0,
+      isFeatured: initialValues?.isFeatured ?? false,
+      preparationTime: initialValues?.preparationTime || undefined,
+    },
+    mode: "onBlur"
+  });
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {

@@ -47,13 +47,15 @@ import {
   checkStaffScheduleConflict as checkStaffScheduleConflictService,
   
   // Existence check services
-  checkRestaurantExists,
   checkTableExists,
-  checkUserExists,
   checkOrderExists,
   checkStaffScheduleExists,
   checkStaffAttendanceExists,
 } from '@/services/restaurant';
+import {
+  checkRestaurantExists,
+  checkUserExists,
+} from '@/services/helper';
 import {
   CreateTableSchema,
   UpdateTableSchema,

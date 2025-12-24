@@ -50,18 +50,20 @@ import {
   bulkUpdateMenuItems as bulkUpdateMenuItemsService,
   bulkToggleAvailability as bulkToggleAvailabilityService,
   getFeaturedItems as getFeaturedItemsService,
-  
+
   // Existence check services
+  checkOptionGroupExists,
+  checkOptionExists,
+  checkRecipeExists,
+} from '@/services/menu';
+import {
   checkOrganizationExists,
   checkRestaurantExists,
   checkMenuExists,
   checkCategoryExists,
   checkMenuItemExists,
   checkInventoryItemExists,
-  checkOptionGroupExists,
-  checkOptionExists,
-  checkRecipeExists,
-} from '@/services/menu';
+} from '@/services/helper';
 import {
   CreateMenuSchema,
   UpdateMenuSchema,

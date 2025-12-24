@@ -27,7 +27,9 @@ import { prisma } from '@/lib/prisma';
 import type { Request, Response } from "express";
 import { createAdministrator } from "@/lib/supabase/admin";
 import jwt from "jsonwebtoken";
-
+import {
+  checkUserExists
+} from '@/services/helper'
 // const prisma = new PrismaClient();
 
 export async function checkLoginAttempts(email: string) {
@@ -1054,25 +1056,6 @@ export async function syncUser(input: unknown) {
 // ============================================================================
 // ============================================================================
 // ============================================================================
-
-// =========================
-// HELPER FUNCTIONS
-// =========================
-
-/**
- * Check if user exists
- */
-const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-    return !!user;
-  } catch (error) {
-    console.error('Error checking user existence:', error);
-    throw error;
-  }
-};
 
 // =========================
 // ADDRESS SERVICES

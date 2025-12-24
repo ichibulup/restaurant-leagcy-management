@@ -1,3 +1,244 @@
+import React, { ComponentProps, ComponentType } from 'react';
+import { User as SupabaseUser } from '@supabase/supabase-js';
+import { LucideIcon } from 'lucide-react-native';
+
+export interface UserDataColumnShortly {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  phone_number: string;
+  avatar_url: string;
+  clerk_id: string;
+  // loyalty_points: string
+  // total_orders: string
+  // total_spent: string
+}
+
+export interface OrganizationShortly {
+  id: string;
+  name: string;
+  code: string;
+  logoUrl?: string;
+  description?: string;
+}
+
+export interface RestaurantDataColumnShortly {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export interface CategoryShortly {
+  id: string;
+  name: string;
+  slug: string;
+  imageUrl?: string;
+  description?: string;
+}
+
+export interface MenuShortly {
+  id: string;
+  name: string;
+  imageUrl?: string;
+  description?: string;
+}
+
+export interface MenuItemDataColumnShortly {
+  id: string;
+  name: string;
+  description?: string | null;
+  price: number | string;
+  image_url?: string | null;
+  is_available: boolean;
+  menus: MenuShortly;
+  categories: CategoryShortly;
+}
+
+export interface RecipeDataColumnShortly {
+  id: string;
+  name: string;
+  description: string | null;
+  menu_items: MenuItemDataColumnShortly;
+}
+
+export interface InventoryItemDataColumnShortly {
+  id: string;
+  name: string;
+  unit?: string;
+}
+
+export interface IngredientDataColumnShortly {
+  id: string;
+  quantity: string | number | null;
+  unit: string;
+  notes: string | null;
+  recipes?: RecipeDataColumnShortly;
+  inventory_items?: InventoryItemDataColumnShortly;
+}
+
+export interface TableDataColumnShortly {
+  id: string;
+  table_number: string;
+  capacity: number | null;
+  location: string | null;
+  // status: string | number | null
+  // qr_code: string | number | null
+  restaurants: RestaurantDataColumnShortly;
+}
+
+// ============================================================================
+// Done
+export interface CategoryDataColumn {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  createdAt: string;
+  displayOrder: number;
+  imageUrl?: string | null;
+  isActive: boolean;
+  parentId?: string | null;
+  updatedAt: string;
+  parent?: CategoryShortly | null;
+  children: CategoryShortly[] | [];
+  // menu_items_count: number
+  _count?: {
+    menuItems: number;
+  };
+}
+
+// Done
+export interface MenuDataColumn {
+  id: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  displayOrder: number;
+  imageUrl?: string | null;
+  organization: OrganizationShortly;
+  _count?: {
+    items: number;
+  };
+}
+
+// Done
+export interface MenuItemDataColumn {
+  id: string;
+  menuId: string;
+  name: string;
+  description: string;
+  price: string;
+  imageUrl: string | null;
+  isAvailable: boolean;
+  createdAt: string;
+  updatedAt: string;
+  categoryId: string;
+  allergens: string[];
+  calories: number | null;
+  dietaryInfo: string[];
+  displayOrder: number;
+  isFeatured: boolean;
+  preparationTime: number | null;
+  menu: MenuShortly;
+  category: CategoryShortly;
+}
+
+// Done
+export interface RecipeDataColumn {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+  cookTime?: number | null;
+  instructions?: string;
+  prepTime?: number | null;
+  servingSize?: number;
+  ingredients?: IngredientDataColumnShortly[] | [];
+  menuItems: MenuItemDataColumnShortly;
+}
+
+// Done
+export interface IngredientDataColumn {
+  id: string;
+  name: string;
+  description: string | undefined;
+  unit: string;
+  quantity: number | undefined;
+  // quantity: string | number | null
+  minQuantity: number | undefined;
+  // min_quantity: string | number | null
+  maxQuantity: number | undefined;
+  // max_quantity: string | number | null
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  expiryDate: string | Date | null;
+  supplier: string | null;
+  unitCost: number | undefined;
+  // unit_cost: string | number | null
+  restaurants: RestaurantDataColumnShortly;
+  transactions: [] | null;
+  recipeIngredients?: IngredientDataColumnShortly[];
+  _count?: {
+    recipeIngredients: number;
+  };
+}
+
+// Done
+export interface TableDataColumn {
+  id: string;
+  restaurantId: string;
+  tableNumber: string;
+  capacity: number | null;
+  location: string | null;
+  status: string | number | null;
+  qrCode: string | number | null;
+  createdAt: string | number | null;
+  updatedAt: string | Date;
+  restaurants: RestaurantDataColumnShortly;
+  _count: {
+    reservations: number;
+    tableOrders: number;
+  };
+  // ??
+}
+
+// Done
+export interface ReservationDataColumn {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  partySize: number;
+  reservationDate: string;
+  durationHours: number;
+  status: ReservationStatus;
+  specialRequests?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  tables?: TableDataColumnShortly | null;
+  customers?: UserDataColumnShortly | null;
+  // _count?: {
+  //
+  // }
+}
+
+// =============================================================================
+// =============================================================================
+// =============================================================================
+
+// =============================================================================
+// =============================================================================
+// =============================================================================
+
+// =============================================================================
+// =============================================================================
+// =============================================================================
+
 /* =========================
  * Global aliases
  * ========================= */
@@ -543,6 +784,10 @@ export interface Organization {
   createdAt: Date;
   updatedAt: Date;
   logoUrl?: string | null;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface OrganizationMembership {
@@ -564,6 +809,10 @@ export interface RestaurantChain {
   organizationId: string;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Restaurant {
@@ -584,6 +833,10 @@ export interface Restaurant {
   timezone?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface RestaurantUserRole {
@@ -656,11 +909,14 @@ export interface Category {
   deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
 }
 
 export interface Menu {
   id: string;
-  restaurantId: string;
+  organizationId: string;
   name: string;
   description?: string | null;
   isActive: boolean;
@@ -668,11 +924,14 @@ export interface Menu {
   imageUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface MenuItem {
   id: string;
-  restaurantId: string;
   menuId: string;
   categoryId?: string | null;
   slug?: string | null;
@@ -690,6 +949,9 @@ export interface MenuItem {
   deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
 }
 
 export interface Recipe {
@@ -703,6 +965,10 @@ export interface Recipe {
   servingSize?: number | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface RecipeIngredient {
@@ -725,6 +991,10 @@ export interface OptionGroup {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Option {
@@ -736,6 +1006,10 @@ export interface Option {
   displayOrder: number;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface MenuItemOptionGroup {
@@ -757,6 +1031,10 @@ export interface Table {
   qrCode?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Reservation {
@@ -774,8 +1052,10 @@ export interface Reservation {
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
-
-  // extra fields (nullable FKs in schema)
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
   restaurantId?: string | null;
 }
 
@@ -789,7 +1069,10 @@ export interface TableOrder {
   closedAt?: Date | null;
   totalAmount?: DecimalString | null;
   staffId?: string | null;
-
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
   restaurantId?: string | null;
 }
 
@@ -819,7 +1102,10 @@ export interface Order {
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
-
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
   deliveryZoneId?: string | null;
   deliveryNotes?: string | null;
   deliveryRating?: number | null;
@@ -837,6 +1123,10 @@ export interface OrderItem {
   servedAt?: Date | null;
   specialInstructions?: string | null;
   createdAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface OrderItemOption {
@@ -869,7 +1159,10 @@ export interface Payment {
   createdAt: Date;
   updatedAt: Date;
   processedById?: string | null;
-
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
   restaurantId?: string | null;
 }
 
@@ -882,6 +1175,10 @@ export interface Refund {
   providerRef?: string | null;
   createdAt: Date;
   processedAt?: Date | null;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface PaymentIntent {
@@ -894,6 +1191,10 @@ export interface PaymentIntent {
   metadata?: JsonValue | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Review {
@@ -911,6 +1212,10 @@ export interface Review {
   respondedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Voucher {
@@ -930,6 +1235,10 @@ export interface Voucher {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface VoucherUsage {
@@ -954,6 +1263,10 @@ export interface Promotion {
   endDate: Date;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface PromotionMenuItem {
@@ -972,6 +1285,10 @@ export interface TaxRate {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface OrderTax {
@@ -997,6 +1314,10 @@ export interface DeliveryStaff {
   totalEarnings: DecimalString;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Delivery {
@@ -1012,38 +1333,38 @@ export interface Delivery {
   actualTimeMin?: number | null;
   deliveryFee: DecimalString;
   distanceKm?: DecimalString | null;
-  destLat?: DecimalString | null;
-  destLng?: DecimalString | null;
+  destinationLatitude?: DecimalString | null;
+  destinationLongitude?: DecimalString | null;
   notes?: string | null;
   customerRating?: number | null;
   customerFeedback?: string | null;
   deliveryPhoto?: string | null;
-
-  currentLat?: DecimalString | null;
-  currentLng?: DecimalString | null;
+  currentLatitude?: DecimalString | null;
+  currentLongitude?: DecimalString | null;
   lastLocationAt?: Date | null;
   isTrackingActive: boolean;
   trackingCode?: string | null;
-
   routePolyline?: string | null;
   estimatedArrival?: Date | null;
   actualArrival?: Date | null;
-
   customerNotifiedAt?: Date | null;
   staffNotifiedAt?: Date | null;
-
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface DeliveryLocation {
   id: string;
   deliveryId: string;
-  lat: DecimalString;
-  lng: DecimalString;
-  accuracyM?: DecimalString | null;
-  headingDeg?: DecimalString | null;
-  speedMps?: DecimalString | null;
+  latitude: DecimalString;
+  longitude: DecimalString;
+  accuracyMeters?: DecimalString | null;
+  headingDegrees?: DecimalString | null;
+  speedMetersPerSecond?: DecimalString | null;
   capturedAt: Date;
 }
 
@@ -1053,11 +1374,15 @@ export interface DeliveryZone {
   name: string;
   polygonGeo: JsonValue;
   deliveryFee: DecimalString;
-  minOrder?: DecimalString | null;
+  minOrderAmount?: DecimalString | null;
   maxDistanceKm?: DecimalString | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 /* INVENTORY / WAREHOUSE */
@@ -1072,25 +1397,30 @@ export interface Warehouse {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface InventoryItem {
   id: string;
-  restaurantId: string;
+  organizationId: string;
   name: string;
   description?: string | null;
+  category?: string | null;
   unit: InventoryUnit;
-  quantity: DecimalString;
-  minQuantity?: DecimalString | null;
-  maxQuantity?: DecimalString | null;
-  expiryDate?: Date | null;
   supplierName?: string | null;
   unitCost?: DecimalString | null;
   sku?: string | null;
   barcode?: string | null;
+  isActive?: boolean;
   deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
 }
 
 export interface InventoryTransaction {
@@ -1105,6 +1435,10 @@ export interface InventoryTransaction {
   supplierName?: string | null;
   notes?: string | null;
   createdAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface InventoryBalance {
@@ -1120,6 +1454,10 @@ export interface InventoryBalance {
   closingBalance: DecimalString;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 /* SUPPLY CHAIN */
@@ -1139,6 +1477,10 @@ export interface Supplier {
   status: SupplierStatus;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface SupplierItem {
@@ -1152,6 +1494,10 @@ export interface SupplierItem {
   isPreferred: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface PurchaseOrder {
@@ -1168,6 +1514,9 @@ export interface PurchaseOrder {
   createdById: string;
   createdAt: Date;
   updatedAt: Date;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface PurchaseOrderItem {
@@ -1198,6 +1547,9 @@ export interface WarehouseReceipt {
   approvedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface WarehouseReceiptItem {
@@ -1227,6 +1579,9 @@ export interface WarehouseIssue {
   approvedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface WarehouseIssueItem {
@@ -1248,11 +1603,15 @@ export interface WarehouseTransfer {
   fromWarehouseId: string;
   toWarehouseId: string;
   transferNumber: string;
-  status: string; // như schema (string)
+  status: string;
   transferDate: Date;
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface WarehouseTransferItem {
@@ -1277,6 +1636,10 @@ export interface StaffSchedule {
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface StaffAttendance {
@@ -1293,6 +1656,10 @@ export interface StaffAttendance {
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 /* REPORTING / ANALYTICS */
@@ -1313,6 +1680,10 @@ export interface RevenueReport {
   paymentBreakdown?: JsonValue | null;
   hourlyBreakdown?: JsonValue | null;
   createdAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface KpiMetric {
@@ -1323,6 +1694,10 @@ export interface KpiMetric {
   metricDate: Date;
   periodType: KpiPeriod;
   createdAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface AnalyticsEventLog {
@@ -1355,6 +1730,10 @@ export interface Notification {
   expiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface SystemConfig {
@@ -1365,6 +1744,10 @@ export interface SystemConfig {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface AuditLog {
@@ -1419,7 +1802,6 @@ export interface Asset {
   createdBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
-
   supabasePath?: string | null;
   supabaseFileId?: string | null;
   cdnUrl?: string | null;
@@ -1442,7 +1824,7 @@ export interface RetailProduct {
   id: string;
   inventoryItemId?: string | null;
   restaurantId?: string | null;
-  menuItemId?: string | null; // For restaurant food items
+  menuItemId?: string | null;
   name: string;
   slug: string;
   description?: string | null;
@@ -1453,7 +1835,6 @@ export interface RetailProduct {
   costPrice?: DecimalString | null;
   isActive: boolean;
   stockQty?: DecimalString | null;
-
   category?: string | null;
   tags: string[];
   allergens: string[];
@@ -1461,39 +1842,41 @@ export interface RetailProduct {
   calories?: number | null;
   weight?: DecimalString | null;
   unit?: string | null;
-
   isFeatured: boolean;
   isBestSeller: boolean;
   rating?: DecimalString | null;
   reviewCount: number;
   soldCount: number;
-
   isDeliverable: boolean;
   deliveryTimeMin?: number | null;
   minOrderQty?: DecimalString | null;
   maxOrderQty?: DecimalString | null;
-
   metaTitle?: string | null;
   metaDescription?: string | null;
   keywords: string[];
-
   createdAt: Date;
   updatedAt: Date;
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface Cart {
   id: string;
-  userId: string | null;          // relation is optional in schema (user?:)
+  userId: string;
   restaurantId?: string | null;
   sessionId?: string | null;
   createdAt: Date;
   updatedAt: Date;
-
+  createdById?: string | null;
+  updatedById?: string | null;
+  deletedById?: string | null;
+  deletedAt?: Date | null;
   subtotal: DecimalString;
   taxAmount: DecimalString;
   deliveryFee: DecimalString;
   totalAmount: DecimalString;
-
   itemCount: number;
   lastActivity: Date;
   expiresAt?: Date | null;
@@ -1508,10 +1891,8 @@ export interface CartItem {
   unitPrice: DecimalString;
   totalPrice: DecimalString;
   notes?: string | null;
-
   itemName?: string | null;
   itemImage?: string | null;
-
   specialInstructions?: string | null;
   isGift: boolean;
   giftMessage?: string | null;
@@ -1523,1403 +1904,3 @@ export interface CartItemOption {
   optionId: string;
   priceDelta: DecimalString;
 }
-
-
-// /* ======================================================
-//    Scalar helpers
-// ====================================================== */
-
-// export type Decimal = string;
-
-// /* ======================================================
-//    Enums (mirror Prisma)
-// ====================================================== */
-
-// export enum AuthProvider {
-//   google = "google",
-//   facebook = "facebook",
-//   apple = "apple",
-//   microsoft = "microsoft",
-//   github = "github",
-//   discord = "discord",
-//   email = "email",
-//   phone = "phone",
-// }
-
-// export enum UserStatus {
-//   active = "active",
-//   inactive = "inactive",
-//   banned = "banned",
-//   suspended = "suspended",
-//   pendingVerification = "pendingVerification",
-//   locked = "locked",
-//   onLeave = "onLeave",
-// }
-
-// export enum UserActivityStatus {
-//   available = "available",
-//   busy = "busy",
-//   doNotDisturb = "doNotDisturb",
-//   away = "away",
-//   offline = "offline",
-//   invisible = "invisible",
-// }
-
-// export enum UserRole {
-//   customer = "customer",
-//   staff = "staff",
-//   manager = "manager",
-//   admin = "admin",
-//   master = "master",
-//   deliver = "deliver",
-//   supplier = "supplier",
-//   warehouse = "warehouse",
-// }
-
-// export enum OrganizationRole {
-//   admin = "admin",
-//   member = "member",
-//   guest = "guest",
-// }
-
-// export enum RestaurantStatus {
-//   active = "active",
-//   inactive = "inactive",
-//   maintenance = "maintenance",
-//   closed = "closed",
-// }
-
-// export enum TableStatus {
-//   available = "available",
-//   occupied = "occupied",
-//   reserved = "reserved",
-//   maintenance = "maintenance",
-//   outOfOrder = "outOfOrder",
-// }
-
-// export enum ReservationStatus {
-//   pending = "pending",
-//   confirmed = "confirmed",
-//   seated = "seated",
-//   completed = "completed",
-//   cancelled = "cancelled",
-//   noShow = "noShow",
-// }
-
-// export enum TableOrderStatus {
-//   active = "active",
-//   completed = "completed",
-//   cancelled = "cancelled",
-// }
-
-// export enum OrderType {
-//   dineIn = "dineIn",
-//   takeaway = "takeaway",
-//   delivery = "delivery",
-// }
-
-// export enum OrderStatus {
-//   pending = "pending",
-//   confirmed = "confirmed",
-//   preparing = "preparing",
-//   ready = "ready",
-//   served = "served",
-//   completed = "completed",
-//   cancelled = "cancelled",
-// }
-
-// export enum CookingStatus {
-//   pending = "pending",
-//   preparing = "preparing",
-//   cooking = "cooking",
-//   ready = "ready",
-//   served = "served",
-//   cancelled = "cancelled",
-// }
-
-// export enum PaymentMethod {
-//   cash = "cash",
-//   card = "card",
-//   bankTransfer = "bankTransfer",
-//   momo = "momo",
-//   zalopay = "zalopay",
-//   viettelpay = "viettelpay",
-//   vnpay = "vnpay",
-//   shopeepay = "shopeepay",
-//   paypal = "paypal",
-// }
-
-// export enum PaymentStatus {
-//   pending = "pending",
-//   completed = "completed",
-//   failed = "failed",
-//   processing = "processing",
-//   cancelled = "cancelled",
-//   refunded = "refunded",
-// }
-
-// export enum RefundStatus {
-//   processing = "processing",
-//   completed = "completed",
-//   failed = "failed",
-//   cancelled = "cancelled",
-// }
-
-// export enum PaymentIntentStatus {
-//   created = "created",
-//   requiresAction = "requiresAction",
-//   processing = "processing",
-//   succeeded = "succeeded",
-//   cancelled = "cancelled",
-//   failed = "failed",
-// }
-
-// export enum RestaurantStaffRole {
-//   staff = "staff",
-//   manager = "manager",
-//   chef = "chef",
-//   cashier = "cashier",
-//   security = "security",
-//   cleaner = "cleaner",
-//   supervisor = "supervisor",
-//   sousChef = "sousChef",
-//   waiter = "waiter",
-//   host = "host",
-// }
-
-// export enum StaffStatus {
-//   active = "active",
-//   inactive = "inactive",
-//   onLeave = "onLeave",
-//   suspended = "suspended",
-//   terminated = "terminated",
-// }
-
-// export enum StaffShiftType {
-//   morning = "morning",
-//   afternoon = "afternoon",
-//   evening = "evening",
-//   night = "night",
-//   fullDay = "fullDay",
-//   splitShift = "splitShift",
-// }
-
-// export enum StaffScheduleStatus {
-//   scheduled = "scheduled",
-//   confirmed = "confirmed",
-//   inProgress = "inProgress",
-//   completed = "completed",
-//   absent = "absent",
-//   late = "late",
-//   cancelled = "cancelled",
-// }
-
-// export enum InventoryTransactionType {
-//   purchase = "purchase",
-//   usage = "usage",
-//   adjustment = "adjustment",
-//   waste = "waste",
-//   return = "return",
-//   transfer = "transfer",
-// }
-
-// export enum VoucherDiscountType {
-//   percentage = "percentage",
-//   fixedAmount = "fixedAmount",
-// }
-
-// export enum PromotionType {
-//   percentage = "percentage",
-//   fixedAmount = "fixedAmount",
-//   buyOneGetOne = "buyOneGetOne",
-//   comboDeal = "comboDeal",
-//   happyHour = "happyHour",
-//   seasonal = "seasonal",
-// }
-
-// export enum ReviewStatus {
-//   active = "active",
-//   hidden = "hidden",
-//   flagged = "flagged",
-//   deleted = "deleted",
-// }
-
-// export enum RevenueReportType {
-//   daily = "daily",
-//   weekly = "weekly",
-//   monthly = "monthly",
-//   yearly = "yearly",
-// }
-
-// export enum ConversationType {
-//   support = "support",
-//   feedback = "feedback",
-//   complaint = "complaint",
-//   inquiry = "inquiry",
-// }
-
-// export enum ConversationStatus {
-//   active = "active",
-//   resolved = "resolved",
-//   closed = "closed",
-// }
-
-// export enum MessageType {
-//   text = "text",
-//   image = "image",
-//   file = "file",
-//   system = "system",
-// }
-
-// export enum NotificationType {
-//   orderCreated = "orderCreated",
-//   orderConfirmed = "orderConfirmed",
-//   orderPreparing = "orderPreparing",
-//   orderReady = "orderReady",
-//   orderDelivered = "orderDelivered",
-//   orderCancelled = "orderCancelled",
-//   orderPaymentSuccess = "orderPaymentSuccess",
-//   orderPaymentFailed = "orderPaymentFailed",
-//   reservationCreated = "reservationCreated",
-//   reservationConfirmed = "reservationConfirmed",
-//   reservationCancelled = "reservationCancelled",
-//   reservationReminder = "reservationReminder",
-//   shiftAssigned = "shiftAssigned",
-//   shiftReminder = "shiftReminder",
-//   scheduleUpdated = "scheduleUpdated",
-//   attendanceReminder = "attendanceReminder",
-//   newReview = "newReview",
-//   lowInventory = "lowInventory",
-//   menuUpdated = "menuUpdated",
-//   promotionCreated = "promotionCreated",
-//   voucherExpiresSoon = "voucherExpiresSoon",
-//   memberJoined = "memberJoined",
-//   memberLeft = "memberLeft",
-//   roleChanged = "roleChanged",
-//   organizationUpdated = "organizationUpdated",
-//   systemMaintenance = "systemMaintenance",
-//   featureAnnouncement = "featureAnnouncement",
-//   securityAlert = "securityAlert",
-//   newMessage = "newMessage",
-//   conversationStarted = "conversationStarted",
-// }
-
-// export enum NotificationPriority {
-//   low = "low",
-//   medium = "medium",
-//   high = "high",
-//   urgent = "urgent",
-// }
-
-// export enum NotificationStatus {
-//   unread = "unread",
-//   read = "read",
-//   archived = "archived",
-// }
-
-// export enum DeliveryVehicle {
-//   motorcycle = "motorcycle",
-//   bicycle = "bicycle",
-//   car = "car",
-//   scooter = "scooter",
-//   walking = "walking",
-// }
-
-// export enum DeliveryStaffStatus {
-//   available = "available",
-//   busy = "busy",
-//   offline = "offline",
-//   onBreak = "onBreak",
-//   maintenance = "maintenance",
-// }
-
-// export enum DeliveryStatus {
-//   assigned = "assigned",
-//   accepted = "accepted",
-//   pickedUp = "pickedUp",
-//   inTransit = "inTransit",
-//   delivered = "delivered",
-//   failed = "failed",
-//   cancelled = "cancelled",
-// }
-
-// export enum SupplierStatus {
-//   active = "active",
-//   inactive = "inactive",
-//   suspended = "suspended",
-//   blacklisted = "blacklisted",
-// }
-
-// export enum PurchaseOrderStatus {
-//   draft = "draft",
-//   sent = "sent",
-//   confirmed = "confirmed",
-//   partiallyReceived = "partiallyReceived",
-//   received = "received",
-//   cancelled = "cancelled",
-// }
-
-// export enum WarehouseReceiptStatus {
-//   draft = "draft",
-//   pending = "pending",
-//   approved = "approved",
-//   received = "received",
-//   cancelled = "cancelled",
-// }
-
-// export enum WarehouseIssueStatus {
-//   draft = "draft",
-//   pending = "pending",
-//   approved = "approved",
-//   issued = "issued",
-//   cancelled = "cancelled",
-// }
-
-// export enum WarehouseIssuePurpose {
-//   cooking = "cooking",
-//   waste = "waste",
-//   transfer = "transfer",
-//   adjustment = "adjustment",
-//   sample = "sample",
-//   maintenance = "maintenance",
-//   other = "other",
-// }
-
-// export enum InventoryUnit {
-//   kg = "kg",
-//   gram = "gram",
-//   liter = "liter",
-//   ml = "ml",
-//   piece = "piece",
-//   box = "box",
-//   bag = "bag",
-//   bottle = "bottle",
-//   can = "can",
-//   pack = "pack",
-//   dozen = "dozen",
-//   case = "case",
-//   carton = "carton",
-//   pallet = "pallet",
-//   meter = "meter",
-//   cm = "cm",
-//   inch = "inch",
-//   foot = "foot",
-//   yard = "yard",
-//   gallon = "gallon",
-//   quart = "quart",
-//   pint = "pint",
-//   cup = "cup",
-//   tablespoon = "tablespoon",
-//   teaspoon = "teaspoon",
-//   ounce = "ounce",
-//   pound = "pound",
-//   ton = "ton",
-//   other = "other",
-// }
-
-// export enum AnalyticsEvent {
-//   pageView = "pageView",
-//   menuItemView = "menuItemView",
-//   orderCreated = "orderCreated",
-//   orderCompleted = "orderCompleted",
-//   userRegistration = "userRegistration",
-//   reservationCreated = "reservationCreated",
-//   reviewSubmitted = "reviewSubmitted",
-//   searchPerformed = "searchPerformed",
-//   deliveryAssigned = "deliveryAssigned",
-//   deliveryCompleted = "deliveryCompleted",
-//   inventoryLow = "inventoryLow",
-//   supplierOrderCreated = "supplierOrderCreated",
-//   warehouseReceiptCreated = "warehouseReceiptCreated",
-//   warehouseIssueCreated = "warehouseIssueCreated",
-//   staffCheckIn = "staffCheckIn",
-//   staffCheckOut = "staffCheckOut",
-//   paymentProcessed = "paymentProcessed",
-//   voucherUsed = "voucherUsed",
-//   promotionApplied = "promotionApplied",
-// }
-
-// export enum KpiPeriod {
-//   daily = "daily",
-//   weekly = "weekly",
-//   monthly = "monthly",
-//   quarterly = "quarterly",
-//   yearly = "yearly",
-// }
-
-// export enum AuditAction {
-//   create = "create",
-//   update = "update",
-//   delete = "delete",
-//   login = "login",
-//   logout = "logout",
-//   export = "export",
-//   import_ = "import", // "import" is reserved word in some contexts; alias if needed
-//   approve = "approve",
-//   reject = "reject",
-//   cancel = "cancel",
-//   checkIn = "checkIn",
-//   checkOut = "checkOut",
-//   assign = "assign",
-//   unassign = "unassign",
-//   activate = "activate",
-//   deactivate = "deactivate",
-// }
-
-// export enum DevicePlatform {
-//   ios = "ios",
-//   android = "android",
-//   web = "web",
-//   desktop = "desktop",
-// }
-
-// export enum FileType {
-//   image = "image",
-//   video = "video",
-//   document = "document",
-//   audio = "audio",
-//   other = "other",
-// }
-
-// export enum StorageBucket {
-//   avatars = "avatars",
-//   restaurantImages = "restaurantImages",
-//   menuItems = "menuItems",
-//   products = "products",
-//   documents = "documents",
-//   receipts = "receipts",
-//   deliveries = "deliveries",
-//   reviews = "reviews",
-//   temp = "temp",
-// }
-
-// /* ======================================================
-//    Interfaces (scalar fields only; relations load tuỳ query)
-// ====================================================== */
-
-// /* ---------- CORE / AUTH ---------- */
-
-// export interface User {
-//   id: string;
-//   username: string | null;
-//   email: string;
-//   firstName: string | null;
-//   lastName: string | null;
-//   fullName: string | null;
-//   phoneCode: string | null;
-//   phoneNumber: string | null;
-//   avatarUrl: string | null;
-//   emailVerifiedAt: Date | null;
-//   phoneVerifiedAt: Date | null;
-//   status: UserStatus;
-//   role: UserRole;
-//   activityStatus: UserActivityStatus;
-//   isOnline: boolean;
-//   lastActivityAt: Date | null;
-//   lastSeenAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   dateOfBirth: Date | null;
-//   gender: string | null;
-//   loyaltyPoints: number;
-//   totalOrders: number;
-//   totalSpent: Decimal;
-
-//   passwordHash: string | null;
-//   lastSignInAt: Date | null;
-
-//   hasImage: boolean;
-//   passwordEnabled: boolean;
-//   twoFactorEnabled: boolean;
-//   totpEnabled: boolean;
-//   backupCodeEnabled: boolean;
-//   banned: boolean;
-//   locked: boolean;
-//   lockoutExpiresInSeconds: number | null;
-//   deleteSelfEnabled: boolean;
-//   createOrganizationEnabled: boolean;
-//   createOrganizationsLimit: number | null;
-//   legalAcceptedAt: Date | null;
-
-//   publicMetadata: any | null;
-//   privateMetadata: any | null;
-//   unsafeMetadata: any | null;
-//   emailAddresses: any | null;
-//   phoneNumbers: any | null;
-//   web3Wallets: any | null;
-//   externalAccounts: any | null;
-//   enterpriseAccounts: any | null;
-//   passkeys: any | null;
-// }
-
-// export interface UserIdentity {
-//   id: string;
-//   userId: string;
-//   provider: AuthProvider;
-//   providerUserId: string;
-//   email: string | null;
-//   emailVerified: boolean | null;
-//   raw: any | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// /* ---------- ORG / CHAIN / RESTAURANT ---------- */
-
-// export interface Organization {
-//   id: string;
-//   name: string;
-//   code: string;
-//   description: string | null;
-//   ownerId: string;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   logoUrl: string | null;
-//   clerkId: string | null;
-//   clerkSlug: string | null;
-// }
-
-// export interface OrganizationMembership {
-//   id: string;
-//   organizationId: string;
-//   userId: string;
-//   role: OrganizationRole;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   joinedAt: Date | null;
-//   invitedAt: Date | null;
-// }
-
-// export interface RestaurantChain {
-//   id: string;
-//   name: string;
-//   description: string | null;
-//   logoUrl: string | null;
-//   organizationId: string;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Restaurant {
-//   id: string;
-//   organizationId: string;
-//   chainId: string | null;
-//   code: string;
-//   name: string;
-//   address: string;
-//   phoneNumber: string | null;
-//   email: string | null;
-//   description: string | null;
-//   coverUrl: string | null;
-//   logoUrl: string | null;
-//   openingHours: any | null;
-//   status: RestaurantStatus;
-//   managerId: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// /* ---------- INTERNAL ACCESS ---------- */
-
-// export interface RestaurantUserRole {
-//   id: string;
-//   restaurantId: string;
-//   userId: string;
-//   role: RestaurantStaffRole;
-//   status: StaffStatus;
-//   hourlyRate: Decimal | null;
-//   joinedAt: Date;
-//   leftAt: Date | null;
-// }
-
-// /* ---------- CUSTOMER / ADDRESS / CHAT ---------- */
-
-// export interface Address {
-//   id: string;
-//   userId: string;
-//   recipientName: string;
-//   recipientPhone: string;
-//   streetAddress: string;
-//   ward: string | null;
-//   district: string;
-//   city: string;
-//   country: string;
-//   isDefault: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Conversation {
-//   id: string;
-//   type: ConversationType;
-//   customerId: string | null;
-//   restaurantId: string | null;
-//   staffId: string | null;
-//   title: string | null;
-//   status: ConversationStatus;
-//   lastMessageAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Message {
-//   id: string;
-//   conversationId: string;
-//   senderId: string;
-//   content: string;
-//   messageType: MessageType;
-//   attachments: string[]; // URLs/paths
-//   isRead: boolean;
-//   createdAt: Date;
-// }
-
-// /* ---------- CATEGORY / MENU / RECIPE ---------- */
-
-// export interface Category {
-//   id: string;
-//   name: string;
-//   slug: string;
-//   description: string | null;
-//   displayOrder: number;
-//   imageUrl: string | null;
-//   isActive: boolean;
-//   parentId: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Menu {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   description: string | null;
-//   isActive: boolean;
-//   displayOrder: number;
-//   imageUrl: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface MenuItem {
-//   id: string;
-//   restaurantId: string;
-//   menuId: string;
-//   categoryId: string | null;
-//   name: string;
-//   description: string | null;
-//   price: Decimal;
-//   imageUrl: string | null;
-//   isAvailable: boolean;
-//   displayOrder: number;
-//   isFeatured: boolean;
-//   allergens: string[];
-//   calories: number | null;
-//   dietaryInfo: string[];
-//   preparationTime: number | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Recipe {
-//   id: string;
-//   menuItemId: string;
-//   name: string;
-//   description: string | null;
-//   instructions: string | null;
-//   cookTime: number | null;
-//   prepTime: number | null;
-//   servingSize: number | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface RecipeIngredient {
-//   id: string;
-//   recipeId: string;
-//   inventoryItemId: string;
-//   quantity: Decimal;
-//   unit: string;
-//   notes: string | null;
-// }
-
-// /* ---------- OPTIONS (bổ sung) ---------- */
-
-// export interface OptionGroup {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   required: boolean | null;
-//   minSelect: number | null;
-//   maxSelect: number | null;
-//   displayOrder: number;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Option {
-//   id: string;
-//   groupId: string;
-//   name: string;
-//   priceDelta: Decimal | null;
-//   isAvailable: boolean;
-//   displayOrder: number;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface MenuItemOptionGroup {
-//   id: string;
-//   menuItemId: string;
-//   groupId: string;
-//   displayOrder: number;
-// }
-
-// /* ---------- TABLE / RESERVATION ---------- */
-
-// export interface Table {
-//   id: string;
-//   restaurantId: string;
-//   tableNumber: string;
-//   capacity: number;
-//   location: string | null;
-//   status: TableStatus;
-//   qrCode: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Reservation {
-//   id: string;
-//   tableId: string;
-//   customerId: string | null;
-//   customerName: string;
-//   customerPhone: string;
-//   customerEmail: string | null;
-//   partySize: number;
-//   reservationDate: Date;
-//   durationHours: Decimal;
-//   status: ReservationStatus;
-//   specialRequests: string | null;
-//   notes: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   restaurantId: string | null;
-// }
-
-// export interface TableOrder {
-//   id: string;
-//   tableId: string;
-//   orderId: string | null;
-//   sessionCode: string;
-//   status: TableOrderStatus;
-//   openedAt: Date;
-//   closedAt: Date | null;
-//   totalAmount: Decimal | null;
-//   staffId: string | null;
-//   restaurantId: string | null;
-// }
-
-// /* ---------- CART (bổ sung) ---------- */
-
-// export interface Cart {
-//   id: string;
-//   userId: string;
-//   restaurantId: string;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface CartItem {
-//   id: string;
-//   cartId: string;
-//   menuItemId: string | null;
-//   retailProductId: string | null;
-//   quantity: number;
-//   unitPrice: Decimal;
-//   notes: string | null;
-// }
-
-// export interface CartItemOption {
-//   id: string;
-//   cartItemId: string;
-//   optionId: string;
-//   priceDelta: Decimal;
-// }
-
-// /* ---------- ORDER / PAYMENT / REVIEW / VOUCHER / PROMOTION ---------- */
-
-// export interface Order {
-//   id: string;
-//   orderCode: string;
-//   restaurantId: string;
-//   customerId: string;
-//   addressId: string | null;
-//   orderType: OrderType;
-//   status: OrderStatus;
-//   paymentStatus: PaymentStatus;
-//   totalAmount: Decimal;
-//   discountAmount: Decimal;
-//   taxAmount: Decimal;
-//   deliveryFee: Decimal;
-//   finalAmount: Decimal;
-//   estimatedTime: number | null;
-//   notes: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-
-//   // delivery-related
-//   deliveryZoneId: string | null;
-//   deliveryNotes: string | null;
-//   deliveryRating: number | null;
-// }
-
-// export interface OrderItem {
-//   id: string;
-//   orderId: string;
-//   menuItemId: string;
-//   quantity: number;
-//   unitPrice: Decimal;
-//   totalPrice: Decimal;
-//   cookingStatus: CookingStatus;
-//   preparedAt: Date | null;
-//   servedAt: Date | null;
-//   specialInstructions: string | null;
-//   createdAt: Date;
-// }
-
-// export interface OrderItemOption {
-//   id: string;
-//   orderItemId: string;
-//   optionId: string;
-//   priceDelta: Decimal;
-// }
-
-// export interface OrderStatusHistory {
-//   id: string;
-//   orderId: string;
-//   status: OrderStatus;
-//   changedByUserId: string | null;
-//   notes: string | null;
-//   createdAt: Date;
-// }
-
-// export interface Payment {
-//   id: string;
-//   orderId: string;
-//   amount: Decimal;
-//   method: PaymentMethod;
-//   status: PaymentStatus;
-//   provider: string | null;
-//   transactionId: string | null;
-//   gatewayResponse: any | null;
-//   processedAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-//   processedById: string | null;
-//   restaurantId: string | null;
-// }
-
-// export interface Review {
-//   id: string;
-//   customerId: string;
-//   restaurantId: string | null;
-//   orderId: string | null;
-//   menuItemId: string | null;
-//   rating: number;
-//   title: string | null;
-//   content: string | null;
-//   photos: string[];
-//   status: ReviewStatus;
-//   response: string | null;
-//   respondedAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Voucher {
-//   id: string;
-//   code: string;
-//   name: string;
-//   description: string | null;
-//   discountType: VoucherDiscountType;
-//   discountValue: Decimal;
-//   minOrderValue: Decimal | null;
-//   maxDiscount: Decimal | null;
-//   restaurantId: string | null;
-//   startDate: Date;
-//   endDate: Date;
-//   usageLimit: number | null;
-//   usedCount: number;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface VoucherUsage {
-//   id: string;
-//   voucherId: string;
-//   userId: string;
-//   orderId: string | null;
-//   usedAt: Date;
-// }
-
-// export interface Promotion {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   description: string | null;
-//   type: PromotionType;
-//   discountValue: Decimal;
-//   applicableItems: string[];
-//   conditions: any | null;
-//   timeRestrictions: any | null;
-//   isActive: boolean;
-//   startDate: Date;
-//   endDate: Date;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// /* ---------- DELIVERY ---------- */
-
-// export interface DeliveryStaff {
-//   id: string;
-//   userId: string;
-//   vehicleType: DeliveryVehicle;
-//   licensePlate: string | null;
-//   status: DeliveryStaffStatus;
-//   currentZone: string | null;
-//   maxCapacity: number;
-//   rating: Decimal | null;
-//   totalDeliveries: number;
-//   totalDistanceKm: Decimal;
-//   totalEarnings: Decimal;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Delivery {
-//   id: string;
-//   orderId: string;
-//   restaurantId: string;
-//   deliveryStaffId: string | null;
-//   status: DeliveryStatus;
-//   assignedAt: Date | null;
-//   pickedUpAt: Date | null;
-//   deliveredAt: Date | null;
-//   estimatedTimeMin: number | null;
-//   actualTimeMin: number | null;
-//   deliveryFee: Decimal;
-//   distanceKm: Decimal | null;
-//   notes: string | null;
-//   customerRating: number | null;
-//   customerFeedback: string | null;
-//   deliveryPhoto: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface DeliveryLocation {
-//   id: string;
-//   deliveryId: string;
-//   lat: Decimal;
-//   lng: Decimal;
-//   accuracyM: Decimal | null;
-//   headingDeg: Decimal | null;
-//   speedMps: Decimal | null;
-//   capturedAt: Date;
-// }
-
-// export interface DeliveryZone {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   polygonGeo: any;
-//   deliveryFee: Decimal;
-//   minOrder: Decimal | null;
-//   maxDistanceKm: Decimal | null;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// /* ---------- INVENTORY / WAREHOUSE / SUPPLY ---------- */
-
-// export interface Warehouse {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   address: string | null;
-//   contactName: string | null;
-//   contactPhone: string | null;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface InventoryItem {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   description: string | null;
-//   unit: InventoryUnit;
-//   quantity: Decimal;
-//   minQuantity: Decimal | null;
-//   maxQuantity: Decimal | null;
-//   expiryDate: Date | null;
-//   supplierName: string | null;
-//   unitCost: Decimal | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface InventoryTransaction {
-//   id: string;
-//   restaurantId: string;
-//   inventoryItemId: string;
-//   type: InventoryTransactionType;
-//   quantity: Decimal;
-//   totalCost: Decimal | null;
-//   unitCost: Decimal | null;
-//   invoiceNumber: string | null;
-//   supplierName: string | null;
-//   notes: string | null;
-//   createdAt: Date;
-// }
-
-// export interface InventoryBalance {
-//   id: string;
-//   restaurantId: string;
-//   warehouseId: string;
-//   inventoryItemId: string;
-//   balanceDate: Date;
-//   openingBalance: Decimal;
-//   receivedQty: Decimal;
-//   issuedQty: Decimal;
-//   adjustedQty: Decimal;
-//   closingBalance: Decimal;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Supplier {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   contactPerson: string | null;
-//   email: string | null;
-//   phone: string | null;
-//   address: string | null;
-//   taxCode: string | null;
-//   paymentTerms: string | null;
-//   rating: Decimal | null;
-//   status: SupplierStatus;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface SupplierItem {
-//   id: string;
-//   supplierId: string;
-//   inventoryItemId: string;
-//   supplierSku: string | null;
-//   unitPrice: Decimal;
-//   minOrderQty: Decimal | null;
-//   leadTimeDays: number | null;
-//   isPreferred: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface PurchaseOrder {
-//   id: string;
-//   supplierId: string;
-//   restaurantId: string;
-//   orderNumber: string;
-//   status: PurchaseOrderStatus;
-//   orderDate: Date;
-//   expectedDate: Date | null;
-//   receivedDate: Date | null;
-//   totalAmount: Decimal;
-//   notes: string | null;
-//   createdById: string;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface PurchaseOrderItem {
-//   id: string;
-//   purchaseOrderId: string;
-//   inventoryItemId: string;
-//   quantity: Decimal;
-//   unitPrice: Decimal;
-//   totalPrice: Decimal;
-//   receivedQty: Decimal;
-//   notes: string | null;
-// }
-
-// export interface WarehouseReceipt {
-//   id: string;
-//   restaurantId: string;
-//   warehouseId: string;
-//   receiptNumber: string;
-//   supplierId: string | null;
-//   receiptDate: Date;
-//   status: WarehouseReceiptStatus;
-//   totalAmount: Decimal;
-//   notes: string | null;
-//   createdById: string;
-//   approvedById: string | null;
-//   approvedAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface WarehouseReceiptItem {
-//   id: string;
-//   receiptId: string;
-//   inventoryItemId: string;
-//   quantity: Decimal;
-//   unitPrice: Decimal;
-//   totalPrice: Decimal;
-//   expiryDate: Date | null;
-//   batchNumber: string | null;
-//   notes: string | null;
-// }
-
-// export interface WarehouseIssue {
-//   id: string;
-//   restaurantId: string;
-//   warehouseId: string;
-//   issueNumber: string;
-//   issueDate: Date;
-//   status: WarehouseIssueStatus;
-//   purpose: WarehouseIssuePurpose;
-//   totalAmount: Decimal;
-//   notes: string | null;
-//   createdById: string;
-//   approvedById: string | null;
-//   approvedAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface WarehouseIssueItem {
-//   id: string;
-//   issueId: string;
-//   inventoryItemId: string;
-//   quantity: Decimal;
-//   unitPrice: Decimal;
-//   totalPrice: Decimal;
-//   batchNumber: string | null;
-//   notes: string | null;
-// }
-
-// /* ---------- WAREHOUSE TRANSFER (bổ sung) ---------- */
-
-// export interface WarehouseTransfer {
-//   id: string;
-//   restaurantId: string;
-//   fromWarehouseId: string;
-//   toWarehouseId: string;
-//   transferNumber: string;
-//   status: string;
-//   transferDate: Date;
-//   notes: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface WarehouseTransferItem {
-//   id: string;
-//   transferId: string;
-//   inventoryItemId: string;
-//   quantity: Decimal;
-//   notes: string | null;
-// }
-
-// /* ---------- TAX (bổ sung) ---------- */
-
-// export interface TaxRate {
-//   id: string;
-//   restaurantId: string;
-//   name: string;
-//   ratePct: Decimal;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface OrderTax {
-//   id: string;
-//   orderId: string;
-//   taxRateId: string;
-//   amount: Decimal;
-// }
-
-// /* ---------- MARKETPLACE ---------- */
-
-// export interface RetailProduct {
-//   id: string;
-//   inventoryItemId: string;
-//   restaurantId: string | null;
-//   name: string;
-//   slug: string;
-//   description: string | null;
-//   imageUrls: string[];
-//   price: Decimal;
-//   compareAtPrice: Decimal | null;
-//   isActive: boolean;
-//   stockQty: Decimal | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface Asset {
-//   id: string;
-//   bucket: string;
-//   path: string;
-//   mimeType: string | null;
-//   sizeBytes: number | null;
-//   createdBy: string | null;
-//   createdAt: Date;
-// }
-
-// /* ---------- SCHEDULE / ATTENDANCE ---------- */
-
-// export interface StaffSchedule {
-//   id: string;
-//   staffId: string;
-//   restaurantId: string;
-//   shiftDate: Date;
-//   shiftType: StaffShiftType;
-//   startTime: Date;
-//   endTime: Date;
-//   status: StaffScheduleStatus;
-//   notes: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface StaffAttendance {
-//   id: string;
-//   staffId: string;
-//   restaurantId: string;
-//   scheduleId: string | null;
-//   workDate: Date;
-//   checkInTime: Date | null;
-//   checkOutTime: Date | null;
-//   breakMinutes: number | null;
-//   overtimeHours: Decimal | null;
-//   totalHours: Decimal | null;
-//   notes: string | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// /* ---------- REPORTING / ANALYTICS ---------- */
-
-// export interface RevenueReport {
-//   id: string;
-//   restaurantId: string;
-//   reportDate: Date;
-//   reportType: RevenueReportType;
-//   totalRevenue: Decimal;
-//   totalOrders: number;
-//   totalCustomers: number;
-//   avgOrderValue: Decimal | null;
-//   dineInRevenue: Decimal | null;
-//   takeawayRevenue: Decimal | null;
-//   deliveryRevenue: Decimal | null;
-//   popularItems: any | null;
-//   paymentBreakdown: any | null;
-//   hourlyBreakdown: any | null;
-//   createdAt: Date;
-// }
-
-// export interface KpiMetric {
-//   id: string;
-//   restaurantId: string;
-//   metricName: string;
-//   metricValue: Decimal;
-//   metricDate: Date;
-//   periodType: KpiPeriod;
-//   createdAt: Date;
-// }
-
-// export interface AnalyticsEventLog {
-//   id: string;
-//   eventType: AnalyticsEvent;
-//   entityType: string;
-//   entityId: string;
-//   restaurantId: string | null;
-//   userId: string | null;
-//   metadata: any | null;
-//   createdAt: Date;
-// }
-
-// /* ---------- NOTIFICATION / SYSTEM / AUDIT ---------- */
-
-// export interface Notification {
-//   id: string;
-//   userId: string;
-//   title: string;
-//   message: string;
-//   type: NotificationType;
-//   priority: NotificationPriority;
-//   status: NotificationStatus;
-//   relatedId: string | null;
-//   relatedType: string | null;
-//   actionUrl: string | null;
-//   metadata: any | null;
-//   readAt: Date | null;
-//   scheduledAt: Date | null;
-//   expiresAt: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface SystemConfig {
-//   id: string;
-//   configKey: string;
-//   configValue: any;
-//   description: string | null;
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
-
-// export interface AuditLog {
-//   id: string;
-//   tableName: string;
-//   recordId: string;
-//   action: AuditAction;
-//   oldValues: any | null;
-//   newValues: any | null;
-//   userId: string | null;
-//   ipAddress: string | null;
-//   userAgent: string | null;
-//   createdAt: Date;
-// }
-
-// /* ---------- USER STATISTICS ---------- */
-
-// export interface UserStatistics {
-//   id: string;
-//   userId: string;
-//   totalReservations: number;
-//   successfulReservations: number;
-//   cancelledReservations: number;
-//   noShowReservations: number;
-//   totalOrders: number;
-//   completedOrders: number;
-//   cancelledOrders: number;
-//   totalSpent: Decimal;
-//   loyaltyPoints: number;
-//   favoriteRestaurantId: string | null;
-//   lastOrderDate: Date | null;
-//   lastReservationDate: Date | null;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }

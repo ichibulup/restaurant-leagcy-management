@@ -18,6 +18,7 @@ import pc from 'picocolors'
 import fs from 'fs';
 import { Server } from "socket.io";
 import http, { createServer } from "http";
+import { initializeTracking } from "@/lib/tracking";
 import { WebSocketServer } from "ws";
 import { createRealtime } from "@/lib/supabase/realtime";
 // import { prisma } from "@/lib/prisma";
@@ -316,39 +317,8 @@ const io = new Server(server, {
 // io.use()
 createRealtime(io)
 
-// wss.on("connection", (ws, req) => {
-//   console.log(` ${pc.green(`✓`)} WebSocket client connected`);
-//
-//   ws.on("message", (msg: any) => {
-//     // console.log(` ${pc.green(`✓`)} WebSocket connected`);
-//     ws.send(msg);
-//     console.log(msg)
-//   })
-//
-//   // gửi message xác nhận
-//   ws.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
-//
-//   ws.on("close", () => console.log(` ${pc.red(`⨯`)} WebSocket client disconnected`));
-// });
-
-io.on("connection", (socket) => {
-  console.log(` ${pc.green(`✓`)} User ${socket.id} connected`);
-
-  socket.on("message", (msg: any) => {
-    // console.log(` ${pc.green(`✓`)} WebSocket connected`);
-    socket.emit("message", `${socket.id}: ${msg}`);
-    console.log(msg)
-  })
-
-  socket.on("location:update", (data: any) => {
-    console.log(`📍 Location update from ${socket.id}:`, data);
-  });
-
-  // gửi message xác nhận
-  socket.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
-
-  socket.on("disconnect", () => console.log(` ${pc.red(`⨯`)} User ${socket.id} disconnected`));
-});
+// Initialize tracking functionality
+initializeTracking(io)
 
 // ================================
 // 🚀 START SERVER WITH SOCKET.IO & GRAPHQL

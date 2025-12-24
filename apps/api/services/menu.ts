@@ -72,13 +72,14 @@ export const getAllMenus = async () => {
 export const createMenu = async (data: CreateMenu, userId?: string | null) => {
   try {
     // Check if organization exists
-    const organization = await prisma.organization.findUnique({
-      where: { id: data.organizationId }
-    });
-
-    if (!organization) {
-      throw new Error('Organization not found');
-    }
+    // const organization = await checkOrganizationExists(data.organizationId)
+    // const organization = await prisma.organization.findUnique({
+    //   where: { id: data.organizationId }
+    // });
+    //
+    // if (!organization) {
+    //   throw new Error('Organization not found');
+    // }
 
     const menu = await prisma.menu.create({
       data: {
@@ -181,12 +182,14 @@ export const getMenus = async (query: MenuQuery) => {
       prisma.menu.findMany({
         where,
         include: {
-          organization: true,
-          items: {
-            include: {
-              category: true,
-            },
+          organization: {
+            select: OrganizationShortly
           },
+          _count: {
+            select: {
+              items: true,
+            },
+          }
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -380,11 +383,11 @@ export const getMenuItemById = async (id: string) => {
       where: { id },
       include: {
         menu: {
-          include: {
-            organization: true,
-          },
+          select: MenuShortly,
         },
-        category: true,
+        category: {
+          select: CategoryShortly,
+        },
         recipes: {
           include: {
             ingredients: {
@@ -394,15 +397,15 @@ export const getMenuItemById = async (id: string) => {
             },
           },
         },
-        optionLinks: {
-          include: {
-            group: {
-              include: {
-                items: true,
-              },
-            },
-          },
-        },
+        // optionLinks: {
+        //   include: {
+        //     group: {
+        //       include: {
+        //         items: true,
+        //       },
+        //     },
+        //   },
+        // },
       },
     });
 
@@ -1187,102 +1190,6 @@ export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
 // =========================
 // EXISTENCE CHECK SERVICES
 // =========================
-
-/**
- * Check if organization exists
- */
-export const checkOrganizationExists = async (organizationId: string): Promise<boolean> => {
-  try {
-    const organization = await prisma.organization.findUnique({
-      where: { id: organizationId },
-      select: { id: true },
-    });
-    return !!organization;
-  } catch (error) {
-    console.error('Error checking organization existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if restaurant exists (for OptionGroup which still uses restaurantId)
- */
-export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true },
-    });
-    return !!restaurant;
-  } catch (error) {
-    console.error('Error checking restaurant existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if menu exists
- */
-export const checkMenuExists = async (menuId: string): Promise<boolean> => {
-  try {
-    const menu = await prisma.menu.findUnique({
-      where: { id: menuId },
-      select: { id: true },
-    });
-    return !!menu;
-  } catch (error) {
-    console.error('Error checking menu existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if category exists
- */
-export const checkCategoryExists = async (categoryId: string): Promise<boolean> => {
-  try {
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
-      select: { id: true },
-    });
-    return !!category;
-  } catch (error) {
-    console.error('Error checking category existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if menu item exists
- */
-export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> => {
-  try {
-    const menuItem = await prisma.menuItem.findUnique({
-      where: { id: menuItemId },
-      select: { id: true },
-    });
-    return !!menuItem;
-  } catch (error) {
-    console.error('Error checking menu item existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if inventory item exists
- */
-export const checkInventoryItemExists = async (inventoryItemId: string): Promise<boolean> => {
-  try {
-    const inventoryItem = await prisma.inventoryItem.findUnique({
-      where: { id: inventoryItemId },
-      select: { id: true },
-    });
-    return !!inventoryItem;
-  } catch (error) {
-    console.error('Error checking inventory item existence:', error);
-    return false;
-  }
-};
 
 /**
  * Check if option group exists

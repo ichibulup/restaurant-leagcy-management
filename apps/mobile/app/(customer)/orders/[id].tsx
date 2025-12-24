@@ -19,7 +19,7 @@ import {
   AlertCircle
 } from 'lucide-react-native';
 import { useGetOrderByIdQuery } from '@/state/api';
-import type { Order, OrderItem } from '@/state/types';
+import { Order, OrderItem } from '@/constants/interfaces';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'Chờ xác nhận',

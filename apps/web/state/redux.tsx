@@ -8,8 +8,8 @@ import {
   useSelector,
   Provider,
 } from "react-redux";
-import globalReducer from "@/state"; // Đảm bảo đường dẫn này đúng
-import { api } from "@/state/api"; // Đảm bảo đường dẫn này đúng
+import globalReducer from "@/state";
+import { api } from "@/state/api";
 import { setupListeners } from "@reduxjs/toolkit/query";
 
 // Kết hợp các reducers

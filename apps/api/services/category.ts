@@ -643,19 +643,6 @@ export const getCategoryBreadcrumbs = async (id: string) => {
 // 🔍 EXISTENCE CHECK FUNCTIONS
 // ================================
 
-// Kiểm tra category có tồn tại không
-export const checkCategoryExists = async (categoryId: string): Promise<boolean> => {
-  try {
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
-      select: { id: true }
-    });
-    return !!category;
-  } catch (error) {
-    return false;
-  }
-};
-
 // Kiểm tra category slug có tồn tại không
 export const checkCategorySlugExists = async (slug: string, excludeId?: string): Promise<boolean> => {
   try {

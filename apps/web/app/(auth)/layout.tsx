@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { GalleryVerticalEnd } from "lucide-react";
-import { useAuthContext } from "@/components/provider/auth";
+import { useAuthContext } from "@/hooks/use-auth-context";
 import "./page.css";
 
 export default function AuthLayout({
@@ -16,18 +16,18 @@ export default function AuthLayout({
   const [layout] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading } = useAuthContext();
+  const { user, isLoading } = useAuthContext();
 
   // Redirect authenticated users away from auth pages
   useEffect(() => {
-    if (!loading && user && (pathname === '/sign-in' || pathname === '/sign-up')) {
+    if (!isLoading && user && (pathname === '/sign-in' || pathname === '/sign-up')) {
       // console.log('✅ User already authenticated, redirecting to /');
       router.replace('/');
     }
-  }, [user, loading, pathname, router]);
+  }, [user, isLoading, pathname, router]);
 
   // Show nothing while checking auth to prevent flash of auth page
-  if (loading) {
+  if (isLoading) {
     return null;
   }
 

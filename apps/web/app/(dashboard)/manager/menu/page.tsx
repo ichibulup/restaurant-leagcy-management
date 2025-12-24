@@ -52,7 +52,6 @@ import {
   useGetAllMenusQuery,
   useUpdateMenuMutation,
   useDeleteMenuMutation,
-  useGetMeQuery
 } from "@/state/api";
 import { StatsBox } from "@/components/element/stats-box";
 
@@ -443,124 +442,9 @@ export default function MenusPage() {
         }}
         max="name"
         filter={[]}
+        onCreate={() => router.push('/manager/menu/create')}
+        onReload={refetchMenus}
       />
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <MenuIcon className="h-5 w-5" />
-                Danh sách menu
-              </CardTitle>
-              <CardDescription>
-                Quản lý và cấu hình các menu của nhà hàng
-              </CardDescription>
-            </div>
-            <Button onClick={() => router.push('/manager/menu/create')}>
-              <Plus className="mr-2 h-4 w-4" />
-              Thêm menu
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-4 mb-6">
-            <div className="relative flex-1">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Tìm kiếm theo tên menu hoặc mô tả..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8"
-              />
-            </div>
-            <Button variant="outline" size="sm" onClick={refetchMenus}>
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Làm mới
-            </Button>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredMenus.map((menu: MenuDataColumn) => (
-              <Card key={menu.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h3 className="font-semibold text-lg">{menu.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {menu.description || 'Không có mô tả'}
-                      </p>
-                    </div>
-                    <Badge variant={menu.isActive ? "default" : "secondary"}>
-                      {menu.isActive ? (
-                        <>
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          Hoạt động
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="w-3 h-3 mr-1" />
-                          Tạm dừng
-                        </>
-                      )}
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Số món:</span>
-                      <span className="font-medium">{menu._count?.items || 0} món</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Thứ tự:</span>
-                      <span className="font-medium">{menu.displayOrder}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Ngày tạo:</span>
-                      <span className="text-xs">{new Date(menu.createdAt).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 mt-4">
-                    <Button variant="outline" size="sm" className="flex-1">
-                      <Eye className="h-4 w-4 mr-2" />
-                      Xem món
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => router.push(`/manager/menu/update/${menu.id}`)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Chỉnh sửa
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <MenuIcon className="mr-2 h-4 w-4" />
-                          Quản lý món
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Calendar className="mr-2 h-4 w-4" />
-                          Lịch sử thay đổi
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => openDeleteDialog(menu)}
-                          variant="destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Xóa
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deletingMenu} onOpenChange={() => setDeletingMenu(null)}>

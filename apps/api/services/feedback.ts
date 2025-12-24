@@ -1068,26 +1068,6 @@ export const getUnreadCount = async (conversationId: string, userId: string) => 
 // HELPER FUNCTIONS
 // =========================
 
-export const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    return !!user;
-  } catch (error) {
-    console.error('[checkUserExists] Error:', error);
-    return false;
-  }
-};
-
-export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId } });
-    return !!restaurant;
-  } catch (error) {
-    console.error('[checkRestaurantExists] Error:', error);
-    return false;
-  }
-};
-
 export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
     const order = await prisma.order.findUnique({ where: { id: orderId } });

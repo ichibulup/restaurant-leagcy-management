@@ -21,7 +21,8 @@ export async function momoPayment(
   const partnerCode = process.env.EXPRESS_MOMO_PARTNER_CODE!;
   const partnerName = process.env.EXPRESS_MOMO_PARTNER_NAME!;
   const redirectUrl = process.env.EXPRESS_MOMO_REDIRECT_URL!;
-  const ipnUrl = 'https://e09874c04a05.ngrok-free.app/payment/momo/callback';
+  const ipnUrl = `${process.env.EXPRESS_PUBLIC_SERVER_URL}/wallet/momo/callback`;
+  // const ipnUrl = 'https://e09874c04a05.ngrok-free.app/wallet/momo/callback';
   const requestType = "payWithMethod";
   const amount = '50000';
   const orderId = partnerCode + new Date().getTime();

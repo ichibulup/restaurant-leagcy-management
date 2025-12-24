@@ -69,7 +69,7 @@ export default function TableStatusPage() {
     {
       "id": "cba6dd0b-b03e-4b02-bf0e-0d12385b621b",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T19",
+      "tableNumber": "T19",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -89,7 +89,7 @@ export default function TableStatusPage() {
     {
       "id": "5239ede9-734c-4740-9c1a-beccc3ff350b",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T23",
+      "tableNumber": "T23",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -109,7 +109,7 @@ export default function TableStatusPage() {
     {
       "id": "c03da8c1-12dc-4d17-b18e-96c540ad0ba0",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T24",
+      "tableNumber": "T24",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -129,7 +129,7 @@ export default function TableStatusPage() {
     {
       "id": "7d067eeb-baba-4e94-8b46-df96e0d28089",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T6",
+      "tableNumber": "T6",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -149,7 +149,7 @@ export default function TableStatusPage() {
     {
       "id": "5cfad2a1-5166-4203-bd27-87a32909eff5",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T2",
+      "tableNumber": "T2",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -169,7 +169,7 @@ export default function TableStatusPage() {
     {
       "id": "9d25466d-bf75-46d1-be1a-3f9df1bbf680",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T10",
+      "tableNumber": "T10",
       "capacity": 8,
       "location": null,
       "status": "available",
@@ -189,7 +189,7 @@ export default function TableStatusPage() {
     {
       "id": "6e942ffa-8e14-4964-8fa7-715071b5367c",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T18",
+      "tableNumber": "T18",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -209,7 +209,7 @@ export default function TableStatusPage() {
     {
       "id": "5c8b0b5a-d29a-484f-ab1b-b8ee0616a6fd",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T7",
+      "tableNumber": "T7",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -229,7 +229,7 @@ export default function TableStatusPage() {
     {
       "id": "91f35ac2-7957-40be-9ee5-fcbb823f1577",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T8",
+      "tableNumber": "T8",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -249,7 +249,7 @@ export default function TableStatusPage() {
     {
       "id": "878382bd-083e-41b6-ad62-af89b0499c23",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T20",
+      "tableNumber": "T20",
       "capacity": 8,
       "location": null,
       "status": "available",
@@ -269,7 +269,7 @@ export default function TableStatusPage() {
     {
       "id": "0b980e0b-cf90-4c55-95ce-d6428fb6e4f7",
       "restaurant_id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
-      "table_number": "T1",
+      "tableNumber": "T1",
       "capacity": 4,
       "location": null,
       "status": "available",
@@ -291,7 +291,7 @@ export default function TableStatusPage() {
   const tables: TableDataColumn[] = (tablesData && tablesData.length > 0 ? tablesData : mockTables)
 
   const filteredTables = tables.filter((table: TableDataColumn) => {
-    const matchesSearch = table.table_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = table.tableNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (table.location && table.location.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesStatus = selectedStatus === "all" || table.status === selectedStatus
     return matchesSearch && matchesStatus
@@ -520,7 +520,7 @@ export default function TableStatusPage() {
             <TableForm
               mode="update"
               initialValues={{
-                table_number: editingTable.table_number,
+                tableNumber: editingTable.tableNumber,
                 capacity: editingTable.capacity ?? undefined,
                 location: editingTable.location ?? null,
                 status: (['available', 'occupied', 'reserved', 'maintenance', 'out_of_order'] as const).includes((editingTable.status as any))
@@ -539,7 +539,7 @@ export default function TableStatusPage() {
       <DeleteConfirmDialog
         trigger={<div style={{ display: 'none' }} />}
         title="Xóa bàn"
-        description={`Bạn có chắc chắn muốn xóa "${deletingTable?.table_number}"?`}
+        description={`Bạn có chắc chắn muốn xóa "${deletingTable?.tableNumber}"?`}
         onConfirm={async () => {
           if (deletingTable) {
             try {
@@ -568,7 +568,7 @@ function TableCard({
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-lg">{table.table_number}</h3>
+          <h3 className="font-semibold text-lg">{table.tableNumber}</h3>
           <p className="text-sm text-muted-foreground">{table.location || 'Chưa có vị trí'}</p>
         </div>
         {getTableStatus(table.status)}

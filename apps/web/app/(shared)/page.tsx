@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,6 +25,7 @@ import {
   Zap
 } from "lucide-react";
 import { appGlobal } from "@/constants/constants";
+import { useAuthContext } from "@/hooks/use-auth-context";
 
 export default function HomePage() {
   const features = [
@@ -336,7 +336,7 @@ export default function HomePage() {
 }
 
 export function Home() {
-  const { user } = useAuth();
+  const { user } = useAuthContext();
 
   return (
     <div className="min-h-screen bg-background">

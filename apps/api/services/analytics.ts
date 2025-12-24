@@ -12,40 +12,10 @@ import type {
   UserStatisticsQuery,
 } from '@/schemas/analytics';
 import { prisma } from '@/lib/prisma';
-
-// =========================
-// HELPER FUNCTIONS
-// =========================
-
-/**
- * Check if restaurant exists
- */
-const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true },
-    });
-    return !!restaurant;
-  } catch (error) {
-    return false;
-  }
-};
-
-/**
- * Check if user exists
- */
-const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    return !!user;
-  } catch (error) {
-    return false;
-  }
-};
+import {
+  checkUserExists,
+  checkRestaurantExists
+} from '@/services/helper'
 
 // =========================
 // REVENUE REPORT SERVICES

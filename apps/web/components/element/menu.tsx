@@ -40,7 +40,7 @@ export function MenuItemCard({ item, onSelectItem, selectedItem }: MenuItemCardP
             src={item.imageUrl}
             alt={item.name}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-110"
+            className="object-cover transition-transform duration-500 group-hover:scale-108"
           />
         ) : (
           <Image

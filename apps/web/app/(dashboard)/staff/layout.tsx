@@ -2,7 +2,7 @@
 
 import React, { useEffect, ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/hooks/use-auth-context"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
@@ -16,20 +16,19 @@ import { Copyright } from "@/components/layout/copyright"
 import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
 
 export default function StaffLayout({ children }: { children: ReactNode } ) {
-  const { user, loading } = useAuth()
+  const { user, isLoading } = useAuthContext()
   const pathname = usePathname()
   const router = useRouter()
   
   // Redirect if not authenticated (using useEffect to prevent hydration mismatch)
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isLoading && !user) {
       router.push('/sign-in')
     }
-  }, [loading, user, router])
+  }, [isLoading, user, router])
   
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
-  const userRole = getUserRole(user)
-  
+
   return (
     <SidebarProvider>
       <AppSidebar 
