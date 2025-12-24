@@ -1354,22 +1354,6 @@ export const checkStaffScheduleConflict = async (data: StaffScheduleConflict) =>
 // =========================
 
 /**
- * Check if restaurant exists
- */
-export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true },
-    });
-    return !!restaurant;
-  } catch (error) {
-    console.error('Error checking restaurant existence:', error);
-    return false;
-  }
-};
-
-/**
  * Check if table exists
  */
 export const checkTableExists = async (tableId: string): Promise<boolean> => {
@@ -1381,22 +1365,6 @@ export const checkTableExists = async (tableId: string): Promise<boolean> => {
     return !!table;
   } catch (error) {
     console.error('Error checking table existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if user exists
- */
-export const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    return !!user;
-  } catch (error) {
-    console.error('Error checking user existence:', error);
     return false;
   }
 };

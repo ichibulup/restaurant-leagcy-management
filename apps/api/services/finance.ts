@@ -10,25 +10,9 @@ import type {
   OrderTax,
 } from '@/schemas/finance';
 import { prisma } from '@/lib/prisma';
-
 // =========================
 // HELPER FUNCTIONS
 // =========================
-
-/**
- * Check if restaurant exists
- */
-const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-    });
-    return !!restaurant;
-  } catch (error) {
-    console.error('Error checking restaurant existence:', error);
-    throw error;
-  }
-};
 
 /**
  * Check if order exists
@@ -70,10 +54,10 @@ const checkTaxRateExists = async (taxRateId: string): Promise<boolean> => {
 export const createTaxRate = async (data: CreateTaxRate): Promise<TaxRate> => {
   try {
     // Validate restaurant exists
-    const restaurantExists = await checkRestaurantExists(data.restaurantId);
-    if (!restaurantExists) {
-      throw new Error('Restaurant not found');
-    }
+    // const restaurantExists = await checkRestaurantExists(data.restaurantId);
+    // if (!restaurantExists) {
+    //   throw new Error('Restaurant not found');
+    // }
 
     const taxRate = await prisma.taxRate.create({
       data: {

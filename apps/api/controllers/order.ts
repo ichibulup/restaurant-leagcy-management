@@ -57,8 +57,6 @@ import {
   getOrderRevenue as getOrderRevenueService,
   
   // Existence check services
-  checkRestaurantExists,
-  checkUserExists,
   checkAddressExists,
   checkMenuItemExists,
   checkOptionExists,
@@ -67,6 +65,10 @@ import {
   checkPaymentExists,
   checkPaymentIntentExists,
 } from '@/services/order';
+import {
+  checkRestaurantExists,
+  checkUserExists,
+} from '@/services/helper';
 import {
   CreateOrderSchema,
   UpdateOrderSchema,

@@ -9,6 +9,7 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
+import { MenuItemDataColumn } from '@/constants/interfaces';
 
 // Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
@@ -17,21 +18,24 @@ const baseQueryWithAuth: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
-    baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL || "http://192.168.1.191:8080",
+    // baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+    baseUrl: "http://192.168.1.4:8080",
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
         // Get Supabase session
         // const supabase = createClient();
-        const { data: { session } } = await supabase.auth.getSession();
-        
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
         if (session?.access_token) {
           headers.set('Authorization', `Bearer ${session.access_token}`);
         }
       } catch (error) {
         console.warn('Failed to get Supabase session:', error);
       }
-      
+
       return headers;
     },
   });
@@ -49,37 +53,37 @@ const baseQueryWithAuth: BaseQueryFn<
 
 export const api = createApi({
   baseQuery: baseQueryWithAuth,
-  reducerPath: "api",
+  reducerPath: 'api',
   tagTypes: [
-    "Auth",
-    "User",
-    "Address",
-    "Restaurant",
-    "Order",
-    "Menu",
-    "Category",
-    "Recipe",
-    "Inventory",
-    "Table",
-    "Reservation",
-    "Promotion",
-    "Voucher",
-    "Analytics",
-    "Delivery",
-    "Feedback",
-    "Finance",
-    "Marketplace",
-    "Notification",
-    "Organization",
-    "Supply",
-    "Wallet"
+    'Auth',
+    'User',
+    'Address',
+    'Restaurant',
+    'Order',
+    'Menu',
+    'Category',
+    'Recipe',
+    'Inventory',
+    'Table',
+    'Reservation',
+    'Promotion',
+    'Voucher',
+    'Analytics',
+    'Delivery',
+    'Feedback',
+    'Finance',
+    'Marketplace',
+    'Notification',
+    'Organization',
+    'Supply',
+    'Wallet',
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
     sync: build.query<any, void>({
       query: () => ({
-        url: "/user/sync",
-        method: "POST",
+        url: '/user/sync',
+        method: 'POST',
       }),
     }),
     // Login
@@ -89,8 +93,8 @@ export const api = createApi({
         try {
           // 1. Cấu hình URL
           // const baseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
-          const baseUrl = "http://192.168.1.191:8080";
-          
+          const baseUrl = 'http://192.168.1.191:8080';
+
           // 2. Thực hiện Request thủ công bằng Axios
           const response = await axios.post(`${baseUrl}/auth/login`, args, {
             headers: {
@@ -116,23 +120,23 @@ export const api = createApi({
           const hasSavedToken = result.session?.access_token;
           // Axios headers có thể là object, key thường là lowercase
           const setCookieHeader = response.headers['set-cookie'];
-          
+
           if (!hasSavedToken && setCookieHeader) {
             console.log('📝 Received Set-Cookie header:', setCookieHeader);
-            
+
             // Axios trả về set-cookie là array string hoặc string
-            const cookies = Array.isArray(setCookieHeader) 
-              ? setCookieHeader 
+            const cookies = Array.isArray(setCookieHeader)
+              ? setCookieHeader
               : (setCookieHeader as string).split(',').map((c: any) => c.trim());
-            
+
             for (const cookie of cookies) {
               const [cookiePart] = cookie.split(';');
               const separatorIndex = cookiePart.indexOf('=');
               if (separatorIndex === -1) continue;
-              
+
               const name = cookiePart.substring(0, separatorIndex);
               const value = cookiePart.substring(separatorIndex + 1);
-              
+
               if (name === 'access_token' && value) {
                 await SecureStore.setItemAsync('access_token', value);
                 console.log('✅ Saved access_token from cookie to SecureStore');
@@ -146,30 +150,29 @@ export const api = createApi({
           // 6. Trả về kết quả theo format của RTK Query
           // Axios throw error nếu status không phải 2xx, nên nếu đến đây là success
           return { data: result };
-
         } catch (error: any) {
           console.error('Login error:', error);
           // Axios error object
           if (axios.isAxiosError(error)) {
-             return { 
-              error: { 
-                status: error.response?.status || 'CUSTOM_ERROR', 
+            return {
+              error: {
+                status: error.response?.status || 'CUSTOM_ERROR',
                 data: error.response?.data,
-                message: error.response?.data?.message || error.message || 'Login failed'
-              } as any 
+                message: error.response?.data?.message || error.message || 'Login failed',
+              } as any,
             };
           }
-          
-          return { 
-            error: { 
-              status: 'CUSTOM_ERROR', 
+
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
               error: error.message || 'Login failed',
-              data: undefined
-            } 
+              data: undefined,
+            },
           };
         }
       },
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
     // login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
     //   query: (data) => ({
@@ -198,14 +201,14 @@ export const api = createApi({
     //       // return response;
     //       if (setCookieHeader) {
     //         console.log('📝 Received Set-Cookie header:', setCookieHeader);
-            
+
     //         // Parse cookies: "access_token=xxx; Path=/; HttpOnly, refresh_token=yyy; Path=/; HttpOnly"
     //         const cookies = setCookieHeader.split(',').map((c: any) => c.trim());
-            
+
     //         for (const cookie of cookies) {
     //           const [cookiePart] = cookie.split(';');
     //           const [name, value] = cookiePart.split('=');
-              
+
     //           if (name === 'access_token' && value) {
     //             await SecureStore.setItemAsync('access_token', value);
     //             // console.log('✅ Saved access_token from cookie to SecureStore');
@@ -218,7 +221,7 @@ export const api = createApi({
     //       }
 
     //       const result = await response.json();
-          
+
     //       if (result.authenticated) {
     //         // Set user state
     //         // setUser(result.user);
@@ -238,7 +241,7 @@ export const api = createApi({
     //       if (data.token) {
     //         await SecureStore.setItemAsync('access_token', data.token);
     //         // Cập nhật trạng thái global nếu cần
-    //         // dispatch(authSlice.actions.setToken(data.token)); 
+    //         // dispatch(authSlice.actions.setToken(data.token));
     //       }
     //     } catch (error) {
     //       // Xử lý lỗi đăng nhập
@@ -246,23 +249,26 @@ export const api = createApi({
     //   },
     //   invalidatesTags: ["Auth"],
     // }),
-    
+
     // Register
-    register: build.mutation<any, {
-      firstName: string;
-      lastName: string;
-      username?: string;
-      email: string;
-      password: string;
-      confirmPassword: string;
-      phoneNumber?: string;
-      phoneCode?: string;
-      termsAccepted: boolean;
-      newsletterSubscription?: boolean;
-    }>({
+    register: build.mutation<
+      any,
+      {
+        firstName: string;
+        lastName: string;
+        username?: string;
+        email: string;
+        password: string;
+        confirmPassword: string;
+        phoneNumber?: string;
+        phoneCode?: string;
+        termsAccepted: boolean;
+        newsletterSubscription?: boolean;
+      }
+    >({
       query: (data) => ({
-        url: "/auth/register",
-        method: "POST",
+        url: '/auth/register',
+        method: 'POST',
         body: {
           email: data.email,
           password: data.password,
@@ -275,24 +281,28 @@ export const api = createApi({
             username: data.username,
             phoneNumber: data.phoneNumber,
             phoneCode: data.phoneCode,
-            newsletterSubscription: data.newsletterSubscription
-          }
+            newsletterSubscription: data.newsletterSubscription,
+          },
         },
       }),
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
-    
+
     // Logout
     logout: build.mutation<any, string>({
       queryFn: async (args, _api, _extraOptions, _baseQuery) => {
         try {
-          const baseUrl = "http://192.168.1.191:8080";
-          await axios.post(`${baseUrl}/auth/logout`, {
-            accessToken: args,
-            scope: 'global'
-          }, {
-            withCredentials: true
-          });
+          const baseUrl = 'http://192.168.1.191:8080';
+          await axios.post(
+            `${baseUrl}/auth/logout`,
+            {
+              accessToken: args,
+              scope: 'global',
+            },
+            {
+              withCredentials: true,
+            }
+          );
         } catch (error: any) {
           // Even if server fails, we continue to clear local tokens
           console.error('Server logout failed, proceeding to local logout');
@@ -300,393 +310,386 @@ export const api = createApi({
 
         return { data: { ok: true } };
       },
-      invalidatesTags: ["Auth", "User"],
+      invalidatesTags: ['Auth', 'User'],
     }),
-    
+
     // Get current user
     getMe: build.query({
-      query: () => "/auth/me",
-      providesTags: ["Auth", "User"],
+      query: () => '/auth/me',
+      providesTags: ['Auth', 'User'],
     }),
 
     // Forgot password
     forgotPassword: build.mutation<any, { email: string }>({
       query: (data) => ({
-        url: "/auth/forgot-password",
-        method: "POST",
+        url: '/auth/forgot-password',
+        method: 'POST',
         body: data,
       }),
     }),
-    
+
     // Reset password
-    resetPassword: build.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
+    resetPassword: build.mutation<
+      any,
+      { token: string; newPassword: string; confirmPassword: string }
+    >({
       query: (data) => ({
-        url: "/auth/reset-password",
-        method: "POST",
+        url: '/auth/reset-password',
+        method: 'POST',
         body: data,
       }),
     }),
-    
+
     // Change password
-    changePassword: build.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
+    changePassword: build.mutation<
+      any,
+      { currentPassword: string; newPassword: string; confirmNewPassword: string }
+    >({
       query: (data) => ({
-        url: "/auth/change-password",
-        method: "POST",
+        url: '/auth/change-password',
+        method: 'POST',
         body: data,
       }),
     }),
-    
+
     // Verify email
-    verifyEmail: build.mutation<any, { 
-      email?: string; 
-      token?: string; 
-      token_hash?: string; 
-      access_token?: string;
-      refresh_token?: string;
-      type: string 
-    }>({
+    verifyEmail: build.mutation<
+      any,
+      {
+        email?: string;
+        token?: string;
+        token_hash?: string;
+        access_token?: string;
+        refresh_token?: string;
+        type: string;
+      }
+    >({
       query: (data) => ({
-        url: "/auth/verify-email",
-        method: "POST",
+        url: '/auth/verify-email',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
-    
+
     // Resend verification email
     resendVerificationEmail: build.mutation<any, void>({
       query: () => ({
-        url: "/auth/resend-verification",
-        method: "POST",
+        url: '/auth/resend-verification',
+        method: 'POST',
       }),
     }),
-    
+
     // OAuth login
     oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string }>({
       query: (data) => ({
-        url: "/auth/oauth",
-        method: "POST",
+        url: '/auth/oauth',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
-    
+
     // Update profile
-    updateProfile: build.mutation<any, {
-      firstName?: string;
-      lastName?: string;
-      username?: string;
-      email?: string;
-      phoneNumber?: string;
-      phoneCode?: string;
-      bio?: string;
-      dateOfBirth?: string;
-      gender?: string;
-      avatarUrl?: string;
-      coverUrl?: string;
-    }>({
+    updateProfile: build.mutation<
+      any,
+      {
+        firstName?: string;
+        lastName?: string;
+        username?: string;
+        email?: string;
+        phoneNumber?: string;
+        phoneCode?: string;
+        bio?: string;
+        dateOfBirth?: string;
+        gender?: string;
+        avatarUrl?: string;
+        coverUrl?: string;
+      }
+    >({
       query: (data) => ({
-        url: "/auth/profile",
-        method: "PUT",
+        url: '/auth/profile',
+        method: 'PUT',
         body: data,
       }),
-      invalidatesTags: ["Auth", "User"],
+      invalidatesTags: ['Auth', 'User'],
     }),
-    
+
     // Get user sessions
     getUserSessions: build.query<any[], void>({
-      query: () => "/auth/sessions",
-      providesTags: ["Auth"],
+      query: () => '/auth/sessions',
+      providesTags: ['Auth'],
     }),
-    
+
     // Revoke session
     revokeSession: build.mutation<any, { sessionId: string }>({
       query: (data) => ({
-        url: "/auth/sessions/revoke",
-        method: "POST",
+        url: '/auth/sessions/revoke',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
-    
+
     // Revoke all sessions
     revokeAllSessions: build.mutation<any, void>({
       query: () => ({
-        url: "/auth/sessions/revoke-all",
-        method: "POST",
+        url: '/auth/sessions/revoke-all',
+        method: 'POST',
       }),
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ['Auth'],
     }),
 
     // ============= USERS =============
     getAllUsers: build.query({
-      query: () => "/users",
-      providesTags: ["User"],
+      query: () => '/users',
+      providesTags: ['User'],
     }),
 
     getUserById: build.query({
       query: (id) => `/users/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "User", id }],
+      providesTags: (_result, _error, id) => [{ type: 'User', id }],
     }),
 
     updateUser: build.mutation({
       query: ({ id, ...data }) => ({
         url: `/users/${id}`,
-        method: "PUT",
+        method: 'PUT',
         body: data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "User", id },
-        "User",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'User', id }, 'User'],
     }),
 
     // ============= ADDRESS =============
     getAddresses: build.query({
       query: (params) => ({
-        url: "/address",
+        url: '/address',
         params,
       }),
-      providesTags: ["Address"],
+      providesTags: ['Address'],
     }),
 
     getAddressById: build.query({
       query: (id) => `/address/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Address", id }],
+      providesTags: (_result, _error, id) => [{ type: 'Address', id }],
     }),
 
     createAddress: build.mutation({
       query: (data) => ({
-        url: "/address",
-        method: "POST",
+        url: '/address',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Address"],
+      invalidatesTags: ['Address'],
     }),
 
     updateAddress: build.mutation({
       query: ({ id, ...data }) => ({
         url: `/address/${id}`,
-        method: "PUT",
+        method: 'PUT',
         body: data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "Address", id },
-        "Address",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Address', id }, 'Address'],
     }),
 
     deleteAddress: build.mutation({
       query: (id) => ({
         url: `/address/${id}`,
-        method: "DELETE",
+        method: 'DELETE',
       }),
-      invalidatesTags: ["Address"],
+      invalidatesTags: ['Address'],
     }),
 
     setDefaultAddress: build.mutation({
       query: (id) => ({
         url: `/address/set-default/${id}`,
-        method: "PUT",
+        method: 'PUT',
       }),
-      invalidatesTags: ["Address"],
+      invalidatesTags: ['Address'],
     }),
 
     getDefaultAddress: build.query({
       query: (userId) => `/user/default-address/${userId}`,
-      providesTags: ["Address"],
+      providesTags: ['Address'],
     }),
 
     // ============= ORDERS =============
     getAllOrders: build.query({
-      query: () => "/orders",
-      providesTags: ["Order"],
+      query: () => '/orders',
+      providesTags: ['Order'],
     }),
 
     getMyOrders: build.query({
-      query: () => "/orders/my-orders",
-      providesTags: ["Order"],
+      query: () => '/orders/my-orders',
+      providesTags: ['Order'],
     }),
 
     getOrderById: build.query({
       query: (id) => `/orders/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Order", id }],
+      providesTags: (_result, _error, id) => [{ type: 'Order', id }],
     }),
 
     createOrder: build.mutation({
       query: (data) => ({
-        url: "/orders",
-        method: "POST",
+        url: '/orders',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Order"],
+      invalidatesTags: ['Order'],
     }),
 
     updateOrder: build.mutation({
       query: ({ id, ...data }) => ({
         url: `/orders/${id}`,
-        method: "PUT",
+        method: 'PUT',
         body: data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "Order", id },
-        "Order",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Order', id }, 'Order'],
     }),
 
     updateOrderStatus: build.mutation({
       query: ({ id, status }) => ({
         url: `/orders/${id}/status`,
-        method: "PATCH",
+        method: 'PATCH',
         body: { status },
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "Order", id },
-        "Order",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Order', id }, 'Order'],
     }),
 
     deleteOrder: build.mutation({
       query: (id) => ({
         url: `/orders/${id}`,
-        method: "DELETE",
+        method: 'DELETE',
       }),
-      invalidatesTags: ["Order"],
+      invalidatesTags: ['Order'],
     }),
 
     // ============= DELIVERY ORDERS =============
     getDeliveryOrders: build.query({
-      query: () => "/orders/delivery/assigned",
-      providesTags: ["Delivery"],
+      query: () => '/orders/delivery/assigned',
+      providesTags: ['Delivery'],
     }),
 
     updateDeliveryStatus: build.mutation({
       query: ({ orderId, status, location }) => ({
         url: `/orders/${orderId}/delivery-status`,
-        method: "PATCH",
+        method: 'PATCH',
         body: { status, location },
       }),
-      invalidatesTags: ["Delivery", "Order"],
+      invalidatesTags: ['Delivery', 'Order'],
     }),
 
     // ============= MENU ITEMS =============
-    getAllMenuItems: build.query<any, void>({
+    getAllMenuItems: build.query<MenuItemDataColumn[], void>({
       query: () => ({
-        url: `/menu/item`
+        url: `/menu/item`,
       }),
-      providesTags: ["Menu"],
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Menu'],
     }),
 
     getMenuItemById: build.query({
       query: (id) => `/menu/item/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Menu", id }],
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: 'Menu', id }],
     }),
 
     searchMenuItems: build.query({
       query: (searchTerm) => `/menu/item/search?q=${searchTerm}`,
-      providesTags: ["Menu"],
+      providesTags: ['Menu'],
     }),
 
     // ============= RESTAURANTS =============
     getAllRestaurants: build.query({
-      query: () => "/restaurants",
-      providesTags: ["Restaurant"],
+      query: () => '/restaurants',
+      providesTags: ['Restaurant'],
     }),
 
     getRestaurantById: build.query({
       query: (id) => `/restaurants/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Restaurant", id }],
+      providesTags: (_result, _error, id) => [{ type: 'Restaurant', id }],
     }),
 
     // ============= RESERVATIONS =============
     getReservations: build.query({
-      query: () => "/reservations",
-      providesTags: ["Reservation"],
+      query: () => '/reservations',
+      providesTags: ['Reservation'],
     }),
 
     getMyReservations: build.query({
-      query: () => "/reservations/my-reservations",
-      providesTags: ["Reservation"],
+      query: () => '/reservations/my-reservations',
+      providesTags: ['Reservation'],
     }),
 
     getReservationById: build.query({
       query: (id) => `/reservations/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Reservation", id }],
+      providesTags: (_result, _error, id) => [{ type: 'Reservation', id }],
     }),
 
     createReservation: build.mutation({
       query: (data) => ({
-        url: "/reservations",
-        method: "POST",
+        url: '/reservations',
+        method: 'POST',
         body: data,
       }),
-      invalidatesTags: ["Reservation"],
+      invalidatesTags: ['Reservation'],
     }),
 
     updateReservation: build.mutation({
       query: ({ id, ...data }) => ({
         url: `/reservations/${id}`,
-        method: "PUT",
+        method: 'PUT',
         body: data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "Reservation", id },
-        "Reservation",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Reservation', id }, 'Reservation'],
     }),
 
     updateReservationStatus: build.mutation({
       query: ({ id, status }) => ({
         url: `/reservations/${id}/status`,
-        method: "PATCH",
+        method: 'PATCH',
         body: { status },
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: "Reservation", id },
-        "Reservation",
-      ],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Reservation', id }, 'Reservation'],
     }),
 
     cancelReservation: build.mutation({
       query: (id) => ({
         url: `/reservations/${id}/cancel`,
-        method: "PATCH",
+        method: 'PATCH',
       }),
-      invalidatesTags: (_result, _error, id) => [
-        { type: "Reservation", id },
-        "Reservation",
-      ],
+      invalidatesTags: (_result, _error, id) => [{ type: 'Reservation', id }, 'Reservation'],
     }),
 
     checkAvailability: build.mutation({
       query: (data) => ({
-        url: "/reservations/check-availability",
-        method: "POST",
+        url: '/reservations/check-availability',
+        method: 'POST',
         body: data,
       }),
     }),
 
     // ============= TABLES =============
     getAllTables: build.query({
-      query: () => "/tables",
-      providesTags: ["Table"],
+      query: () => '/tables',
+      providesTags: ['Table'],
     }),
 
     getAvailableTables: build.query({
-      query: ({ date, time, partySize }) => 
+      query: ({ date, time, partySize }) =>
         `/tables/available?date=${date}&time=${time}&partySize=${partySize}`,
-      providesTags: ["Table"],
+      providesTags: ['Table'],
     }),
 
     // ============= CATEGORIES =============
     getAllCategories: build.query({
-      query: () => "/categories",
-      providesTags: ["Category"],
+      query: () => '/categories',
+      providesTags: ['Category'],
     }),
 
     getCategoryById: build.query({
       query: (id) => `/categories/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Category", id }],
+      providesTags: (_result, _error, id) => [{ type: 'Category', id }],
     }),
   }),
 });

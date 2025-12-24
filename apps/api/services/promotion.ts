@@ -995,21 +995,6 @@ export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems)
 // =========================
 
 /**
- * Check if restaurant exists
- */
-export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true },
-    });
-    return !!restaurant;
-  } catch (error) {
-    return false;
-  }
-};
-
-/**
  * Check if voucher exists
  */
 export const checkVoucherExists = async (voucherId: string): Promise<boolean> => {

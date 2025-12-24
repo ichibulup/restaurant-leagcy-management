@@ -86,13 +86,15 @@ import {
   getInventoryExpiry as getInventoryExpiryService,
   getInventoryValuation as getInventoryValuationService,
   getInventoryMovement as getInventoryMovementService,
+  checkInventoryItemExists,
+} from '@/services/inventory';
+import {
   checkOrganizationExists,
   checkRestaurantExists,
   checkWarehouseExists,
-  checkInventoryItemExists,
   checkUserExists,
   checkSupplierExists,
-} from '@/services/inventory';
+} from '@/services/helper'
 
 // =========================
 // WAREHOUSE CONTROLLERS

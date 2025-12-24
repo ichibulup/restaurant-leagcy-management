@@ -68,45 +68,17 @@ import {
   ShoppingCart,
   Heart
 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth"
-import { useAuthContext } from "@/components/provider/auth";
+import { useAuthContext } from "@/hooks/use-auth-context"
 
 export function Navbar() {
-  const { signOut, user } = useAuth();
+  const { user } = useAuthContext();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
   const [openSearch, setOpenSearch] = useState(false);
-  // const [showIntro, setShowIntro] = useState(true);
-  // const ticking = useRef(false);
-  //
-  // useEffect(() => {
-  //   const onScroll = () => {
-  //     if (ticking.current) return;
-  //     ticking.current = true;
-  //     requestAnimationFrame(() => {
-  //       const atTop = window.scrollY <= 8;     // ngưỡng nhỏ để đỡ giật
-  //       setShowIntro(atTop);
-  //       ticking.current = false;
-  //     });
-  //   };
-  //   onScroll(); // sync lần đầu
-  //   window.addEventListener("scroll", onScroll, { passive: true });
-  //   return () => window.removeEventListener("scroll", onScroll);
-  // }, []);
-
-  const handleLogout = async () => {
-    try {
-      // await signOut(() => router.push('/'));
-    } catch (error) {
-      console.error('Logout error:', error);
-      // Fallback: redirect to home page anyway
-      router.push('/');
-    }
-  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="bg-professional-main text-white py-2">
+      <div className="bg-professional-main text-white py-2 hidden">
       {/*<div*/}
       {/*  data-show={showIntro}*/}
       {/*  aria-hidden={!showIntro}*/}

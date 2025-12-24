@@ -10,9 +10,9 @@ import {
   IngredientDataColumn,
   MenuDataColumn,
   MenuItemDataColumn,
-  MenuItemInterface,
   RecipeDataColumn,
-  ReservationDataColumn, ReservationStatusEnum,
+  ReservationDataColumn,
+  ReservationStatus,
   TableDataColumn
 } from "@/constants/interfaces";
 
@@ -196,202 +196,6 @@ export const api = createApi({
     "Wallet"
   ],
   endpoints: (build) => ({
-    // ========== AUTHENTICATION API ENDPOINTS ==========
-    sync: build.mutation<any, void>({
-      query: (data) => ({
-        url: "/user/sync",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth", "User"],
-    }),
-    
-    // Login
-    login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
-      query: (data) => ({
-        url: "/auth/login",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-
-    oauth: build.mutation<any, any>({
-      query: () => ({
-        url: "/auth/oauth/callback",
-        method: "POST",
-      })
-    }),
-    
-    // Register
-    register: build.mutation<any, {
-      firstName: string;
-      lastName: string;
-      username?: string;
-      email: string;
-      password: string;
-      confirmPassword: string;
-      phoneNumber?: string;
-      phoneCode?: string;
-      termsAccepted: boolean;
-      newsletterSubscription?: boolean;
-    }>({
-      query: (data) => ({
-        url: "/auth/register",
-        method: "POST",
-        body: {
-          email: data.email,
-          password: data.password,
-          username: data.username,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          metadata: {
-            firstName: data.firstName,
-            lastName: data.lastName,
-            username: data.username,
-            phoneNumber: data.phoneNumber,
-            phoneCode: data.phoneCode,
-            newsletterSubscription: data.newsletterSubscription
-          }
-        },
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-    
-    // Logout
-    logout: build.mutation<any, void>({
-      query: () => ({
-        url: "/auth/logout",
-        method: "POST",
-      }),
-      invalidatesTags: ["Auth", "User"],
-    }),
-    
-    // Get current user
-    getMe: build.query<any, void>({
-      query: () => "/auth/me",
-      providesTags: ["Auth", "User"],
-    }),
-    
-    // Forgot password
-    forgotPassword: build.mutation<any, { email: string }>({
-      query: (data) => ({
-        url: "/auth/forgot-password",
-        method: "POST",
-        body: data,
-      }),
-    }),
-    
-    // Reset password
-    resetPassword: build.mutation<any, { token: string; newPassword: string; confirmPassword: string }>({
-      query: (data) => ({
-        url: "/auth/reset-password",
-        method: "POST",
-        body: data,
-      }),
-    }),
-    
-    // Change password
-    changePassword: build.mutation<any, { currentPassword: string; newPassword: string; confirmNewPassword: string }>({
-      query: (data) => ({
-        url: "/auth/change-password",
-        method: "POST",
-        body: data,
-      }),
-    }),
-    
-    // Verify email
-    verifyEmail: build.mutation<any, { 
-      email?: string; 
-      token?: string; 
-      token_hash?: string; 
-      access_token?: string;
-      refresh_token?: string;
-      type: string 
-    }>({
-      query: (data) => ({
-        url: "/auth/verify-email",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-    
-    // Resend verification email
-    resendVerificationEmail: build.mutation<any, void>({
-      query: () => ({
-        url: "/auth/resend-verification",
-        method: "POST",
-      }),
-    }),
-    
-    // OAuth login
-    oauthLogin: build.mutation<any, { provider: string; code?: string; state?: string; session?: any; user?: any }>({
-      query: (data) => ({
-        url: "/auth/oauth",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-
-    // Sync user from Supabase
-    syncUser: build.mutation<any, { user: any; session: any }>({
-      query: (data) => ({
-        url: "/auth/sync-user",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-    
-    // Update profile
-    updateProfile: build.mutation<any, {
-      firstName?: string;
-      lastName?: string;
-      username?: string;
-      email?: string;
-      phoneNumber?: string;
-      phoneCode?: string;
-      bio?: string;
-      dateOfBirth?: string;
-      gender?: string;
-      avatarUrl?: string;
-      coverUrl?: string;
-    }>({
-      query: (data) => ({
-        url: "/auth/profile",
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Auth", "User"],
-    }),
-    
-    // Get user sessions
-    getUserSessions: build.query<any[], void>({
-      query: () => "/auth/sessions",
-      providesTags: ["Auth"],
-    }),
-    
-    // Revoke session
-    revokeSession: build.mutation<any, { sessionId: string }>({
-      query: (data) => ({
-        url: "/auth/sessions/revoke",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-    
-    // Revoke all sessions
-    revokeAllSessions: build.mutation<any, void>({
-      query: () => ({
-        url: "/auth/sessions/revoke-all",
-        method: "POST",
-      }),
-      invalidatesTags: ["Auth"],
-    }),
-    
     // ========== GRAPHQL API ENDPOINTS ==========
     graphqlFirst: build.query<any, any>({
       query: (data) => ({
@@ -1080,47 +884,6 @@ export const api = createApi({
       query: (restaurantId) => `/payment/restaurant/${restaurantId}/promotions`,
     }),
 
-    // Payments (list, detail, update, refund) under /payment
-    listPayments: build.query<any, Record<string, any> | void>({
-      query: (params) => ({ url: `/payment`, params: params ?? {} }),
-    }),
-    createPaymentRecord: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment`, method: "POST", body: data }),
-    }),
-    paymentAnalytics: build.query<any, void>({ query: () => `/payment/analytics` }),
-    getPaymentDetail: build.query<any, string>({ query: (id) => `/payment/${id}` }),
-    updatePaymentRecord: build.mutation<any, { id: string; data: any }>({
-      query: ({ id, data }) => ({ url: `/payment/${id}`, method: "PUT", body: data }),
-    }),
-    refundPayment: build.mutation<any, string>({
-      query: (id) => ({ url: `/payment/${id}/refund`, method: "POST" }),
-    }),
-
-    // Purchases (momo/zalopay/vnpay) under /payment
-    momoPayment: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/momo`, method: "POST", body: data }),
-    }),
-    momoCallback: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/momo/callback`, method: "POST", body: data }),
-    }),
-    momoTransactionStatus: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/momo/transaction-status`, method: "POST", body: data }),
-    }),
-    zalopayPayment: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/zalopay`, method: "POST", body: data }),
-    }),
-    zalopayCallback: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/zalopay/callback`, method: "POST", body: data }),
-    }),
-    zalopayCheckStatus: build.mutation<any, string>({
-      query: (id) => ({ url: `/payment/zalopay/check-status/${id}`, method: "POST" }),
-    }),
-    vnpayPayment: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/vnpay`, method: "POST", body: data }),
-    }),
-    vnpayCallback: build.mutation<any, any>({
-      query: (data) => ({ url: `/payment/vnpay/callback`, method: "POST", body: data }),
-    }),
     // ///////////////////////
     createRecipe: build.mutation<any, any>({
       query: (data) => ({ url: `/recipes`, method: "POST", body: data }),
@@ -1174,7 +937,7 @@ export const api = createApi({
       }),
       providesTags: ["Reservation"],
     }),
-    updateStatusReservation: build.mutation<void, { id: string, status: ReservationStatusEnum }>({
+    updateStatusReservation: build.mutation<void, { id: string, status: ReservationStatus }>({
       query: ({ id, status }) => ({
         url: `/restaurant/reservation/${id}`,
         method: "PATCH",
@@ -1839,29 +1602,69 @@ export const api = createApi({
       query: () => "/marketplace/featured",
       providesTags: ["Marketplace"],
     }),
+    // ...
+
+
+
+    // Payments (list, detail, update, refund) under /payment
+    listPayments: build.query<any, Record<string, any> | void>({
+      query: (params) => ({ url: `/payment`, params: params ?? {} }),
+    }),
+    createPaymentRecord: build.mutation<any, any>({
+      query: (data) => ({ url: `/payment`, method: "POST", body: data }),
+    }),
+    paymentAnalytics: build.query<any, void>({ query: () => `/payment/analytics` }),
+    getPaymentDetail: build.query<any, string>({ query: (id) => `/payment/${id}` }),
+    updatePaymentRecord: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({ url: `/payment/${id}`, method: "PUT", body: data }),
+    }),
+    refundPayment: build.mutation<any, string>({
+      query: (id) => ({ url: `/payment/${id}/refund`, method: "POST" }),
+    }),
+
+    // ========== WALLET API ENDPOINTS ==========
+    // Purchases (momo/zalopay/vnpay) under /wallet
+    momoPayment: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/momo`, method: "POST", body: data }),
+    }),
+    momoCallback: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/momo/callback`, method: "POST", body: data }),
+    }),
+    momoTransactionStatus: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/momo/status`, method: "POST", body: data }),
+    }),
+    zalopayPayment: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/zalopay`, method: "POST", body: data }),
+    }),
+    zalopayCallback: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/zalopay/callback`, method: "POST", body: data }),
+    }),
+    zalopayCheckStatus: build.mutation<any, string>({
+      query: (id) => ({ url: `/wallet/zalopay/status/${id}`, method: "POST" }),
+    }),
+    vnpayPayment: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/vnpay`, method: "POST", body: data }),
+    }),
+    vnpayCallback: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/vnpay/callback`, method: "POST", body: data }),
+    }),
+    vnpayStatus: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/vnpay/status`, method: "POST", body: data }),
+    }),
+    paypalPayment: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/paypal`, method: "POST", body: data }),
+    }),
+    paypalCallback: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/paypal/callback`, method: "POST", body: data }),
+    }),
+    paypalStatus: build.mutation<any, any>({
+      query: (data) => ({ url: `/wallet/paypal/status`, method: "POST", body: data }),
+    }),
 
   }),
 });
 
 export const {
-  // Authentication API Hooks
-  useOauthMutation,
-  useLoginMutation,
-  useRegisterMutation,
-  useLogoutMutation,
-  useGetMeQuery,
-  useForgotPasswordMutation,
-  useResetPasswordMutation,
-  useChangePasswordMutation,
-  useVerifyEmailMutation,
-  useResendVerificationEmailMutation,
-  useOauthLoginMutation,
-  useSyncUserMutation,
-  useUpdateProfileMutation,
-  useGetUserSessionsQuery,
-  useRevokeSessionMutation,
-  useRevokeAllSessionsMutation,
-
   // GraphQL API Hooks
   useGraphqlFirstQuery,
   useGraphqlSecondMutation,
@@ -1872,7 +1675,6 @@ export const {
 
   // CRUD API Hooks
   // Users
-  useSyncMutation,
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useCreateUserMutation,
@@ -2096,103 +1898,3 @@ export const {
   // useGetUserCourseProgressQuery,
   // useUpdateUserCourseProgressMutation,
 } = api;
-
-
-// export interface Product {
-//     productId: string;
-//     name: string;
-//     price: number;
-//     rating?: number;
-//     stockQuantity: number;
-// }
-//
-// export interface NewProduct {
-//     name: string;
-//     price: number;
-//     rating?: number;
-//     stockQuantity: number;
-// }
-//
-// export interface SalesSummary {
-//     salesSummaryId: string;
-//     totalValue: number;
-//     changePercentage?: number;
-//     date: string;
-// }
-//
-// export interface PurchaseSummary {
-//     purchaseSummaryId: string;
-//     totalPurchased: number;
-//     changePercentage?: number;
-//     date: string;
-// }
-//
-// export interface ExpenseSummary {
-//     expenseSummaryId: string;
-//     totalExpenses: number;
-//     date: string;
-// }
-//
-// export interface ExpenseByCategorySummary {
-//     expenseByCategorySummaryId: string;
-//     category: string;
-//     amount: string;
-//     date: string;
-// }
-//
-// export interface DashboardMetrics {
-//     popularProducts: Product[];
-//     salesSummary: SalesSummary[];
-//     purchaseSummary: PurchaseSummary[];
-//     expenseSummary: ExpenseSummary[];
-//     expenseByCategorySummary: ExpenseByCategorySummary[];
-// }
-//
-// export interface User {
-//     userId: string;
-//     name: string;
-//     email: string;
-// }
-//
-// export const api = createApi({
-//     baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL }),
-//     reducerPath: "api",
-//     tagTypes: ["Users", "DashboardMetrics", "Products", "Expenses"],
-//     endpoints: (build) => ({
-//         getUsers: build.query<User[], void>({
-//             query: (id) => `/users/${id}`,
-//             providesTags: ["Users"],
-//         }),
-//         getDashboardMetrics: build.query<DashboardMetrics, void>({
-//             query: () => "/dashboard",
-//             providesTags: ["DashboardMetrics"],
-//         }),
-//         getProducts: build.query<Product[], string | void>({
-//             query: (search) => ({
-//                 url: "/products",
-//                 params: search ? { search } : {},
-//             }),
-//             providesTags: ["Products"],
-//         }),
-//         createProduct: build.mutation<Product, NewProduct>({
-//             query: (newProduct) => ({
-//                 url: "/products",
-//                 method: "POST",
-//                 body: newProduct,
-//             }),
-//             invalidatesTags: ["Products"],
-//         }),
-//         getExpensesByCategory: build.query<ExpenseByCategorySummary[], void>({
-//             query: () => "/expenses",
-//             providesTags: ["Expenses"],
-//         }),
-//     }),
-// });
-//
-// export const {
-//     useGetDashboardMetricsQuery,
-//     useGetProductsQuery,
-//     useCreateProductMutation,
-//     useGetUsersQuery,
-//     useGetExpensesByCategoryQuery,
-// } = api;

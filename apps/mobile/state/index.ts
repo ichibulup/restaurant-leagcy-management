@@ -1,18 +1,5 @@
-import {
-  createSlice,
-  PayloadAction,
-  configureStore,
-} from "@reduxjs/toolkit";
-import { setupListeners } from "@reduxjs/toolkit/query";
-import { api } from "./api";
-
-export const store = configureStore({
-  reducer: {
-    [api.reducerPath]: api.reducer,
-  },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(api.middleware),
-});
+import { createSlice, PayloadAction, configureStore } from '@reduxjs/toolkit';
+import { setupListeners } from '@reduxjs/toolkit/query';
 
 export interface FiltersState {
   location: string;
@@ -29,31 +16,31 @@ export interface FiltersState {
 interface InitialStateTypes {
   filters: FiltersState;
   isFiltersFullOpen: boolean;
-  viewMode: "grid" | "list";
+  viewMode: 'grid' | 'list';
   isSidebarCollapsed: boolean;
   isDarkMode: boolean;
 }
 
 export const initialState: InitialStateTypes = {
   filters: {
-    location: "Los Angeles",
-    beds: "any",
-    baths: "any",
-    propertyType: "any",
+    location: 'Los Angeles',
+    beds: 'any',
+    baths: 'any',
+    propertyType: 'any',
     amenities: [],
-    availableFrom: "any",
+    availableFrom: 'any',
     priceRange: [null, null],
     squareFeet: [null, null],
-    coordinates: [-118.25, 34.05]
+    coordinates: [-118.25, 34.05],
   },
   isFiltersFullOpen: false,
-  viewMode: "grid",
+  viewMode: 'grid',
   isSidebarCollapsed: false,
-  isDarkMode: false
+  isDarkMode: false,
 };
 
 export const globalSlice = createSlice({
-  name: "global",
+  name: 'global',
   initialState,
   reducers: {
     setIsSidebarCollapsed: (state, action: PayloadAction<boolean>) => {
@@ -68,23 +55,18 @@ export const globalSlice = createSlice({
     toggleFiltersFullOpen: (state) => {
       state.isFiltersFullOpen = !state.isFiltersFullOpen;
     },
-    setViewMode: (state, action: PayloadAction<"grid" | "list">) => {
+    setViewMode: (state, action: PayloadAction<'grid' | 'list'>) => {
       state.viewMode = action.payload;
-    }
-  }
+    },
+  },
 });
-
-setupListeners(store.dispatch);
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
 
 export const {
   setIsSidebarCollapsed,
   setIsDarkMode,
   setFilters,
   toggleFiltersFullOpen,
-  setViewMode
+  setViewMode,
 } = globalSlice.actions;
 
 export default globalSlice.reducer;

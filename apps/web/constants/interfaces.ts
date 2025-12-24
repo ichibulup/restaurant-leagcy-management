@@ -1470,14 +1470,14 @@ export interface Delivery {
   actualTimeMin?: number | null;
   deliveryFee: DecimalString;
   distanceKm?: DecimalString | null;
-  destLat?: DecimalString | null;
-  destLng?: DecimalString | null;
+  destinationLatitude?: DecimalString | null;
+  destinationLongitude?: DecimalString | null;
   notes?: string | null;
   customerRating?: number | null;
   customerFeedback?: string | null;
   deliveryPhoto?: string | null;
-  currentLat?: DecimalString | null;
-  currentLng?: DecimalString | null;
+  currentLatitude?: DecimalString | null;
+  currentLongitude?: DecimalString | null;
   lastLocationAt?: Date | null;
   isTrackingActive: boolean;
   trackingCode?: string | null;
@@ -1497,11 +1497,11 @@ export interface Delivery {
 export interface DeliveryLocation {
   id: string;
   deliveryId: string;
-  lat: DecimalString;
-  lng: DecimalString;
-  accuracyM?: DecimalString | null;
-  headingDeg?: DecimalString | null;
-  speedMps?: DecimalString | null;
+  latitude: DecimalString;
+  longitude: DecimalString;
+  accuracyMeters?: DecimalString | null;
+  headingDegrees?: DecimalString | null;
+  speedMetersPerSecond?: DecimalString | null;
   capturedAt: Date;
 }
 
@@ -1511,7 +1511,7 @@ export interface DeliveryZone {
   name: string;
   polygonGeo: JsonValue;
   deliveryFee: DecimalString;
-  minOrder?: DecimalString | null;
+  minOrderAmount?: DecimalString | null;
   maxDistanceKm?: DecimalString | null;
   isActive: boolean;
   createdAt: Date;

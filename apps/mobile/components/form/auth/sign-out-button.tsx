@@ -51,7 +51,8 @@ export function SignOutElement() {
 
 		setIsLoading(true)
 
-    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    const apiUrl = process.env.EXPO_PUBLIC_CALLBACK_URL;
 
     try {
       // Get current session before signing out
@@ -96,7 +97,8 @@ export function SignOutElement() {
     // }
 		setIsLoading(true)
 
-    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    const apiUrl = 'http://192.168.1.4:8081';
 
     try {
 			try {

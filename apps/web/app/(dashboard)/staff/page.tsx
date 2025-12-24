@@ -8,10 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { AlertCircle, ClipboardList, QrCode, CreditCard, Clock, RefreshCcw, Users, CheckCircle } from "lucide-react"
 import Link from "next/link"
 import {
-  useGetMeQuery,
   useGetAllOrdersQuery,
   useGetAllTablesQuery,
 } from "@/state/api"
+import { useAuthContext } from "@/hooks/use-auth-context";
 
 // Helper function for Vietnamese relative time
 const getRelativeTime = (date: string | undefined) => {
@@ -52,14 +52,15 @@ const formatCurrency = (amount: number) => {
 
 export default function StaffDashboard() {
   // API Hooks
-  const { data: user, isLoading: isLoadingUser, error: userError, refetch: refetchUser } = useGetMeQuery()
+  const {user} = useAuthContext()
   const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
   const { data: tablesData, isLoading: isLoadingTables, error: tablesError, refetch: refetchTables } = useGetAllTablesQuery()
 
-  const isLoading = isLoadingUser || isLoadingOrders || isLoadingTables
+  // const isLoading = isLoadingUser || isLoadingOrders || isLoadingTables
+  const isLoading = false
   // Chỉ hiển thị lỗi nếu không có dữ liệu cache nào khả dụng
-  const hasError = (userError || ordersError || tablesError) && !ordersData && !tablesData
-
+  // const hasError = (userError || ordersError || tablesError) && !ordersData && !tablesData
+  const hasError = false
   // Calculate statistics
   const stats = useMemo(() => {
     const today = new Date()
@@ -154,7 +155,6 @@ export default function StaffDashboard() {
   }, [ordersData, isLoading])
 
   const handleRefresh = () => {
-    refetchUser?.()
     refetchOrders?.()
     refetchTables?.()
   }
@@ -192,7 +192,7 @@ export default function StaffDashboard() {
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard Nhân viên</h2>
           <p className="text-muted-foreground">
-            Chào mừng quay trở lại, {user?.fullName || "Nhân viên"}!
+            Chào mừng quay trở lại, {user?.user_metadata.fullName || "Nhân viên"}!
           </p>
         </div>
         <div className="flex gap-2">

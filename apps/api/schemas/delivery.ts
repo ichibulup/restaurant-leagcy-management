@@ -93,14 +93,14 @@ export const DeliverySchema = z.object({
   actualTimeMin: z.number().int().positive().nullable(),
   deliveryFee: z.number().positive(),
   distanceKm: z.number().positive().nullable(),
-  destLat: z.number().min(-90).max(90).nullable(),
-  destLng: z.number().min(-180).max(180).nullable(),
+  destinationLatitude: z.number().min(-90).max(90).nullable(),
+  destinationLongitude: z.number().min(-180).max(180).nullable(),
   notes: z.string().nullable(),
   customerRating: z.number().int().min(1).max(5).nullable(),
   customerFeedback: z.string().nullable(),
   deliveryPhoto: z.string().nullable(),
-  currentLat: z.number().min(-90).max(90).nullable(),
-  currentLng: z.number().min(-180).max(180).nullable(),
+  currentLatitude: z.number().min(-90).max(90).nullable(),
+  currentLongitude: z.number().min(-180).max(180).nullable(),
   lastLocationAt: z.date().nullable(),
   isTrackingActive: z.boolean().default(true),
   trackingCode: z.string().nullable(),
@@ -126,8 +126,8 @@ export const CreateDeliverySchema = z.object({
   estimatedTimeMin: z.number().int().positive('Estimated time must be positive').optional(),
   deliveryFee: z.number().positive('Delivery fee must be positive'),
   distanceKm: z.number().positive('Distance must be positive').optional(),
-  destLat: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
-  destLng: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
+  destinationLatitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
+  destinationLongitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
   trackingCode: z.string().max(50, 'Tracking code too long').optional(),
   estimatedArrival: z.date().optional(),
@@ -141,14 +141,14 @@ export const UpdateDeliverySchema = z.object({
   actualTimeMin: z.number().int().positive('Actual time must be positive').optional(),
   deliveryFee: z.number().positive('Delivery fee must be positive').optional(),
   distanceKm: z.number().positive('Distance must be positive').optional(),
-  destLat: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
-  destLng: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
+  destinationLatitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
+  destinationLongitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
   customerRating: z.number().int().min(1, 'Rating must be at least 1').max(5, 'Rating cannot exceed 5').optional(),
   customerFeedback: z.string().max(1000, 'Customer feedback too long').optional(),
   deliveryPhoto: z.string().max(500, 'Delivery photo URL too long').optional(),
-  currentLat: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
-  currentLng: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
+  currentLatitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
+  currentLongitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
   isTrackingActive: z.boolean().optional(),
   trackingCode: z.string().max(50, 'Tracking code too long').optional(),
   routePolyline: z.string().max(10000, 'Route polyline too long').optional(),
@@ -184,32 +184,32 @@ export const DeliveryQuerySchema = z.object({
 export const DeliveryLocationSchema = z.object({
   id: z.string().uuid(),
   deliveryId: z.string().uuid(),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
-  accuracyM: z.number().positive().nullable(),
-  headingDeg: z.number().min(0).max(360).nullable(),
-  speedMps: z.number().positive().nullable(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyMeters: z.number().positive().nullable(),
+  headingDegrees: z.number().min(0).max(360).nullable(),
+  speedMetersPerSecond: z.number().positive().nullable(),
   capturedAt: z.date(),
 });
 
 // Create DeliveryLocation schema
 export const CreateDeliveryLocationSchema = z.object({
   deliveryId: z.string().uuid(),
-  lat: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude'),
-  lng: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude'),
-  accuracyM: z.number().positive('Accuracy must be positive').optional(),
-  headingDeg: z.number().min(0, 'Heading must be between 0 and 360').max(360, 'Heading must be between 0 and 360').optional(),
-  speedMps: z.number().positive('Speed must be positive').optional(),
+  latitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude'),
+  longitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude'),
+  accuracyMeters: z.number().positive('Accuracy must be positive').optional(),
+  headingDegrees: z.number().min(0, 'Heading must be between 0 and 360').max(360, 'Heading must be between 0 and 360').optional(),
+  speedMetersPerSecond: z.number().positive('Speed must be positive').optional(),
   capturedAt: z.date().optional(),
 });
 
 // Update DeliveryLocation schema
 export const UpdateDeliveryLocationSchema = z.object({
-  lat: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
-  lng: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
-  accuracyM: z.number().positive('Accuracy must be positive').optional(),
-  headingDeg: z.number().min(0, 'Heading must be between 0 and 360').max(360, 'Heading must be between 0 and 360').optional(),
-  speedMps: z.number().positive('Speed must be positive').optional(),
+  latitude: z.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude').optional(),
+  longitude: z.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude').optional(),
+  accuracyMeters: z.number().positive('Accuracy must be positive').optional(),
+  headingDegrees: z.number().min(0, 'Heading must be between 0 and 360').max(360, 'Heading must be between 0 and 360').optional(),
+  speedMetersPerSecond: z.number().positive('Speed must be positive').optional(),
   capturedAt: z.date().optional(),
 });
 
@@ -220,7 +220,7 @@ export const DeliveryLocationQuerySchema = z.object({
   endDate: z.date().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
-  sortBy: z.enum(['capturedAt', 'lat', 'lng']).default('capturedAt'),
+  sortBy: z.enum(['capturedAt', 'latitude', 'longitude']).default('capturedAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
 
@@ -235,7 +235,7 @@ export const DeliveryZoneSchema = z.object({
   name: z.string(),
   polygonGeo: z.any(), // JSON object for polygon coordinates
   deliveryFee: z.number().positive(),
-  minOrder: z.number().positive().nullable(),
+  minOrderAmount: z.number().positive().nullable(),
   maxDistanceKm: z.number().positive().nullable(),
   isActive: z.boolean().default(true),
   createdAt: z.date(),
@@ -252,7 +252,7 @@ export const CreateDeliveryZoneSchema = z.object({
   name: z.string().min(1, 'Zone name is required').max(100, 'Zone name too long'),
   polygonGeo: z.any(), // JSON object for polygon coordinates
   deliveryFee: z.number().positive('Delivery fee must be positive'),
-  minOrder: z.number().positive('Min order must be positive').optional(),
+  minOrderAmount: z.number().positive('Min order must be positive').optional(),
   maxDistanceKm: z.number().positive('Max distance must be positive').optional(),
   isActive: z.boolean().default(true),
 });
@@ -262,7 +262,7 @@ export const UpdateDeliveryZoneSchema = z.object({
   name: z.string().min(1, 'Zone name is required').max(100, 'Zone name too long').optional(),
   polygonGeo: z.any().optional(), // JSON object for polygon coordinates
   deliveryFee: z.number().positive('Delivery fee must be positive').optional(),
-  minOrder: z.number().positive('Min order must be positive').optional(),
+  minOrderAmount: z.number().positive('Min order must be positive').optional(),
   maxDistanceKm: z.number().positive('Max distance must be positive').optional(),
   isActive: z.boolean().optional(),
 });

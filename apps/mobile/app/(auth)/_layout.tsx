@@ -9,12 +9,12 @@ import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';
 
 export default function AuthLayout() {
   const router = useRouter();
-  const { user, loading } = useAuthContext();
+  const { user, isLoading } = useAuthContext();
   const hasRedirected = useRef(false);
 
   // Redirect authenticated users away from auth screens
   useEffect(() => {
-    if (loading || hasRedirected.current) return;
+    if (isLoading || hasRedirected.current) return;
 
     if (user) {
       const userRole = getUserRole(user);
@@ -23,7 +23,7 @@ export default function AuthLayout() {
       hasRedirected.current = true;
       router.replace(defaultPath as any);
     }
-  }, [user, loading, router]);
+  }, [user, isLoading, router]);
 
   return (
     <>

@@ -108,7 +108,7 @@ export function ReservationForm({
           customerPhone: initialValues?.customerPhone || "",
           customerEmail:
             initialValues?.customerEmail ||
-            user?.primaryEmailAddress?.emailAddress ||
+            // user?.primaryEmailAddress?.emailAddress ||
             undefined,
           partySize: initialValues?.partySize || 2,
           reservationDate: initialValues?.reservationDate

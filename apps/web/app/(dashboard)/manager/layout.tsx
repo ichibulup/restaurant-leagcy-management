@@ -2,7 +2,7 @@
 
 import React, { useEffect, ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/hooks/use-auth-context"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
@@ -16,44 +16,20 @@ import { Copyright } from "@/components/layout/copyright"
 import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
 
 export default function DashboardLayout({ children }: { children: ReactNode } ) {
-  const { user, loading } = useAuth()
+  const { user, isLoading } = useAuthContext()
   const pathname = usePathname()
   const router = useRouter()
-  const debug = typeof window !== 'undefined' && process.env.NEXT_PUBLIC_DEBUG_AUTH === 'true'
   
   // Redirect if not authenticated (but don't show loading to prevent hydration mismatch)
   useEffect(() => {
-    if (!loading && !user && !debug) {
+    if (!isLoading && !user) {
       // router.push('/sign-in')
     }
-  }, [loading, user, debug])
+  }, [isLoading, user])
   
   // Tạo breadcrumbs sử dụng utility function
   const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
 
-  // If debug bypass is on and no real user, provide a fake user for rendering
-  const effectiveUser = user ?? (debug ? {
-    id: 'debug-user',
-    email: 'debug@example.com',
-    user_metadata: { full_name: 'Debug User', avatar_url: undefined, picture: undefined },
-    app_metadata: { userRole: 'manager' }
-  } as any : null)
-  
-  // const { data: access, isLoading: accessLoading } = useCheckAccessQuery('/manager');
-  //
-  // useEffect(() => {
-  //   if (!accessLoading && access && !access.allowed) {
-  //     // Nếu chưa đăng nhập -> chuyển sign-in, nếu thiếu role -> forbidden
-  //     if (access.reason === 'UNAUTHENTICATED') router.replace('/sign-in');
-  //     else router.replace('/'); // hoặc '/forbidden'
-  //   }
-  // }, [accessLoading, access, router]);
-  //
-  // if (accessLoading || (access && !access.allowed)) {
-  //   return <div className="p-6 text-sm text-muted-foreground">Checking access...</div>;
-  // }
-  const userRole = getUserRole(effectiveUser)
-  
   return (
     <SidebarProvider>
       <AppSidebar

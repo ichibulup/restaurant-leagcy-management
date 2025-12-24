@@ -15,6 +15,7 @@ import {
   UpdateCartItemOptionSchema,
   CartItemOptionQuerySchema,
 } from '@/schemas/marketplace';
+import { checkOrganizationExists, checkUserExists } from "@/services/helper";
 
 // ============================================================================
 // RETAIL PRODUCT CONTROLLERS
@@ -228,6 +229,17 @@ export const createCart = async (req: Request, res: Response) => {
         success: false,
         message: 'Validation failed',
         errors: validation.error.issues,
+      });
+    }
+
+    const validatedData = validation.data
+
+    const userExists = await checkUserExists(validatedData.userId);
+
+    if (!userExists) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       });
     }
 
@@ -615,6 +627,7 @@ export const deleteCartItem = async (req: Request, res: Response) => {
 
 /**
  * Add item to cart (with duplicate detection)
+ * Auto-creates cart if it doesn't exist
  * @route POST /api/marketplace/cart-items/add
  */
 export const addToCart = async (req: Request, res: Response) => {
@@ -635,7 +648,18 @@ export const addToCart = async (req: Request, res: Response) => {
       });
     }
 
-    const cartItem = await marketplaceService.addToCart(validation.data);
+    // Extract userId from request (from auth middleware or body)
+    const userId = (req as any).user?.id || req.body.userId;
+    const restaurantId = req.body.restaurantId;
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'User ID is required to add items to cart',
+      });
+    }
+
+    const cartItem = await marketplaceService.addToCart(validation.data, userId, restaurantId);
 
     res.status(201).json({
       success: true,

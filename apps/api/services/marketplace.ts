@@ -1,5 +1,5 @@
 import { Prisma } from '@/prisma/generated/client';
-import type {
+import {
   CreateRetailProduct,
   UpdateRetailProduct,
   RetailProductQuery,
@@ -14,25 +14,7 @@ import type {
   CartItemOptionQuery,
 } from '@/schemas/marketplace';
 import { prisma } from '@/lib/prisma';
-
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-
-/**
- * Check if user exists
- */
-const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    return !!user;
-  } catch (error) {
-    return false;
-  }
-};
+import { checkUserExists } from '@/services/helper'
 
 /**
  * Recalculate cart totals based on items
@@ -364,20 +346,20 @@ export const deleteRetailProduct = async (id: string) => {
  */
 export const createCart = async (data: CreateCart) => {
   try {
-    const userExists = await checkUserExists(data.userId);
-    if (!userExists) {
-      throw new Error('User not found');
-    }
+    // const userExists = await checkUserExists(data.userId);
+    // if (!userExists) {
+    //   throw new Error('User not found');
+    // }
 
-    if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
-        where: { id: data.restaurantId },
-        select: { id: true },
-      });
-      if (!restaurant) {
-        throw new Error('Restaurant not found');
-      }
-    }
+    // if (data.restaurantId) {
+    //   const restaurant = await prisma.restaurant.findUnique({
+    //     where: { id: data.restaurantId },
+    //     select: { id: true },
+    //   });
+    //   if (!restaurant) {
+    //     throw new Error('Restaurant not found');
+    //   }
+    // }
 
     const cart = await prisma.cart.create({
       data: {
@@ -456,7 +438,7 @@ export const getCarts = async (query: CartQuery) => {
 
     if (userId) where.userId = userId;
     if (restaurantId) where.restaurantId = restaurantId;
-    if (sessionId) where.sessionId = sessionId;
+    // if (sessionId) where.sessionId = sessionId;
 
     if (hasItems !== undefined) {
       if (hasItems) {
@@ -857,9 +839,37 @@ export const deleteCartItem = async (id: string) => {
  * Add item to cart with duplicate detection
  * If item already exists in cart, increment quantity
  * Otherwise create new cart item
+ * AUTO-CREATE CART if it doesn't exist
  */
-export const addToCart = async (data: CreateCartItem) => {
+export const addToCart = async (data: CreateCartItem, userId?: string, restaurantId?: string) => {
   try {
+    // Auto-create cart if it doesn't exist
+    let cart = await prisma.cart.findUnique({
+      where: { id: data.cartId },
+      select: { id: true },
+    });
+
+    if (!cart && userId) {
+      // Create new cart automatically
+      console.log(`Auto-creating cart with ID: ${data.cartId} for user: ${userId}`);
+      cart = await prisma.cart.create({
+        data: {
+          id: data.cartId,
+          userId,
+          restaurantId: restaurantId,
+          subtotal: new Prisma.Decimal(0),
+          taxAmount: new Prisma.Decimal(0),
+          deliveryFee: new Prisma.Decimal(0),
+          totalAmount: new Prisma.Decimal(0),
+          itemCount: 0,
+        },
+      });
+    }
+
+    if (!cart) {
+      throw new Error('Cart not found and cannot be auto-created without userId');
+    }
+
     // Check for existing cart item with same menuItemId or retailProductId
     const existingItem = await prisma.cartItem.findFirst({
       where: {

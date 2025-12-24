@@ -13,25 +13,9 @@ import type {
   DeviceTokenQuery,
 } from '@/schemas/notification';
 import { prisma } from '@/lib/prisma';
-
-// =========================
-// HELPER FUNCTIONS
-// =========================
-
-/**
- * Check if user exists
- */
-const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    return !!user;
-  } catch (error) {
-    return false;
-  }
-};
+import {
+  checkUserExists,
+} from '@/services/helper'
 
 // =========================
 // NOTIFICATION SERVICES

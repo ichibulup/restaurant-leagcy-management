@@ -2059,6 +2059,7 @@ export const PUBLIC_ROUTES = [
   '/loading',
   '/not-authorized',
   '/under-maintenance',
+  '/menu',
   '/demo',
   '/upload',
   '/api',

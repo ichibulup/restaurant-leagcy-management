@@ -21,7 +21,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { SocialConnections } from '@/components/form/auth/social-connections';
 import { GoogleSignInButton } from '@/components/form/auth/google-button';
 import { AppleSignInButton } from '@/components/form/auth/apple-button';
-import { loginSchema, type LoginInput } from "@/schemas/auth";
+import { loginSchema, LoginInput } from "@/schemas/auth";
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useSyncQuery } from '@/state/api';
 import axios from 'axios';
@@ -44,7 +44,7 @@ export function LoginForm() {
     defaultValues: {
       identifier: "",
       password: "",
-      remember: false,
+      // remember: false,
     },
   });
 
@@ -53,7 +53,8 @@ export function LoginForm() {
     setIsLoading(true);
     setError(null);
 
-    const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
+    const apiUrl = process.env.EXPO_PUBLIC_CALLBACK_URL;
 
     try {
       const { data: { session }, error } = await supabase.auth.signInWithPassword({
@@ -306,7 +307,7 @@ export function SignInForm() {
     defaultValues: {
       identifier: "",
       password: "",
-      remember: false,
+      // remember: false,
     },
   });
 
@@ -434,7 +435,7 @@ export function SignInForm() {
                     onSubmitEditing={() => onSubmit({
                       identifier,
                       password,
-                      remember: false,
+                      // remember: false,
                     })}
                     editable={!isLoading}
                   />
@@ -458,7 +459,7 @@ export function SignInForm() {
                 onPress={() => onSubmit({
                   identifier,
                   password,
-                  remember: false,
+                  // remember: false,
                 })}
                 disabled={isLoading}
               >

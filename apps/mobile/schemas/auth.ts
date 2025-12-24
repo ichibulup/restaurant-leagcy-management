@@ -15,7 +15,7 @@ export const loginSchema = z.object({
   identifier: z.string().min(1, "Identifier is required"),
   password: z.string().min(6),
 });
-// export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export const logoutSchema = z.object({
   accessToken: z.string().min(10).optional(),

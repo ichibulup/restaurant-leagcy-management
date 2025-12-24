@@ -315,8 +315,8 @@ export const createDelivery = async (data: CreateDelivery) => {
         estimatedTimeMin: data.estimatedTimeMin,
         deliveryFee: data.deliveryFee,
         distanceKm: data.distanceKm,
-        destLat: data.destLat,
-        destLng: data.destLng,
+        destinationLatitude: data.destinationLatitude,
+        destinationLongitude: data.destinationLongitude,
         notes: data.notes,
         trackingCode,
         estimatedArrival: data.estimatedArrival,
@@ -571,7 +571,7 @@ export const deleteDelivery = async (id: string) => {
 /**
  * Create a new delivery location
  */
-export const createDeliveryLocation = async (data: CreateDeliveryLocation) => {
+export const createDeliveryLocation = async (data: CreateDeliveryLocation, socketId?: string) => {
   try {
     // Check if delivery exists
     const delivery = await prisma.delivery.findUnique({
@@ -585,11 +585,11 @@ export const createDeliveryLocation = async (data: CreateDeliveryLocation) => {
     const deliveryLocation = await prisma.deliveryLocation.create({
       data: {
         deliveryId: data.deliveryId,
-        lat: data.lat,
-        lng: data.lng,
-        accuracyM: data.accuracyM,
-        headingDeg: data.headingDeg,
-        speedMps: data.speedMps,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        accuracyMeters: data.accuracyMeters,
+        headingDegrees: data.headingDegrees,
+        speedMetersPerSecond: data.speedMetersPerSecond,
         capturedAt: data.capturedAt || new Date(),
       },
       include: {
@@ -597,13 +597,14 @@ export const createDeliveryLocation = async (data: CreateDeliveryLocation) => {
       },
     });
 
-    // Update delivery current location
+    // Update delivery current location and trackingCode
     await prisma.delivery.update({
       where: { id: data.deliveryId },
       data: {
-        currentLat: data.lat,
-        currentLng: data.lng,
+        currentLatitude: data.latitude,
+        currentLongitude: data.longitude,
         lastLocationAt: deliveryLocation.capturedAt,
+        trackingCode: socketId || delivery.trackingCode, // Set trackingCode = socketId
       },
     });
 
@@ -756,7 +757,7 @@ export const createDeliveryZone = async (data: CreateDeliveryZone) => {
         name: data.name,
         polygonGeo: data.polygonGeo,
         deliveryFee: data.deliveryFee,
-        minOrder: data.minOrder,
+        minOrderAmount: data.minOrderAmount,
         maxDistanceKm: data.maxDistanceKm,
         isActive: data.isActive,
       },
@@ -1315,26 +1316,6 @@ export const getDeliveryPerformance = async (query: DeliveryPerformanceQuery) =>
   }
 };
 
-// =========================
-// EXISTENCE CHECK SERVICES
-// =========================
-
-/**
- * Check if user exists
- */
-export const checkUserExists = async (userId: string): Promise<boolean> => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-    return !!user;
-  } catch (error) {
-    console.error('Error checking user existence:', error);
-    return false;
-  }
-};
-
 /**
  * Check if order exists
  */
@@ -1347,22 +1328,6 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
     return !!order;
   } catch (error) {
     console.error('Error checking order existence:', error);
-    return false;
-  }
-};
-
-/**
- * Check if restaurant exists
- */
-export const checkRestaurantExists = async (restaurantId: string): Promise<boolean> => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: { id: true },
-    });
-    return !!restaurant;
-  } catch (error) {
-    console.error('Error checking restaurant existence:', error);
     return false;
   }
 };
