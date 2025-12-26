@@ -2,7 +2,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-
+// import { StripeProvider } from "@stripe/react-stripe-js"
 import { ThemeProvider } from "@/components/provider/theme";
 import { StoreProvider }  from "@/components/provider/store";
 import { ToasterProvider } from "@/components/provider/toaster";

@@ -63,7 +63,6 @@ import {
   useGetAllInventoryItemsQuery,
   useCreateInventoryItemMutation,
   useUpdateInventoryItemMutation,
-  useGetMeQuery,
   // useUpdateStatusInventoryItemMutation,
   // useDeleteHardInventoryItemMutation
 } from "@/state/api"
@@ -100,11 +99,11 @@ import {
 import { formatCurrency } from "@/lib/utils/formatters"
 import { toast } from "sonner"
 import { StatsBox } from "@/components/element/stats-box"
+import Image from "next/image";
 
 export default function IngredientPage() {
   const router = useRouter()
-  const { data: meData } = useGetMeQuery()
-  const organizationId = meData?.dbUser?.organizationId
+  const organizationId = "2c41b63e-4a3f-4e96-bb24-9781786ae2cf"
   const { data: ingredients = [], isLoading, refetch } = useGetAllInventoryItemsQuery()
   const [deleteInventoryItem, { isLoading: isDeleting }] = useDeleteInventoryItemMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -336,14 +335,48 @@ export default function IngredientPage() {
     },
     {
       accessorKey: "supplier",
-      header: "Nhà cung cấp",
+      header: ({ column }) => (
+        // <DataTableColumnHeader column={column} title="Món ăn" />
+        <DataTableSortButton column={column} title="Nhà cung cấp" />
+      ),
       cell: ({ row }) => {
         return (
-          <div className="flex items-center justify-center">
-            {row.original.supplier || "Chưa có"}
+          <div className="flex items-center gap-3">
+            {/*<div className="flex-shrink-0">*/}
+            {/*  {row.original.supplier.logoUrl ? (*/}
+            {/*    <Image*/}
+            {/*      className="h-9 w-9 rounded-md object-cover"*/}
+            {/*      src={row.original.supplier.logoUrl}*/}
+            {/*      alt="avatar"*/}
+            {/*      width={36}*/}
+            {/*      height={36}*/}
+            {/*    />*/}
+            {/*  ) : (*/}
+            {/*    <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">*/}
+            {/*      <span className="text-sm font-medium text-primary">*/}
+            {/*        OR*/}
+            {/*      </span>*/}
+            {/*    </div>*/}
+            {/*  )}*/}
+            {/*</div>*/}
+            {/*<div className="min-w-0 flex-1">*/}
+            {/*  <div className="truncate">*/}
+            {/*    {row.original.supplier.name}*/}
+            {/*  </div>*/}
+            {/*  <div className="truncate text-xs text-muted-foreground">*/}
+            {/*    {row.original.supplier.description}*/}
+            {/*  </div>*/}
+            {/*</div>*/}
           </div>
-        );
+        )
       },
+    //   cell: ({ row }) => {
+    //     return (
+    //       <div className="flex items-center justify-center">
+    //         {row.original.supplier || "Chưa có"}
+    //       </div>
+    //     );
+    //   },
       size: 350,
     },
     {
@@ -521,6 +554,7 @@ export default function IngredientPage() {
         }}
         max="name"
         onCreate={() => router.push("/warehouse/inventory/ingredient/create")}
+        onReload={refetch}
         // isLoading={isLoading}
       />
 

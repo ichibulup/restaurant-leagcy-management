@@ -18,10 +18,11 @@ import {
   Navigation,
   RefreshCcw,
   AlertCircle,
-  Map as MapIcon
+  Map
 } from 'lucide-react-native';
 import { useGetDeliveryOrdersQuery } from '@/state/api';
 import { EmptyState } from '@/components/empty-state';
+import { HeaderDrawer } from '@/components/layout/header';
 
 const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive'> = {
   ASSIGNED: 'secondary',
@@ -120,58 +121,57 @@ export default function DeliveryDashboardScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <>
+      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Quản lý giao hàng" />
+      {/*<View className="flex-1 bg-background">*/}
       {/* Header */}
-      <View className="flex-row items-center justify-between p-4 border-b border-border">
-        <View>
-          <Text className="text-2xl font-bold">Dashboard</Text>
-          <Text className="text-sm text-muted-foreground">Quản lý giao hàng</Text>
-        </View>
-        <Pressable onPress={() => router.push('/(deliver)/map' as any)}>
-          <MapIcon size={24} className="text-primary" />
-        </Pressable>
-      </View>
+      {/*<View className="flex-row items-center justify-between border-b border-border p-4">*/}
+      {/*  <View>*/}
+      {/*    <Text className="text-2xl font-bold">Dashboard</Text>*/}
+      {/*    <Text className="text-sm text-muted-foreground">Quản lý giao hàng</Text>*/}
+      {/*  </View>*/}
+      {/*  <Pressable onPress={() => router.push('/(deliver)/map' as any)}>*/}
+      {/*    <MapIcon size={24} className="text-primary" />*/}
+      {/*  </Pressable>*/}
+      {/*</View>*/}
 
       <ScrollView
         className="flex-1"
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <View className="p-6">
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        <View className="p-4">
           {/* Statistics Cards */}
-          <View className="flex-row flex-wrap mb-4 gap-2">
-            <Card className="flex-1 min-w-[45%]">
-              <CardContent className="pt-4 items-center">
-                <Package size={24} className="text-blue-600 mb-2" />
+          <View className="mb-4 flex-row flex-wrap gap-4">
+            <Card className="min-w-[45%] flex-1">
+              <CardContent className="items-center pt-4">
+                <Package size={24} className="mb-2 text-blue-600" />
                 <Text className="text-2xl font-bold">{statistics.assigned}</Text>
-                <Text className="text-xs text-muted-foreground text-center">Đơn mới</Text>
+                <Text className="text-center text-xs text-muted-foreground">Đơn mới</Text>
               </CardContent>
             </Card>
 
-            <Card className="flex-1 min-w-[45%]">
-              <CardContent className="pt-4 items-center">
-                <Truck size={24} className="text-orange-600 mb-2" />
+            <Card className="min-w-[45%] flex-1">
+              <CardContent className="items-center pt-4">
+                <Truck size={24} className="mb-2 text-orange-600" />
                 <Text className="text-2xl font-bold">{statistics.inProgress}</Text>
-                <Text className="text-xs text-muted-foreground text-center">Đang giao</Text>
+                <Text className="text-center text-xs text-muted-foreground">Đang giao</Text>
               </CardContent>
             </Card>
 
-            <Card className="flex-1 min-w-[45%]">
-              <CardContent className="pt-4 items-center">
-                <CheckCircle size={24} className="text-green-600 mb-2" />
+            <Card className="min-w-[45%] flex-1">
+              <CardContent className="items-center pt-4">
+                <CheckCircle size={24} className="mb-2 text-green-600" />
                 <Text className="text-2xl font-bold">{statistics.completed}</Text>
-                <Text className="text-xs text-muted-foreground text-center">Hoàn thành</Text>
+                <Text className="text-center text-xs text-muted-foreground">Hoàn thành</Text>
               </CardContent>
             </Card>
 
-            <Card className="flex-1 min-w-[45%]">
-              <CardContent className="pt-4 items-center">
-                <DollarSign size={24} className="text-primary mb-2" />
+            <Card className="min-w-[45%] flex-1">
+              <CardContent className="items-center pt-4">
+                <DollarSign size={24} className="mb-2 text-primary" />
                 <Text className="text-lg font-bold">
                   {(statistics.totalEarnings / 1000).toFixed(0)}k
                 </Text>
-                <Text className="text-xs text-muted-foreground text-center">Thu nhập</Text>
+                <Text className="text-center text-xs text-muted-foreground">Thu nhập</Text>
               </CardContent>
             </Card>
           </View>
@@ -181,11 +181,7 @@ export default function DeliveryDashboardScreen() {
             <CardHeader>
               <View className="flex-row items-center justify-between">
                 <CardTitle>Đơn đang giao ({activeDeliveries.length})</CardTitle>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onPress={() => refetch()}
-                >
+                <Button variant="ghost" size="sm" onPress={() => refetch()}>
                   <RefreshCcw size={16} />
                 </Button>
               </View>
@@ -202,17 +198,18 @@ export default function DeliveryDashboardScreen() {
                   {activeDeliveries.map((delivery: any, index: number) => (
                     <React.Fragment key={delivery.deliveryId}>
                       <Pressable
-                        onPress={() => router.push(`/(deliver)/orders/${delivery.order.orderId}` as any)}
-                        className="active:opacity-70"
-                      >
+                        onPress={() =>
+                          router.push(`/(deliver)/orders/${delivery.order.orderId}` as any)
+                        }
+                        className="active:opacity-70">
                         <View className="space-y-3">
                           {/* Header */}
                           <View className="flex-row items-start justify-between">
                             <View className="flex-1">
-                              <Text className="font-semibold text-base">
+                              <Text className="text-base font-semibold">
                                 Đơn #{delivery.order.orderId}
                               </Text>
-                              <Text className="text-xs text-muted-foreground mt-1">
+                              <Text className="mt-1 text-xs text-muted-foreground">
                                 {new Date(delivery.assignedAt).toLocaleString('vi-VN')}
                               </Text>
                             </View>
@@ -223,12 +220,12 @@ export default function DeliveryDashboardScreen() {
 
                           {/* Restaurant Info */}
                           <View className="flex-row items-start">
-                            <MapPin size={16} className="text-muted-foreground mr-2 mt-0.5" />
+                            <MapPin size={16} className="mr-2 mt-0.5 text-muted-foreground" />
                             <View className="flex-1">
                               <Text className="text-sm font-medium">
                                 {delivery.order.restaurant?.name || 'Nhà hàng'}
                               </Text>
-                              <Text className="text-xs text-muted-foreground mt-1">
+                              <Text className="mt-1 text-xs text-muted-foreground">
                                 {delivery.order.restaurant?.address || 'Địa chỉ không có'}
                               </Text>
                             </View>
@@ -236,10 +233,10 @@ export default function DeliveryDashboardScreen() {
 
                           {/* Delivery Address */}
                           <View className="flex-row items-start">
-                            <Navigation size={16} className="text-primary mr-2 mt-0.5" />
+                            <Navigation size={16} className="mr-2 mt-0.5 text-primary" />
                             <View className="flex-1">
                               <Text className="text-sm font-medium">Giao đến</Text>
-                              <Text className="text-xs text-muted-foreground mt-1">
+                              <Text className="mt-1 text-xs text-muted-foreground">
                                 {delivery.order.deliveryAddress || 'Địa chỉ không có'}
                               </Text>
                             </View>
@@ -248,7 +245,7 @@ export default function DeliveryDashboardScreen() {
                           {/* Customer Phone */}
                           {delivery.order.deliveryPhone && (
                             <View className="flex-row items-center">
-                              <Phone size={16} className="text-primary mr-2" />
+                              <Phone size={16} className="mr-2 text-primary" />
                               <Text className="text-sm text-primary">
                                 {delivery.order.deliveryPhone}
                               </Text>
@@ -258,12 +255,11 @@ export default function DeliveryDashboardScreen() {
                           {/* Delivery Fee */}
                           <View className="flex-row items-center justify-between pt-2">
                             <View className="flex-row items-center">
-                              <Clock size={14} className="text-muted-foreground mr-1" />
+                              <Clock size={14} className="mr-1 text-muted-foreground" />
                               <Text className="text-xs text-muted-foreground">
-                                {delivery.estimatedDeliveryTime ? 
-                                  `${delivery.estimatedDeliveryTime} phút` : 
-                                  'Chưa ước tính'
-                                }
+                                {delivery.estimatedDeliveryTime
+                                  ? `${delivery.estimatedDeliveryTime} phút`
+                                  : 'Chưa ước tính'}
                               </Text>
                             </View>
                             <Text className="font-semibold text-primary">
@@ -275,8 +271,7 @@ export default function DeliveryDashboardScreen() {
                           <Button
                             variant={delivery.deliveryStatus === 'ASSIGNED' ? 'default' : 'outline'}
                             size="sm"
-                            className="w-full"
-                          >
+                            className="w-full">
                             <Text>
                               {delivery.deliveryStatus === 'ASSIGNED' && 'Bắt đầu lấy hàng'}
                               {delivery.deliveryStatus === 'PICKED_UP' && 'Đang giao hàng'}
@@ -294,32 +289,31 @@ export default function DeliveryDashboardScreen() {
           </Card>
 
           {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Thao tác nhanh</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <Button 
-                variant="outline" 
-                className="w-full justify-start"
-                onPress={() => router.push('/(deliver)/map' as any)}
-              >
-                <MapIcon size={18} className="mr-2" />
-                <Text>Xem bản đồ</Text>
-              </Button>
+          {/*<Card>*/}
+          {/*  <CardHeader>*/}
+          {/*    <CardTitle>Thao tác nhanh</CardTitle>*/}
+          {/*  </CardHeader>*/}
+          {/*  <CardContent className="space-y-2">*/}
+          {/*    <Button*/}
+          {/*      variant="outline"*/}
+          {/*      className="w-full justify-start"*/}
+          {/*      onPress={() => router.push('/(deliver)/map' as any)}>*/}
+          {/*      <Map size={18} className="mr-2" />*/}
+          {/*      <Text>Xem bản đồ</Text>*/}
+          {/*    </Button>*/}
 
-              <Button 
-                variant="outline" 
-                className="w-full justify-start"
-                onPress={() => router.push('/(customer)/orders' as any)}
-              >
-                <Package size={18} className="mr-2" />
-                <Text>Lịch sử giao hàng</Text>
-              </Button>
-            </CardContent>
-          </Card>
+          {/*    <Button*/}
+          {/*      variant="outline"*/}
+          {/*      className="w-full justify-start"*/}
+          {/*      onPress={() => router.push('/(customer)/orders' as any)}>*/}
+          {/*      <Package size={18} className="mr-2" />*/}
+          {/*      <Text>Lịch sử giao hàng</Text>*/}
+          {/*    </Button>*/}
+          {/*  </CardContent>*/}
+          {/*</Card>*/}
         </View>
       </ScrollView>
-    </SafeAreaView>
+      {/*</View>*/}
+    </>
   );
 }

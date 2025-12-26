@@ -17,6 +17,9 @@ import {
   updateUserActivity as updateUserActivityService,
   updateUserStatus as updateUserStatusService,
   syncUser as syncUserService,
+  resetUser as resetUserService,
+  syncUserDbToAuth as syncUserDbToAuthService,
+  syncUserAuthToDb as syncUserAuthToDbService,
 } from '@/services/user';
 import {
   CreateAddressSchema,
@@ -725,6 +728,152 @@ export async function syncUser(req: Request, res: Response) {
       return res.status(400).json({
         success: false,
         message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * @route POST /user/sync/db-to-auth
+ * @desc Sync user from Database to Supabase Auth
+ * @access Public (called by Next.js API route)
+ */
+export async function syncUserDbToAuth(req: Request, res: Response) {
+  try {
+    // Validate request body
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Request body is required',
+      });
+    }
+
+    const { user } = req.body;
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'User is required',
+      });
+    }
+
+    const result = await syncUserDbToAuthService({ user, session: req.body.session });
+
+    return res.status(200).json({
+      success: true,
+      message: 'User synced DB → Auth successfully',
+      data: result,
+    });
+  } catch (error: any) {
+    console.error('Error in syncUserDbToAuth controller:', error);
+
+    if (error.statusCode === 400 || error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (error.statusCode === 404 || error.status === 404) {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * @route POST /user/sync/auth-to-db
+ * @desc Sync user from Supabase Auth to Database
+ * @access Public (called by Next.js API route)
+ */
+export async function syncUserAuthToDb(req: Request, res: Response) {
+  try {
+    // Validate request body
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Request body is required',
+      });
+    }
+
+    const { user } = req.body;
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'User is required',
+      });
+    }
+
+    const result = await syncUserAuthToDbService({ user, session: req.body.session });
+
+    return res.status(200).json({
+      success: true,
+      message: 'User synced Auth → DB successfully',
+      data: result,
+    });
+  } catch (error: any) {
+    console.error('Error in syncUserAuthToDb controller:', error);
+
+    if (error.statusCode === 400 || error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * @route POST /user/:id/reset
+ * @desc Reset user/app metadata in Supabase Auth
+ * @access Private (Admin)
+ */
+export async function resetUser(req: Request, res: Response) {
+  try {
+    const { id } = req.params;
+
+    if (!id || !validate(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user ID',
+      });
+    }
+
+    const result = await resetUserService(id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'User metadata reset successfully',
+      data: result,
+    });
+  } catch (error: any) {
+    console.error('Error in resetUser controller:', error);
+
+    if (error.statusCode === 404 || error.status === 404) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
       });
     }
 

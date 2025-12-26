@@ -20,6 +20,7 @@ import {
 } from 'lucide-react-native';
 import { useGetOrderByIdQuery } from '@/state/api';
 import { Order, OrderItem } from '@/constants/interfaces';
+import { useTracking } from '@/hooks/use-tracking';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'Chờ xác nhận',
@@ -41,6 +42,27 @@ export default function OrderDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: order, isLoading, error, refetch } = useGetOrderByIdQuery(id);
+  const { setTrackingTarget } = useTracking();
+
+  React.useEffect(() => {
+    if (!order) return;
+
+    const orderTypeValue = typeof order.orderType === 'string'
+      ? order.orderType.toLowerCase()
+      : '';
+
+    if (orderTypeValue !== 'delivery') return;
+
+    const orderId = (order as any)?.id ?? (order as any)?.orderId ?? null;
+    if (!orderId) return;
+
+    const deliveryId =
+      (order as any)?.delivery?.id ??
+      (order as any)?.deliveryId ??
+      null;
+
+    setTrackingTarget({ orderId, deliveryId });
+  }, [order, setTrackingTarget]);
 
   if (isLoading) {
     return (

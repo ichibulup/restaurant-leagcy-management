@@ -20,6 +20,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
+    "@stripe/stripe-js": "^8.6.0",
     "@supabase/postgrest-js": "^2.89.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.89.0",
@@ -49,6 +50,7 @@
     "qrcode": "^1.5.4",
     "sequelize": "^6.37.7",
     "socket.io": "^4.8.3",
+    "stripe": "^20.1.0",
     "svix": "^1.82.0",
     "tsconfig-paths": "^4.2.0",
     "uuid": "^13.0.0",

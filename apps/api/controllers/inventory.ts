@@ -41,52 +41,62 @@ import {
   getWarehouses as getWarehousesService,
   updateWarehouse as updateWarehouseService,
   deleteWarehouse as deleteWarehouseService,
+
+  getAllInventoryItems as getAllInventoryItemsService,
   createInventoryItem as createInventoryItemService,
   getInventoryItemById as getInventoryItemByIdService,
   getInventoryItems as getInventoryItemsService,
   updateInventoryItem as updateInventoryItemService,
   deleteInventoryItem as deleteInventoryItemService,
+
   createInventoryTransaction as createInventoryTransactionService,
   getInventoryTransactionById as getInventoryTransactionByIdService,
   getInventoryTransactions as getInventoryTransactionsService,
   updateInventoryTransaction as updateInventoryTransactionService,
   deleteInventoryTransaction as deleteInventoryTransactionService,
+
   createInventoryBalance as createInventoryBalanceService,
   getInventoryBalanceById as getInventoryBalanceByIdService,
   getInventoryBalances as getInventoryBalancesService,
   updateInventoryBalance as updateInventoryBalanceService,
   deleteInventoryBalance as deleteInventoryBalanceService,
+
   createWarehouseTransfer as createWarehouseTransferService,
   getWarehouseTransferById as getWarehouseTransferByIdService,
   getWarehouseTransfers as getWarehouseTransfersService,
   updateWarehouseTransfer as updateWarehouseTransferService,
   deleteWarehouseTransfer as deleteWarehouseTransferService,
+
   createWarehouseTransferItem as createWarehouseTransferItemService,
   updateWarehouseTransferItem as updateWarehouseTransferItemService,
   deleteWarehouseTransferItem as deleteWarehouseTransferItemService,
+
   createWarehouseReceipt as createWarehouseReceiptService,
   getWarehouseReceiptById as getWarehouseReceiptByIdService,
   getWarehouseReceipts as getWarehouseReceiptsService,
   updateWarehouseReceipt as updateWarehouseReceiptService,
   deleteWarehouseReceipt as deleteWarehouseReceiptService,
+
   createWarehouseReceiptItem as createWarehouseReceiptItemService,
   updateWarehouseReceiptItem as updateWarehouseReceiptItemService,
   deleteWarehouseReceiptItem as deleteWarehouseReceiptItemService,
+
   createWarehouseIssue as createWarehouseIssueService,
   getWarehouseIssueById as getWarehouseIssueByIdService,
   getWarehouseIssues as getWarehouseIssuesService,
   updateWarehouseIssue as updateWarehouseIssueService,
   deleteWarehouseIssue as deleteWarehouseIssueService,
+
   createWarehouseIssueItem as createWarehouseIssueItemService,
   updateWarehouseIssueItem as updateWarehouseIssueItemService,
   deleteWarehouseIssueItem as deleteWarehouseIssueItemService,
+
   bulkUpdateInventoryQuantities as bulkUpdateInventoryQuantitiesService,
   bulkUpdateWarehouseStatus as bulkUpdateWarehouseStatusService,
   getInventoryLowStock as getInventoryLowStockService,
   getInventoryExpiry as getInventoryExpiryService,
   getInventoryValuation as getInventoryValuationService,
   getInventoryMovement as getInventoryMovementService,
-  checkInventoryItemExists,
 } from '@/services/inventory';
 import {
   checkOrganizationExists,
@@ -94,6 +104,7 @@ import {
   checkWarehouseExists,
   checkUserExists,
   checkSupplierExists,
+  checkInventoryItemExists,
 } from '@/services/helper'
 
 // =========================
@@ -300,6 +311,29 @@ export const deleteWarehouse = async (req: Request, res: Response) => {
 // =========================
 // INVENTORY ITEM CONTROLLERS
 // =========================
+
+export async function getAllInventoryItems(
+  req: Request,
+  res: Response,
+) {
+  try {
+    // Validate query parameters
+    const inventoryItems = await getAllInventoryItemsService();
+
+    res.status(200).json({
+      success: true,
+      message: 'Inventory Items retrieved successfully',
+      data: inventoryItems.data,
+      total: inventoryItems.total
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to get Inventory Items';
+    res.status(500).json({
+      success: false,
+      message: errorMessage
+    });
+  }
+}
 
 /**
  * Create a new inventory item

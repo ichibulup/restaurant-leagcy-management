@@ -36,9 +36,9 @@ import { HeaderDrawer } from '@/components/layout/header';
 import { useAuthContext } from "@/components/provider/auth";
 import { ActionTile } from "@/lib/utils/renderers";
 import { useColorScheme } from "nativewind";
-import { useAuth } from "@/hooks/use-auth";
-import { cn } from "@/lib/utils";
 import { AvatarEdit } from "@/components/element/avatar";
+import { cn } from "@/lib/utils";
+import { formatCurrency } from '@/lib/utils/formatters';
 
 // ===================== Mock data =====================
 const recentBookings = [
@@ -48,9 +48,6 @@ const recentBookings = [
 ];
 
 const userStats = { totalBookings: 24, favoriteRestaurants: 8, totalSpent: 12500000, loyaltyPoints: 1250 };
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(amount);
 
 // ===================== Reusables =====================
 const SectionHeader = ({ title, subtitle, actionLabel, onAction }: {
@@ -91,31 +88,33 @@ const StatusBadge = ({ status }: { status: string }) => {
   );
 };
 
-const BookingItem = ({ item }: { item: typeof recentBookings[number] }) => (
+const BookingItem = ({ item }: { item: (typeof recentBookings)[number] }) => (
   <TouchableOpacity className="flex-row gap-3 py-3 active:opacity-90">
     {/* Thumbnail giả lập (có thể thay bằng ảnh nhà hàng) */}
-    <View className="w-12 h-12 rounded-xl bg-muted items-center justify-center">
+    <View className="h-12 w-12 items-center justify-center rounded-xl bg-muted">
       <Text className="text-base">🍽️</Text>
     </View>
 
     <View className="flex-1">
       <View className="flex-row items-center justify-between">
-        <Text className="font-medium text-foreground flex-1 mr-2" numberOfLines={1}>{item.restaurantName}</Text>
+        <Text className="mr-2 flex-1 font-medium text-foreground" numberOfLines={1}>
+          {item.restaurantName}
+        </Text>
         <StatusBadge status={item.status} />
       </View>
 
-      <View className="flex-row items-center mt-1">
-        <Icon as={Calendar} className="size-3.5 mr-1 text-muted-foreground" />
-        <Text className="text-xs text-muted-foreground mr-3">{item.date}</Text>
-        <Icon as={Clock} className="size-3.5 mr-1 text-muted-foreground" />
-        <Text className="text-xs text-muted-foreground mr-3">{item.time}</Text>
-        <Icon as={Users} className="size-3.5 mr-1 text-muted-foreground" />
+      <View className="mt-1 flex-row items-center">
+        <Icon as={Calendar} className="mr-1 size-3.5 text-muted-foreground" />
+        <Text className="mr-3 text-xs text-muted-foreground">{item.date}</Text>
+        <Icon as={Clock} className="mr-1 size-3.5 text-muted-foreground" />
+        <Text className="mr-3 text-xs text-muted-foreground">{item.time}</Text>
+        <Icon as={Users} className="mr-1 size-3.5 text-muted-foreground" />
         <Text className="text-xs text-muted-foreground">{item.guests} người</Text>
       </View>
 
-      {item.status === "completed" && item.total > 0 ? (
-        <View className="flex-row items-center justify-between mt-1.5">
-          <Text className="text-sm font-semibold">{formatCurrency(item.total)}</Text>
+      {item.status === 'completed' && item.total > 0 ? (
+        <View className="mt-1.5 flex-row items-center justify-between">
+          <Text className="text-sm font-semibold">{formatCurrency({ value: item.total })}</Text>
           {item.rating ? (
             <View className="flex-row items-center">
               {Array.from({ length: item.rating }).map((_, i) => (
@@ -130,7 +129,7 @@ const BookingItem = ({ item }: { item: typeof recentBookings[number] }) => (
 );
 
 export default function ProfileScreen() {
-  const { user, signOut, loading } = useAuthContext();
+  const { user, isLoading } = useAuthContext();
   const navigation = useNavigation();
   const [isScrolled, setIsScrolled] = React.useState(false);
 
@@ -150,13 +149,6 @@ export default function ProfileScreen() {
       default:
         return <View className="bg-gray-100 px-2 py-1 rounded-full"><Text className="text-gray-800 text-xs">Chờ xác nhận</Text></View>;
     }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount);
   };
 
   const MenuSection = ({ icon, title, subtitle, onPress, showChevron = true }: {
@@ -334,7 +326,7 @@ export default function ProfileScreen() {
                   <Text className="text-xs text-muted-foreground mt-0.5">Điểm</Text>
                 </View>
                 <View className="items-center">
-                  <Text className="text-sm font-semibold">{formatCurrency(userStats.totalSpent)}</Text>
+                  <Text className="text-sm font-semibold">{formatCurrency({ value: userStats.totalSpent })}</Text>
                   <Text className="text-xs text-muted-foreground mt-0.5">Đã chi</Text>
                 </View>
               </View>
@@ -469,7 +461,7 @@ export default function ProfileScreen() {
                     <Text className="text-xs text-muted-foreground">Yêu thích</Text>
                   </View>
                   <View className="items-center flex-1">
-                    <Text className="text-2xl font-bold text-orange-600 mb-1">{formatCurrency(userStats.totalSpent)}</Text>
+                    <Text className="text-2xl font-bold text-orange-600 mb-1">{formatCurrency({ value: userStats.totalSpent })}</Text>
                     <Text className="text-xs text-muted-foreground">Đã chi tiêu</Text>
                   </View>
                   <View className="items-center flex-1">
@@ -582,7 +574,7 @@ export default function ProfileScreen() {
                     </View>
                     {booking.status === 'completed' && booking.total > 0 && (
                       <View className="flex-row items-center justify-between mt-2">
-                        <Text className="text-sm font-medium">{formatCurrency(booking.total)}</Text>
+                        <Text className="text-sm font-medium">{formatCurrency({ value: booking.total })}</Text>
                         {booking.rating && (
                           <View className="flex-row items-center">
                             {Array.from({ length: booking.rating }).map((_, i) => (
@@ -653,7 +645,7 @@ export default function ProfileScreen() {
                             {getStatusBadge(booking.status)}
                             {booking.total > 0 && (
                               <Text className="text-sm font-medium mt-1 text-foreground">
-                                {formatCurrency(booking.total)}
+                                {formatCurrency({ value: booking.total })}
                               </Text>
                             )}
                           </View>

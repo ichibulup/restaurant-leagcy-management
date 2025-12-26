@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, Home, Menu, SquarePen } from 'lucide-react-native';
 import { useAuthContext } from '@/components/provider/auth';
-import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';
+import { getUserRole, getDefaultPathForRole } from '@/lib/utils/auth-helpers';
 
 export default function AuthLayout() {
   const router = useRouter();

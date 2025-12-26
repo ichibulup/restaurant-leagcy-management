@@ -3,17 +3,16 @@
 import React from "react"
 import { useRouter } from "next/navigation"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
-import { useCreateInventoryItemMutation, useGetMeQuery } from "@/state/api"
+import { useCreateInventoryItemMutation } from "@/state/api"
 import { toast } from "sonner"
 import { ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export default function CreateIngredientPage() {
   const router = useRouter()
-  const { data: meData, isLoading: isLoadingMe } = useGetMeQuery()
   const [createInventoryItem, { isLoading }] = useCreateInventoryItemMutation()
 
-  const organizationId = meData?.dbUser?.organizationId || meData?.dbUser?.organization_id
+  const organizationId = "2c41b63e-4a3f-4e96-bb24-9781786ae2cf"
 
   const handleCreate = async (data: any) => {
     try {
@@ -26,14 +25,6 @@ export default function CreateIngredientPage() {
       console.error("Failed to create ingredient:", error)
       toast.error("Có lỗi xảy ra khi tạo nguyên liệu")
     }
-  }
-
-  if (isLoadingMe) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    )
   }
 
   if (!organizationId) {

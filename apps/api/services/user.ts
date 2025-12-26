@@ -26,6 +26,13 @@ import { httpError } from "@/middlewares/error";
 import { prisma } from '@/lib/prisma';
 import type { Request, Response } from "express";
 import { createAdministrator } from "@/lib/supabase/admin";
+import {
+  buildAppMetadataFromDB,
+  buildUserMetadataFromDBFull,
+  getUserOrgRestaurant,
+  mapProvider,
+  normalizeEmail,
+} from "@/lib/utils/formatters";
 import jwt from "jsonwebtoken";
 import {
   checkUserExists
@@ -218,109 +225,6 @@ export async function syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
     // Để service/controller phía trên bắt
     throw err;
   }
-}
-
-function mapProvider(p?: string): AuthProvider | null {
-  if (!p) return null;
-  const v = p.toLowerCase();
-  if (v.includes("google")) return "google";
-  if (v.includes("facebook")) return "facebook";
-  if (v.includes("microsoft") || v === "azure") return "microsoft";
-  if (v.includes("apple")) return "apple";
-  if (v === "email") return "email";
-  if (v === "phone") return "phone";
-  return null;
-}
-
-function normalizeEmail(email: string): string {
-  return email.toLowerCase().trim();
-}
-
-/**
- * Convert camelCase to snake_case
- */
-function camelToSnakeCase(str: string): string {
-  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
-}
-
-/**
- * Sync all DB fields to Supabase user_metadata in snake_case
- * Excludes: id, email, phone, created_at, confirmed_at, last_sign_in_at, updated_at
- */
-function buildUserMetadataFromDB(dbUser: any): Record<string, any> {
-  const reservedFields = new Set([
-    'id',
-    'supabaseUserId', // Already in id
-    'email',
-    'emailNormalized',
-    'emailVerifiedAt', // Should use email_verified_at if needed
-    'phone',
-    'phoneCode',
-    'phoneNumber',
-    'createdAt',
-    'updatedAt',
-    'publicMetadata',
-    'privateMetadata',
-    'externalAccounts',
-    'locked',
-    'lockoutExpiresInSeconds',
-    'deleteSelfEnabled',
-  ]);
-
-  const metadata: Record<string, any> = {};
-
-  // Convert all fields to snake_case and add to metadata
-  for (const [key, value] of Object.entries(dbUser)) {
-    if (reservedFields.has(key) || value === null || value === undefined) {
-      continue;
-    }
-
-    const snakeKey = camelToSnakeCase(key);
-    
-    // Handle specific conversions
-    if (key === 'emailVerifiedAt') {
-      metadata['email_verified_at'] = value;
-    } else if (key === 'phoneVerifiedAt') {
-      metadata['phone_verified_at'] = value;
-    } else if (key === 'dateOfBirth') {
-      metadata['date_of_birth'] = value;
-    } else if (key === 'lastSignInAt') {
-      metadata['last_sign_in_at'] = value;
-    } else if (key === 'lastProvider') {
-      metadata['last_provider'] = value;
-    } else if (key === 'avatarUrl') {
-      metadata['avatar_url'] = value;
-    } else if (key === 'activityStatus') {
-      metadata['activity_status'] = value;
-    } else if (key === 'isOnline') {
-      metadata['is_online'] = value;
-    } else if (key === 'totalOrders') {
-      metadata['total_orders'] = value;
-    } else if (key === 'totalSpent') {
-      metadata['total_spent'] = value?.toString?.() || value;
-    } else if (key === 'loyaltyPoints') {
-      metadata['loyalty_points'] = value;
-    } else if (key === 'lastActivityAt') {
-      metadata['last_activity_at'] = value;
-    } else if (key === 'lastSeenAt') {
-      metadata['last_seen_at'] = value;
-    } else if (key === 'firstName') {
-      metadata['first_name'] = value;
-    } else if (key === 'lastName') {
-      metadata['last_name'] = value;
-    } else if (key === 'fullName') {
-      metadata['name'] = value;
-      // metadata['full_name'] = value;
-    } else if (typeof value === 'object' && !Array.isArray(value)) {
-      // Skip complex objects
-      continue;
-    } else {
-      // Generic conversion for other fields
-      metadata[snakeKey] = value;
-    }
-  }
-
-  return metadata;
 }
 
 /**
@@ -617,7 +521,30 @@ export async function updateUser(id: string, data: {
   unsafeMetadata?: any;
 }) {
   try {
-    // Check if user exists
+    const admin = createAdministrator();
+    let supabaseUser: SupaUser | null = null;
+
+    const preSyncUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, supabaseUserId: true },
+    });
+    const supabaseLookupId = preSyncUser?.supabaseUserId ?? id;
+
+    try {
+      const { data: supabaseData, error: supabaseError } =
+        await admin.auth.admin.getUserById(supabaseLookupId);
+      if (supabaseError) {
+        throw supabaseError;
+      }
+      supabaseUser = supabaseData?.user ?? null;
+      if (supabaseUser) {
+        await syncFromSupabase(supabaseUser);
+      }
+    } catch (error) {
+      console.warn(`⚠️ Failed to sync Supabase → DB for user ${id}:`, error);
+    }
+
+    // Check if user exists (after potential Supabase sync)
     const existingUser = await prisma.user.findUnique({
       where: { id },
     });
@@ -663,6 +590,62 @@ export async function updateUser(id: string, data: {
       where: { id },
       data: updateData,
     });
+
+    try {
+      const userRelations = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: {
+          organizationsOwned: {
+            select: { id: true, name: true, logoUrl: true },
+          },
+          organizationMemberships: {
+            select: {
+              organization: { select: { id: true, name: true, logoUrl: true } },
+            },
+          },
+          restaurantsManaged: {
+            select: { id: true, name: true, logoUrl: true },
+          },
+          restaurantStaffRoles: {
+            select: {
+              restaurant: { select: { id: true, name: true, logoUrl: true } },
+            },
+          },
+        },
+      });
+
+      const organization =
+        userRelations?.organizationsOwned?.[0] ??
+        userRelations?.organizationMemberships?.[0]?.organization ??
+        null;
+      const restaurant =
+        userRelations?.restaurantsManaged?.[0] ??
+        userRelations?.restaurantStaffRoles?.[0]?.restaurant ??
+        null;
+
+      const appMetadata = buildAppMetadataFromDB({
+        user,
+        organization,
+        restaurant,
+      });
+      const userMetadata = buildUserMetadataFromDBFull(user as any);
+      const mergedAppMetadata = {
+        ...(supabaseUser?.app_metadata ?? {}),
+        ...appMetadata,
+      };
+      const mergedUserMetadata = {
+        ...(supabaseUser?.user_metadata ?? {}),
+        ...userMetadata,
+      };
+
+      const supabaseId = user.supabaseUserId ?? user.id;
+      await admin.auth.admin.updateUserById(supabaseId, {
+        app_metadata: mergedAppMetadata,
+        user_metadata: mergedUserMetadata,
+      });
+    } catch (error) {
+      console.warn(`⚠️ Failed to sync DB → Supabase for user ${id}:`, error);
+    }
 
     return user;
   } catch (error) {
@@ -820,10 +803,249 @@ export async function deleteUser(id: string) {
 }
 
 /**
+ * Sync User from Database to Supabase Auth
+ */
+export async function syncUserDbToAuth(input: unknown) {
+  try {
+    const { user } = input as { user: any; session?: any };
+
+    if (!user) {
+      throw httpError(400, "User is required");
+    }
+
+    const admin = createAdministrator();
+    const lookupId = user.id as string | undefined;
+
+    if (!lookupId) {
+      throw httpError(400, "User ID is required");
+    }
+
+    const existingDbUser =
+      (await prisma.user.findUnique({ where: { id: lookupId } })) ??
+      (await prisma.user.findFirst({ where: { supabaseUserId: lookupId } }));
+
+    if (!existingDbUser) {
+      throw httpError(404, "User not found");
+    }
+
+    const { organization, restaurant } = await getUserOrgRestaurant(existingDbUser.id);
+    const userMetadata = buildUserMetadataFromDBFull(existingDbUser as any);
+    const appMetadata = buildAppMetadataFromDB({
+      user: existingDbUser,
+      organization,
+      restaurant,
+    });
+
+    await admin.auth.admin.updateUserById(existingDbUser.supabaseUserId ?? lookupId, {
+      user_metadata: userMetadata,
+      app_metadata: appMetadata,
+    });
+
+    console.log(`✅ Synced DB → Auth metadata for user ${existingDbUser.id}`);
+
+    return {
+      success: true,
+      message: 'User synced DB → Auth successfully',
+      userId: existingDbUser.id,
+    };
+  } catch (error) {
+    console.error('Error in syncUserDbToAuth service:', error);
+    throw error;
+  }
+}
+
+/**
+ * Sync User from Supabase Auth to Database
+ */
+export async function syncUserAuthToDb(input: unknown) {
+  try {
+    const { user } = input as { user: any; session?: any };
+
+    if (!user) {
+      throw httpError(400, "User is required");
+    }
+
+    const u = syncFromSupabaseSchema.parse(user);
+
+    const existingDbUser = await prisma.user.findUnique({
+      where: { id: u.id },
+      select: { id: true, privateMetadata: true },
+    });
+
+    // Email
+    const emailRaw = u.email ?? u.user_metadata?.email;
+    const email = emailRaw ?? `unknown+${u.id}@example.local`;
+    const emailNormalized = normalizeEmail(email);
+    const emailVerifiedAt = u.email_confirmed_at ? new Date(u.email_confirmed_at) : null;
+
+    // Name fields
+    const firstName = u.user_metadata?.first_name || null;
+    const lastName = u.user_metadata?.last_name || null;
+    const fullName =
+      u.user_metadata?.full_name ||
+      u.user_metadata?.name ||
+      [firstName, lastName].filter(Boolean).join(" ") ||
+      null;
+
+    // Username
+    const username =
+      u.user_metadata?.preferred_username ||
+      u.user_metadata?.username ||
+      null;
+
+    // Avatar
+    const avatarUrl =
+      u.user_metadata?.avatar_url ||
+      u.user_metadata?.picture ||
+      null;
+
+    // Phone
+    const phoneNumber = u.phone || u.user_metadata?.phone_number || null;
+    const phoneCode = u.user_metadata?.phone_code || null;
+    const phoneVerifiedAt = u.user_metadata?.phone_verified_at
+      ? new Date(u.user_metadata.phone_verified_at)
+      : null;
+
+    // Personal info
+    const dateOfBirth = u.user_metadata?.date_of_birth
+      ? new Date(u.user_metadata.date_of_birth)
+      : null;
+    const gender = u.user_metadata?.gender || null;
+
+    // Activity
+    const lastSignInAt = u.last_sign_in_at ? new Date(u.last_sign_in_at) : new Date();
+
+    // Auth providers
+    const lastProvider = mapProvider(
+      (u.app_metadata?.provider as string | undefined) ??
+      (u.user_metadata?.provider as string | undefined)
+    );
+
+    const providersSet = new Set<AuthProvider>();
+    if (Array.isArray(u.identities)) {
+      for (const ident of u.identities) {
+        const provider = mapProvider(ident.provider);
+        if (provider) providersSet.add(provider);
+      }
+    }
+    if (lastProvider) providersSet.add(lastProvider);
+    const providers = Array.from(providersSet);
+
+    // Prepare metadata
+    const publicMetadata = u.user_metadata ?? {};
+    const privateMetadata = {
+      ...(existingDbUser?.privateMetadata as any || {}),
+    };
+    const externalAccounts = u.identities ? { identities: u.identities } : undefined;
+
+    // === Upsert user to database ===
+    const dbUser = await prisma.user.upsert({
+      where: { id: u.id },
+      create: {
+        // === CREATE: New user ===
+        // Primary keys
+        id: u.id,
+        supabaseUserId: u.id,
+
+        // Email (required)
+        email,
+        emailNormalized,
+        emailVerifiedAt,
+
+        // Name
+        firstName,
+        lastName,
+        fullName,
+        username,
+
+        // Contact
+        phoneNumber,
+        phoneCode,
+        phoneVerifiedAt,
+
+        // Profile
+        avatarUrl,
+        dateOfBirth,
+        gender,
+
+        // Auth providers
+        providers,
+        lastProvider,
+
+        // Activity
+        lastSignInAt,
+
+        // Metadata
+        publicMetadata,
+        privateMetadata,
+        externalAccounts,
+
+        // === DB-specific fields (defaults for new users) ===
+        role: UserRole.customer,
+        status: "active" as any,
+        activityStatus: "available" as any,
+        isOnline: false,
+        loyaltyPoints: 0,
+        totalOrders: 0,
+        totalSpent: 0,
+      },
+      update: {
+        // === UPDATE: Existing user - only update Supabase Auth fields ===
+        supabaseUserId: u.id,
+
+        // Email
+        email,
+        emailNormalized,
+        emailVerifiedAt,
+
+        // Name
+        firstName,
+        lastName,
+        fullName,
+        username,
+
+        // Contact
+        phoneNumber,
+        phoneCode,
+        phoneVerifiedAt,
+
+        // Profile
+        avatarUrl,
+        dateOfBirth,
+        gender,
+
+        // Auth providers
+        providers: { set: providers },
+        lastProvider,
+
+        // Activity
+        lastSignInAt,
+
+        // Metadata
+        publicMetadata,
+        privateMetadata,
+        externalAccounts,
+      },
+    });
+
+    console.log(`✅ Synced Auth → DB for user ${dbUser.id}`);
+
+    return {
+      success: true,
+      message: 'User synced Auth → DB successfully',
+      userId: dbUser.id,
+    };
+  } catch (error) {
+    console.error('Error in syncUserAuthToDb service:', error);
+    throw error;
+  }
+}
+
+/**
  * Sync User from Supabase Auth to Database
  * - Syncs all Supabase Auth fields to corresponding DB fields
  * - Preserves DB-specific fields (role, status, loyaltyPoints, etc.)
- * - Updates app_metadata.userRole in Supabase for JWT claims
+ * - Updates app_metadata with organization_id and restaurant_id
  * 
  * Complete standalone implementation without using User.syncFromSupabase
  */
@@ -844,10 +1066,18 @@ export async function syncUser(input: unknown) {
 
     if (existingDbUser) {
       try {
-        const userMetadata = buildUserMetadataFromDB(existingDbUser);
-        await admin.auth.admin.updateUserById(user.id, {
-          user_metadata: userMetadata,
-          app_metadata: {},
+        const { organization, restaurant } = await getUserOrgRestaurant(existingDbUser.id);
+        const userMetadata = buildUserMetadataFromDBFull(existingDbUser as any);
+        const appMetadata = buildAppMetadataFromDB({
+          user: existingDbUser,
+          organization,
+          restaurant,
+        });
+        const mergedUserMetadata = userMetadata;
+
+        await admin.auth.admin.updateUserById(existingDbUser.supabaseUserId ?? user.id, {
+          user_metadata: mergedUserMetadata,
+          app_metadata: appMetadata,
         });
         console.log(`✅ Synced DB → Auth metadata for user ${user.id}`);
       } catch (error) {
@@ -1025,10 +1255,19 @@ export async function syncUser(input: unknown) {
 
     // === STEP 3: Sync final state DB → Auth again ===
     try {
-      const finalMetadata = buildUserMetadataFromDB(dbUser);
-      await admin.auth.admin.updateUserById(dbUser.id, {
-        user_metadata: finalMetadata,
-        app_metadata: {},
+      const { organization, restaurant } = await getUserOrgRestaurant(dbUser.id);
+      const finalMetadata = buildUserMetadataFromDBFull(dbUser as any);
+      const finalAppMetadata = buildAppMetadataFromDB({
+        user: dbUser,
+        organization,
+        restaurant,
+      });
+      const mergedFinalUserMetadata = finalMetadata;
+      const supabaseId = dbUser.supabaseUserId ?? u.id;
+
+      await admin.auth.admin.updateUserById(supabaseId, {
+        user_metadata: mergedFinalUserMetadata,
+        app_metadata: finalAppMetadata,
       });
       console.log(`✅ Synced final DB → Auth metadata for user ${dbUser.id}`);
     } catch (metadataError) {
@@ -1042,6 +1281,57 @@ export async function syncUser(input: unknown) {
     };
   } catch (error: any) {
     console.error('❌ Error syncing user:', error);
+    throw error;
+  }
+}
+
+/**
+ * Reset Supabase user/app metadata to null
+ */
+export async function resetUser(id: string) {
+  try {
+    const admin = createAdministrator();
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, supabaseUserId: true },
+    });
+
+    let supabaseId = id;
+
+    if (dbUser?.supabaseUserId) {
+      supabaseId = dbUser.supabaseUserId;
+    } else if (dbUser?.id) {
+      supabaseId = dbUser.id;
+    } else {
+      const lookupUser = await prisma.user.findFirst({
+        where: { supabaseUserId: id },
+        select: { id: true, supabaseUserId: true },
+      });
+
+      if (lookupUser?.supabaseUserId) {
+        supabaseId = lookupUser.supabaseUserId;
+      } else if (lookupUser?.id) {
+        supabaseId = lookupUser.id;
+      }
+    }
+
+    const { data, error } = await admin.auth.admin.updateUserById(supabaseId, {
+      app_metadata: null as any,
+      user_metadata: null as any,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return {
+      success: true,
+      userId: supabaseId,
+      data,
+    };
+  } catch (error) {
+    console.error('Error in resetUser service:', error);
     throw error;
   }
 }

@@ -14,7 +14,7 @@ import {
   DrawerActions
 } from '@react-navigation/native';
 
-import { Drawer } from '@/components/element/drawer';
+import { Drawer, DrawerGuestContent } from 'components/layout/drawer';
 import { HapticTab } from '@/components/element/haptic-tab';
 import { HeaderStack } from '@/components/layout/header';
 // import TabBarBackground from '@/components/element/tab-bar-background';
@@ -26,7 +26,6 @@ import { THEME } from '@/lib/color';
 import { useColorScheme } from 'nativewind';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
-import { DrawerGuestContent } from '@/components/element/drawer-content';
 import {
   Home,
   Menu,
@@ -80,59 +79,6 @@ function DrawerComponent() {
 
   return (
     <>
-      {/*<View className="bg-background pt-16 pb-4 px-4 border-b border-border">*/}
-      {/*  /!* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> *!/*/}
-      {/*  <View className="flex-row items-center gap-3">*/}
-      {/*    /!*<TouchableOpacity*!/*/}
-      {/*    /!*  onPress={toggleDrawer}*!/*/}
-      {/*    /!*  // activeOpacity={0.7}*!/*/}
-      {/*    /!*  // className=""*!/*/}
-      {/*    /!*>*!/*/}
-      {/*    /!*  <Icon as={Menu} color="white" size={24} />*!/*/}
-      {/*    /!*</TouchableOpacity>*!/*/}
-      {/*    <Button*/}
-      {/*      onPress={toggleDrawer}*/}
-      {/*      size="icon"*/}
-      {/*      variant="ghost"*/}
-      {/*      className="rounded-full p-4"*/}
-      {/*    >*/}
-      {/*      <Icon*/}
-      {/*        as={Menu}*/}
-      {/*        className="size-6"*/}
-      {/*      />*/}
-      {/*    </Button>*/}
-      {/*    <View className='flex-1'>*/}
-      {/*      /!*{children}*!/*/}
-      {/*    </View>*/}
-      {/*    <Button*/}
-      {/*      // onPress={iconRightAction}*/}
-      {/*      size="icon"*/}
-      {/*      variant="ghost"*/}
-      {/*      className="rounded-full p-4"*/}
-      {/*    >*/}
-      {/*      <Icon*/}
-      {/*        as={Search}*/}
-      {/*        className="size-6"*/}
-      {/*      />*/}
-      {/*    </Button>*/}
-      {/*  </View>*/}
-      {/*</View>*/}
-
-      {/*<Stack.Screen*/}
-      {/*  options={{*/}
-
-      {/*  }}*/}
-      {/*/>*/}
-      {/*<HeaderStack*/}
-      {/*  position="sides"*/}
-      {/*  iconLeft={Menu}*/}
-      {/*  iconLeftAction={toggleDrawer}*/}
-      {/*  iconRight={Search}*/}
-      {/*  iconRightAction={() => console.log('Search')}*/}
-      {/*>*/}
-      {/*  <View className="flex-1"></View>*/}
-      {/*</HeaderStack>*/}
-
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: THEME[colorScheme ?? 'light'].professionalMain,
@@ -160,16 +106,6 @@ function DrawerComponent() {
             // padding: 10
             // marginBottom: 16
           },
-          // tabBarStyle: Platform.select({
-          //   ios: {
-          //     // Use a transparent background on iOS to show the blur effect
-          //     // position: 'absolute',
-          //     // paddingBottom: 34, // Add padding for iPhone home indicator
-          //   },
-          //   default: {
-          //     // paddingBottom: 10,
-          //   },
-          // }),
         }}>
         <Tabs.Screen
           name="guest"
@@ -191,17 +127,17 @@ function DrawerComponent() {
           }}
         />
         <Tabs.Screen
-          name="restaurant-list"
-          options={{
-            title: 'Nhà hàng',
-            tabBarIcon: ({ color }) => <Icon as={Building2} color={color} size={24} />,
-          }}
-        />
-        <Tabs.Screen
           name="menu-list"
           options={{
             title: 'Thực đơn',
             tabBarIcon: ({ color }) => <Icon as={Newspaper} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="restaurant-list"
+          options={{
+            title: 'Nhà hàng',
+            tabBarIcon: ({ color }) => <Icon as={Building2} color={color} size={24} />,
           }}
         />
         <Tabs.Screen
@@ -222,33 +158,5 @@ function DrawerComponent() {
         />
       </Tabs>
     </>
-  );
-}
-
-export function TabLayout0() {
-  const colorScheme = useColorScheme();
-
-  return (
-    <Tabs
-      screenOptions={{
-        // tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <Icon as={Home} size={26} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <Icon as={User} size={26} color={color} />,
-        }}
-      />
-    </Tabs>
   );
 }

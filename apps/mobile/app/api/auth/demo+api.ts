@@ -1,5 +1,6 @@
 import { createServer } from '@/lib/supabase/server'
 import axios from 'axios'
+import pc from 'picocolors'
 
 export async function POST(request: Request) {
   try {
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
         { status: 401 }
       )
     }
+
 
     // Set the auth header for this request
     const token = authHeader.replace('Bearer ', '')

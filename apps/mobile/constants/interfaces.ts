@@ -6,27 +6,22 @@ export interface UserDataColumnShortly {
   id: string;
   username: string;
   email: string;
-  full_name: string;
-  phone_number: string;
-  avatar_url: string;
-  clerk_id: string;
-  // loyalty_points: string
-  // total_orders: string
-  // total_spent: string
 }
 
 export interface OrganizationShortly {
   id: string;
   name: string;
-  code: string;
+  code?: string;
   logoUrl?: string;
   description?: string;
 }
 
-export interface RestaurantDataColumnShortly {
+export interface RestaurantShortly {
   id: string;
   name: string;
-  code: string;
+  code?: string;
+  logoUrl?: string;
+  description?: string;
 }
 
 export interface CategoryShortly {
@@ -84,7 +79,7 @@ export interface TableDataColumnShortly {
   location: string | null;
   // status: string | number | null
   // qr_code: string | number | null
-  restaurants: RestaurantDataColumnShortly;
+  restaurant: RestaurantShortly;
 }
 
 // ============================================================================
@@ -179,7 +174,7 @@ export interface IngredientDataColumn {
   supplier: string | null;
   unitCost: number | undefined;
   // unit_cost: string | number | null
-  restaurants: RestaurantDataColumnShortly;
+  restaurant: RestaurantShortly;
   transactions: [] | null;
   recipeIngredients?: IngredientDataColumnShortly[];
   _count?: {
@@ -198,7 +193,7 @@ export interface TableDataColumn {
   qrCode: string | number | null;
   createdAt: string | number | null;
   updatedAt: string | Date;
-  restaurants: RestaurantDataColumnShortly;
+  restaurant: RestaurantShortly;
   _count: {
     reservations: number;
     tableOrders: number;

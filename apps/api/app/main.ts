@@ -382,10 +382,10 @@ CHANNELS.forEach((table) => {
 });
 
 wss.on("connection", (ws, req) => {
-  console.log(` ${pc.green(`✓`)} WebSocket client connected`);
+  console.log(`${pc.green(`✓`)} WebSocket client connected`);
 
   ws.on("message", (msg: any) => {
-    // console.log(` ${pc.green(`✓`)} WebSocket connected`);
+    // console.log(`${pc.green(`✓`)} WebSocket connected`);
     ws.send(msg);
     console.log(msg)
   })
@@ -393,7 +393,7 @@ wss.on("connection", (ws, req) => {
   // gửi message xác nhận
   ws.send(JSON.stringify({ type: "connected", timestamp: Date.now() }));
 
-  ws.on("close", () => console.log(` ${pc.red(`⨯`)} WebSocket client disconnected`));
+  ws.on("close", () => console.log(`${pc.red(`⨯`)} WebSocket client disconnected`));
 });
 
 // ================================
@@ -412,26 +412,26 @@ async function start() {
       const startTime = timer;
       const readyTime = Date.now() - startTime;
       const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
-      // console.log(` ${pc.blue(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
-      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`)
+      // console.log(`${pc.blue(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
+      console.log(`${pc.green(`✓`)} Ready in ${formattedTime}`)
     });
 
   } catch (error) {
-    console.log(` ${pc.red(`⨯`)} Failed to start server:`, error);
+    console.log(`${pc.red(`⨯`)} Failed to start server:`, error);
     process.exit(1);
   }
 };
 
 async function shutdown() {
   console.log("\b")
-  // console.log(`\n ${pc.yellow(`◆`)} received, shutting down gracefully...`);
+  // console.log(`\n${pc.yellow(`◆`)} received, shutting down gracefully...`);
   // console.log('\nSIGTERM or SIGINT signal received: closing HTTP server');
   try {
     wss.on("close", () => {})
     // await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
+    // console.log('Database disconnection skipped for demo');
   } catch (error) {
-    console.log(` ${pc.yellow(`⚠`)} Error connecting database`)
+    console.log(`${pc.yellow(`⚠`)} Error connecting database`)
     // console.error('Error disconnecting database:', error);
   }
   // Remove nodemon started flag file
@@ -443,12 +443,12 @@ async function shutdown() {
 
   server.close(() => {
     process.exit(0);
-    // console.log(` ${pc.green(`✓`)} HTTP server closed`);
+    // console.log(`${pc.green(`✓`)} HTTP server closed`);
   });
 
   // // Give ongoing requests time to complete
   // setTimeout(() => {
-  //   // console.log(` ${pc.yellow(`⚠`)} Forcing shutdown...`);
+  //   // console.log(`${pc.yellow(`⚠`)} Forcing shutdown...`);
   //   process.exit(1);
   // }, 5000); // 10 seconds timeout
 };
@@ -459,12 +459,12 @@ process.on('SIGTERM', shutdown);
 
 // Handle uncaught errors
 // process.on('uncaughtException', (error) => {
-//   console.error(` ${pc.red(`⨯`)} Uncaught Exception:`, error);
+//   console.error(`${pc.red(`⨯`)} Uncaught Exception:`, error);
 //   shutdown('uncaughtException');
 // });
 
 // process.on('unhandledRejection', (reason, promise) => {
-//   console.error(` ${pc.red(`⨯`)} Unhandled Rejection at:`, promise, 'reason:', reason);
+//   console.error(`${pc.red(`⨯`)} Unhandled Rejection at:`, promise, 'reason:', reason);
 // });
 
 // Start the server

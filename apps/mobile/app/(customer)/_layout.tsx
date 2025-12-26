@@ -1,10 +1,10 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from "@/lib/auth-helpers";
+import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from "@/lib/utils/auth-helpers";
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 export default function CustomerLayout() {
-  const { user } = useAuth();
+  const { user } = useAuthContext();
   const router = useRouter();
 
   // Role-based access control
@@ -17,7 +17,7 @@ export default function CustomerLayout() {
         router.replace(redirectPath as any);
       }
     }
-  }, [user]);
+  }, [router, user]);
 
   return (
     <>
