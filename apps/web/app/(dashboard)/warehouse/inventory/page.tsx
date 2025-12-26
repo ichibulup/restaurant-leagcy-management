@@ -64,7 +64,7 @@ import {
   useUpdateInventoryItemMutation,
   // useUpdateStatusInventoryItemMutation,
   useDeleteInventoryItemMutation,
-  useGetMeQuery,
+  // useGetMeQuery,
   // useDeleteHardInventoryItemMutation
 } from "@/state/api"
 import {
@@ -102,8 +102,7 @@ import { formatCurrency } from "@/lib/utils/formatters"
 
 export default function InventoryDashboardPage() {
   const router = useRouter()
-  const { data: meData } = useGetMeQuery()
-  const organizationId = meData?.dbUser?.organizationId || meData?.dbUser?.organization_id
+  const organizationId = "2c41b63e-4a3f-4e96-bb24-9781786ae2cf"
 
   // Mock stats - in a real app these would come from an API
   const statsBoxes: StatsBoxProps[] = [

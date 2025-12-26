@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -13,34 +13,71 @@ import { useTracking } from '@/hooks/use-tracking';
 export default function Tracking() {
   const router = useRouter();
   const navigation = useNavigation();
+  const INITIAL_ZOOM = 14;
   
   // Initialize tracking - userId and role are extracted from auth context inside the hook
   const { latitude, longitude, participantLocations, isConnected, userRole } = useTracking();
 
-  // @ts-ignore
-  const mapRef = useRef<MapView>();
+  const mapRef = useRef<MapView | null>(null);
+  const [isMapReady, setIsMapReady] = useState(false);
+  const initialZoomDone = useRef(false);
+  const seenParticipantIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     navigation.setOptions({})
   }, []);
 
-  useEffect(() => {
-    if (latitude && longitude && mapRef.current) {
-      focusMap()
-    }
-  }, [latitude, longitude]);
+  const fitToParticipants = useCallback(() => {
+    if (!mapRef.current || !isMapReady) return;
 
-  const focusMap = () => {
-    if (!latitude || !longitude || !mapRef.current) return;
+    const coordinates = [];
+    if (latitude != null && longitude != null) {
+      coordinates.push({ latitude, longitude });
+    }
+
+    participantLocations.forEach((participant) => {
+      const lat = parseFloat(participant.latitude);
+      const lng = parseFloat(participant.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        coordinates.push({ latitude: lat, longitude: lng });
+      }
+    });
+
+    if (coordinates.length === 0) return;
+
+    mapRef.current.fitToCoordinates(coordinates, {
+      edgePadding: { top: 120, right: 120, bottom: 120, left: 120 },
+      animated: true,
+    });
+  }, [isMapReady, latitude, longitude, participantLocations]);
+
+  useEffect(() => {
+    if (initialZoomDone.current) return;
+    if (!isMapReady || latitude == null || longitude == null || !mapRef.current) return;
+    if (participantLocations.length > 0) return;
 
     mapRef.current.animateCamera({
       center: {
         latitude,
         longitude,
       },
-      zoom: 16,
-    }, {})
-  }
+      zoom: INITIAL_ZOOM,
+    }, {});
+    initialZoomDone.current = true;
+  }, [isMapReady, latitude, longitude, participantLocations.length]);
+
+  useEffect(() => {
+    if (!participantLocations.length || !isMapReady) return;
+
+    const currentIds = new Set(participantLocations.map((participant) => participant.socketId));
+    const hasNewParticipant = Array.from(currentIds).some((id) => !seenParticipantIds.current.has(id));
+    if (!hasNewParticipant) return;
+
+    // Auto-fit once when a new participant appears; avoid camera jumps on every update.
+    fitToParticipants();
+    initialZoomDone.current = true;
+    seenParticipantIds.current = currentIds;
+  }, [fitToParticipants, isMapReady, participantLocations]);
 
   const locationOfInterest = [
     {
@@ -88,7 +125,7 @@ export default function Tracking() {
             latitude: lat,
             longitude: lng,
           }}
-          pinColor={participant.role === 'delivery' ? '#FF6B6B' : '#4ECDC4'}
+          pinColor={participant.role === 'delivery' ? '#FFD400' : '#4ECDC4'}
           title={participant.role === 'delivery' ? 'Delivery Staff' : 'Customer'}
         >
           <Callout>
@@ -135,7 +172,7 @@ export default function Tracking() {
             </Text>
           </View>
           <Button
-            onPress={focusMap}
+            onPress={fitToParticipants}
             size="icon"
             variant="default"
             className="!bg-white rounded-full p-4 shadow-black/24"
@@ -154,6 +191,7 @@ export default function Tracking() {
             style={{ width: '100%', height: '100%' }}
             provider={PROVIDER_GOOGLE}
             mapType={"standard"}
+            onMapReady={() => setIsMapReady(true)}
             initialRegion={{
               latitude: latitude!,
               longitude: longitude!,
@@ -171,7 +209,7 @@ export default function Tracking() {
                 latitude,
                 longitude,
               }}
-              pinColor={userRole === 'delivery' ? '#FF6B6B' : '#4ECDC4'}
+              pinColor={userRole === 'delivery' ? '#FFD400' : '#4ECDC4'}
               title={userRole === 'delivery' ? 'You (Delivery)' : 'You (Customer)'}
             >
               <Callout>

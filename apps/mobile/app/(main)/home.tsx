@@ -201,28 +201,7 @@ const promotions = [
 
 export default function HomeScreen() {
   const { colorScheme } = useColorScheme();
-  // const { user, signOut, loading } = useAuthContext();
-
-  // console.log('HomeScreen: Auth state:', { 
-  //   hasUser: !!user, 
-  //   userId: user?.id, 
-  //   userEmail: user?.email,
-  //   loading 
-  // });
-  
-  const [searchQuery, setSearchQuery] = useState('');
-  const [cartItemCount, setCartItemCount] = useState(3);
-
-  const {
-    data: menuItems = [],
-    error,
-    isLoading,
-    refetch: refetchMenuItems
-  } = useGetAllMenuItemsQuery();
-
-  const handleCartPress = () => {
-    console.log('Navigate to cart');
-  };
+  const { user, isLoading } = useAuthContext();
 
   const renderRestaurantCard = ({ item }: { item: any }) => (
     <TouchableOpacity className="mr-4" onPress={() => router.push('/')}>
@@ -296,46 +275,19 @@ export default function HomeScreen() {
           onPress={() => router.push('/(shared)/search')}
         />
       </HeaderDrawer>
-      {/*<HeaderStack*/}
-      {/*  position="sides"*/}
-      {/*  iconLeft={Menu}*/}
-      {/*  iconLeftAction={() => router.push('/(test)/home')}*/}
-      {/*  iconRight={ShoppingCart}*/}
-      {/*  iconRightAction={() => router.push('/')}*/}
-      {/*>*/}
-      {/*  <SearchBarHolder*/}
-      {/*    placeholder="Tìm nhà hàng, món ăn..."*/}
-      {/*    onPress={() => router.push('/')}*/}
-      {/*  />*/}
-      {/*</HeaderStack>*/}
-      {/*<HeaderStack*/}
-      {/*  position="sides"*/}
-      {/*  iconLeft={Menu}*/}
-      {/*  iconLeftAction={toggleDrawer}*/}
-      {/*  iconRight={Search}*/}
-      {/*  iconRightAction={() => console.log('Search')}*/}
-      {/*>*/}
-      {/*  <View className="flex-1"></View>*/}
-      {/*</HeaderStack>*/}
       <ScrollView className="flex-1 bg-background">
-        {/* Tiêu đề lớn kiểu iOS 18 */}
-        <View className="px-5 pt-2 pb-4">
-          <Text className="text-4xl font-bold text-foreground tracking-tight">Khám phá</Text>
-          <Text className="text-base text-muted-foreground mt-1">Hương vị Việt Nam đích thực</Text>
-        </View>
-
-        {/* Promotions Banner với thiết kế iOS 18 */}
-        <View className="px-4 mb-8">
-          <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 px-1">
+        <View className="">
+          <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider p-4">
             🎉 Ưu đãi đặc biệt
           </Text>
           <FlatList
+            className="bg-background"
             data={promotions}
             horizontal
             showsHorizontalScrollIndicator={false}
             renderItem={({ item }) => (
-              <TouchableOpacity className="mr-3">
-                <View className={`${item.color} rounded-2xl p-6 w-72 shadow-lg`}>
+              <TouchableOpacity className="ml-4">
+                <View className={`${item.color} rounded-2xl p-6 w-72`}>
                   <Text className="text-white font-bold text-xl mb-2">{item.title}</Text>
                   <Text className="text-white/90 text-sm leading-5">{item.subtitle}</Text>
                 </View>
@@ -366,7 +318,7 @@ export default function HomeScreen() {
         <View className="px-4 mb-8">
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1">
-              ⭐ Nhà hàng nổi bật
+              Nhà hàng nổi bật
             </Text>
             <TouchableOpacity onPress={() => router.push('/')}>
               <Text className="text-primary text-sm font-medium">Xem thực đơn</Text>

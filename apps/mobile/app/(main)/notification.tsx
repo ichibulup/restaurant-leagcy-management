@@ -30,15 +30,19 @@ import {
   X,
   CheckCheck
 } from 'lucide-react-native';
-import { useNotifications } from '@/hooks/notification-context';
+import { useNotification } from '@/hooks/use-notification';
+import { NotificationStatus } from '@/constants/interfaces';
+import { formatDateTime } from '@/lib/utils/formatters';
 
 export default function Notifications() {
   const router = useRouter();
   const navigation = useNavigation();
 
   const [tab, setTab] = useState('1');
-  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useNotification();
+  const unreadCount = notifications.filter(
+    (notification) => notification.status === NotificationStatus.unread
+  ).length;
 
 
   const toggleDrawer = () => {
@@ -187,11 +191,11 @@ export default function Notifications() {
                 {notifications.map((notification) => (
                   <NotifyItem
                     key={notification.id}
-                    title={`${notification.icon} ${notification.title}`}
+                    title={notification.title}
                     description={notification.message}
-                    recent={notification.time}
+                    recent={formatDateTime({ date: notification.createdAt })}
                     action={() => {}}
-                    status={notification.read}
+                    status={notification.status === NotificationStatus.read}
                   />
                 ))}
               </View>

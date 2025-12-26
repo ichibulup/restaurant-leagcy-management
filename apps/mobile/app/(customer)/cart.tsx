@@ -5,10 +5,7 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
-  Image,
-  TouchableOpacity,
-  FlatList,
-  Dimensions
+  Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -45,45 +42,36 @@ import {
 } from 'lucide-react-native';
 import { useCreateOrderMutation, useGetAllRestaurantsQuery } from '@/state/api';
 import { HeaderStack } from '@/components/layout/header';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useCart } from '@/hooks/use-cart';
+import { OrderType, PaymentMethod } from '@/constants/interfaces';
 
-// Cart item interface
-interface CartItem {
-  menuItemId: string;
-  name: string;
-  price: number;
-  quantity: number;
-  specialInstructions?: string;
-  image?: string;
-}
-
-// Mock cart data - In real app, use Redux or AsyncStorage
-const INITIAL_CART: CartItem[] = [
-  {
-    menuItemId: '1',
-    name: 'Phở bò đặc biệt',
-    price: 85000,
-    quantity: 2,
-    image: 'https://via.placeholder.com/80',
-  },
-  {
-    menuItemId: '2',
-    name: 'Bún chả Hà Nội',
-    price: 75000,
-    quantity: 1,
-    specialInstructions: 'Ít rau',
-    image: 'https://via.placeholder.com/80',
-  },
-];
+const coerceNumber = (value: unknown) => {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+};
 
 export default function CartScreen() {
   const router = useRouter();
-  const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
-  const [orderType, setOrderType] = useState<'DINE_IN' | 'TAKEOUT' | 'DELIVERY'>('DELIVERY');
+  const { user } = useAuthContext();
+  const userId = user?.user_metadata?.id;
+  const {
+    items: cart,
+    isLoading: cartLoading,
+    updateItemQuantity,
+    removeItem,
+    clearCart,
+  } = useCart(userId);
+  const [orderType, setOrderType] = useState<OrderType>(OrderType.delivery);
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [discountCode, setDiscountCode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.cash);
   const [restaurantId, setRestaurantId] = useState('');
 
   const { data: restaurants = [], isLoading: loadingRestaurants } = useGetAllRestaurantsQuery();
@@ -91,13 +79,16 @@ export default function CartScreen() {
 
   // Calculate totals
   const subtotal = useMemo(() => {
-    return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    return cart.reduce(
+      (sum, item) => sum + coerceNumber(item.unitPrice) * item.quantity,
+      0
+    );
   }, [cart]);
 
   const taxRate = 0.08; // 8% VAT
   const tax = subtotal * taxRate;
 
-  const deliveryFee = orderType === 'DELIVERY' ? 25000 : 0;
+  const deliveryFee = orderType === OrderType.delivery ? 25000 : 0;
 
   const discount = discountCode ? subtotal * 0.1 : 0; // 10% discount if code applied
 
@@ -105,18 +96,12 @@ export default function CartScreen() {
 
   // Cart actions
   const updateQuantity = (menuItemId: string, delta: number) => {
-    setCart(prevCart =>
-      prevCart.map(item => {
-        if (item.menuItemId === menuItemId) {
-          const newQuantity = Math.max(0, item.quantity + delta);
-          return newQuantity === 0 ? null : { ...item, quantity: newQuantity };
-        }
-        return item;
-      }).filter(Boolean) as CartItem[]
-    );
+    const currentItem = cart.find(item => item.menuItemId === menuItemId);
+    if (!currentItem) return;
+    updateItemQuantity(menuItemId, currentItem.quantity + delta);
   };
 
-  const removeItem = (menuItemId: string) => {
+  const handleRemoveItem = (menuItemId: string) => {
     Alert.alert(
       'Xóa món',
       'Bạn có chắc muốn xóa món này khỏi giỏ hàng?',
@@ -125,19 +110,9 @@ export default function CartScreen() {
         {
           text: 'Xóa',
           style: 'destructive',
-          onPress: () => setCart(prevCart => prevCart.filter(item => item.menuItemId !== menuItemId)),
+          onPress: () => removeItem(menuItemId),
         },
       ]
-    );
-  };
-
-  const updateItemInstructions = (menuItemId: string, instructions: string) => {
-    setCart(prevCart =>
-      prevCart.map(item =>
-        item.menuItemId === menuItemId
-          ? { ...item, specialInstructions: instructions }
-          : item
-      )
     );
   };
 
@@ -152,28 +127,38 @@ export default function CartScreen() {
       return;
     }
 
-    if (orderType === 'DELIVERY' && !deliveryAddress) {
+    if (orderType === OrderType.delivery && !deliveryAddress) {
       Alert.alert('Lỗi', 'Vui lòng nhập địa chỉ giao hàng');
       return;
     }
 
-    if (orderType === 'DELIVERY' && !deliveryPhone) {
+    if (orderType === OrderType.delivery && !deliveryPhone) {
       Alert.alert('Lỗi', 'Vui lòng nhập số điện thoại');
       return;
     }
 
     try {
+      if (!userId) {
+        Alert.alert('Lỗi', 'Vui lòng đăng nhập để đặt hàng');
+        return;
+      }
+
+      const orderItems = cart
+        .filter(item => item.menuItemId)
+        .map(item => ({
+          menuItemId: item.menuItemId as string,
+          quantity: item.quantity,
+          unitPrice: coerceNumber(item.unitPrice),
+          specialInstructions: item.specialInstructions || '',
+        }));
+
       const orderData = {
+        customerId: userId,
         restaurantId,
         orderType,
-        orderItems: cart.map(item => ({
-          menuItemId: item.menuItemId,
-          quantity: item.quantity,
-          unitPrice: item.price,
-          specialInstructions: item.specialInstructions || '',
-        })),
-        deliveryAddress: orderType === 'DELIVERY' ? deliveryAddress : undefined,
-        deliveryPhone: orderType === 'DELIVERY' ? deliveryPhone : undefined,
+        orderItems,
+        deliveryAddress: orderType === OrderType.delivery ? deliveryAddress : undefined,
+        deliveryPhone: orderType === OrderType.delivery ? deliveryPhone : undefined,
         specialInstructions,
         paymentMethod,
         subtotal,
@@ -197,11 +182,22 @@ export default function CartScreen() {
       );
 
       // Clear cart
-      setCart([]);
+      await clearCart();
     } catch (error: any) {
       Alert.alert('Lỗi', error?.data?.message || 'Không thể tạo đơn hàng');
     }
   };
+
+  if (cartLoading) {
+    return (
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-1 items-center justify-center p-6">
+          <ActivityIndicator size="large" />
+          <Text className="mt-2 text-muted-foreground">Đang tải giỏ hàng...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (cart.length === 0) {
     return (
@@ -237,24 +233,24 @@ export default function CartScreen() {
       />
       <View className="flex-row gap-2 p-4 border-b border-border border-border">
         <Button
-          variant={orderType === 'DINE_IN' ? 'default' : 'outline'}
-          onPress={() => setOrderType('DINE_IN')}
+          variant={orderType === OrderType.dineIn ? 'default' : 'outline'}
+          onPress={() => setOrderType(OrderType.dineIn)}
           className="flex-1"
         >
           <Icon as={Package} size={16} className="text-foreground active:text-primary" />
           <Text>Tại chỗ</Text>
         </Button>
         <Button
-          variant={orderType === 'TAKEOUT' ? 'default' : 'outline'}
-          onPress={() => setOrderType('TAKEOUT')}
+          variant={orderType === OrderType.takeaway ? 'default' : 'outline'}
+          onPress={() => setOrderType(OrderType.takeaway)}
           className="flex-1"
         >
           <Icon as={ShoppingBag} size={16} className="text-foreground active:text-primary" />
           <Text>Mang đi</Text>
         </Button>
         <Button
-          variant={orderType === 'DELIVERY' ? 'default' : 'outline'}
-          onPress={() => setOrderType('DELIVERY')}
+          variant={orderType === OrderType.delivery ? 'default' : 'outline'}
+          onPress={() => setOrderType(OrderType.delivery)}
           className="flex-1"
         >
           <Icon as={Bike} size={16} className="text-foreground active:text-primary" />
@@ -301,23 +297,30 @@ export default function CartScreen() {
             <CardTitle>Món đã chọn ({cart.length})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {cart.map((item, index) => (
-              <React.Fragment key={item.menuItemId}>
-                <View className="flex-row">
-                  {/* Item Image */}
-                  {item.image && (
+            {cart.map((item, index) => {
+              const unitPriceValue = coerceNumber(item.unitPrice);
+
+              return (
+                <React.Fragment key={item.id}>
+                  <View className="flex-row">
+                    {/* Item Image */}
                     <Image
-                      source={require('@/public/avatar/shadcn.jpg')}
+                      source={
+                        item.itemImage
+                          ? { uri: item.itemImage }
+                          : require('@/public/avatar/shadcn.jpg')
+                      }
                       className="w-20 h-20 rounded-md mr-3"
                     />
-                  )}
 
-                  <View className="flex-1">
-                    {/* Item Name & Price */}
-                    <Text className="font-semibold mb-1">{item.name}</Text>
-                    <Text className="text-sm text-primary font-medium mb-2">
-                      {item.price.toLocaleString('vi-VN')}₫
-                    </Text>
+                    <View className="flex-1">
+                      {/* Item Name & Price */}
+                      <Text className="font-semibold mb-1">
+                        {item.itemName || 'Món ăn'}
+                      </Text>
+                      <Text className="text-sm text-primary font-medium mb-2">
+                        {unitPriceValue.toLocaleString('vi-VN')}₫
+                      </Text>
 
                     {/* Special Instructions */}
                     {item.specialInstructions && (
@@ -330,14 +333,14 @@ export default function CartScreen() {
                     <View className="flex-row items-center justify-between">
                       <View className="flex-row items-center border border-border rounded-md">
                         <Pressable
-                          onPress={() => updateQuantity(item.menuItemId, -1)}
+                          onPress={() => item.menuItemId && updateQuantity(item.menuItemId, -1)}
                           className="p-2"
                         >
                           <Minus size={16} />
                         </Pressable>
                         <Text className="px-4 font-semibold">{item.quantity}</Text>
                         <Pressable
-                          onPress={() => updateQuantity(item.menuItemId, 1)}
+                          onPress={() => item.menuItemId && updateQuantity(item.menuItemId, 1)}
                           className="p-2"
                         >
                           <Plus size={16} />
@@ -347,9 +350,9 @@ export default function CartScreen() {
                       {/* Item Total & Delete */}
                       <View className="flex-row items-center">
                         <Text className="font-semibold mr-3">
-                          {(item.price * item.quantity).toLocaleString('vi-VN')}₫
+                          {(unitPriceValue * item.quantity).toLocaleString('vi-VN')}₫
                         </Text>
-                        <Pressable onPress={() => removeItem(item.menuItemId)}>
+                        <Pressable onPress={() => item.menuItemId && handleRemoveItem(item.menuItemId)}>
                           <Trash2 size={18} className="text-destructive" />
                         </Pressable>
                       </View>
@@ -358,12 +361,13 @@ export default function CartScreen() {
                 </View>
                 {index < cart.length - 1 && <Separator />}
               </React.Fragment>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 
         {/* Delivery Information (if DELIVERY) */}
-        {orderType === 'DELIVERY' && (
+        {orderType === OrderType.delivery && (
           <Card className="mb-4">
             <CardHeader>
               <CardTitle className="flex-row items-center">
@@ -445,16 +449,16 @@ export default function CartScreen() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+            <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
               <SelectTrigger>
                 <SelectValue placeholder="Chọn phương thức" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem label="Tiền mặt" value="CASH" />
-                  <SelectItem label="Thẻ tín dụng" value="CREDIT_CARD" />
-                  <SelectItem label="Ví điện tử" value="E_WALLET" />
-                  <SelectItem label="Chuyển khoản" value="BANK_TRANSFER" />
+                  <SelectItem label="Tiền mặt" value={PaymentMethod.cash} />
+                  <SelectItem label="Thẻ tín dụng" value={PaymentMethod.card} />
+                  <SelectItem label="Ví điện tử" value={PaymentMethod.momo} />
+                  <SelectItem label="Chuyển khoản" value={PaymentMethod.bankTransfer} />
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -477,7 +481,7 @@ export default function CartScreen() {
               <Text>{tax.toLocaleString('vi-VN')}₫</Text>
             </View>
 
-            {orderType === 'DELIVERY' && (
+            {orderType === OrderType.delivery && (
               <View className="flex-row justify-between">
                 <Text className="text-muted-foreground">Phí giao hàng</Text>
                 <Text>{deliveryFee.toLocaleString('vi-VN')}₫</Text>

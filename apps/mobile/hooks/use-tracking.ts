@@ -3,7 +3,6 @@ import * as Location from 'expo-location';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { useLocalSearchParams } from 'expo-router';
 import { DeliveryLocation, UserRole } from '@/constants/interfaces';
 
 interface Coordinates {
@@ -12,30 +11,68 @@ interface Coordinates {
   accuracy?: number | null;
   heading?: number | null;
   speed?: number | null;
-};
+}
 
 const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL ?? 'http://localhost:8080';
 
-export function useTracking() {
+export type TrackingTarget = {
+  orderId?: string | null;
+  deliveryId?: string | null;
+};
+
+type ParticipantLocation = DeliveryLocation & { socketId: string; role?: UserRole };
+
+interface TrackingControllerState {
+  socket: Socket | null;
+  isConnected: boolean;
+  lastLocationPayload: ParticipantLocation | null;
+  participantLocations: ParticipantLocation[];
+  emit: (event: string, payload?: unknown) => void;
+  emitLocationUpdate: (payload: Omit<DeliveryLocation, 'id'>) => void;
+  getParticipants: (callback: (participants: ParticipantLocation[]) => void) => void;
+  error: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isTracking: boolean;
+  startTracking: () => Promise<void>;
+  stopTracking: () => Promise<void>;
+  userId?: string;
+  userRole?: UserRole;
+}
+
+export interface TrackingContextValue extends TrackingControllerState {
+  trackingId: string | null;
+  orderId: string | null;
+  deliveryId: string | null;
+  setTrackingTarget: (target: TrackingTarget | null) => void;
+  clearTrackingTarget: () => void;
+}
+
+export const TrackingContext = React.createContext<TrackingContextValue | null>(null);
+
+export function useTrackingController(trackingId: string | null): TrackingControllerState {
   const [error, setError] = React.useState<string | null>(null);
   const [coords, setCoords] = React.useState<Coordinates | null>(null);
   const [isTracking, setIsTracking] = React.useState(false);
   const watchSubscription = React.useRef<Location.LocationSubscription | null>(null);
-	const latitude = coords?.latitude ?? null;
-	const longitude = coords?.longitude ?? null;
+  const latitude = coords?.latitude ?? null;
+  const longitude = coords?.longitude ?? null;
 
   // Get auth context
   const { user } = useAuthContext();
-  const params = useLocalSearchParams();
-  const deliveryId = (params.deliveryId as string) || "9bc83065-3c9b-4cdd-9c06-5231b4284a81";
+  const deliveryId = trackingId;
 
   // Extract userId and role from user metadata
   const userId = user?.id;
-  const userRole: UserRole = user?.user_metadata?.role
+  const userRole: UserRole = user?.user_metadata?.role;
 
   // Participants tracking - using DeliveryLocation + socketId + role
-  const [participantLocations, setParticipantLocations] = React.useState<(DeliveryLocation & { socketId: string; role?: UserRole })[]>([]);
+  const [participantLocations, setParticipantLocations] = React.useState<ParticipantLocation[]>([]);
   const [isConnected, setIsConnected] = React.useState(false);
+  const [hasJoined, setHasJoined] = React.useState(false);
+  const initialLocationSentRef = React.useRef(false);
+  const hasInitialLocationRef = React.useRef(false);
+  const isDelivery = userRole === UserRole.delivery;
 
   const stopTracking = React.useCallback(async () => {
     if (watchSubscription.current) {
@@ -48,6 +85,7 @@ export function useTracking() {
   const handleLocationUpdate = React.useCallback((location: Location.LocationObject) => {
     const { latitude, longitude, accuracy, heading, speed } = location.coords;
     setCoords({ latitude, longitude, accuracy, heading, speed });
+    hasInitialLocationRef.current = true;
   }, []);
 
   const startTracking = React.useCallback(async () => {
@@ -61,10 +99,20 @@ export function useTracking() {
 
       setError(null);
 
+      if (!isDelivery && hasInitialLocationRef.current) {
+        setIsTracking(false);
+        return;
+      }
+
       const currentPosition = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Highest,
       });
       handleLocationUpdate(currentPosition);
+
+      if (!isDelivery) {
+        setIsTracking(false);
+        return;
+      }
 
       if (watchSubscription.current) {
         watchSubscription.current.remove();
@@ -85,44 +133,77 @@ export function useTracking() {
       setError('Không thể lấy vị trí hiện tại');
       await stopTracking();
     }
-  }, [handleLocationUpdate, stopTracking]);
+  }, [handleLocationUpdate, isDelivery, stopTracking]);
 
   React.useEffect(() => {
+    if (!deliveryId || !userId) {
+      void stopTracking();
+      return;
+    }
+
     startTracking();
     return () => {
       void stopTracking();
     };
-  }, [startTracking, stopTracking]);
+  }, [deliveryId, startTracking, stopTracking, userId]);
 
   const socketRef = React.useRef<Socket | null>(null);
-  const [lastPayload, setLastPayload] = React.useState<(DeliveryLocation & { socketId: string; role?: UserRole }) | null>(null);
+  const [lastPayload, setLastPayload] = React.useState<ParticipantLocation | null>(null);
   const previousCoords = React.useRef<{ latitude: number; longitude: number } | null>(null);
+
+  React.useEffect(() => {
+    initialLocationSentRef.current = false;
+    previousCoords.current = null;
+  }, [deliveryId, userId]);
 
   // Initialize Socket.IO connection
   React.useEffect(() => {
+    if (!deliveryId || !userId) {
+      setIsConnected(false);
+      setHasJoined(false);
+      setParticipantLocations([]);
+      return;
+    }
+
     console.log('[Socket] Initializing Socket.IO connection...');
     console.log('[Socket] SOCKET_URL:', SOCKET_URL);
     console.log('[Socket] deliveryId:', deliveryId);
     console.log('[Socket] userId:', userId);
     console.log('[Socket] userRole:', userRole);
-    
+
     const socket = io(SOCKET_URL, {
       transports: ['websocket'],
       autoConnect: true,
     });
 
     socketRef.current = socket;
+    setHasJoined(false);
+    setParticipantLocations([]);
 
     const handleConnect = () => {
       setIsConnected(true);
       console.log('[Socket] Socket.IO connected successfully');
       console.log('[Socket] Socket ID:', socket.id);
-      
+
       // Join tracking room if deliveryId and userId are available
       if (deliveryId && userId) {
         console.log('[Socket] Emitting tracking:join...');
         socket.emit('tracking:join', { deliveryId, userId, role: userRole });
         console.log(`[Socket] Joined tracking room for delivery ${deliveryId} as ${userRole}`);
+        setHasJoined(true);
+        previousCoords.current = null;
+        initialLocationSentRef.current = false;
+
+        socket.emit('tracking:get-participants', { deliveryId }, (participants: ParticipantLocation[] | null) => {
+          if (!participants || !Array.isArray(participants)) return;
+          setParticipantLocations(prev => {
+            const merged = new Map(prev.map((participant) => [participant.socketId, participant]));
+            participants.forEach((participant) => {
+              merged.set(participant.socketId, participant);
+            });
+            return Array.from(merged.values());
+          });
+        });
       } else {
         console.warn('[Socket] Cannot join room - missing deliveryId or userId');
         console.warn('[Socket] deliveryId:', deliveryId, 'userId:', userId);
@@ -131,6 +212,7 @@ export function useTracking() {
 
     const handleDisconnect = (reason: Socket.DisconnectReason) => {
       setIsConnected(false);
+      setHasJoined(false);
       console.error('[Socket] Socket.IO disconnected!');
       console.error('[Socket] Disconnect reason:', reason);
       console.error('[Socket] Socket ID was:', socket.id);
@@ -146,12 +228,12 @@ export function useTracking() {
     };
 
     // Listen for other participants' location updates
-    const handleLocationUpdate = (data: DeliveryLocation & { socketId: string; role?: UserRole }) => {
+    const handleLocationUpdate = (data: ParticipantLocation) => {
       console.log('[Socket] Received location update:', {
         socketId: data.socketId,
         role: data.role,
-        lat: data.latitude,
-        lng: data.longitude,
+        latitude: data.latitude,
+        longitude: data.longitude,
       });
       setParticipantLocations(prev => {
         const filtered = prev.filter(p => p.socketId !== data.socketId);
@@ -196,6 +278,8 @@ export function useTracking() {
       socket.off('tracking:user-left', handleUserLeft);
       socket.disconnect();
       socketRef.current = null;
+      setIsConnected(false);
+      setHasJoined(false);
       console.log('[Socket] ✅ Socket disconnected and cleaned up');
     };
   }, [deliveryId, userId, userRole]);
@@ -208,8 +292,8 @@ export function useTracking() {
       }
       console.log('[Socket] Emitting location update:', {
         deliveryId: payload.deliveryId,
-        lat: payload.latitude,
-        lng: payload.longitude,
+        latitude: payload.latitude,
+        longitude: payload.longitude,
       });
       socketRef.current.emit('location:update', payload);
       setLastPayload({
@@ -229,6 +313,11 @@ export function useTracking() {
       return;
     }
 
+    if (!hasJoined) {
+      console.log('[Location] Skip emit - not joined');
+      return;
+    }
+
     if (latitude == null || longitude == null || !deliveryId) {
       console.log('[Location] Skip emit - missing data:', { latitude, longitude, deliveryId });
       return;
@@ -239,8 +328,13 @@ export function useTracking() {
       previousCoords.current.latitude !== latitude ||
       previousCoords.current.longitude !== longitude;
 
-    if (!hasChanged) {
+    if (!hasChanged && isDelivery) {
       console.log('[Location] Skip emit - location unchanged');
+      return;
+    }
+
+    if (!isDelivery && initialLocationSentRef.current) {
+      console.log('[Location] Skip emit - customer initial location already sent');
       return;
     }
 
@@ -256,13 +350,16 @@ export function useTracking() {
       speedMetersPerSecond: coords?.speed != null ? coords.speed.toString() : null,
       capturedAt: new Date(),
     });
-  }, [coords, emitLocationUpdate, latitude, longitude, deliveryId]);
+    if (!isDelivery) {
+      initialLocationSentRef.current = true;
+    }
+  }, [coords, emitLocationUpdate, hasJoined, isDelivery, latitude, longitude, deliveryId]);
 
   const emit = React.useCallback((event: string, payload?: unknown) => {
     socketRef.current?.emit(event, payload);
   }, []);
 
-  const getParticipants = React.useCallback((callback: (participants: (DeliveryLocation & { socketId: string; role?: UserRole })[]) => void) => {
+  const getParticipants = React.useCallback((callback: (participants: ParticipantLocation[]) => void) => {
     if (!socketRef.current || !deliveryId) return;
     socketRef.current.emit('tracking:get-participants', { deliveryId }, callback);
   }, [deliveryId]);
@@ -284,4 +381,12 @@ export function useTracking() {
     userId,
     userRole,
   };
+}
+
+export function useTracking() {
+  const context = React.useContext(TrackingContext);
+  if (!context) {
+    throw new Error('useTracking must be used within a LocationProvider');
+  }
+  return context;
 }

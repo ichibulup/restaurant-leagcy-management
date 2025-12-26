@@ -14,6 +14,11 @@ export const RestaurantShortly = {
   description: true,
 }
 
+export const SupplierShortly = {
+  id: true,
+  name: true,
+}
+
 export const UserShortly = {
   id: true,
   email: true,

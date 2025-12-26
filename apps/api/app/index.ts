@@ -16,6 +16,7 @@ import session from "express-session";
 import rateLimit from 'express-rate-limit';
 import pc from 'picocolors'
 import fs from 'fs';
+import { Logging } from "@/lib/logging";
 import { Server } from "socket.io";
 import http, { createServer } from "http";
 import { initializeTracking } from "@/lib/tracking";
@@ -292,7 +293,7 @@ app.use((
   res: Response,
   next: NextFunction
 ) => {
-  console.error('Error:', error);
+  console.log(Logging(`Error: ${error}`, 'error', 'red'));
   res.status(500).json({
     error: 'Internal Server Error',
     message: process.env.EXPRESS_ENV === 'production' ? 'Something went wrong' : error.message
@@ -336,12 +337,12 @@ async function start() {
       const startTime = timer;
       const readyTime = Date.now() - startTime;
       const formattedTime = readyTime < 1000 ? `${readyTime}ms` : `${(readyTime / 1000).toFixed(2)}s`;
-      // console.log(` ${pc.blue(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
-      console.log(` ${pc.green(`✓`)} Ready in ${formattedTime}`) // Compiled in
+      // console.log(`${pc.blue(`→`)} Environment: ${process.env.EXPRESS_ENV || 'development'}`);
+      console.log(Logging(`Ready in ${formattedTime}`, 'success', 'green')) // Compiled in
     });
 
   } catch (error) {
-    console.log(` ${pc.red(`⨯`)} Failed to start server:`, error);
+    console.log(Logging(`Failed to start server: ${error}`, 'error', 'red'));
     process.exit(1);
   }
 };
@@ -354,9 +355,9 @@ async function shutdown() {
     // wss.on("close", () => {})
     io.on("close", () => {})
     // await prisma.$disconnect();
-    // console.log('✅ Database disconnection skipped for demo');
+    // console.log('Database disconnection skipped for demo');
   } catch (error) {
-    console.log(` ${pc.yellow(`⚠`)} Error connecting database`)
+    console.log(Logging(`Error connecting database`, 'warning', 'yellow'))
     // console.error('Error disconnecting database:', error);
   }
   // Remove nodemon started flag file
@@ -368,12 +369,12 @@ async function shutdown() {
 
   server.close(() => {
     process.exit(0);
-    // console.log(` ${pc.green(`✓`)} HTTP server closed`);
+    // console.log(`${pc.green(`✓`)} HTTP server closed`);
   });
 
   // // Give ongoing requests time to complete
   // setTimeout(() => {
-  //   // console.log(` ${pc.yellow(`⚠`)} Forcing shutdown...`);
+  //   // console.log(`${pc.yellow(`⚠`)} Forcing shutdown...`);
   //   process.exit(1);
   // }, 5000); // 10 seconds timeout
 };
@@ -384,12 +385,12 @@ process.on('SIGTERM', shutdown);
 
 // Handle uncaught errors
 // process.on('uncaughtException', (error) => {
-//   console.error(` ${pc.red(`⨯`)} Uncaught Exception:`, error);
+//   console.error(`${pc.red(`⨯`)} Uncaught Exception:`, error);
 //   shutdown('uncaughtException');
 // });
 
 // process.on('unhandledRejection', (reason, promise) => {
-//   console.error(` ${pc.red(`⨯`)} Unhandled Rejection at:`, promise, 'reason:', reason);
+//   console.error(`${pc.red(`⨯`)} Unhandled Rejection at:`, promise, 'reason:', reason);
 // });
 
 // Start the server

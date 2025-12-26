@@ -8,7 +8,10 @@ import {
   updateUser,
   updateUserActivity,
   updateUserStatus,
-  syncUser
+  syncUser,
+  syncUserDbToAuth,
+  syncUserAuthToDb,
+  resetUser
 } from "@/controllers/user";
 
 const router = Router();
@@ -76,6 +79,27 @@ router.get('/default-address/:userId', getDefaultAddress);
  * @access  Private (Admin)
  */
 router.post("/sync", syncUser);
+
+/**
+ * @route   POST /user/sync/db-to-auth
+ * @desc    Sync user from Database to Supabase Auth
+ * @access  Private (Admin)
+ */
+router.post("/sync/db-to-auth", syncUserDbToAuth);
+
+/**
+ * @route   POST /user/sync/auth-to-db
+ * @desc    Sync user from Supabase Auth to Database
+ * @access  Private (Admin)
+ */
+router.post("/sync/auth-to-db", syncUserAuthToDb);
+
+/**
+ * @route   POST /user/:id/reset
+ * @desc    Reset user/app metadata in Supabase Auth
+ * @access  Private (Admin)
+ */
+router.post("/reset/:id", resetUser);
 
 /**
  * @route   GET /user

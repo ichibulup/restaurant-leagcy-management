@@ -52,7 +52,7 @@ const formatCurrency = (amount: number) => {
 
 export default function StaffDashboard() {
   // API Hooks
-  const {user} = useAuthContext()
+  const { user } = useAuthContext()
   const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
   const { data: tablesData, isLoading: isLoadingTables, error: tablesError, refetch: refetchTables } = useGetAllTablesQuery()
 

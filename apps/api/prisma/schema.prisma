@@ -1632,24 +1632,24 @@ model DeliveryStaff {
 }
 
 model Delivery {
-  id               String         @id @default(uuid())
-  orderId          String
-  restaurantId     String
-  deliveryStaffId  String?
-  status           DeliveryStatus @default(assigned)
-  assignedAt       DateTime?
-  pickedUpAt       DateTime?
-  deliveredAt      DateTime?
-  estimatedTimeMin Int?
-  actualTimeMin    Int?
-  deliveryFee      Decimal        @db.Decimal(10, 2)
-  distanceKm       Decimal?       @db.Decimal(8, 2)
-  destinationLatitude   Decimal?       @db.Decimal(10, 7)
-  destinationLongitude  Decimal?       @db.Decimal(10, 7)
-  notes            String?
-  customerRating   Int?
-  customerFeedback String?
-  deliveryPhoto    String?
+  id                   String         @id @default(uuid())
+  orderId              String
+  restaurantId         String
+  deliveryStaffId      String?
+  status               DeliveryStatus @default(assigned)
+  assignedAt           DateTime?
+  pickedUpAt           DateTime?
+  deliveredAt          DateTime?
+  estimatedTimeMin     Int?
+  actualTimeMin        Int?
+  deliveryFee          Decimal        @db.Decimal(10, 2)
+  distanceKm           Decimal?       @db.Decimal(8, 2)
+  destinationLatitude  Decimal?       @db.Decimal(10, 7)
+  destinationLongitude Decimal?       @db.Decimal(10, 7)
+  notes                String?
+  customerRating       Int?
+  customerFeedback     String?
+  deliveryPhoto        String?
 
   // Real-time tracking for mobile app
   currentLatitude  Decimal?  @db.Decimal(10, 7)
@@ -1691,14 +1691,14 @@ model Delivery {
 }
 
 model DeliveryLocation {
-  id         String   @id @default(uuid())
-  deliveryId String
-  latitude   Decimal  @db.Decimal(10, 7)
-  longitude  Decimal  @db.Decimal(10, 7)
-  accuracyMeters     Decimal? @db.Decimal(6, 2)
-  headingDegrees     Decimal? @db.Decimal(5, 1)
+  id                   String   @id @default(uuid())
+  deliveryId           String
+  latitude             Decimal  @db.Decimal(10, 7)
+  longitude            Decimal  @db.Decimal(10, 7)
+  accuracyMeters       Decimal? @db.Decimal(6, 2)
+  headingDegrees       Decimal? @db.Decimal(5, 1)
   speedMetersPerSecond Decimal? @db.Decimal(6, 2)
-  capturedAt DateTime @default(now())
+  capturedAt           DateTime @default(now())
 
   delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
 
@@ -1706,20 +1706,20 @@ model DeliveryLocation {
 }
 
 model DeliveryZone {
-  id            String    @id @default(uuid())
-  restaurantId  String
-  name          String
-  polygonGeo    Json
-  deliveryFee   Decimal   @db.Decimal(10, 2)
-  minOrderAmount  Decimal?  @db.Decimal(10, 2)
-  maxDistanceKm   Decimal?  @db.Decimal(8, 2)
-  isActive        Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  createdById   String?
-  updatedById   String?
-  deletedById   String?
-  deletedAt     DateTime?
+  id             String    @id @default(uuid())
+  restaurantId   String
+  name           String
+  polygonGeo     Json
+  deliveryFee    Decimal   @db.Decimal(10, 2)
+  minOrderAmount Decimal?  @db.Decimal(10, 2)
+  maxDistanceKm  Decimal?  @db.Decimal(8, 2)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  createdById    String?
+  updatedById    String?
+  deletedById    String?
+  deletedAt      DateTime?
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   createdBy  User?      @relation("delivery_zones_created_by", fields: [createdById], references: [id])

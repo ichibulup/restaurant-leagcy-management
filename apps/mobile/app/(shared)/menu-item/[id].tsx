@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { HeaderStack } from '@/components/layout/header';
 import { Text } from '@/components/ui/text';
@@ -14,13 +14,13 @@ import {
   Truck,
   Minus,
   Plus,
-  ShoppingCart,
   Utensils,
 } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
-import Animated from 'react-native-reanimated';
 import { formatCurrency } from '@/lib/utils/formatters';
 import { useGetMenuItemByIdQuery } from '@/state/api';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { useCart } from '@/hooks/use-cart';
 
 export default function MenuItemScreen() {
   const router = useRouter();
@@ -28,6 +28,9 @@ export default function MenuItemScreen() {
 
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
+  const { user } = useAuthContext();
+  const userId = user?.user_metadata?.id;
+  const { addItem } = useCart(userId);
 
   // Fetch dữ liệu thực tế từ DB dựa trên ID
   const { data: item, isLoading, error } = useGetMenuItemByIdQuery(id as string);
@@ -55,6 +58,32 @@ export default function MenuItemScreen() {
 
   // Chuyển đổi giá an toàn (khớp với interface DecimalString)
   const priceValue = typeof item.price === "string" ? parseFloat(item.price) : Number(item.price);
+  const safePriceValue = Number.isFinite(priceValue) ? priceValue : 0;
+
+  const handleAddToCart = () => {
+    if (!userId) {
+      Alert.alert('Cần đăng nhập', 'Vui lòng đăng nhập để thêm món vào giỏ hàng.');
+      return;
+    }
+
+    addItem(
+      {
+        menuItemId: item.id,
+        itemName: item.name,
+        unitPrice: safePriceValue,
+        itemImage: item.imageUrl ?? null,
+      },
+      quantity
+    );
+
+    Alert.alert('Thành công', 'Đã thêm món vào giỏ hàng.', [
+      { text: 'Tiếp tục', style: 'cancel' },
+      {
+        text: 'Xem giỏ hàng',
+        onPress: () => router.push('/(customer)/cart' as any),
+      },
+    ]);
+  };
 
   return (
     <View className="flex-1 bg-background">
@@ -286,12 +315,10 @@ export default function MenuItemScreen() {
           <Button
             className="w-full"
             // onPress={onSubmit}
-            onPress={() => {
-              /* Logic thêm vào giỏ hàng */
-            }}>
+            onPress={handleAddToCart}>
             <Text>Thêm vào giỏ</Text>
             <Text className="font-medium">
-              • {formatCurrency({ value: priceValue * quantity, currency: 'VND' })}
+              • {formatCurrency({ value: safePriceValue * quantity, currency: 'VND' })}
             </Text>
           </Button>
           {/*<View className="flex-1 justify-center items-center">*/}

@@ -599,6 +599,12 @@ export const api = createApi({
       providesTags: ['Menu'],
     }),
 
+    // ============= ORGANIZATIONS =============
+    getOrganizationById: build.query({
+      query: (id) => `/organization/${id}`,
+      providesTags: (_result, _error, id) => [{ type: 'Organization', id }],
+    }),
+
     // ============= RESTAURANTS =============
     getAllRestaurants: build.query({
       query: () => '/restaurants',
@@ -744,7 +750,10 @@ export const {
   useGetAllMenuItemsQuery,
   useGetMenuItemByIdQuery,
   useSearchMenuItemsQuery,
-  
+
+  // Organizations
+  useGetOrganizationByIdQuery,
+
   // Restaurants
   useGetAllRestaurantsQuery,
   useGetRestaurantByIdQuery,

@@ -1,74 +1,58 @@
 import '@/global.css';
 import React, { useEffect, useState } from 'react';
-import { router, useSegments, useRootNavigationState } from 'expo-router';
+import { router, useSegments, useRootNavigationState, Stack, ErrorBoundary } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { PortalHost } from '@rn-primitives/portal';
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Session, User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
+import { StripeProvider } from '@stripe/stripe-react-native';
 import { ThemeProvider } from '@/components/provider/theme';
 import { StoreProvider } from '@/components/provider/store';
 import { AuthProvider } from '@/components/provider/auth';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { LocationProvider } from '@/components/provider/location';
 import { SplashScreenController } from '@/components/element/splash-screen-controller'
-import { getUserRole, getDefaultPathForRole } from '@/lib/auth-helpers';
-
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
+import { useUser } from '@/hooks/use-user';
 
 export default function RootLayout() {
+  const [publishableKey, setPublishableKey] = useState<string>("");
   // Navigation is now handled by AuthProvider and individual page components
   // No need for duplicate auth state management here
+  const fetchPublishableKey = async () => {
+    // const key = await fetchKey()
+    const key = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY!;
+    setPublishableKey(key)
+  }
+
+  useEffect(() => {
+    fetchPublishableKey()
+  }, [])
 
   return (
-    <StoreProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <SplashScreenController />
-          {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
-          <StatusBar style="auto" />
-          <Routes />
-          <PortalHost />
-        </AuthProvider>
-      </ThemeProvider>
-    </StoreProvider>
+    <StripeProvider publishableKey={publishableKey}>
+      <StoreProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <LocationProvider>
+              <SplashScreenController />
+              {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
+              <StatusBar style="auto" />
+              <Routes />
+              <PortalHost />
+            </LocationProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </StoreProvider>
+    </StripeProvider>
   );
 }
 
 SplashScreen.preventAutoHideAsync();
 
-// function useNotificationObserver() {
-//   useEffect(() => {
-//     function redirect(notification: Notifications.Notification) {
-//       const url: any = notification.request.content.data?.url;
-//       if (typeof url === 'string') {
-//         // @ts-ignore
-//         router.push(url);
-//       }
-//     }
-//
-//     const response = Notifications.getLastNotificationResponse();
-//     if (response?.notification) {
-//       redirect(response.notification);
-//     }
-//
-//     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-//       redirect(response.notification);
-//     });
-//
-//     return () => {
-//       subscription.remove();
-//     };
-//   }, []);
-// }
-
 export function Routes() {
-  const { isLoggedIn, session } = useAuthContext()
-  const role = session?.user ? getUserRole(session.user) : 'guest'
+  const { isLoggedIn } = useAuthContext()
+  const { user } = useUser()
+  const role = user?.role ?? 'guest'
   
   return (
     <Stack
@@ -77,27 +61,23 @@ export function Routes() {
         animation: 'none',
       }}>
       {/* Screens only shown when the user is NOT signed in */}
-      <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen
-          name="index"
-          options={{
-            headerShown: false,
-          }}
-        />
-      </Stack.Protected>
+      <Stack.Screen
+        name="index"
+        options={{
+          headerShown: false,
+        }}
+      />
+
+      <Stack.Screen
+        name="(shared)"
+        options={{
+          headerShown: false,
+        }}
+      />
 
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen
           name="(auth)"
-          options={{
-            headerShown: false,
-          }}
-        />
-      </Stack.Protected>
-
-      <Stack.Protected guard={!isLoggedIn}>
-        <Stack.Screen
-          name="(shared)"
           options={{
             headerShown: false,
           }}
@@ -192,20 +172,20 @@ export function Routes() {
   );
 }
 
-const SIGN_IN_SCREEN_OPTIONS = {
-  headerShown: false,
-  title: 'Sign in',
-};
-
-const SIGN_UP_SCREEN_OPTIONS = {
-  presentation: 'modal',
-  title: '',
-  headerTransparent: true,
-  gestureEnabled: false,
-} as const;
-
-const DEFAULT_AUTH_SCREEN_OPTIONS = {
-  title: '',
-  headerShadowVisible: false,
-  headerTransparent: true,
-};
+// const SIGN_IN_SCREEN_OPTIONS = {
+//   headerShown: false,
+//   title: 'Sign in',
+// };
+//
+// const SIGN_UP_SCREEN_OPTIONS = {
+//   presentation: 'modal',
+//   title: '',
+//   headerTransparent: true,
+//   gestureEnabled: false,
+// } as const;
+//
+// const DEFAULT_AUTH_SCREEN_OPTIONS = {
+//   title: '',
+//   headerShadowVisible: false,
+//   headerTransparent: true,
+// };

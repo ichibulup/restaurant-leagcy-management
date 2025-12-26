@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   // Inventory Item controllers
+  getAllInventoryItems,
   createInventoryItem,
   getInventoryItemById,
   getInventoryItems,
@@ -201,7 +202,8 @@ router.get('/movement', getInventoryMovement);
 router.post('/item', createInventoryItem);
 
 // Get all inventory items with filtering and pagination
-router.get('/item', getInventoryItems);
+router.get('/item', getAllInventoryItems);
+// router.get('/item', getInventoryItems);
 
 // Get inventory item by ID
 router.get('/item/:id', getInventoryItemById);

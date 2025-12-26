@@ -345,7 +345,7 @@ export const createDelivery = async (data: CreateDelivery) => {
 
     return delivery;
   } catch (error) {
-    console.error('Error creating delivery:', error);
+    console.log('Error creating delivery:', error);
     throw new Error('Failed to create delivery');
   }
 };
@@ -1329,6 +1329,27 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   } catch (error) {
     console.error('Error checking order existence:', error);
     return false;
+  }
+};
+
+/**
+ * Resolve delivery ID by delivery ID or order ID
+ */
+export const resolveDeliveryId = async (deliveryIdOrOrderId: string): Promise<string | null> => {
+  try {
+    const delivery = await prisma.delivery.findFirst({
+      where: {
+        OR: [
+          { id: deliveryIdOrOrderId },
+          { orderId: deliveryIdOrOrderId },
+        ],
+      },
+      select: { id: true },
+    });
+    return delivery?.id ?? null;
+  } catch (error) {
+    console.error('Error resolving delivery ID:', error);
+    return null;
   }
 };
 

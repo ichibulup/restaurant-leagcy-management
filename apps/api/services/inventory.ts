@@ -35,6 +35,7 @@ import {
   InventoryMovementQuery,
 } from '@/schemas/inventory';
 import { prisma } from '@/lib/prisma';
+import { OrganizationShortly } from "@/constants/interfaces";
 
 // =========================
 // WAREHOUSE SERVICES
@@ -501,6 +502,50 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
       page,
       limit,
       totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    console.error('Error getting inventory items:', error);
+    throw new Error('Failed to get inventory items');
+  }
+};
+
+/**
+ * Get all inventory items with filtering and pagination
+ */
+export const getAllInventoryItems = async () => {
+  try {
+    const inventoryItems = await prisma.inventoryItem.findMany({
+      // where,
+      include: {
+        organization: {
+          select: OrganizationShortly
+        },
+        // _count: {
+        //   select: {
+        //     items: true
+        //   }
+        // }
+        supplierItems: {
+          include: {
+            supplier: {
+              include: {
+                organization: {
+                  select: OrganizationShortly
+                }
+              }
+            }
+          }
+        }
+      },
+      orderBy: [
+        { isActive: 'desc' },
+        { updatedAt: 'desc' },
+      ],
+    })
+
+    return {
+      data: inventoryItems,
+      total: inventoryItems.length,
     };
   } catch (error) {
     console.error('Error getting inventory items:', error);

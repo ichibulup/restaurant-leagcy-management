@@ -5,76 +5,133 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { ArrowLeft, SquarePen, Settings, Check, X } from "lucide-react-native";
 import { useState } from "react";
+import {
+  Notification,
+  NotificationPriority,
+  NotificationStatus,
+  NotificationType,
+} from "@/constants/interfaces";
+import { formatDateTime } from "@/lib/utils/formatters";
+
+const getNotificationIcon = (type: NotificationType) => {
+  switch (type) {
+    case NotificationType.reservationConfirmed:
+      return "✅";
+    case NotificationType.promotionCreated:
+      return "🎉";
+    case NotificationType.orderReady:
+      return "🍜";
+    case NotificationType.newReview:
+      return "⭐";
+    case NotificationType.orderPaymentSuccess:
+      return "🏆";
+    default:
+      return "🔔";
+  }
+};
 
 export default function Notifications() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState([
+  const [notifications, setNotifications] = useState<Notification[]>([
     {
-      id: 1,
+      id: "1",
+      userId: "system",
       title: "Đặt bàn thành công",
       message: "Bàn của bạn đã được xác nhận cho 19:00 hôm nay tại Nhà Hàng Hương Việt",
-      time: "5 phút trước",
-      type: "booking",
-      read: false,
-      icon: "✅"
+      type: NotificationType.reservationConfirmed,
+      priority: NotificationPriority.medium,
+      status: NotificationStatus.unread,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
-      id: 2,
+      id: "2",
+      userId: "system",
       title: "Khuyến mãi đặc biệt",
       message: "Giảm 30% cho tất cả món ăn chính trong tuần này! Áp dụng đến 23:59 Chủ nhật",
-      time: "1 giờ trước",
-      type: "promotion",
-      read: false,
-      icon: "🎉"
+      type: NotificationType.promotionCreated,
+      priority: NotificationPriority.high,
+      status: NotificationStatus.unread,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
-      id: 3,
+      id: "3",
+      userId: "system",
       title: "Món ăn đã sẵn sàng",
       message: "Phở Bò Đặc Biệt của bạn đã được chuẩn bị xong. Vui lòng đến quầy lấy món",
-      time: "2 giờ trước",
-      type: "order",
-      read: true,
-      icon: "🍜"
+      type: NotificationType.orderReady,
+      priority: NotificationPriority.medium,
+      status: NotificationStatus.read,
+      readAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
-      id: 4,
+      id: "4",
+      userId: "system",
       title: "Đánh giá trải nghiệm",
       message: "Hãy chia sẻ cảm nhận của bạn về bữa ăn hôm qua tại Nhà Hàng Hương Việt",
-      time: "1 ngày trước",
-      type: "review",
-      read: true,
-      icon: "⭐"
+      type: NotificationType.newReview,
+      priority: NotificationPriority.low,
+      status: NotificationStatus.read,
+      readAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
     {
-      id: 5,
+      id: "5",
+      userId: "system",
       title: "Điểm thưởng mới",
       message: "Bạn vừa nhận được 50 điểm thưởng từ đơn hàng gần nhất. Tổng điểm: 250",
-      time: "2 ngày trước",
-      type: "points",
-      read: true,
-      icon: "🏆"
+      type: NotificationType.orderPaymentSuccess,
+      priority: NotificationPriority.low,
+      status: NotificationStatus.read,
+      readAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     }
   ]);
 
-  const markAsRead = (id: number) => {
+  const markAsRead = (id: string) => {
+    const now = new Date();
     setNotifications(prev => 
       prev.map(notif => 
-        notif.id === id ? { ...notif, read: true } : notif
+        notif.id === id
+          ? {
+              ...notif,
+              status: NotificationStatus.read,
+              readAt: notif.readAt ?? now,
+              updatedAt: now,
+            }
+          : notif
       )
     );
   };
 
   const markAllAsRead = () => {
+    const now = new Date();
     setNotifications(prev => 
-      prev.map(notif => ({ ...notif, read: true }))
+      prev.map(notif =>
+        notif.status === NotificationStatus.read
+          ? notif
+          : {
+              ...notif,
+              status: NotificationStatus.read,
+              readAt: notif.readAt ?? now,
+              updatedAt: now,
+            }
+      )
     );
   };
 
-  const deleteNotification = (id: number) => {
+  const deleteNotification = (id: string) => {
     setNotifications(prev => prev.filter(notif => notif.id !== id));
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter(
+    (notification) => notification.status === NotificationStatus.unread
+  ).length;
 
   return (
     <>
@@ -136,17 +193,21 @@ export default function Notifications() {
                 className="mb-3"
               >
                 <Card className={`border-0 shadow-sm backdrop-blur-sm ${
-                  notification.read ? 'bg-card/30' : 'bg-card/70'
+                  notification.status === NotificationStatus.read ? 'bg-card/30' : 'bg-card/70'
                 }`}>
                   <CardContent className="p-4">
                     <View className="flex-row items-start">
                       <View className="mr-4 mt-1">
-                        <Text className="text-2xl">{notification.icon}</Text>
+                        <Text className="text-2xl">
+                          {getNotificationIcon(notification.type)}
+                        </Text>
                       </View>
                       <View className="flex-1">
                         <View className="flex-row items-start justify-between mb-1">
                           <Text className={`font-semibold text-base flex-1 ${
-                            notification.read ? 'text-muted-foreground' : 'text-foreground'
+                            notification.status === NotificationStatus.read
+                              ? 'text-muted-foreground'
+                              : 'text-foreground'
                           }`} numberOfLines={1}>
                             {notification.title}
                           </Text>
@@ -158,15 +219,17 @@ export default function Notifications() {
                           </TouchableOpacity>
                         </View>
                         <Text className={`text-sm mb-2 leading-5 ${
-                          notification.read ? 'text-muted-foreground' : 'text-foreground'
+                          notification.status === NotificationStatus.read
+                            ? 'text-muted-foreground'
+                            : 'text-foreground'
                         }`} numberOfLines={2}>
                           {notification.message}
                         </Text>
                         <View className="flex-row items-center justify-between">
                           <Text className="text-xs text-muted-foreground">
-                            {notification.time}
+                            {formatDateTime({ date: notification.createdAt })}
                           </Text>
-                          {!notification.read && (
+                          {notification.status === NotificationStatus.unread && (
                             <View className="w-2 h-2 bg-primary rounded-full" />
                           )}
                         </View>

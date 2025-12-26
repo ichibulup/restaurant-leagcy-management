@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Camera, LucideIcon } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 export function AvatarEdit({
   outline,
@@ -77,4 +78,58 @@ export function AvatarEdit({
       )}
     </View>
   )
+}
+
+export function AvatarUser({
+  outline,
+  className,
+  type,
+}: {
+  outline?: 'border-muted' | 'border-background';
+  type?: 'edit' | 'upload';
+  className?: string;
+}) {
+  const { user } = useAuthContext();
+
+  const name = user
+    ? user?.user_metadata?.full_name ||
+      (user?.user_metadata?.first_name && user?.user_metadata?.last_name
+        ? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`
+        : null) ||
+      'User Account'
+    : 'Visitor Account';
+
+  return (
+    <View className={cn('flex-row items-center justify-start gap-2 p-2', className)}>
+      <Avatar alt="Avatar" className={cn('h-12 w-12 rounded-full border-2', outline)}>
+        {user ? (
+          <>
+            <AvatarImage
+              source={{ uri: user?.user_metadata.picture ?? user?.user_metadata.image_url }}
+            />
+            <AvatarFallback className="bg-professional-sub">
+              <Text className="text-background">
+                {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
+                {(user?.user_metadata?.last_name?.charAt(0) ?? 'A').toUpperCase()}
+              </Text>
+            </AvatarFallback>
+          </>
+        ) : (
+          <>
+            <AvatarFallback className="bg-professional-sub">
+              <Text className="text-background">VA</Text>
+            </AvatarFallback>
+          </>
+        )}
+      </Avatar>
+      <View>
+        <Text className="" numberOfLines={1}>
+          {name}
+        </Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {user ? user.email : 'user@gorth.org'}
+        </Text>
+      </View>
+    </View>
+  );
 }

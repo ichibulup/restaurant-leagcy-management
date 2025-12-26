@@ -1,4 +1,5 @@
 import { User } from '@supabase/supabase-js';
+import { UserRole } from '@/constants/interfaces';
 
 /**
  * Get user role from Supabase user metadata
@@ -15,16 +16,18 @@ export function getUserRole(user: User | null): string {
 /**
  * Get default path based on user role
  */
-export function getDefaultPathForRole(role: string): string {
-  const rolePathMap: Record<string, string> = {
+export function getDefaultPathForRole(role: UserRole | undefined): string {
+  const rolePathMap: Record<UserRole, string> = {
     master: '/(deliver)/delivery',
     admin: '/(main)/dashboard',
     manager: '/(main)/home',
     staff: '/(main)/home',
     customer: '/(main)/home',
-    deliver: '/(deliver)/delivery',
+    delivery: '/(deliver)/delivery',
+    supplier: '/(deliver)/supplier',
+    warehouse: '/(deliver)/warehouse',
   };
-  const path = rolePathMap[role] || '/(main)/home';
+  const path = role ? rolePathMap[role] : '/(tabs)/guest';
   // Removed log to reduce spam
   return path;
 }

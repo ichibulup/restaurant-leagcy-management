@@ -70,6 +70,12 @@
         {
           "mode": "development"
         }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+
+        }
       ]
     ],
     "experiments": {

@@ -14,7 +14,7 @@
     "NODE_ENV": "development"
   },
   "events": {
-    "start": "if [ ! -f .express/.started ]; then echo '   ▲ Express.js 5.1.0 (Nodemon)\n   - Local:        http://localhost:8080\n   - Network:      http://192.168.1.1:8080\n   - Environments: .env.local\n\n ✓ Starting...' && mkdir -p .express && touch .express/.started; else echo ' ✓ Compiling...'; fi",
+    "start": "if [ ! -f .express/.started ]; then echo '▲ Express.js 5.1.0 (Nodemon)\n- Local:        http://localhost:8080\n- Network:      http://192.168.1.1:8080\n- Environments: .env.local\n\n✓ Starting...' && mkdir -p .express && touch .express/.started; else echo '✓ Compiling...'; fi",
     "restart": "",
     "crash": "",
     "exit": "",

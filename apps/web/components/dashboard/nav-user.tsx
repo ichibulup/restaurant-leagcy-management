@@ -35,13 +35,10 @@ import {
   LucideIcon
 } from "lucide-react"
 import { AppSidebarUserProps } from "@/constants/interfaces"
-import { useAuthContext } from "@/components/provider/auth";
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 // import { UserResource } from "@clerk/types";
 import { User } from "@supabase/supabase-js"
 import { createClient } from '@/lib/supabase/client'
-import { useAuth } from "@/hooks/use-auth";
-import { formatUserForUI } from "@/lib/auth/get-user-role";
 import { syncUser } from "@/services/sync";
 import { Nav } from "react-day-picker";
 
