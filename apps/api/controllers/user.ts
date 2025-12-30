@@ -13,6 +13,7 @@ import {
   deleteUser as deleteUserService,
   getUser as getUserService,
   getUserById as getUserByIdService,
+  getUserByIdentifier as getUserByIdentifierService,
   updateUser as updateUserService,
   updateUserActivity as updateUserActivityService,
   updateUserStatus as updateUserStatusService,
@@ -30,7 +31,10 @@ import {
   GetUserQuerySchema,
   UpdateUserStatusSchema,
   UpdateUserActivitySchema,
+  syncFromSupabaseSchema,
 } from '@/schemas/user';
+import { requireUserIdFromRequest } from '@/lib/utils/auth';
+import { getActorOrThrow, isAdminRole } from '@/lib/utils/permissions';
 
 // =========================
 // ADDRESS CONTROLLERS
@@ -411,6 +415,49 @@ export async function getUserById(req: Request, res: Response) {
 }
 
 /**
+ * @route GET /user/me
+ * @desc Get current user by DB ID
+ * @access Private
+ */
+export async function getMe(req: Request, res: Response) {
+  try {
+    const auth = (req as any).auth;
+    const dbUser = (req as any).dbUser;
+    const userId = dbUser?.id ?? auth?.userId;
+
+    if (!userId || !validate(userId)) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not authenticated',
+      });
+    }
+
+    const user = await getUserByIdentifierService({ id: userId });
+
+    return res.status(200).json({
+      success: true,
+      message: 'User retrieved successfully',
+      data: user,
+    });
+  } catch (error: any) {
+    console.error('Error in getMe controller:', error);
+
+    if (error.message === 'User not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+}
+
+/**
  * @route POST /api/v1/user
  * @desc Create new user
  * @access Private (Admin)
@@ -496,6 +543,16 @@ export async function updateUser(req: Request, res: Response) {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    const actor = await getActorOrThrow(userId);
+
+    if (validation.data.role && !isAdminRole(actor.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden',
+      });
+    }
+
     const user = await updateUserService(id, validation.data);
 
     return res.status(200).json({
@@ -505,6 +562,13 @@ export async function updateUser(req: Request, res: Response) {
     });
   } catch (error: any) {
     console.error('Error in updateUser controller:', error);
+
+    if (error.message === 'User not authenticated') {
+      return res.status(401).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     if (error.message === 'User not found') {
       return res.status(404).json({
@@ -704,17 +768,39 @@ export async function syncUser(req: Request, res: Response) {
       });
     }
 
-    const { user, session } = req.body;
+    const { session } = req.body;
 
-    if (!user || !session) {
+    if (!session) {
       return res.status(400).json({
         success: false,
-        message: 'User and session are required',
+        message: 'Session is required',
+      });
+    }
+
+    if (!session.user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Session user is required',
+      });
+    }
+
+    const sessionUserValidation = syncFromSupabaseSchema.safeParse(session.user);
+
+    if (!sessionUserValidation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid session user',
+        errors: sessionUserValidation.error.issues,
       });
     }
 
     // Sync user to database
-    const result = await syncUserService({ user, session });
+    const result = await syncUserService({
+      session: {
+        ...session,
+        user: sessionUserValidation.data,
+      },
+    });
 
     return res.status(200).json({
       success: true,
@@ -754,16 +840,38 @@ export async function syncUserDbToAuth(req: Request, res: Response) {
       });
     }
 
-    const { user } = req.body;
+    const { session } = req.body;
 
-    if (!user) {
+    if (!session) {
       return res.status(400).json({
         success: false,
-        message: 'User is required',
+        message: 'Session is required',
       });
     }
 
-    const result = await syncUserDbToAuthService({ user, session: req.body.session });
+    if (!session.user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Session user is required',
+      });
+    }
+
+    const sessionUserValidation = syncFromSupabaseSchema.safeParse(session.user);
+
+    if (!sessionUserValidation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid session user',
+        errors: sessionUserValidation.error.issues,
+      });
+    }
+
+    const result = await syncUserDbToAuthService({
+      session: {
+        ...session,
+        user: sessionUserValidation.data,
+      },
+    });
 
     return res.status(200).json({
       success: true,
@@ -810,16 +918,38 @@ export async function syncUserAuthToDb(req: Request, res: Response) {
       });
     }
 
-    const { user } = req.body;
+    const { session } = req.body;
 
-    if (!user) {
+    if (!session) {
       return res.status(400).json({
         success: false,
-        message: 'User is required',
+        message: 'Session is required',
       });
     }
 
-    const result = await syncUserAuthToDbService({ user, session: req.body.session });
+    if (!session.user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Session user is required',
+      });
+    }
+
+    const userValidation = syncFromSupabaseSchema.safeParse(session.user);
+
+    if (!userValidation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid session user',
+        errors: userValidation.error.issues,
+      });
+    }
+
+    const result = await syncUserAuthToDbService({
+      session: {
+        ...session,
+        user: userValidation.data,
+      },
+    });
 
     return res.status(200).json({
       success: true,

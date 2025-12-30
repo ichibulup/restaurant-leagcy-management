@@ -3,13 +3,6 @@
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
@@ -20,7 +13,6 @@ import { InventoryBalance } from "@/constants/interfaces"
 import { useGetInventoryBalancesQuery, useDeleteInventoryBalanceMutation } from "@/state/api"
 import {
   Plus,
-  Eye,
   Edit,
   Trash2,
   MoreHorizontal,
@@ -49,7 +41,7 @@ import { formatCurrency } from "@/lib/general/old/format-utils"
 
 export default function InventoryBalanceListPage() {
   const router = useRouter()
-  const { data: balances = [], isLoading, refetch } = useGetInventoryBalancesQuery()
+  const { data: balances = [], refetch } = useGetInventoryBalancesQuery()
   const [deleteBalance, { isLoading: isDeleting }] = useDeleteInventoryBalanceMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -150,13 +142,9 @@ export default function InventoryBalanceListPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/balance/update/${balance.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/warehouse/inventory/balance/update/${balance.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/balance/${balance.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -182,7 +170,7 @@ export default function InventoryBalanceListPage() {
             Quản lý cân bằng hàng hóa trong các kho
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/balance/create")}>
+        <Button onClick={() => router.push("/warehouse/inventory/balance/create")}>
           <Plus className="mr-2 h-4 w-4" />
           Tạo cân bằng mới
         </Button>

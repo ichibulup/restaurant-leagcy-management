@@ -13,10 +13,11 @@ import { appGlobal, warehouseSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
-import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
+import { useUser } from "@/hooks/use-user";
 
 export default function DashboardLayout({ children }: { children: ReactNode } ) {
-  const { user, isLoading } = useAuthContext()
+  const { isLoading } = useAuthContext()
+  const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()
   const debug = typeof window !== 'undefined' && process.env.NEXT_PUBLIC_DEBUG_AUTH === 'true'
@@ -27,24 +28,7 @@ export default function DashboardLayout({ children }: { children: ReactNode } ) 
       // router.push('/sign-in')
     }
   }, [isLoading, user, debug])
-  
-  // Tạo breadcrumbs sử dụng utility function
-  const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
-  
-  // const { data: access, isLoading: accessLoading } = useCheckAccessQuery('/manager');
-  //
-  // useEffect(() => {
-  //   if (!accessLoading && access && !access.allowed) {
-  //     // Nếu chưa đăng nhập -> chuyển sign-in, nếu thiếu role -> forbidden
-  //     if (access.reason === 'UNAUTHENTICATED') router.replace('/sign-in');
-  //     else router.replace('/'); // hoặc '/forbidden'
-  //   }
-  // }, [accessLoading, access, router]);
-  //
-  // if (accessLoading || (access && !access.allowed)) {
-  //   return <div className="p-6 text-sm text-muted-foreground">Checking access...</div>;
-  // }
-  
+
   return (
     <SidebarProvider>
       <AppSidebar

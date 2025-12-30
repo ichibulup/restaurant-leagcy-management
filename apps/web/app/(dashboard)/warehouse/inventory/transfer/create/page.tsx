@@ -22,7 +22,7 @@ export default function CreateWarehouseTransferPage() {
       
       await createTransfer(payload).unwrap()
       toast.success("Tạo phiếu chuyển kho thành công")
-      router.push("/manager/inventory/transfer")
+      router.push("/warehouse/inventory/transfer")
     } catch (error) {
       console.error("Failed to create transfer:", error)
       toast.error("Có lỗi xảy ra khi tạo phiếu chuyển kho")

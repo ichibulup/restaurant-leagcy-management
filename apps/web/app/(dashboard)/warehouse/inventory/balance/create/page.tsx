@@ -22,7 +22,7 @@ export default function CreateInventoryBalancePage() {
       
       await createBalance(payload).unwrap()
       toast.success("Tạo cân bằng kho thành công")
-      router.push("/manager/inventory/balance")
+      router.push("/warehouse/inventory/balance")
     } catch (error) {
       console.error("Failed to create balance:", error)
       toast.error("Có lỗi xảy ra khi tạo cân bằng kho")

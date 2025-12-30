@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { vi } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
+import { unwrapApiData } from "@/lib/utils/formatters";
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,6 +31,10 @@ import {
   useGetAllRestaurantsQuery,
   useCreateRestaurantMutation,
   useUpdateRestaurantMutation,
+  useCreateOrganizationMembershipMutation,
+  useUpdateOrganizationMembershipMutation,
+  useCreateRestaurantChainMutation,
+  useUpdateRestaurantChainMutation,
 } from "@/state/api";
 import {
   CreateOrganizationSchema,
@@ -37,13 +42,21 @@ import {
   OrganizationQuery,
   CreateOrganization,
   UpdateOrganization,
+  CreateOrganizationMembershipSchema,
+  UpdateOrganizationMembershipSchema,
+  CreateOrganizationMembership,
+  UpdateOrganizationMembership,
   CreateRestaurantSchema,
   UpdateRestaurantSchema,
   RestaurantQuery,
   CreateRestaurant,
   UpdateRestaurant,
+  CreateRestaurantChainSchema,
+  UpdateRestaurantChainSchema,
+  CreateRestaurantChain,
+  UpdateRestaurantChain,
 } from '@/schemas/organization'; // Organization
-import { Organization, Restaurant } from "@/constants/interfaces";
+import { Organization, Restaurant, OrganizationMembership, RestaurantChain } from "@/constants/interfaces";
 import { toast } from 'sonner';
 
 interface OrganizationFormProps {
@@ -99,7 +112,8 @@ export function OrganizationForm({
         const result = await createOrganization(data).unwrap();
         toast.success('Tổ chức đã được tạo thành công!');
         if (onSuccess) {
-          onSuccess(result);
+          const payload = unwrapApiData<Organization>(result) || result;
+          onSuccess(payload);
         }
       } else if (mode === 'update' && updateOrganizationMut && initialValues?.id) {
         const result = await updateOrganizationMut({
@@ -108,7 +122,8 @@ export function OrganizationForm({
         }).unwrap();
         toast.success('Tổ chức đã được cập nhật thành công!');
         if (onSuccess) {
-          onSuccess(result);
+          const payload = unwrapApiData<Organization>(result) || result;
+          onSuccess(payload);
         }
       }
     } catch (error: any) {
@@ -356,7 +371,8 @@ export function RestaurantForm({
         const result = await createRestaurant(data).unwrap();
         toast.success('Nhà hàng đã được tạo thành công!');
         if (onSuccess) {
-          onSuccess(result);
+          const payload = unwrapApiData<Restaurant>(result) || result;
+          onSuccess(payload);
         }
       } else if (mode === 'update' && updateRestaurantMut && initialValues?.id) {
         const result = await updateRestaurantMut({
@@ -365,7 +381,8 @@ export function RestaurantForm({
         }).unwrap();
         toast.success('Nhà hàng đã được cập nhật thành công!');
         if (onSuccess) {
-          onSuccess(result);
+          const payload = unwrapApiData<Restaurant>(result) || result;
+          onSuccess(payload);
         }
       }
     } catch (error: any) {
@@ -694,3 +711,412 @@ export function RestaurantForm({
   );
 }
 
+interface OrganizationMembershipFormProps {
+  mode?: 'create' | 'update';
+  organizationId?: string;
+  initialValues?: Partial<OrganizationMembership>;
+  onSuccess?: (data: OrganizationMembership) => void;
+  onCancel?: () => void;
+  submitText?: string;
+  isLoading?: boolean;
+}
+
+export function OrganizationMembershipForm({
+  mode = 'create',
+  organizationId,
+  initialValues,
+  onSuccess,
+  onCancel,
+  submitText,
+  isLoading = false,
+}: OrganizationMembershipFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  type MembershipFormValues = CreateOrganizationMembership | UpdateOrganizationMembership;
+
+  const schema = mode === 'create' ? CreateOrganizationMembershipSchema : UpdateOrganizationMembershipSchema;
+
+  const [createMembership, { isLoading: isCreating }] = useCreateOrganizationMembershipMutation?.() || [null, { isLoading: false }];
+  const [updateMembership, { isLoading: isUpdating }] = useUpdateOrganizationMembershipMutation?.() || [null, { isLoading: false }];
+
+  const form = useForm<MembershipFormValues>({
+    resolver: zodResolver(schema as any),
+    defaultValues: (mode === 'create'
+      ? {
+          organizationId: organizationId || initialValues?.organizationId || '',
+          userId: initialValues?.userId || '',
+          role: initialValues?.role || 'member',
+        }
+      : {
+          role: initialValues?.role || 'member',
+        }) as any,
+    mode: 'onBlur',
+  });
+
+  const onSubmit = async (data: MembershipFormValues) => {
+    try {
+      setIsSubmitting(true);
+
+      if (mode === 'create' && createMembership) {
+        const payload = {
+          ...(data as CreateOrganizationMembership),
+          organizationId:
+            (data as CreateOrganizationMembership).organizationId ||
+            organizationId ||
+            initialValues?.organizationId ||
+            '',
+        };
+
+        if (!payload.organizationId) {
+          toast.error('Thiếu ID tổ chức');
+          return;
+        }
+
+        const result = await createMembership(payload).unwrap();
+        toast.success('Thêm thành viên thành công!');
+        const output = unwrapApiData<OrganizationMembership>(result) || result;
+        onSuccess?.(output);
+      } else if (mode === 'update' && updateMembership && initialValues?.id) {
+        const result = await updateMembership({
+          id: initialValues.id,
+          data,
+        }).unwrap();
+        toast.success('Cập nhật thành viên thành công!');
+        const output = unwrapApiData<OrganizationMembership>(result) || result;
+        onSuccess?.(output);
+      }
+    } catch (error: any) {
+      console.error('Error submitting membership:', error);
+      toast.error(error?.message || 'Có lỗi xảy ra');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const isProcessing = isLoading || isSubmitting || isCreating || isUpdating;
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {mode === 'create' ? 'Thêm thành viên' : 'Cập nhật thành viên'}
+            </CardTitle>
+            <CardDescription>
+              {mode === 'create'
+                ? 'Thêm người dùng vào tổ chức với vai trò phù hợp'
+                : 'Cập nhật vai trò thành viên trong tổ chức'}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            {mode === 'create' && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="organizationId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>ID tổ chức *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập UUID tổ chức"
+                          {...field}
+                          disabled={isProcessing || !!organizationId}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="userId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>ID người dùng *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập UUID người dùng"
+                          {...field}
+                          disabled={isProcessing}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
+
+            <FormField
+              control={form.control}
+              name="role"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vai trò *</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange} disabled={isProcessing}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn vai trò" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="admin">Quản trị</SelectItem>
+                      <SelectItem value="member">Thành viên</SelectItem>
+                      <SelectItem value="guest">Khách</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex gap-4 pt-4">
+              {onCancel && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onCancel}
+                  disabled={isProcessing}
+                >
+                  Hủy
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={isProcessing}
+                className="flex-1"
+              >
+                {isProcessing ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Đang xử lý...
+                  </>
+                ) : (
+                  submitText || (mode === 'create' ? 'Thêm thành viên' : 'Cập nhật')
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
+    </Form>
+  );
+}
+
+interface RestaurantChainFormProps {
+  mode?: 'create' | 'update';
+  organizationId?: string;
+  initialValues?: Partial<RestaurantChain>;
+  onSuccess?: (data: RestaurantChain) => void;
+  onCancel?: () => void;
+  submitText?: string;
+  isLoading?: boolean;
+}
+
+export function RestaurantChainForm({
+  mode = 'create',
+  organizationId,
+  initialValues,
+  onSuccess,
+  onCancel,
+  submitText,
+  isLoading = false,
+}: RestaurantChainFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  type ChainFormValues = CreateRestaurantChain | UpdateRestaurantChain;
+
+  const schema = mode === 'create' ? CreateRestaurantChainSchema : UpdateRestaurantChainSchema;
+
+  const [createChain, { isLoading: isCreating }] = useCreateRestaurantChainMutation?.() || [null, { isLoading: false }];
+  const [updateChain, { isLoading: isUpdating }] = useUpdateRestaurantChainMutation?.() || [null, { isLoading: false }];
+
+  const form = useForm<ChainFormValues>({
+    resolver: zodResolver(schema as any),
+    defaultValues: (mode === 'create'
+      ? {
+          name: initialValues?.name || '',
+          description: initialValues?.description || '',
+          logoUrl: initialValues?.logoUrl || '',
+          organizationId: organizationId || initialValues?.organizationId || '',
+        }
+      : {
+          name: initialValues?.name,
+          description: initialValues?.description,
+          logoUrl: initialValues?.logoUrl,
+        }) as any,
+    mode: 'onBlur',
+  });
+
+  const onSubmit = async (data: ChainFormValues) => {
+    try {
+      setIsSubmitting(true);
+
+      if (mode === 'create' && createChain) {
+        const payload = {
+          ...(data as CreateRestaurantChain),
+          organizationId:
+            (data as CreateRestaurantChain).organizationId ||
+            organizationId ||
+            initialValues?.organizationId ||
+            '',
+        };
+
+        if (!payload.organizationId) {
+          toast.error('Thiếu ID tổ chức');
+          return;
+        }
+
+        const result = await createChain(payload).unwrap();
+        toast.success('Chuỗi nhà hàng đã được tạo!');
+        const output = unwrapApiData<RestaurantChain>(result) || result;
+        onSuccess?.(output);
+      } else if (mode === 'update' && updateChain && initialValues?.id) {
+        const result = await updateChain({
+          id: initialValues.id,
+          data,
+        }).unwrap();
+        toast.success('Chuỗi nhà hàng đã được cập nhật!');
+        const output = unwrapApiData<RestaurantChain>(result) || result;
+        onSuccess?.(output);
+      }
+    } catch (error: any) {
+      console.error('Error submitting restaurant chain:', error);
+      toast.error(error?.message || 'Có lỗi xảy ra');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const isProcessing = isLoading || isSubmitting || isCreating || isUpdating;
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {mode === 'create' ? 'Tạo chuỗi nhà hàng' : 'Cập nhật chuỗi nhà hàng'}
+            </CardTitle>
+            <CardDescription>
+              {mode === 'create'
+                ? 'Thêm chuỗi nhà hàng mới vào tổ chức'
+                : 'Chỉnh sửa thông tin chuỗi nhà hàng'}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tên chuỗi *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="VD: Waddles Group"
+                      {...field}
+                      disabled={isProcessing}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Mô tả</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Mô tả chuỗi nhà hàng..."
+                      rows={3}
+                      {...field}
+                      value={field.value || ''}
+                      disabled={isProcessing}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="logoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Logo URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://example.com/logo.png"
+                      type="url"
+                      {...field}
+                      value={field.value || ''}
+                      disabled={isProcessing}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {mode === 'create' && (
+              <FormField
+                control={form.control}
+                name="organizationId"
+                render={({ field }) => (
+                <FormItem>
+                  <FormLabel>ID tổ chức *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Nhập UUID tổ chức"
+                      {...field}
+                      disabled={isProcessing || !!organizationId}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            )}
+
+            <div className="flex gap-4 pt-4">
+              {onCancel && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onCancel}
+                  disabled={isProcessing}
+                >
+                  Hủy
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={isProcessing}
+                className="flex-1"
+              >
+                {isProcessing ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Đang xử lý...
+                  </>
+                ) : (
+                  submitText || (mode === 'create' ? 'Tạo chuỗi' : 'Cập nhật')
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
+    </Form>
+  );
+}

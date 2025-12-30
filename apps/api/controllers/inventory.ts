@@ -106,6 +106,7 @@ import {
   checkSupplierExists,
   checkInventoryItemExists,
 } from '@/services/helper'
+import { getUserIdFromRequest } from '@/lib/utils/auth';
 
 // =========================
 // WAREHOUSE CONTROLLERS
@@ -1339,13 +1340,6 @@ export const createWarehouseReceipt = async (req: Request, res: Response) => {
       });
     }
 
-    if (!validate(validatedData.createdById)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format',
-      });
-    }
-
     if (validatedData.supplierId && !validate(validatedData.supplierId)) {
       return res.status(400).json({
         success: false,
@@ -1371,8 +1365,25 @@ export const createWarehouseReceipt = async (req: Request, res: Response) => {
       });
     }
 
+    const authUserId = getUserIdFromRequest(req);
+    const createdById = validatedData.createdById || authUserId;
+
+    if (!createdById) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not authenticated',
+      });
+    }
+
+    if (!validate(createdById)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user ID format',
+      });
+    }
+
     // Check if user exists
-    const userExists = await checkUserExists(validatedData.createdById);
+    const userExists = await checkUserExists(createdById);
     if (!userExists) {
       return res.status(404).json({
         success: false,
@@ -1391,7 +1402,10 @@ export const createWarehouseReceipt = async (req: Request, res: Response) => {
       }
     }
 
-    const warehouseReceipt = await createWarehouseReceiptService(validatedData);
+    const warehouseReceipt = await createWarehouseReceiptService({
+      ...validatedData,
+      createdById,
+    });
 
     res.status(201).json({
       success: true,
@@ -1739,13 +1753,6 @@ export const createWarehouseIssue = async (req: Request, res: Response) => {
       });
     }
 
-    if (!validate(validatedData.createdById)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format',
-      });
-    }
-
     // Check if restaurant exists
     const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
     if (!restaurantExists) {
@@ -1764,8 +1771,25 @@ export const createWarehouseIssue = async (req: Request, res: Response) => {
       });
     }
 
+    const authUserId = getUserIdFromRequest(req);
+    const createdById = validatedData.createdById || authUserId;
+
+    if (!createdById) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not authenticated',
+      });
+    }
+
+    if (!validate(createdById)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user ID format',
+      });
+    }
+
     // Check if user exists
-    const userExists = await checkUserExists(validatedData.createdById);
+    const userExists = await checkUserExists(createdById);
     if (!userExists) {
       return res.status(404).json({
         success: false,
@@ -1773,7 +1797,10 @@ export const createWarehouseIssue = async (req: Request, res: Response) => {
       });
     }
 
-    const warehouseIssue = await createWarehouseIssueService(validatedData);
+    const warehouseIssue = await createWarehouseIssueService({
+      ...validatedData,
+      createdById,
+    });
 
     res.status(201).json({
       success: true,

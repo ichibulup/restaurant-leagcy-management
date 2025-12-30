@@ -1,15 +1,17 @@
 import React, { useState } from 'react'
-import { Alert, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 // import { Button, Input } from '@rneui/themed'
 import { Button } from "@/components/ui/button"
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert'
 
 
 export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const alertDialog = useAlertDialog()
 
   async function signInWithEmail() {
     setLoading(true)
@@ -18,7 +20,9 @@ export default function Auth() {
       password: password,
     })
 
-    if (error) Alert.alert(error.message)
+    if (error) {
+      alertDialog.showAlert({ title: error.message })
+    }
     setLoading(false)
   }
 
@@ -32,13 +36,22 @@ export default function Auth() {
       password: password,
     })
 
-    if (error) Alert.alert(error.message)
-    if (!session) Alert.alert('Please check your inbox for email verification!')
+    if (error) {
+      alertDialog.showAlert({ title: error.message })
+    }
+    if (!session) {
+      alertDialog.showAlert({ title: 'Please check your inbox for email verification!' })
+    }
     setLoading(false)
   }
 
   return (
     <View style={styles.container}>
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <View style={[styles.verticallySpaced, styles.mt20]}>
         <Input
           label="Email"

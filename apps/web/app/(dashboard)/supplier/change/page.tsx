@@ -209,7 +209,7 @@ export default function WarehousePage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
-                onClick={() => router.push(`/manager/inventory/warehouse/update/${warehouse.id}`)}
+                onClick={() => router.push(`/supplier/change/update/${warehouse.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
@@ -269,7 +269,7 @@ export default function WarehousePage() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => router.push('/manager/inventory/warehouse/create')}>
+                <Button onClick={() => router.push('/supplier/change/create')}>
                   <Plus className="mr-2 h-4 w-4" />
                   Thêm kho mới
                 </Button>

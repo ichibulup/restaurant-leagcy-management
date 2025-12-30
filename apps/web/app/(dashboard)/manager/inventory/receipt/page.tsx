@@ -1,7 +1,5 @@
 "use client"
 
-import React, { useState } from "react"
-import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
 import {
   Card,
@@ -10,62 +8,22 @@ import {
   CardHeader,
   CardTitle
 } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
 import { WarehouseReceipt, WarehouseReceiptStatus } from "@/constants/interfaces"
-import { useGetWarehouseReceiptsQuery, useDeleteWarehouseReceiptMutation } from "@/state/api"
+import { useGetWarehouseReceiptsQuery } from "@/state/api"
 import {
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  MoreHorizontal,
   FileText,
   Calendar,
-  User
 } from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { formatCurrency } from "@/lib/general/old/format-utils"
 import { format } from "date-fns"
-import { toast } from "sonner"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 
 export default function WarehouseReceiptListPage() {
-  const router = useRouter()
-  const { data: receipts = [], isLoading, refetch } = useGetWarehouseReceiptsQuery()
-  const [deleteReceipt, { isLoading: isDeleting }] = useDeleteWarehouseReceiptMutation()
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteReceipt(id).unwrap()
-      toast.success("Xóa phiếu nhập thành công")
-      setDeletingId(null)
-      refetch()
-    } catch (error) {
-      console.error("Failed to delete receipt:", error)
-      toast.error("Có lỗi xảy ra khi xóa phiếu nhập")
-    }
-  }
+  const { data: receipts = [], isLoading } = useGetWarehouseReceiptsQuery()
 
   const getStatusBadge = (status: WarehouseReceiptStatus) => {
     switch (status) {
@@ -133,40 +91,6 @@ export default function WarehouseReceiptListPage() {
       header: "Trạng thái",
       cell: ({ row }) => getStatusBadge(row.original.status),
     },
-    {
-      id: "actions",
-      cell: ({ row }) => {
-        const receipt = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/receipt/update/${receipt.id}`)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/receipt/${receipt.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeletingId(receipt.id)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Xóa
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
-    },
   ]
 
   return (
@@ -175,13 +99,9 @@ export default function WarehouseReceiptListPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Phiếu nhập kho</h1>
           <p className="text-muted-foreground">
-            Quản lý các phiếu nhập hàng từ nhà cung cấp
+            Xem các phiếu nhập hàng đã tạo
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/receipt/create")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Tạo phiếu nhập
-        </Button>
       </div>
 
       <Card>
@@ -199,30 +119,10 @@ export default function WarehouseReceiptListPage() {
               column: "receiptNumber",
               placeholder: "Tìm kiếm mã phiếu..."
             }}
-            isLoading={isLoading}
+            // isLoading={isLoading}
           />
         </CardContent>
       </Card>
-
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Hành động này không thể hoàn tác. Phiếu nhập này sẽ bị xóa vĩnh viễn khỏi hệ thống.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deletingId && handleDelete(deletingId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

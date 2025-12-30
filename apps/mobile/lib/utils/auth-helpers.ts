@@ -40,7 +40,7 @@ export function canAccessSection(userRole: string, section: string): boolean {
     '(main)': ['master', 'admin', 'manager', 'staff', 'customer'],
     '(customer)': ['master', 'admin', 'customer'],
     '(deliver)': ['master', 'admin', 'deliver'],
-    '(protected)': ['master', 'admin', 'manager', 'staff', 'customer'],
+    '(protected)': ['master', 'admin', 'manager', 'staff', 'delivery', 'customer'],
     '(settings)': ['master', 'admin', 'manager', 'staff', 'customer', 'deliver'],
   };
 

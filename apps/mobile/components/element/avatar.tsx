@@ -1,12 +1,17 @@
-import { ScrollView, TouchableOpacity, View, Alert, Image } from 'react-native';
+import { ScrollView, TouchableOpacity, View, Image, ImageBackground } from 'react-native';
 import { useRouter } from "expo-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Text } from "@/components/ui/text";
 import { Icon } from "@/components/ui/icon";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Camera, LucideIcon } from 'lucide-react-native';
+import { Pencil, Camera, LucideIcon, Star } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { formatCurrency, getUserName } from '@/lib/utils/formatters';
+import { useUser } from '@/hooks/use-user';
+import * as React from 'react';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { User } from '@/constants/interfaces';
 
 export function AvatarEdit({
   outline,
@@ -24,93 +29,160 @@ export function AvatarEdit({
   className?: string;
 }) {
   const router = useRouter();
+  const alertDialog = useAlertDialog();
 
   return (
-    <View className={cn("p-4 px-0", className,
-      badge
-      ? "flex-row justify-between items-end"
-      : "flex justify-center items-center"
-    )}>
-      <View className="">
-        <Avatar
-          alt="Ichibulup de Gortheia's Avatar"
-          className={cn('w-24 h-24 border-2 rounded-full', outline)}
-        >
-          <AvatarImage source={{ uri: "https://avatars.githubusercontent.com/u/95116413?v=4" }} />
-          <AvatarFallback>
-            <Text>RS</Text>
-          </AvatarFallback>
-        </Avatar>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => {
-            if (type === 'edit') {
-              router.push("/(settings)/information-setting")
-            } else if (type === 'upload') {
-              Alert.alert('Upload Avatar', 'Chức năng tải lên avatar chưa được triển khai.');
-            } else {
-              // Do nothing
-            }
-          }}
-        >
-          <View className={cn("flex justify-center items-center aspect-square w-8 h-8 absolute bottom-0 right-0 border-4 rounded-full", outline,
-            outline === "border-muted-foreground" ? "bg-muted" : "bg-muted-foreground"
-          )}>
-            {type === 'edit' ? (
-              <Icon as={Pencil} size={16} className="text-foreground" />
-            ) : type === 'upload' ? (
-              <Icon as={Camera} size={16} className="text-background" />
-            ) : null}
-          </View>
-        </TouchableOpacity>
-      </View>
-      {badge && (
+    <>
+      <View
+        className={cn(
+          'p-4 px-0',
+          className,
+          badge ? 'flex-row items-end justify-between' : 'flex items-center justify-center'
+        )}>
         <View className="">
-          <Text className="text-xl font-bold text-foreground">
-            {/*{user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}*/}
-          </Text>
-          <Badge variant="secondary" className="h-9 self-end">
-            <Icon as={badge?.icon || Pencil} className="w-4 h-4" />
-            <Text className="text-xs">{badge?.text}</Text>
-          </Badge>
-          {/* <Text className="text-sm text-muted self-end">Thành viên từ tháng 3/2024</Text> */}
+          <Avatar
+            alt="Ichibulup de Gortheia's Avatar"
+            className={cn('h-24 w-24 rounded-full border-2', outline)}>
+            <AvatarImage source={{ uri: 'https://avatars.githubusercontent.com/u/95116413?v=4' }} />
+            <AvatarFallback>
+              <Text>RS</Text>
+            </AvatarFallback>
+          </Avatar>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              if (type === 'edit') {
+                router.push('/(settings)/information-setting');
+              } else if (type === 'upload') {
+                alertDialog.showAlert({
+                  title: 'Upload Avatar',
+                  description: 'Chức năng tải lên avatar chưa được triển khai.',
+                });
+              } else {
+                // Do nothing
+              }
+            }}>
+            <View
+              className={cn(
+                'absolute bottom-0 right-0 flex aspect-square h-8 w-8 items-center justify-center rounded-full border-4',
+                outline,
+                outline === 'border-muted-foreground' ? 'bg-muted' : 'bg-muted-foreground'
+              )}>
+              {type === 'edit' ? (
+                <Icon as={Pencil} size={16} className="text-background" />
+              ) : type === 'upload' ? (
+                <Icon as={Camera} size={16} className="text-background" />
+              ) : null}
+            </View>
+          </TouchableOpacity>
         </View>
-      )}
-    </View>
-  )
+        {badge && (
+          <View className="">
+            {/*<Text className="text-xl font-bold text-foreground">*/}
+            {/*  /!*{user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}*!/*/}
+            {/*</Text>*/}
+            <Badge variant="secondary" className="h-9 self-end rounded-md">
+              <Icon as={badge?.icon || Pencil} className="h-4 w-4" />
+              <Text className="text-xs">{badge?.text}</Text>
+            </Badge>
+            {/* <Text className="text-sm text-muted self-end">Thành viên từ tháng 3/2024</Text> */}
+          </View>
+        )}
+      </View>
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
+    </>
+  );
+}
+
+export function AvatarProfile({
+  text,
+  icon
+}: {
+  text: string;
+  icon?: LucideIcon;
+}) {
+  return (
+    <>
+      <ImageBackground
+        source={require('@/public/background/profile-banner.png')}
+        className="p-4"
+        resizeMode="cover">
+        {/* Lớp Overlay mờ (tùy chọn) để text dễ đọc hơn nếu ảnh quá sáng */}
+        <View className="">
+          <AvatarEdit
+            type="edit"
+            className="p-0"
+            outline="border-background"
+            badge={{
+              text,
+              icon,
+              // color: 'text-yellow-400',
+            }}
+          />
+        </View>
+      </ImageBackground>
+      {/*<View className="bg-muted-foreground px-4">*/}
+      {/*  <View className="overflow-hidden rounded-3xl">*/}
+      {/*    <AvatarEdit*/}
+      {/*      type="edit"*/}
+      {/*      outline="border-muted-foreground"*/}
+      {/*      badge={{*/}
+      {/*        text: 'VIP Member',*/}
+      {/*        icon: Star,*/}
+      {/*        // color: 'text-yellow-400',*/}
+      {/*      }}*/}
+      {/*    />*/}
+      {/*    <View className="flex-row justify-between bg-card px-4 py-3">*/}
+      {/*      <View className="items-center">*/}
+      {/*        <Text className="text-sm font-semibold">X</Text>*/}
+      {/*        <Text className="mt-0.5 text-xs text-muted-foreground">Đặt bàn</Text>*/}
+      {/*      </View>*/}
+      {/*      <View className="items-center">*/}
+      {/*        <Text className="text-sm font-semibold">X</Text>*/}
+      {/*        <Text className="mt-0.5 text-xs text-muted-foreground">Yêu thích</Text>*/}
+      {/*      </View>*/}
+      {/*      <View className="items-center">*/}
+      {/*        <Text className="text-sm font-semibold">X</Text>*/}
+      {/*        <Text className="mt-0.5 text-xs text-muted-foreground">Điểm</Text>*/}
+      {/*      </View>*/}
+      {/*      <View className="items-center">*/}
+      {/*        <Text className="text-sm font-semibold">X</Text>*/}
+      {/*        <Text className="mt-0.5 text-xs text-muted-foreground">Đã chi</Text>*/}
+      {/*      </View>*/}
+      {/*    </View>*/}
+      {/*  </View>*/}
+      {/*</View>*/}
+    </>
+  );
 }
 
 export function AvatarUser({
+  user,
   outline,
   className,
   type,
 }: {
+  user?: User
   outline?: 'border-muted' | 'border-background';
   type?: 'edit' | 'upload';
   className?: string;
 }) {
-  const { user } = useAuthContext();
-
-  const name = user
-    ? user?.user_metadata?.full_name ||
-      (user?.user_metadata?.first_name && user?.user_metadata?.last_name
-        ? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`
-        : null) ||
-      'User Account'
-    : 'Visitor Account';
-
   return (
     <View className={cn('flex-row items-center justify-start gap-2 p-2', className)}>
       <Avatar alt="Avatar" className={cn('h-12 w-12 rounded-full border-2', outline)}>
         {user ? (
           <>
             <AvatarImage
-              source={{ uri: user?.user_metadata.picture ?? user?.user_metadata.image_url }}
+              source={{ uri: user?.imageUrl! }}
             />
             <AvatarFallback className="bg-professional-sub">
               <Text className="text-background">
-                {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-                {(user?.user_metadata?.last_name?.charAt(0) ?? 'A').toUpperCase()}
+                {(user?.firstName?.charAt(0) ?? 'U').toUpperCase()}
+                {(user?.lastName?.charAt(0) ?? 'A').toUpperCase()}
               </Text>
             </AvatarFallback>
           </>
@@ -124,10 +196,54 @@ export function AvatarUser({
       </Avatar>
       <View>
         <Text className="" numberOfLines={1}>
-          {name}
+          {getUserName(user)}
         </Text>
         <Text className="text-xs text-muted-foreground" numberOfLines={1}>
           {user ? user.email : 'user@gorth.org'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function AvatarOrder({
+  user,
+  outline,
+  className,
+  type,
+}: {
+  user?: User | null,
+  outline?: 'border-muted' | 'border-background';
+  type?: 'edit' | 'upload';
+  className?: string;
+}) {
+  return (
+    <View className={cn('flex-row items-center justify-start gap-2 p-4', className)}>
+      <Avatar alt="Avatar" className={cn('h-12 w-12 rounded-full border-2', outline)}>
+        {user ? (
+          <>
+            <AvatarImage source={{ uri: user?.imageUrl! }} />
+            <AvatarFallback className="bg-professional-sub">
+              <Text className="text-background">
+                {(user?.firstName?.charAt(0) ?? 'U').toUpperCase()}
+                {(user?.lastName?.charAt(0) ?? 'A').toUpperCase()}
+              </Text>
+            </AvatarFallback>
+          </>
+        ) : (
+          <>
+            <AvatarFallback className="bg-professional-sub">
+              <Text className="text-background">VA</Text>
+            </AvatarFallback>
+          </>
+        )}
+      </Avatar>
+      <View>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {user?.role === "customer" ? "Khách hàng" : "Giao hàng"}
+        </Text>
+        <Text className="" numberOfLines={1}>
+          {getUserName(user)}
         </Text>
       </View>
     </View>

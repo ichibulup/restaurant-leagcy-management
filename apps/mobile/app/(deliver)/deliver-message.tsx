@@ -12,6 +12,7 @@ import { ChatItem, ConversationWithRelations } from '@/components/element/conver
 import { ConversationType, ConversationStatus, MessageType, UserRole } from '@/constants/interfaces';
 import { SearchBar } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
+import { Blank } from '@/components/layout/indicator';
 
 export default function DeliverMessageScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -542,21 +543,21 @@ export default function DeliverMessageScreen() {
               ))}
             </View>
           ) : (
-            <Card>
-              <CardContent className="p-8 items-center">
-                <MessageCircle className="w-16 h-16 text-gray-400 mb-4" />
-                <CardTitle className="text-lg mb-2">Không tìm thấy cuộc trò chuyện</CardTitle>
-                <Text className="text-muted-foreground text-center mb-4">
-                  Thử tìm kiếm với từ khóa khác hoặc bắt đầu cuộc trò chuyện mới
-                </Text>
-                <Button
-                  onPress={() => setSearchQuery('')}
-                  variant="outline"
-                >
-                  <Text>Xóa tìm kiếm</Text>
-                </Button>
-              </CardContent>
-            </Card>
+            <View className="py-6">
+              <Blank
+                icon={MessageCircle}
+                title="Không tìm thấy cuộc trò chuyện"
+                description="Thử tìm kiếm với từ khóa khác hoặc bắt đầu cuộc trò chuyện mới."
+                className="py-6"
+              />
+              <Button
+                onPress={() => setSearchQuery('')}
+                variant="outline"
+                className="self-center"
+              >
+                <Text>Xóa tìm kiếm</Text>
+              </Button>
+            </View>
           )}
         </View>
 

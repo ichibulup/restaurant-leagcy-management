@@ -22,7 +22,7 @@ export default function UpdateWarehouseIssuePage() {
     try {
       await updateIssue({ id, data: values }).unwrap()
       toast.success("Cập nhật phiếu xuất kho thành công")
-      router.push("/manager/inventory/issue")
+      router.push("/supplier/inventory/issue")
     } catch (error) {
       console.error("Failed to update issue:", error)
       toast.error("Có lỗi xảy ra khi cập nhật phiếu xuất kho")

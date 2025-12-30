@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { View, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { getDefaultPathForRole } from "@/lib/utils/auth-helpers";
 import { useAuthContext } from '@/hooks/use-auth-context'
 import { useUser } from '@/hooks/use-user';
+import { Indicator } from '@/components/layout/indicator';
 
 export default function IndexScreen() {
   const router = useRouter();
@@ -41,8 +41,6 @@ export default function IndexScreen() {
   }, [session, isLoading, router, user?.role]);
 
   return (
-    <View className="flex-1 justify-center items-center">
-      <ActivityIndicator size="large" />
-    </View>
+    <Indicator/>
   )
 }

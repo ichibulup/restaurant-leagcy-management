@@ -3,13 +3,6 @@
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
@@ -20,13 +13,11 @@ import { WarehouseReceipt, WarehouseReceiptStatus } from "@/constants/interfaces
 import { useGetWarehouseReceiptsQuery, useDeleteWarehouseReceiptMutation } from "@/state/api"
 import {
   Plus,
-  Eye,
   Edit,
   Trash2,
   MoreHorizontal,
   FileText,
   Calendar,
-  User
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -51,7 +42,7 @@ import {
 
 export default function WarehouseReceiptListPage() {
   const router = useRouter()
-  const { data: receipts = [], isLoading, refetch } = useGetWarehouseReceiptsQuery()
+  const { data: receipts = [], refetch } = useGetWarehouseReceiptsQuery()
   const [deleteReceipt, { isLoading: isDeleting }] = useDeleteWarehouseReceiptMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -146,13 +137,9 @@ export default function WarehouseReceiptListPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/receipt/update/${receipt.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/warehouse/inventory/receipt/update/${receipt.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/receipt/${receipt.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

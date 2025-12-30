@@ -3,13 +3,6 @@
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
@@ -20,7 +13,6 @@ import { WarehouseTransfer } from "@/constants/interfaces"
 import { useGetWarehouseTransfersQuery, useDeleteWarehouseTransferMutation } from "@/state/api"
 import {
   Plus,
-  Eye,
   Edit,
   Trash2,
   MoreHorizontal,
@@ -51,7 +43,7 @@ import { WarehouseTransferStatus } from "@/components/form/mock/warehouse-transf
 
 export default function WarehouseTransferListPage() {
   const router = useRouter()
-  const { data: transfers = [], isLoading, refetch } = useGetWarehouseTransfersQuery()
+  const { data: transfers = [], refetch } = useGetWarehouseTransfersQuery()
   const [deleteTransfer, { isLoading: isDeleting }] = useDeleteWarehouseTransferMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -140,13 +132,9 @@ export default function WarehouseTransferListPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/transfer/update/${transfer.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/warehouse/inventory/transfer/update/${transfer.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/transfer/${transfer.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -172,7 +160,7 @@ export default function WarehouseTransferListPage() {
             Quản lý việc điều chuyển hàng hóa giữa các kho
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/transfer/create")}>
+        <Button onClick={() => router.push("/warehouse/inventory/transfer/create")}>
           <Plus className="mr-2 h-4 w-4" />
           Tạo phiếu chuyển
         </Button>

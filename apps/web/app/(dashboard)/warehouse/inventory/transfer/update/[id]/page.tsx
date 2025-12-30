@@ -22,7 +22,7 @@ export default function UpdateWarehouseTransferPage() {
     try {
       await updateTransfer({ id, data: values }).unwrap()
       toast.success("Cập nhật phiếu chuyển kho thành công")
-      router.push("/manager/inventory/transfer")
+      router.push("/warehouse/inventory/transfer")
     } catch (error) {
       console.error("Failed to update transfer:", error)
       toast.error("Có lỗi xảy ra khi cập nhật phiếu chuyển kho")

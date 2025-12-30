@@ -18,7 +18,7 @@ export default function UpdateIngredientPage({ params }: { params: { id: string 
     try {
       await updateInventoryItem({ id, data }).unwrap()
       toast.success("Cập nhật nguyên liệu thành công")
-      router.push("/manager/inventory/ingredient")
+      router.push("/supplier/inventory/ingredient")
     } catch (error) {
       console.error("Failed to update ingredient:", error)
       toast.error("Có lỗi xảy ra khi cập nhật nguyên liệu")

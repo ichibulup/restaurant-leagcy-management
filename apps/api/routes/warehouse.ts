@@ -23,6 +23,11 @@ import {
   createWarehouseReceiptItem,
   updateWarehouseReceiptItem,
   deleteWarehouseReceiptItem,
+  createWarehouseReceipt,
+  getWarehouseReceiptById,
+  getWarehouseReceipts,
+  updateWarehouseReceipt,
+  deleteWarehouseReceipt,
   
   // Warehouse Issue controllers
   createWarehouseIssue,
@@ -86,6 +91,25 @@ router.put('/receipt/item/:id', updateWarehouseReceiptItem);
 
 // Delete warehouse receipt item
 router.delete('/receipt/item/:id', deleteWarehouseReceiptItem);
+
+// =========================
+// WAREHOUSE RECEIPT ROUTES
+// =========================
+
+// Create warehouse receipt
+router.post('/receipt', createWarehouseReceipt);
+
+// Get all warehouse receipts with filtering and pagination
+router.get('/receipt', getWarehouseReceipts);
+
+// Get warehouse receipt by ID
+router.get('/receipt/:id', getWarehouseReceiptById);
+
+// Update warehouse receipt
+router.put('/receipt/:id', updateWarehouseReceipt);
+
+// Delete warehouse receipt
+router.delete('/receipt/:id', deleteWarehouseReceipt);
 
 // =========================
 // WAREHOUSE ISSUE ITEM ROUTES

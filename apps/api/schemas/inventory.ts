@@ -339,42 +339,53 @@ export const WarehouseReceiptSchema = z.object({
   warehouseId: z.string().uuid(),
   receiptNumber: z.string(),
   supplierId: z.string().uuid().nullable(),
-  receiptDate: z.date(),
+  receiptDate: z.coerce.date(),
   status: WarehouseReceiptStatus,
   totalAmount: z.number().min(0),
   notes: z.string().nullable(),
   createdById: z.string().uuid(),
   approvedById: z.string().uuid().nullable(),
-  approvedAt: z.date().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  approvedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
-  deletedAt: z.date().nullable(),
+  deletedAt: z.coerce.date().nullable(),
+});
+
+const WarehouseReceiptItemInputSchema = z.object({
+  inventoryItemId: z.string().uuid(),
+  quantity: z.number().positive('Quantity must be positive'),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative').default(0),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
+  expiryDate: z.coerce.date().optional(),
+  batchNumber: z.string().max(100, 'Batch number too long').optional(),
+  notes: z.string().max(500, 'Notes too long').optional(),
 });
 
 // Create WarehouseReceipt schema
 export const CreateWarehouseReceiptSchema = z.object({
   restaurantId: z.string().uuid(),
   warehouseId: z.string().uuid(),
-  receiptNumber: z.string().min(1, 'Receipt number is required').max(50, 'Receipt number too long'),
+  receiptNumber: z.string().min(1, 'Receipt number is required').max(50, 'Receipt number too long').optional(),
   supplierId: z.string().uuid().optional(),
-  receiptDate: z.date(),
+  receiptDate: z.coerce.date(),
   status: WarehouseReceiptStatus.default('draft'),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
   notes: z.string().max(1000, 'Notes too long').optional(),
-  createdById: z.string().uuid(),
+  createdById: z.string().uuid().optional(),
+  items: z.array(WarehouseReceiptItemInputSchema).min(1, 'At least one item is required').optional(),
 });
 
 // Update WarehouseReceipt schema
 export const UpdateWarehouseReceiptSchema = z.object({
   supplierId: z.string().uuid().optional(),
-  receiptDate: z.date().optional(),
+  receiptDate: z.coerce.date().optional(),
   status: z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']).optional(),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').optional(),
   notes: z.string().max(1000, 'Notes too long').optional(),
   approvedById: z.string().uuid().optional(),
-  approvedAt: z.date().optional(),
+  approvedAt: z.coerce.date().optional(),
 });
 
 // WarehouseReceipt Query schema
@@ -383,8 +394,8 @@ export const WarehouseReceiptQuerySchema = z.object({
   warehouseId: z.string().uuid().optional(),
   supplierId: z.string().uuid().optional(),
   status: z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']).optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
@@ -404,7 +415,7 @@ export const WarehouseReceiptItemSchema = z.object({
   quantity: z.number(),
   unitPrice: z.number().min(0),
   totalPrice: z.number().min(0),
-  expiryDate: z.date().nullable(),
+  expiryDate: z.coerce.date().nullable(),
   batchNumber: z.string().nullable(),
   notes: z.string().nullable(),
 });
@@ -414,9 +425,9 @@ export const CreateWarehouseReceiptItemSchema = z.object({
   receiptId: z.string().uuid(),
   inventoryItemId: z.string().uuid(),
   quantity: z.number().positive('Quantity must be positive'),
-  unitPrice: z.number().min(0, 'Unit price cannot be negative'),
-  totalPrice: z.number().min(0, 'Total price cannot be negative'),
-  expiryDate: z.date().optional(),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative').default(0),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
+  expiryDate: z.coerce.date().optional(),
   batchNumber: z.string().max(100, 'Batch number too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
@@ -426,7 +437,7 @@ export const UpdateWarehouseReceiptItemSchema = z.object({
   quantity: z.number().positive('Quantity must be positive').optional(),
   unitPrice: z.number().min(0, 'Unit price cannot be negative').optional(),
   totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
-  expiryDate: z.date().optional(),
+  expiryDate: z.coerce.date().optional(),
   batchNumber: z.string().max(100, 'Batch number too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
@@ -441,43 +452,53 @@ export const WarehouseIssueSchema = z.object({
   restaurantId: z.string().uuid(),
   warehouseId: z.string().uuid(),
   issueNumber: z.string(),
-  issueDate: z.date(),
+  issueDate: z.coerce.date(),
   status: WarehouseIssueStatus,
   purpose: WarehouseIssuePurpose,
   totalAmount: z.number().min(0),
   notes: z.string().nullable(),
   createdById: z.string().uuid(),
   approvedById: z.string().uuid().nullable(),
-  approvedAt: z.date().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  approvedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
-  deletedAt: z.date().nullable(),
+  deletedAt: z.coerce.date().nullable(),
+});
+
+const WarehouseIssueItemInputSchema = z.object({
+  inventoryItemId: z.string().uuid(),
+  quantity: z.number().positive('Quantity must be positive'),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative').default(0),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
+  batchNumber: z.string().max(100, 'Batch number too long').optional(),
+  notes: z.string().max(500, 'Notes too long').optional(),
 });
 
 // Create WarehouseIssue schema
 export const CreateWarehouseIssueSchema = z.object({
   restaurantId: z.string().uuid(),
   warehouseId: z.string().uuid(),
-  issueNumber: z.string().min(1, 'Issue number is required').max(50, 'Issue number too long'),
-  issueDate: z.date(),
+  issueNumber: z.string().min(1, 'Issue number is required').max(50, 'Issue number too long').optional(),
+  issueDate: z.coerce.date(),
   status: z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']).default('draft'),
   purpose: z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
   notes: z.string().max(1000, 'Notes too long').optional(),
-  createdById: z.string().uuid(),
+  createdById: z.string().uuid().optional(),
+  items: z.array(WarehouseIssueItemInputSchema).min(1, 'At least one item is required').optional(),
 });
 
 // Update WarehouseIssue schema
 export const UpdateWarehouseIssueSchema = z.object({
-  issueDate: z.date().optional(),
+  issueDate: z.coerce.date().optional(),
   status: WarehouseIssueStatus.optional(),
   purpose: WarehouseIssuePurpose.optional(),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').optional(),
   notes: z.string().max(1000, 'Notes too long').optional(),
   approvedById: z.string().uuid().optional(),
-  approvedAt: z.date().optional(),
+  approvedAt: z.coerce.date().optional(),
 });
 
 // WarehouseIssue Query schema
@@ -486,8 +507,8 @@ export const WarehouseIssueQuerySchema = z.object({
   warehouseId: z.string().uuid().optional(),
   status: WarehouseIssueStatus.optional(),
   purpose: WarehouseIssuePurpose.optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(10),
@@ -516,8 +537,8 @@ export const CreateWarehouseIssueItemSchema = z.object({
   issueId: z.string().uuid(),
   inventoryItemId: z.string().uuid(),
   quantity: z.number().positive('Quantity must be positive'),
-  unitPrice: z.number().min(0, 'Unit price cannot be negative'),
-  totalPrice: z.number().min(0, 'Total price cannot be negative'),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative').default(0),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
   batchNumber: z.string().max(100, 'Batch number too long').optional(),
   notes: z.string().max(500, 'Notes too long').optional(),
 });

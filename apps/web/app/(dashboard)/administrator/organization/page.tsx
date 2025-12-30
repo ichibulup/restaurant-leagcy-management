@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ColumnDef } from '@tanstack/react-table';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -27,6 +27,7 @@ import {
   useGetAllOrganizationsQuery,
   useDeleteOrganizationMutation,
 } from "@/state/api";
+import { unwrapApiData } from '@/lib/utils/formatters';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,10 +47,14 @@ export default function OrganizationListPage() {
   const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(null);
 
   const {
-    data: organizations = [],
-    isLoading,
+    data: organizationsResponse,
     refetch: refetchOrganizations
   } = useGetAllOrganizationsQuery();
+
+  const organizations = useMemo(
+    () => unwrapApiData<Organization[]>(organizationsResponse) ?? [],
+    [organizationsResponse]
+  );
 
   const [deleteOrganization, { isLoading: isDeleting }] = useDeleteOrganizationMutation();
 
@@ -273,70 +278,4 @@ export default function OrganizationListPage() {
       </div>
     </>
   );
-}
-
-  return (
-    <>
-      <AlertDialog open={!!deletingOrganization} onOpenChange={() => setDeletingOrganization(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa tổ chức</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa tổ chức &quot;{deletingOrganization?.name}&quot; không?
-              Hành động này không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (deletingOrganization) {
-                  handleDeleteOrganization(deletingOrganization.id);
-                  setDeletingOrganization(null);
-                }
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Xóa
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <div className="space-y-6">
-        <DataTable
-          columns={columns}
-          data={organizations}
-          search={{
-            column: "name",
-            placeholder: "Tìm kiếm tổ chức..."
-          }}
-          max="name"
-          filter={[]}
-          onCreate={() => {
-            router.push('/administrator/organization/create');
-          }}
-          onChange={() => {}}
-          onReload={refetchOrganizations}
-          onDownload={() => {}}
-          onUpdate={(organization: Organization) => {
-            router.push(`/administrator/organization/${organization.id}`);
-          }}
-        />
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5" />
-              Danh sách tổ chức
-            </CardTitle>
-            <CardDescription>
-              Quản lý các tổ chức trong hệ thống
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    </>
-  );
-}
 }

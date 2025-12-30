@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from '@/prisma/generated/client';
+import { PrismaClient, Prisma, OrganizationRole, RestaurantStaffRole } from '@/prisma/generated/client';
 import {
   CreateOrganization,
   UpdateOrganization,
@@ -18,7 +18,7 @@ import {
   BulkAddMembers,
   BulkUpdateMemberRoles,
   BulkAddStaff,
-  TransferOwnership, TransferManagership,
+  TransferOwnership, TransferManagership, TransferRestaurantStaff,
 } from '@/schemas/organization';
 import { z } from "zod";
 import { prisma } from '@/lib/prisma';
@@ -41,6 +41,28 @@ export const createOrganization = async (data: CreateOrganization, userId?: stri
         logoUrl: data.logoUrl || null,
         createdById: userId || null,
       },
+    });
+
+    await prisma.organizationMembership.upsert({
+      where: {
+        organizationId_userId: {
+          organizationId: organization.id,
+          userId: data.ownerId,
+        },
+      },
+      create: {
+        organizationId: organization.id,
+        userId: data.ownerId,
+        role: OrganizationRole.admin,
+        joinedAt: new Date(),
+      },
+      update: {
+        role: OrganizationRole.admin,
+      },
+    });
+
+    const organizationWithDetails = await prisma.organization.findUnique({
+      where: { id: organization.id },
       include: {
         owner: {
           select: {
@@ -61,7 +83,11 @@ export const createOrganization = async (data: CreateOrganization, userId?: stri
       },
     });
 
-    return organization;
+    if (!organizationWithDetails) {
+      throw new Error('Organization not found');
+    }
+
+    return organizationWithDetails;
   } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       const prismaError = error as Prisma.PrismaClientKnownRequestError;
@@ -289,19 +315,23 @@ export const transferOwnership = async (data: TransferOwnership) => {
       throw new Error('New owner not found');
     }
 
-    // Check if new owner is a member
-    const membership = await prisma.organizationMembership.findUnique({
+    await prisma.organizationMembership.upsert({
       where: {
         organizationId_userId: {
           organizationId,
           userId: newOwnerId,
         },
       },
+      create: {
+        organizationId,
+        userId: newOwnerId,
+        role: OrganizationRole.admin,
+        joinedAt: new Date(),
+      },
+      update: {
+        role: OrganizationRole.admin,
+      },
     });
-
-    if (!membership) {
-      throw new Error('New owner must be a member of the organization');
-    }
 
     // Update organization owner
     const organization = await prisma.organization.update({
@@ -689,6 +719,47 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
         timezone: data.timezone,
         createdById: userId || null,
       },
+    });
+
+    await prisma.organizationMembership.upsert({
+      where: {
+        organizationId_userId: {
+          organizationId: data.organizationId,
+          userId: data.managerId,
+        },
+      },
+      create: {
+        organizationId: data.organizationId,
+        userId: data.managerId,
+        role: OrganizationRole.member,
+        joinedAt: new Date(),
+      },
+      update: {},
+    });
+
+    await prisma.restaurantUserRole.upsert({
+      where: {
+        restaurantId_userId: {
+          restaurantId: restaurant.id,
+          userId: data.managerId,
+        },
+      },
+      create: {
+        restaurantId: restaurant.id,
+        userId: data.managerId,
+        role: RestaurantStaffRole.manager,
+        status: 'active',
+        joinedAt: new Date(),
+      },
+      update: {
+        role: RestaurantStaffRole.manager,
+        status: 'active',
+        leftAt: null,
+      },
+    });
+
+    const restaurantWithDetails = await prisma.restaurant.findUnique({
+      where: { id: restaurant.id },
       include: {
         manager: {
           select: {
@@ -699,16 +770,14 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
             avatarUrl: true,
           },
         },
-        // _count: {
-        //   select: {
-        //     // restaurants: true,
-        //     // memberships: true,
-        //   },
-        // },
       },
     });
 
-    return restaurant;
+    if (!restaurantWithDetails) {
+      throw new Error('Restaurant not found');
+    }
+
+    return restaurantWithDetails;
   } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       const prismaError = error as Prisma.PrismaClientKnownRequestError;
@@ -1433,6 +1502,114 @@ export const deleteRestaurantUserRole = async (id: string) => {
         throw new Error('Restaurant user role not found');
       }
     }
+    throw error;
+  }
+};
+
+/**
+ * Transfer staff to another restaurant
+ */
+export const transferRestaurantStaff = async (data: TransferRestaurantStaff) => {
+  try {
+    const { fromRestaurantId, toRestaurantId, userId, role, transferDate } = data;
+    const effectiveTransferDate = transferDate || new Date();
+
+    const [fromRestaurant, toRestaurant] = await Promise.all([
+      prisma.restaurant.findUnique({
+        where: { id: fromRestaurantId },
+        select: { id: true, organizationId: true },
+      }),
+      prisma.restaurant.findUnique({
+        where: { id: toRestaurantId },
+        select: { id: true, organizationId: true },
+      }),
+    ]);
+
+    if (!fromRestaurant || !toRestaurant) {
+      throw new Error('Restaurant not found');
+    }
+
+    if (fromRestaurant.organizationId !== toRestaurant.organizationId) {
+      throw new Error('Restaurants must belong to the same organization');
+    }
+
+    const existingRole = await prisma.restaurantUserRole.findUnique({
+      where: {
+        restaurantId_userId: {
+          restaurantId: fromRestaurantId,
+          userId,
+        },
+      },
+    });
+
+    if (!existingRole) {
+      throw new Error('Staff role not found');
+    }
+
+    const targetRole = role || existingRole.role;
+
+    const transferResult = await prisma.$transaction(async (tx) => {
+      await tx.restaurantUserRole.update({
+        where: { id: existingRole.id },
+        data: {
+          status: 'inactive',
+          leftAt: effectiveTransferDate,
+        },
+      });
+
+      const newRole = await tx.restaurantUserRole.create({
+        data: {
+          restaurantId: toRestaurantId,
+          userId,
+          role: targetRole,
+          status: 'active',
+          joinedAt: effectiveTransferDate,
+        },
+        include: {
+          restaurant: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              address: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      });
+
+      await tx.organizationMembership.upsert({
+        where: {
+          organizationId_userId: {
+            organizationId: fromRestaurant.organizationId,
+            userId,
+          },
+        },
+        create: {
+          organizationId: fromRestaurant.organizationId,
+          userId,
+          role: OrganizationRole.member,
+          joinedAt: new Date(),
+        },
+        update: {},
+      });
+
+      return newRole;
+    });
+
+    return {
+      ...transferResult,
+      hourlyRate: transferResult.hourlyRate ? Number(transferResult.hourlyRate) : null,
+    };
+  } catch (error: unknown) {
     throw error;
   }
 };

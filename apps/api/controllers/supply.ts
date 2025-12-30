@@ -532,13 +532,6 @@ export const createPurchaseOrderController = async (req: Request, res: Response)
       });
     }
 
-    if (!validate(validatedData.createdById)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user ID format',
-      });
-    }
-
     // Check if supplier exists
     const supplierExists = await checkSupplierExists(validatedData.supplierId);
     if (!supplierExists) {
@@ -557,8 +550,25 @@ export const createPurchaseOrderController = async (req: Request, res: Response)
       });
     }
 
+    const userId = getUserIdFromRequest(req);
+    const createdById = validatedData.createdById || userId;
+
+    if (!createdById) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not authenticated',
+      });
+    }
+
+    if (!validate(createdById)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid user ID format',
+      });
+    }
+
     // Check if user exists
-    const userExists = await checkUserExists(validatedData.createdById);
+    const userExists = await checkUserExists(createdById);
     if (!userExists) {
       return res.status(404).json({
         success: false,
@@ -566,8 +576,13 @@ export const createPurchaseOrderController = async (req: Request, res: Response)
       });
     }
 
-    const userId = getUserIdFromRequest(req);
-    const purchaseOrder = await createPurchaseOrder(validatedData, userId);
+    const purchaseOrder = await createPurchaseOrder(
+      {
+        ...validatedData,
+        createdById,
+      },
+      userId,
+    );
 
     res.status(201).json({
       success: true,

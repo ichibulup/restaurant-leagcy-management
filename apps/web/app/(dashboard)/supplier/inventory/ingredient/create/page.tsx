@@ -7,18 +7,29 @@ import { useCreateInventoryItemMutation } from "@/state/api"
 import { toast } from "sonner"
 import { ChevronLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useOrganization } from "@/hooks/use-organization"
 
 export default function CreateIngredientPage() {
   const router = useRouter()
   const [createInventoryItem, { isLoading }] = useCreateInventoryItemMutation()
+  const { organizationId } = useOrganization()
 
   const handleCreate = async (data: any) => {
     try {
+      if (!organizationId) {
+        toast.error("Không tìm thấy tổ chức để tạo nguyên liệu");
+        return;
+      }
+
       // Ensure dates are properly formatted if needed, though the form handles it mostly.
       // The API expects camelCase which the form provides.
-      await createInventoryItem(data).unwrap()
+      await createInventoryItem({
+        ...data,
+        organizationId,
+        isActive: false,
+      }).unwrap()
       toast.success("Tạo nguyên liệu thành công")
-      router.push("/manager/inventory/ingredient")
+      router.push("/supplier/inventory/ingredient")
     } catch (error) {
       console.error("Failed to create ingredient:", error)
       toast.error("Có lỗi xảy ra khi tạo nguyên liệu")
@@ -45,6 +56,8 @@ export default function CreateIngredientPage() {
 
       <InventoryItemForm
         mode="create"
+        organizationId={organizationId || ""}
+        initialValues={{ isActive: false }}
         onSuccess={handleCreate}
         onCancel={() => router.back()}
         isLoading={isLoading}

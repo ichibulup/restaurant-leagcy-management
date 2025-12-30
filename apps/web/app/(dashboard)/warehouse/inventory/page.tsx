@@ -147,7 +147,7 @@ export default function InventoryDashboardPage() {
       title: "Kho hàng",
       description: "Quản lý danh sách kho, vị trí và sức chứa",
       icon: Warehouse,
-      href: "/manager/inventory/warehouse",
+      href: "/warehouse/change",
       color: "text-blue-500",
       bgColor: "bg-blue-50"
     },
@@ -155,7 +155,7 @@ export default function InventoryDashboardPage() {
       title: "Nhập kho",
       description: "Tạo và quản lý phiếu nhập kho từ nhà cung cấp",
       icon: ArrowDownToLine,
-      href: "/manager/inventory/receipt",
+      href: "/warehouse/inventory/receipt",
       color: "text-green-500",
       bgColor: "bg-green-50"
     },
@@ -163,7 +163,7 @@ export default function InventoryDashboardPage() {
       title: "Xuất kho",
       description: "Tạo và quản lý phiếu xuất kho cho bếp/quầy",
       icon: ArrowUpFromLine,
-      href: "/manager/inventory/issue",
+      href: "/warehouse/inventory/issue",
       color: "text-orange-500",
       bgColor: "bg-orange-50"
     },
@@ -171,7 +171,7 @@ export default function InventoryDashboardPage() {
       title: "Chuyển kho",
       description: "Điều chuyển hàng hóa giữa các kho nội bộ",
       icon: ArrowRightLeft,
-      href: "/manager/inventory/transfer",
+      href: "/warehouse/inventory/transfer",
       color: "text-purple-500",
       bgColor: "bg-purple-50"
     },
@@ -179,7 +179,7 @@ export default function InventoryDashboardPage() {
       title: "Kiểm kê",
       description: "Thực hiện kiểm kê và điều chỉnh tồn kho",
       icon: History,
-      href: "/manager/inventory/audit",
+      href: "/warehouse/inventory/audit",
       color: "text-indigo-500",
       bgColor: "bg-indigo-50"
     },
@@ -187,7 +187,7 @@ export default function InventoryDashboardPage() {
       title: "Nguyên liệu",
       description: "Quản lý danh sách nguyên liệu và định mức",
       icon: Package2,
-      href: "/manager/inventory/ingredient",
+      href: "/warehouse/inventory/ingredient",
       color: "text-pink-500",
       bgColor: "bg-pink-50"
     }

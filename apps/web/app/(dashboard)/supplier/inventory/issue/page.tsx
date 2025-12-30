@@ -3,13 +3,6 @@
 import React, { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
@@ -20,7 +13,6 @@ import { WarehouseIssue, WarehouseIssueStatus, WarehouseIssuePurpose } from "@/c
 import { useGetWarehouseIssuesQuery, useDeleteWarehouseIssueMutation } from "@/state/api"
 import {
   Plus,
-  Eye,
   Edit,
   Trash2,
   MoreHorizontal,
@@ -49,7 +41,7 @@ import {
 
 export default function WarehouseIssueListPage() {
   const router = useRouter()
-  const { data: issues = [], isLoading, refetch } = useGetWarehouseIssuesQuery()
+  const { data: issues = [], refetch } = useGetWarehouseIssuesQuery()
   const [deleteIssue, { isLoading: isDeleting }] = useDeleteWarehouseIssueMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -152,13 +144,9 @@ export default function WarehouseIssueListPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/issue/update/${issue.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/supplier/inventory/issue/update/${issue.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/issue/${issue.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -184,7 +172,7 @@ export default function WarehouseIssueListPage() {
             Quản lý các phiếu xuất hàng cho bếp hoặc mục đích khác
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/issue/create")}>
+        <Button onClick={() => router.push("/supplier/inventory/issue/create")}>
           <Plus className="mr-2 h-4 w-4" />
           Tạo phiếu xuất
         </Button>

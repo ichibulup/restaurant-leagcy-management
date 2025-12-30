@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { DrawerActions } from '@react-navigation/native';
 import { THEME } from "@/lib/theme";
 import { useColorScheme } from 'nativewind';
 import { Icon } from '@/components/ui/icon';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import { 
   Settings, 
   Bell, 
@@ -24,6 +25,7 @@ export default function CustomDemoScreen() {
   const navigation = useNavigation();
   const { colorScheme } = useColorScheme();
   const theme = THEME[colorScheme ?? 'light'];
+  const alertDialog = useAlertDialog();
 
   const openDrawer = () => {
     navigation.dispatch(DrawerActions.openDrawer());
@@ -38,7 +40,7 @@ export default function CustomDemoScreen() {
   };
 
   const showAlert = (title: string, message: string) => {
-    Alert.alert(title, message);
+    alertDialog.showAlert({ title, description: message });
   };
 
   const features = [
@@ -102,7 +104,13 @@ export default function CustomDemoScreen() {
   ];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+    <>
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
+      <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={[styles.header, { backgroundColor: theme.primary }]}>
         <Text style={styles.headerTitle}>Custom Drawer Demo</Text>
@@ -180,6 +188,7 @@ export default function CustomDemoScreen() {
         </View>
       </View>
     </ScrollView>
+    </>
   );
 }
 

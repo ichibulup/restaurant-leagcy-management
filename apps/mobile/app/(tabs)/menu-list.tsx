@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View, ActivityIndicator, FlatList } from 'react-native';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { ScrollView, View, FlatList } from 'react-native';
 import { router, useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ArrowLeft, ListFilter, Search, ShoppingCart, Utensils } from 'lucide-react-native';
 import { MenuItemCard } from '@/components/element/menu';
@@ -10,8 +9,135 @@ import { SearchBarHolder } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
 import { MenuItemDataColumn } from '@/constants/interfaces';
 import { useGetAllMenuItemsQuery } from '@/state/api';
+import { Blank, Indicator } from '@/components/layout/indicator';
 
 export default function MenuTabScreen() {
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("popular");
+  const [pageSize, setPageSize] = useState(12);
+  const [selectedItem, setSelectedItem] = useState<MenuItemDataColumn | null>(null);
+
+  const { data: menuItems, refetch: refetchMenuItems, isLoading, isFetching } =
+    useGetAllMenuItemsQuery();
+
+  // ✅ data đã filter/sort như cũ
+  const displayData = useMemo(() => {
+    if (!menuItems || !Array.isArray(menuItems)) return [];
+
+    return menuItems
+      .filter((item: MenuItemDataColumn) => {
+        if (!item.isAvailable) return false;
+
+        const matchesSearch =
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.description?.toLowerCase().includes(searchTerm.toLowerCase());
+
+        const catName = item.category?.name?.toLowerCase() || "";
+        const matchesCategory = selectedCategory === "all" || catName.includes(selectedCategory);
+
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => {
+        if (sortBy === "price-low") return parseFloat(a.price) - parseFloat(b.price);
+        if (sortBy === "price-high") return parseFloat(b.price) - parseFloat(a.price);
+        return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+      });
+  }, [menuItems, searchTerm, selectedCategory, sortBy]);
+
+  // ✅ pagination state
+  const [page, setPage] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // ✅ mỗi khi filter/sort/search đổi -> reset về 12 món đầu
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, selectedCategory, sortBy]);
+
+  // ✅ chỉ render đúng số item theo page
+  const pagedData = useMemo(() => {
+    return displayData.slice(0, page * pageSize);
+  }, [displayData, page]);
+
+  const hasMore = pagedData.length < displayData.length;
+
+  const loadMore = useCallback(() => {
+    if (isLoadingMore || isFetching || isLoading) return;
+    if (!hasMore) return;
+
+    setIsLoadingMore(true);
+
+    // giả lập “loading” để thấy spinner xoay (vì data đang có sẵn)
+    // Nếu sau này bạn load từ server theo page thì bỏ setTimeout, gọi API thật ở đây.
+    setTimeout(() => {
+      setPage((p) => p + 1);
+      setIsLoadingMore(false);
+    }, 600);
+  }, [isLoadingMore, isFetching, isLoading, hasMore]);
+
+  // ✅ pull-to-refresh: reset về 12 item + refetch
+  const onRefresh = useCallback(async () => {
+    setPage(1);
+    await refetchMenuItems();
+  }, [refetchMenuItems]);
+
+  const ListFooter = useMemo(() => {
+    if (!hasMore) return <View style={{ height: 24 }} />;
+    if (!isLoadingMore) return <View style={{ height: 24 }} />;
+
+    return (
+      <Indicator size="small" inline text="Đang tải thêm..." className="py-4" />
+    );
+  }, [hasMore, isLoadingMore]);
+
+  return (
+    <>
+      <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
+        <SearchBarHolder
+          placeholder="Tìm nhà hàng, món ăn..."
+          onPress={() => router.push("/(shared)/search")}
+        />
+      </HeaderDrawer>
+
+      <View className="flex-1">
+        {isLoading ? (
+          <Indicator />
+        ) : (
+          <FlatList
+            data={pagedData}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
+            contentContainerStyle={{ gap: 12, paddingVertical: 16, paddingBottom: 100 }}
+            showsVerticalScrollIndicator={true} // ✅ bật thanh kéo nếu bạn muốn thấy
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={ListFooter}
+            onRefresh={onRefresh}
+            refreshing={isFetching && !isLoadingMore}
+            renderItem={({ item }) => (
+              <View style={{ flex: 1 }}>
+                <MenuItemCard item={item} onSelectItem={setSelectedItem} selectedItem={selectedItem} />
+              </View>
+            )}
+            ListEmptyComponent={
+              <Blank
+                icon={Utensils}
+                title="Không tìm thấy món ăn"
+                description="Thử thay đổi bộ lọc hoặc tìm kiếm khác."
+                className="py-12"
+              />
+            }
+          />
+        )}
+      </View>
+    </>
+  );
+}
+
+
+export function MenuTabScreenX() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('popular');
@@ -50,16 +176,6 @@ export default function MenuTabScreen() {
       });
   }, [menuItems, searchTerm, selectedCategory, sortBy]);
 
-  // Loading state trung tâm
-  // if (isLoading) {
-  //   return (
-  //     <View className="flex-1 items-center justify-center bg-background">
-  //       <ActivityIndicator size="large" color="#f97316" />
-  //       <Text className="mt-2 text-muted-foreground">Đang tải thực đơn...</Text>
-  //     </View>
-  //   );
-  // }
-
   return (
     <>
       <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
@@ -70,9 +186,7 @@ export default function MenuTabScreen() {
       </HeaderDrawer>
       <View className="flex-1">
         {isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" />
-          </View>
+          <Indicator/>
         ) : (
           <FlatList
             data={displayData}
@@ -93,12 +207,12 @@ export default function MenuTabScreen() {
               </View>
             )}
             ListEmptyComponent={
-              <View className="items-center justify-center py-20">
-                <Icon as={Utensils} size={48} className="text-muted-foreground/20" />
-                <Text className="mt-4 font-medium text-muted-foreground">
-                  Không tìm thấy món ăn nào
-                </Text>
-              </View>
+              <Blank
+                icon={Utensils}
+                title="Không tìm thấy món ăn"
+                description="Thử thay đổi bộ lọc hoặc tìm kiếm khác."
+                className="py-12"
+              />
             }
           />
         )}

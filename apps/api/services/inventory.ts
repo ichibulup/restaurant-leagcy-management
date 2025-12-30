@@ -37,6 +37,249 @@ import {
 import { prisma } from '@/lib/prisma';
 import { OrganizationShortly } from "@/constants/interfaces";
 
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
+const normalizeBalanceDate = (date: Date) => {
+  const normalized = new Date(date);
+  normalized.setHours(0, 0, 0, 0);
+  return normalized;
+};
+
+const getIssueTransactionType = (purpose: string) => {
+  switch (purpose) {
+    case 'waste':
+      return 'waste';
+    case 'adjustment':
+      return 'adjustment';
+    case 'transfer':
+      return 'transfer';
+    default:
+      return 'usage';
+  }
+};
+
+const computeItemPricing = (quantity: number, unitPrice?: number | null, totalPrice?: number | null) => {
+  const safeQuantity = Number(quantity ?? 0);
+  const safeUnitPrice = Number(unitPrice ?? 0);
+  const safeTotalPrice = totalPrice !== undefined && totalPrice !== null
+    ? Number(totalPrice)
+    : safeQuantity * safeUnitPrice;
+  return { quantity: safeQuantity, unitPrice: safeUnitPrice, totalPrice: safeTotalPrice };
+};
+
+const upsertInventoryBalance = async (
+  db: DbClient,
+  {
+    restaurantId,
+    warehouseId,
+    inventoryItemId,
+    balanceDate,
+    receivedQty = 0,
+    issuedQty = 0,
+    adjustedQty = 0,
+    userId,
+  }: {
+    restaurantId: string;
+    warehouseId: string;
+    inventoryItemId: string;
+    balanceDate: Date;
+    receivedQty?: number;
+    issuedQty?: number;
+    adjustedQty?: number;
+    userId?: string | null;
+  }
+) => {
+  const normalizedDate = normalizeBalanceDate(balanceDate);
+  const previousBalance = await db.inventoryBalance.findFirst({
+    where: {
+      restaurantId,
+      warehouseId,
+      inventoryItemId,
+      balanceDate: { lt: normalizedDate },
+      deletedAt: null,
+    },
+    orderBy: { balanceDate: 'desc' },
+  });
+
+  const openingBalance = previousBalance ? Number(previousBalance.closingBalance) : 0;
+  const existingBalance = await db.inventoryBalance.findUnique({
+    where: {
+      restaurantId_warehouseId_inventoryItemId_balanceDate: {
+        restaurantId,
+        warehouseId,
+        inventoryItemId,
+        balanceDate: normalizedDate,
+      },
+    },
+  });
+
+  if (existingBalance) {
+    const newReceivedQty = Number(existingBalance.receivedQty) + receivedQty;
+    const newIssuedQty = Number(existingBalance.issuedQty) + issuedQty;
+    const newAdjustedQty = Number(existingBalance.adjustedQty) + adjustedQty;
+    const closingBalance = openingBalance + newReceivedQty - newIssuedQty + newAdjustedQty;
+
+    await db.inventoryBalance.update({
+      where: { id: existingBalance.id },
+      data: {
+        openingBalance,
+        receivedQty: newReceivedQty,
+        issuedQty: newIssuedQty,
+        adjustedQty: newAdjustedQty,
+        closingBalance,
+        updatedById: userId || undefined,
+        updatedAt: new Date(),
+      },
+    });
+
+    return;
+  }
+
+  const closingBalance = openingBalance + receivedQty - issuedQty + adjustedQty;
+
+  await db.inventoryBalance.create({
+    data: {
+      restaurantId,
+      warehouseId,
+      inventoryItemId,
+      balanceDate: normalizedDate,
+      openingBalance,
+      receivedQty,
+      issuedQty,
+      adjustedQty,
+      closingBalance,
+      createdById: userId || null,
+    },
+  });
+};
+
+const buildDocumentNumber = (prefix: string) => {
+  const randomSegment = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+  return `${prefix}-${Date.now()}-${randomSegment}`;
+};
+
+const generateUniqueReceiptNumber = async (db: DbClient) => {
+  let candidate = buildDocumentNumber('WR');
+  let attempts = 0;
+  while (attempts < 5) {
+    const exists = await db.warehouseReceipt.findUnique({ where: { receiptNumber: candidate } });
+    if (!exists) {
+      return candidate;
+    }
+    candidate = buildDocumentNumber('WR');
+    attempts += 1;
+  }
+  throw new Error('Failed to generate unique receipt number');
+};
+
+const generateUniqueIssueNumber = async (db: DbClient) => {
+  let candidate = buildDocumentNumber('WI');
+  let attempts = 0;
+  while (attempts < 5) {
+    const exists = await db.warehouseIssue.findUnique({ where: { issueNumber: candidate } });
+    if (!exists) {
+      return candidate;
+    }
+    candidate = buildDocumentNumber('WI');
+    attempts += 1;
+  }
+  throw new Error('Failed to generate unique issue number');
+};
+
+const applyReceiptItemsToInventory = async (
+  db: DbClient,
+  receipt: {
+    restaurantId: string;
+    warehouseId: string;
+    receiptDate: Date;
+    receiptNumber: string;
+    supplier?: { name?: string | null } | null;
+    notes?: string | null;
+  },
+  items: Array<{
+    inventoryItemId: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+  }>,
+  userId?: string | null,
+) => {
+  const supplierName = receipt.supplier?.name || null;
+  for (const item of items) {
+    await upsertInventoryBalance(db, {
+      restaurantId: receipt.restaurantId,
+      warehouseId: receipt.warehouseId,
+      inventoryItemId: item.inventoryItemId,
+      balanceDate: receipt.receiptDate,
+      receivedQty: item.quantity,
+      issuedQty: 0,
+      adjustedQty: 0,
+      userId,
+    });
+
+    await db.inventoryTransaction.create({
+      data: {
+        restaurantId: receipt.restaurantId,
+        inventoryItemId: item.inventoryItemId,
+        type: 'purchase',
+        quantity: item.quantity,
+        totalCost: item.totalPrice,
+        unitCost: item.unitPrice,
+        invoiceNumber: receipt.receiptNumber,
+        supplierName,
+        notes: receipt.notes || undefined,
+        createdById: userId || null,
+      },
+    });
+  }
+};
+
+const applyIssueItemsToInventory = async (
+  db: DbClient,
+  issue: {
+    restaurantId: string;
+    warehouseId: string;
+    issueDate: Date;
+    issueNumber: string;
+    purpose: string;
+    notes?: string | null;
+  },
+  items: Array<{
+    inventoryItemId: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+  }>,
+  userId?: string | null,
+) => {
+  const transactionType = getIssueTransactionType(issue.purpose);
+  for (const item of items) {
+    await upsertInventoryBalance(db, {
+      restaurantId: issue.restaurantId,
+      warehouseId: issue.warehouseId,
+      inventoryItemId: item.inventoryItemId,
+      balanceDate: issue.issueDate,
+      receivedQty: 0,
+      issuedQty: item.quantity,
+      adjustedQty: 0,
+      userId,
+    });
+
+    await db.inventoryTransaction.create({
+      data: {
+        restaurantId: issue.restaurantId,
+        inventoryItemId: item.inventoryItemId,
+        type: transactionType,
+        quantity: item.quantity,
+        totalCost: item.totalPrice,
+        unitCost: item.unitPrice,
+        invoiceNumber: issue.issueNumber,
+        notes: issue.notes || undefined,
+        createdById: userId || null,
+      },
+    });
+  }
+};
 // =========================
 // WAREHOUSE SERVICES
 // =========================
@@ -669,6 +912,10 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
 
     if (!inventoryItem) {
       throw new Error('Inventory item not found');
+    }
+
+    if (!inventoryItem.isActive) {
+      throw new Error('Inventory item is not approved yet');
     }
 
     const inventoryTransaction = await prisma.inventoryTransaction.create({
@@ -1432,6 +1679,10 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
       }
     }
 
+    if (!data.createdById) {
+      throw new Error('Created by user is required');
+    }
+
     // Check if user exists
     const user = await prisma.user.findUnique({
       where: { id: data.createdById }
@@ -1441,39 +1692,92 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
       throw new Error('User not found');
     }
 
-    // Check if receipt number is unique
-    const existingReceipt = await prisma.warehouseReceipt.findUnique({
-      where: { receiptNumber: data.receiptNumber }
+    const normalizedItems = (data.items ?? []).map((item) => {
+      const pricing = computeItemPricing(item.quantity, item.unitPrice, item.totalPrice);
+      return {
+        inventoryItemId: item.inventoryItemId,
+        quantity: pricing.quantity,
+        unitPrice: pricing.unitPrice,
+        totalPrice: pricing.totalPrice,
+        expiryDate: item.expiryDate,
+        batchNumber: item.batchNumber,
+        notes: item.notes,
+      };
     });
 
-    if (existingReceipt) {
-      throw new Error('Receipt number already exists');
+    if (normalizedItems.length > 0) {
+      const uniqueItemIds = Array.from(new Set(normalizedItems.map((item) => item.inventoryItemId)));
+      const existingItems = await prisma.inventoryItem.findMany({
+        where: { id: { in: uniqueItemIds } },
+        select: { id: true, isActive: true },
+      });
+
+      if (existingItems.length !== uniqueItemIds.length) {
+        throw new Error('One or more inventory items not found');
+      }
+
+      const inactiveItems = existingItems.filter((item) => !item.isActive);
+      if (inactiveItems.length > 0) {
+        throw new Error('One or more inventory items are not approved yet');
+      }
     }
 
-    const warehouseReceipt = await prisma.warehouseReceipt.create({
-      data: {
-        restaurantId: data.restaurantId,
-        warehouseId: data.warehouseId,
-        receiptNumber: data.receiptNumber,
-        supplierId: data.supplierId,
-        receiptDate: data.receiptDate,
-        status: data.status,
-        totalAmount: data.totalAmount,
-        notes: data.notes,
-        createdById: data.createdById,
-      },
-      include: {
-        restaurant: true,
-        warehouse: true,
-        supplier: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            inventoryItem: true,
+    const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+    const warehouseReceipt = await prisma.$transaction(async (tx) => {
+      const receiptNumber = data.receiptNumber || await generateUniqueReceiptNumber(tx);
+
+      if (data.receiptNumber) {
+        const existingReceipt = await tx.warehouseReceipt.findUnique({
+          where: { receiptNumber: data.receiptNumber }
+        });
+
+        if (existingReceipt) {
+          throw new Error('Receipt number already exists');
+        }
+      }
+
+      const createdReceipt = await tx.warehouseReceipt.create({
+        data: {
+          restaurantId: data.restaurantId,
+          warehouseId: data.warehouseId,
+          receiptNumber,
+          supplierId: data.supplierId,
+          receiptDate: data.receiptDate,
+          status: data.status,
+          totalAmount: normalizedItems.length ? itemsTotal : data.totalAmount,
+          notes: data.notes,
+          createdById: data.createdById,
+          items: normalizedItems.length
+            ? {
+                create: normalizedItems,
+              }
+            : undefined,
+        },
+        include: {
+          restaurant: true,
+          warehouse: true,
+          supplier: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              inventoryItem: true,
+            },
           },
         },
-      },
+      });
+
+      if (createdReceipt.status === 'received' && normalizedItems.length > 0) {
+        await applyReceiptItemsToInventory(
+          tx,
+          createdReceipt,
+          normalizedItems,
+          data.createdById,
+        );
+      }
+
+      return createdReceipt;
     });
 
     return warehouseReceipt;
@@ -1609,24 +1913,65 @@ export const getWarehouseReceipts = async (query: WarehouseReceiptQuery) => {
  */
 export const updateWarehouseReceipt = async (id: string, data: UpdateWarehouseReceipt) => {
   try {
-    const warehouseReceipt = await prisma.warehouseReceipt.update({
-      where: { id },
-      data: {
-        ...data,
-        updatedAt: new Date(),
-      },
-      include: {
-        restaurant: true,
-        warehouse: true,
-        supplier: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            inventoryItem: true,
+    const warehouseReceipt = await prisma.$transaction(async (tx) => {
+      const existingReceipt = await tx.warehouseReceipt.findUnique({
+        where: { id },
+        include: {
+          supplier: true,
+          items: true,
+        },
+      });
+
+      if (!existingReceipt) {
+        throw new Error('Warehouse receipt not found');
+      }
+
+      const updatedReceipt = await tx.warehouseReceipt.update({
+        where: { id },
+        data: {
+          ...data,
+          updatedAt: new Date(),
+        },
+        include: {
+          restaurant: true,
+          warehouse: true,
+          supplier: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              inventoryItem: true,
+            },
           },
         },
-      },
+      });
+
+      if (existingReceipt.status !== 'received' && updatedReceipt.status === 'received') {
+        const normalizedItems = existingReceipt.items.map((item) => {
+          const pricing = computeItemPricing(
+            Number(item.quantity),
+            Number(item.unitPrice),
+            Number(item.totalPrice),
+          );
+          return {
+            inventoryItemId: item.inventoryItemId,
+            quantity: pricing.quantity,
+            unitPrice: pricing.unitPrice,
+            totalPrice: pricing.totalPrice,
+          };
+        });
+
+        if (normalizedItems.length > 0) {
+          await applyReceiptItemsToInventory(
+            tx,
+            updatedReceipt,
+            normalizedItems,
+            data.approvedById || updatedReceipt.approvedById || updatedReceipt.createdById,
+          );
+        }
+      }
+
+      return updatedReceipt;
     });
 
     return warehouseReceipt;
@@ -1670,6 +2015,10 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
       throw new Error('Warehouse receipt not found');
     }
 
+    if (receipt.status === 'received') {
+      throw new Error('Cannot add items to a received receipt');
+    }
+
     // Check if inventory item exists
     const inventoryItem = await prisma.inventoryItem.findUnique({
       where: { id: data.inventoryItemId }
@@ -1679,13 +2028,18 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
       throw new Error('Inventory item not found');
     }
 
+    if (!inventoryItem.isActive) {
+      throw new Error('Inventory item is not approved yet');
+    }
+
+    const pricing = computeItemPricing(data.quantity, data.unitPrice, data.totalPrice);
     const warehouseReceiptItem = await prisma.warehouseReceiptItem.create({
       data: {
         receiptId: data.receiptId,
         inventoryItemId: data.inventoryItemId,
-        quantity: data.quantity,
-        unitPrice: data.unitPrice,
-        totalPrice: data.totalPrice,
+        quantity: pricing.quantity,
+        unitPrice: pricing.unitPrice,
+        totalPrice: pricing.totalPrice,
         expiryDate: data.expiryDate,
         batchNumber: data.batchNumber,
         notes: data.notes,
@@ -1708,10 +2062,30 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
  */
 export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehouseReceiptItem) => {
   try {
+    const existingItem = await prisma.warehouseReceiptItem.findUnique({
+      where: { id },
+      include: {
+        receipt: true,
+      },
+    });
+
+    if (!existingItem) {
+      throw new Error('Warehouse receipt item not found');
+    }
+
+    if (existingItem.receipt.status === 'received') {
+      throw new Error('Cannot update items of a received receipt');
+    }
+
+    const nextQuantity = data.quantity ?? Number(existingItem.quantity);
+    const nextUnitPrice = data.unitPrice ?? Number(existingItem.unitPrice);
+    const nextTotalPrice = data.totalPrice ?? nextQuantity * nextUnitPrice;
+
     const warehouseReceiptItem = await prisma.warehouseReceiptItem.update({
       where: { id },
       data: {
         ...data,
+        totalPrice: nextTotalPrice,
       },
       include: {
         receipt: true,
@@ -1731,6 +2105,21 @@ export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehou
  */
 export const deleteWarehouseReceiptItem = async (id: string) => {
   try {
+    const existingItem = await prisma.warehouseReceiptItem.findUnique({
+      where: { id },
+      include: {
+        receipt: true,
+      },
+    });
+
+    if (!existingItem) {
+      throw new Error('Warehouse receipt item not found');
+    }
+
+    if (existingItem.receipt.status === 'received') {
+      throw new Error('Cannot delete items from a received receipt');
+    }
+
     await prisma.warehouseReceiptItem.delete({
       where: { id },
     });
@@ -1769,6 +2158,10 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
       throw new Error('Warehouse not found');
     }
 
+    if (!data.createdById) {
+      throw new Error('Created by user is required');
+    }
+
     // Check if user exists
     const user = await prisma.user.findUnique({
       where: { id: data.createdById }
@@ -1778,38 +2171,90 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
       throw new Error('User not found');
     }
 
-    // Check if issue number is unique
-    const existingIssue = await prisma.warehouseIssue.findUnique({
-      where: { issueNumber: data.issueNumber }
+    const normalizedItems = (data.items ?? []).map((item) => {
+      const pricing = computeItemPricing(item.quantity, item.unitPrice, item.totalPrice);
+      return {
+        inventoryItemId: item.inventoryItemId,
+        quantity: pricing.quantity,
+        unitPrice: pricing.unitPrice,
+        totalPrice: pricing.totalPrice,
+        batchNumber: item.batchNumber,
+        notes: item.notes,
+      };
     });
 
-    if (existingIssue) {
-      throw new Error('Issue number already exists');
+    if (normalizedItems.length > 0) {
+      const uniqueItemIds = Array.from(new Set(normalizedItems.map((item) => item.inventoryItemId)));
+      const existingItems = await prisma.inventoryItem.findMany({
+        where: { id: { in: uniqueItemIds } },
+        select: { id: true, isActive: true },
+      });
+
+      if (existingItems.length !== uniqueItemIds.length) {
+        throw new Error('One or more inventory items not found');
+      }
+
+      const inactiveItems = existingItems.filter((item) => !item.isActive);
+      if (inactiveItems.length > 0) {
+        throw new Error('One or more inventory items are not approved yet');
+      }
     }
 
-    const warehouseIssue = await prisma.warehouseIssue.create({
-      data: {
-        restaurantId: data.restaurantId,
-        warehouseId: data.warehouseId,
-        issueNumber: data.issueNumber,
-        issueDate: data.issueDate,
-        status: data.status,
-        purpose: data.purpose,
-        totalAmount: data.totalAmount,
-        notes: data.notes,
-        createdById: data.createdById,
-      },
-      include: {
-        restaurant: true,
-        warehouse: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            inventoryItem: true,
+    const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+    const warehouseIssue = await prisma.$transaction(async (tx) => {
+      const issueNumber = data.issueNumber || await generateUniqueIssueNumber(tx);
+
+      if (data.issueNumber) {
+        const existingIssue = await tx.warehouseIssue.findUnique({
+          where: { issueNumber: data.issueNumber }
+        });
+
+        if (existingIssue) {
+          throw new Error('Issue number already exists');
+        }
+      }
+
+      const createdIssue = await tx.warehouseIssue.create({
+        data: {
+          restaurantId: data.restaurantId,
+          warehouseId: data.warehouseId,
+          issueNumber,
+          issueDate: data.issueDate,
+          status: data.status,
+          purpose: data.purpose,
+          totalAmount: normalizedItems.length ? itemsTotal : data.totalAmount,
+          notes: data.notes,
+          createdById: data.createdById,
+          items: normalizedItems.length
+            ? {
+                create: normalizedItems,
+              }
+            : undefined,
+        },
+        include: {
+          restaurant: true,
+          warehouse: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              inventoryItem: true,
+            },
           },
         },
-      },
+      });
+
+      if (createdIssue.status === 'issued' && normalizedItems.length > 0) {
+        await applyIssueItemsToInventory(
+          tx,
+          createdIssue,
+          normalizedItems,
+          data.createdById,
+        );
+      }
+
+      return createdIssue;
     });
 
     return warehouseIssue;
@@ -1943,23 +2388,63 @@ export const getWarehouseIssues = async (query: WarehouseIssueQuery) => {
  */
 export const updateWarehouseIssue = async (id: string, data: UpdateWarehouseIssue) => {
   try {
-    const warehouseIssue = await prisma.warehouseIssue.update({
-      where: { id },
-      data: {
-        ...data,
-        updatedAt: new Date(),
-      },
-      include: {
-        restaurant: true,
-        warehouse: true,
-        createdBy: true,
-        approvedBy: true,
-        items: {
-          include: {
-            inventoryItem: true,
+    const warehouseIssue = await prisma.$transaction(async (tx) => {
+      const existingIssue = await tx.warehouseIssue.findUnique({
+        where: { id },
+        include: {
+          items: true,
+        },
+      });
+
+      if (!existingIssue) {
+        throw new Error('Warehouse issue not found');
+      }
+
+      const updatedIssue = await tx.warehouseIssue.update({
+        where: { id },
+        data: {
+          ...data,
+          updatedAt: new Date(),
+        },
+        include: {
+          restaurant: true,
+          warehouse: true,
+          createdBy: true,
+          approvedBy: true,
+          items: {
+            include: {
+              inventoryItem: true,
+            },
           },
         },
-      },
+      });
+
+      if (existingIssue.status !== 'issued' && updatedIssue.status === 'issued') {
+        const normalizedItems = existingIssue.items.map((item) => {
+          const pricing = computeItemPricing(
+            Number(item.quantity),
+            Number(item.unitPrice),
+            Number(item.totalPrice),
+          );
+          return {
+            inventoryItemId: item.inventoryItemId,
+            quantity: pricing.quantity,
+            unitPrice: pricing.unitPrice,
+            totalPrice: pricing.totalPrice,
+          };
+        });
+
+        if (normalizedItems.length > 0) {
+          await applyIssueItemsToInventory(
+            tx,
+            updatedIssue,
+            normalizedItems,
+            data.approvedById || updatedIssue.approvedById || updatedIssue.createdById,
+          );
+        }
+      }
+
+      return updatedIssue;
     });
 
     return warehouseIssue;
@@ -2003,6 +2488,10 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
       throw new Error('Warehouse issue not found');
     }
 
+    if (issue.status === 'issued') {
+      throw new Error('Cannot add items to an issued warehouse issue');
+    }
+
     // Check if inventory item exists
     const inventoryItem = await prisma.inventoryItem.findUnique({
       where: { id: data.inventoryItemId }
@@ -2012,13 +2501,18 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
       throw new Error('Inventory item not found');
     }
 
+    if (!inventoryItem.isActive) {
+      throw new Error('Inventory item is not approved yet');
+    }
+
+    const pricing = computeItemPricing(data.quantity, data.unitPrice, data.totalPrice);
     const warehouseIssueItem = await prisma.warehouseIssueItem.create({
       data: {
         issueId: data.issueId,
         inventoryItemId: data.inventoryItemId,
-        quantity: data.quantity,
-        unitPrice: data.unitPrice,
-        totalPrice: data.totalPrice,
+        quantity: pricing.quantity,
+        unitPrice: pricing.unitPrice,
+        totalPrice: pricing.totalPrice,
         batchNumber: data.batchNumber,
         notes: data.notes,
       },
@@ -2040,10 +2534,30 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
  */
 export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouseIssueItem) => {
   try {
+    const existingItem = await prisma.warehouseIssueItem.findUnique({
+      where: { id },
+      include: {
+        issue: true,
+      },
+    });
+
+    if (!existingItem) {
+      throw new Error('Warehouse issue item not found');
+    }
+
+    if (existingItem.issue.status === 'issued') {
+      throw new Error('Cannot update items of an issued warehouse issue');
+    }
+
+    const nextQuantity = data.quantity ?? Number(existingItem.quantity);
+    const nextUnitPrice = data.unitPrice ?? Number(existingItem.unitPrice);
+    const nextTotalPrice = data.totalPrice ?? nextQuantity * nextUnitPrice;
+
     const warehouseIssueItem = await prisma.warehouseIssueItem.update({
       where: { id },
       data: {
         ...data,
+        totalPrice: nextTotalPrice,
       },
       include: {
         issue: true,
@@ -2063,6 +2577,21 @@ export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouse
  */
 export const deleteWarehouseIssueItem = async (id: string) => {
   try {
+    const existingItem = await prisma.warehouseIssueItem.findUnique({
+      where: { id },
+      include: {
+        issue: true,
+      },
+    });
+
+    if (!existingItem) {
+      throw new Error('Warehouse issue item not found');
+    }
+
+    if (existingItem.issue.status === 'issued') {
+      throw new Error('Cannot delete items from an issued warehouse issue');
+    }
+
     await prisma.warehouseIssueItem.delete({
       where: { id },
     });
@@ -2391,4 +2920,3 @@ export const getInventoryMovement = async (query: InventoryMovementQuery) => {
     throw new Error('Failed to get inventory movement');
   }
 };
-

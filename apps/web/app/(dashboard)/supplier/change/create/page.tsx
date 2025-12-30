@@ -17,7 +17,7 @@ export default function CreateWarehousePage() {
     try {
       await createWarehouse(data).unwrap();
       toast.success('Tạo kho hàng thành công!');
-      router.push('/manager/inventory/warehouse');
+      router.push('/supplier/change');
     } catch (error) {
       console.error('Error creating warehouse:', error);
       toast.error('Có lỗi xảy ra khi tạo kho hàng!');

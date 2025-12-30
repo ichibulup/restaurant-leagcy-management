@@ -22,8 +22,10 @@ export const SupplierShortly = {
 export const UserShortly = {
   id: true,
   email: true,
+  username: true,
   fullName: true,
   avatarUrl: true,
+  role: true,
 }
 
 export const CategoryShortly = {
@@ -57,7 +59,78 @@ export const InventoryItemShortly = {
   description: true,
 }
 
+export const AddressShortly = {
+  id: true,
+  recipientName: true,
+  recipientPhone: true,
+  streetAddress: true,
+  ward: true,
+  district: true,
+  city: true,
+  country: true,
+  latitude: true,
+  longitude: true,
+  tag: true,
+}
 
+export const OrderItemShortly = {
+  id: true,
+  quantity: true,
+  unitPrice: true,
+  totalPrice: true,
+}
+
+export const DeliveryFully = {
+  id: true,
+  status: true,
+  assignedAt: true,
+  pickedUpAt: true,
+  deliveredAt: true,
+  estimatedTimeMin: true,
+  actualTimeMin: true,
+  deliveryFee: true,
+  distanceKm: true,
+  destinationLatitude: true,
+  destinationLongitude: true,
+  notes: true,
+  customerRating: true,
+  customerFeedback: true,
+  deliveryPhoto: true,
+  currentLatitude: true,
+  currentLongitude: true,
+  lastLocationAt: true,
+  isTrackingActive: true,
+  trackingCode: true,
+  routePolyline: true,
+  estimatedArrival: true,
+  actualArrival: true,
+  customerNotifiedAt: true,
+  staffNotifiedAt: true,
+}
+
+export const DeliveryShortly = {
+
+}
+
+export const DeliveryStaffShortly = {
+  id: true,
+  vehicleType: true,
+  licensePlate: true,
+  status: true,
+  maxCapacity: true,
+}
+
+export const PaymentShortly = {
+  id: true,
+  amount: true,
+  currency: true,
+  method: true,
+  status: true,
+  provider: true,
+  transactionId: true,
+  gatewayResponse: true,
+  processedAt: true,
+}
 
 /* =========================
  * Global aliases

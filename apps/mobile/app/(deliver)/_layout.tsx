@@ -5,22 +5,10 @@ import { NotificationProvider } from '@/components/provider/notification';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from '@/lib/utils/auth-helpers';
 import { TabDeliveryContent } from '@/components/layout/tab';
+import { useGuard } from '@/hooks/use-guard';
 
 export default function DeliverLayout() {
-  const { user } = useAuthContext()
-  const router = useRouter()
-  
-  // Role-based access control
-  useEffect(() => {
-    if (user) {
-      const userRole = getUserRole(user)
-      if (!canAccessSection(userRole, '(deliver)')) {
-        const redirectPath = getUnauthorizedRedirectPath(userRole)
-        console.log(`⚠️ User role ${userRole} cannot access (deliver), redirecting to ${redirectPath}`)
-        router.replace(redirectPath as any)
-      }
-    }
-  }, [router, user])
+  useGuard('(delivery)');
 
   return (
     <>

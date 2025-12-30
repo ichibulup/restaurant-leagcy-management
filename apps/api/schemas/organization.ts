@@ -340,3 +340,13 @@ export const TransferManagershipSchema = z.object({
 });
 
 export type TransferManagership = z.infer<typeof TransferManagershipSchema>;
+
+export const TransferRestaurantStaffSchema = z.object({
+  fromRestaurantId: z.string().uuid('Invalid restaurant ID'),
+  toRestaurantId: z.string().uuid('Invalid restaurant ID'),
+  userId: z.string().uuid('Invalid user ID'),
+  role: RestaurantStaffRole.optional(),
+  transferDate: z.coerce.date().optional(),
+});
+
+export type TransferRestaurantStaff = z.infer<typeof TransferRestaurantStaffSchema>;

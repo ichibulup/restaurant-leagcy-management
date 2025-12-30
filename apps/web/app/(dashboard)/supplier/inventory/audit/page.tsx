@@ -1,16 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
-import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import {
   DataTable,
   DataTableColumnHeader,
@@ -19,23 +9,13 @@ import {
 import { InventoryBalance } from "@/constants/interfaces"
 import { useGetInventoryBalancesQuery } from "@/state/api"
 import {
-  Plus,
-  MoreHorizontal,
-  Eye,
   Calendar
 } from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
 
 export default function InventoryAuditPage() {
-  const router = useRouter()
-  const { data: balances = [], isLoading } = useGetInventoryBalancesQuery({})
+  const { data: balances = [] } = useGetInventoryBalancesQuery({})
 
   const columns: ColumnDef<InventoryBalance>[] = [
     {
@@ -88,28 +68,6 @@ export default function InventoryAuditPage() {
       header: "Tồn cuối",
       cell: ({ row }) => <span className="font-bold">{row.original.closingBalance}</span>,
     },
-    {
-      id: "actions",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/audit/${item.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
-    },
   ]
 
   return (
@@ -121,7 +79,7 @@ export default function InventoryAuditPage() {
             Theo dõi biến động tồn kho hàng ngày
           </p>
         </div>
-        {/* <Button onClick={() => router.push("/manager/inventory/audit/create")}>
+        {/* <Button onClick={() => router.push("/supplier/inventory/audit/create")}>
           <Plus className="mr-2 h-4 w-4" />
           Tạo phiếu kiểm kê
         </Button> */}

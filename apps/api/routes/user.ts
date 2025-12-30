@@ -5,16 +5,26 @@ import {
   deleteUser,
   getUser,
   getUserById,
+  getMe,
   updateUser,
   updateUserActivity,
   updateUserStatus,
   syncUser,
   syncUserDbToAuth,
   syncUserAuthToDb,
-  resetUser
+  resetUser,
+
+  createAddress,
+  getAddressById,
+  getAddresses,
+  updateAddress,
+  deleteAddress,
+  setDefaultAddress,
 } from "@/controllers/user";
+import { requireAuth } from "@/middlewares/auth";
 
 const router = Router();
+
 
 // =========================
 // ADDRESS ROUTES
@@ -25,53 +35,60 @@ const router = Router();
  * @desc    Get all addresses with filtering and pagination
  * @access  Private
  */
-// router.get('/addresses', getAddresses);
+router.get('/address', getAddresses);
 
 /**
  * @route   GET /api/customer/addresses/:id
  * @desc    Get address by ID
  * @access  Private
  */
-// router.get('/addresses/:id', getAddressById);
+router.get('/address/:id', getAddressById);
 
 /**
  * @route   POST /api/customer/addresses
  * @desc    Create new address
  * @access  Private
  */
-// router.post('/addresses', createAddress);
+router.post('/address', createAddress);
 
 /**
  * @route   PUT /api/customer/addresses/:id
  * @desc    Update address by ID
  * @access  Private
  */
-// router.put('/addresses/:id', updateAddress);
+router.put('/address/:id', updateAddress);
 
 /**
  * @route   DELETE /api/customer/addresses/:id
  * @desc    Delete address by ID
  * @access  Private
  */
-// router.delete('/addresses/:id', deleteAddress);
+router.delete('/address/:id', deleteAddress);
 
 /**
  * @route   PUT /api/customer/addresses/:id/set-default
  * @desc    Set address as default for user
  * @access  Private
  */
-// router.put('/addresses/:id/set-default', setDefaultAddress);
+router.put('/address/set-default/:id', setDefaultAddress);
 
 /**
  * @route   GET /api/customer/users/:userId/default-address
  * @desc    Get user's default address
  * @access  Private
  */
-router.get('/default-address/:userId', getDefaultAddress);
+router.get('/address/get-default/:userId', getDefaultAddress);
 
 // =========================
 // USER ROUTES
 // =========================
+
+/**
+ * @route   GET /user/me
+ * @desc    Get current user by DB ID
+ * @access  Private
+ */
+router.get("/me", requireAuth(), getMe);
 
 /**
  * @route   POST /user/sync
@@ -128,6 +145,13 @@ router.post("/", createUser);
  * @access  Private
  */
 router.put("/:id", updateUser);
+
+/**
+ * @route   PUT /user/update/:id
+ * @desc    Update user by ID (alias)
+ * @access  Private
+ */
+router.put("/update/:id", updateUser);
 
 /**
  * @route   PATCH /user/:id/status

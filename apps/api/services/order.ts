@@ -27,6 +27,17 @@ import {
   OrderRevenueQuery,
 } from '@/schemas/order';
 import { prisma } from '@/lib/prisma';
+import {
+  AddressShortly,
+  DeliveryFully,
+  DeliveryShortly,
+  DeliveryStaffShortly,
+  MenuItemShortly,
+  OrderItemShortly,
+  PaymentShortly,
+  RestaurantShortly,
+  UserShortly
+} from "@/constants/interfaces";
 
 // =========================
 // ORDER SERVICES
@@ -152,12 +163,21 @@ export const getOrderById = async (id: string) => {
     const order = await prisma.order.findUnique({
       where: { id },
       include: {
-        restaurant: true,
-        customer: true,
-        address: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        address: {
+          select: AddressShortly
+        },
         items: {
-          include: {
-            menuItem: true,
+          select: {
+            ...OrderItemShortly,
+            menuItem: {
+              select: MenuItemShortly
+            },
             options: {
               include: {
                 option: true,
@@ -174,7 +194,8 @@ export const getOrderById = async (id: string) => {
           },
         },
         payments: {
-          include: {
+          select: {
+            ...PaymentShortly,
             refunds: true,
           },
         },
@@ -185,7 +206,19 @@ export const getOrderById = async (id: string) => {
             voucher: true,
           },
         },
-        delivery: true,
+        delivery: {
+          select: {
+            ...DeliveryFully,
+            deliveryStaff: {
+              select: {
+                ...DeliveryStaffShortly,
+                user: {
+                  select: UserShortly
+                }
+              }
+            }
+          }
+        },
         taxes: true,
         paymentIntent: true,
       },
@@ -275,8 +308,12 @@ export const getOrders = async (query: OrderQuery) => {
       prisma.order.findMany({
         where,
         include: {
-          restaurant: true,
-          customer: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
+          customer: {
+            select: UserShortly
+          },
           address: true,
           items: {
             include: {
@@ -825,26 +862,43 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
       }
     }
 
-    const payment = await prisma.payment.create({
-      data: {
-        orderId: data.orderId,
-        amount: data.amount,
-        currency: data.currency,
-        method: data.method,
-        status: data.status,
-        provider: data.provider,
-        transactionId: data.transactionId,
-        gatewayResponse: data.gatewayResponse,
-        processedById: data.processedById,
-        restaurantId: data.restaurantId || order.restaurantId,
-        createdById: userId || null,
-      },
-      include: {
-        order: true,
-        processedBy: true,
-        refunds: true,
-        Restaurant: true,
-      },
+    const processedAt =
+      data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled'
+        ? new Date()
+        : undefined;
+
+    const payment = await prisma.$transaction(async (tx) => {
+      const created = await tx.payment.create({
+        data: {
+          orderId: data.orderId,
+          amount: data.amount,
+          currency: data.currency,
+          method: data.method,
+          status: data.status,
+          provider: data.provider,
+          transactionId: data.transactionId,
+          gatewayResponse: data.gatewayResponse,
+          processedById: data.processedById,
+          restaurantId: data.restaurantId || order.restaurantId,
+          processedAt,
+          createdById: userId || null,
+        },
+        include: {
+          order: true,
+          processedBy: true,
+          refunds: true,
+          Restaurant: true,
+        },
+      });
+
+      await tx.order.update({
+        where: { id: data.orderId },
+        data: {
+          paymentStatus: data.status,
+        },
+      });
+
+      return created;
     });
 
     return payment;
@@ -980,19 +1034,38 @@ export const getPayments = async (query: PaymentQuery) => {
  */
 export const updatePayment = async (id: string, data: UpdatePayment, userId?: string | null) => {
   try {
-    const payment = await prisma.payment.update({
-      where: { id },
-      data: {
-        ...data,
-        updatedById: userId || undefined,
-        updatedAt: new Date(),
-      },
-      include: {
-        order: true,
-        processedBy: true,
-        refunds: true,
-        Restaurant: true,
-      },
+    const processedAt =
+      data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled'
+        ? new Date()
+        : data.processedAt;
+
+    const payment = await prisma.$transaction(async (tx) => {
+      const updated = await tx.payment.update({
+        where: { id },
+        data: {
+          ...data,
+          processedAt,
+          updatedById: userId || undefined,
+          updatedAt: new Date(),
+        },
+        include: {
+          order: true,
+          processedBy: true,
+          refunds: true,
+          Restaurant: true,
+        },
+      });
+
+      if (data.status) {
+        await tx.order.update({
+          where: { id: updated.orderId },
+          data: {
+            paymentStatus: data.status,
+          },
+        });
+      }
+
+      return updated;
     });
 
     return payment;

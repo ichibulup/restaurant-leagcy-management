@@ -37,10 +37,12 @@ import {
 import { AppSidebarUserProps } from "@/constants/interfaces"
 // import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
 // import { UserResource } from "@clerk/types";
-import { User } from "@supabase/supabase-js"
+import { User } from "@/constants/interfaces"
 import { createClient } from '@/lib/supabase/client'
 import { syncUser } from "@/services/sync";
 import { Nav } from "react-day-picker";
+import { callback } from "@/services/auth";
+import { getUserName } from "@/lib/utils/formatters";
 
 interface NavUserDropdownProps {
   // user: {
@@ -53,7 +55,7 @@ interface NavUserDropdownProps {
   //   // fullName?: string
   //   // imageUrl?: string
   // } | null | undefined
-  user?: User | null | undefined
+  user?: User | null
 }
 
 export function NavUserDropdown({
@@ -64,7 +66,7 @@ export function NavUserDropdown({
   const handleLogout = async () => {
     try {
       const supabase = createClient()
-      await syncUser();
+      await callback();
       await supabase.auth.signOut()
       router.push('/sign-in')
     } catch (error) {
@@ -73,8 +75,6 @@ export function NavUserDropdown({
       router.push('/');
     }
   };
-
-  // console.log(user)
 
   return (
     <>
@@ -126,27 +126,6 @@ export function NavUser({
   align = "end"
 }: AppSidebarUserProps) {
   const { isMobile } = useSidebar();
-  // const { user } = useUser();
-  // const { user } = {
-  //   user: {
-  //     id: "usr_123",
-  //     username: "johndoe",
-  //     fullName: "",
-  //     emailAddresses: [
-  //       {
-  //         id: "eml_123",
-  //         emailAddress: "",
-  //       },
-  //     ],
-  //     imageUrl: "https://example.com/avatar.jpg",
-  //   }
-  // };
-  // console.log("NavUser user:", user);
-
-  // Helper function để chuyển đổi null thành undefined
-  const nullToUndefined = (value: string | null | undefined): string | undefined => {
-    return value === null ? undefined : value
-  }
 
   return (
     <>
@@ -231,7 +210,7 @@ export function NavUser({
 export function NavAvatar({
   user,
 }: {
-  user?: User | null | undefined
+  user?: User | null
 }) {
   return (
     <>
@@ -239,12 +218,12 @@ export function NavAvatar({
         {user ? (
           <>
             <AvatarImage
-              src={user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? undefined}
-              alt={user?.user_metadata?.full_name ?? `${user?.user_metadata?.first_name ?? ''} ${user?.user_metadata?.last_name ?? ''}`}
+              src={user?.imageUrl ?? user?.avatarUrl ?? undefined}
+              alt={user?.fullName ?? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`}
             />
             <AvatarFallback className="bg-professional-main/24 rounded-md" suppressHydrationWarning>
-              {(user?.user_metadata?.first_name?.charAt(0) ?? 'U').toUpperCase()}
-              {(user?.user_metadata?.last_name?.charAt(0) ?? 'A').toUpperCase()}
+              {(user?.firstName?.charAt(0) ?? 'U').toUpperCase()}
+              {(user?.lastName?.charAt(0) ?? 'A').toUpperCase()}
             </AvatarFallback>
             {/* <AvatarImage src={user?.imageUrl} alt={`${user?.fullName}`} /> */}
             {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
@@ -265,15 +244,9 @@ export function NavAvatar({
 export function NavName({
   user,
 }: {
-  user?: User | null | undefined
+  user?: User | null
 }) {
-  const name = user ? (
-    user?.user_metadata?.full_name || (
-      user?.user_metadata?.first_name && user?.user_metadata?.last_name 
-      ? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}` 
-      : null
-    ) || "User Account"
-  ) : "Visitor Account";
+  const name = getUserName(user)
   
   return (
     <>

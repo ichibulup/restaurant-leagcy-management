@@ -1,12 +1,14 @@
 import React from 'react';
-import { View, ActivityIndicator, Alert } from 'react-native';
+import { View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
-import { ArrowLeft, Trash2 } from 'lucide-react-native';
-import { AddressForm } from '@/components/form/address-form';
+import { ArrowLeft, MapPin, Trash2 } from 'lucide-react-native';
+import { AddressForm, AddressFormValues } from '@/components/form/mock/user';
 import { useGetAddressByIdQuery, useUpdateAddressMutation, useDeleteAddressMutation } from '@/state/api';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 
 export default function EditAddress() {
   const router = useRouter();
@@ -18,55 +20,65 @@ export default function EditAddress() {
   
   const [updateAddress, { isLoading: isUpdating }] = useUpdateAddressMutation();
   const [deleteAddress, { isLoading: isDeleting }] = useDeleteAddressMutation();
+  const alertDialog = useAlertDialog();
 
-  const handleSubmit = async (data: any) => {
+  const handleSubmit = async (data: AddressFormValues) => {
     try {
       await updateAddress({ id: id!, ...data }).unwrap();
       router.back();
     } catch (error) {
       console.error('Failed to update address:', error);
-      Alert.alert('Lỗi', 'Không thể cập nhật địa chỉ');
+      alertDialog.showAlert({
+        title: 'Lỗi',
+        description: 'Không thể cập nhật địa chỉ',
+      });
     }
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Xóa địa chỉ',
-      'Bạn có chắc chắn muốn xóa địa chỉ này không?',
-      [
+    alertDialog.showAlert({
+      title: 'Xóa địa chỉ',
+      description: 'Bạn có chắc chắn muốn xóa địa chỉ này không?',
+      actions: [
+        { label: 'Hủy', isCancel: true },
         {
-          text: 'Hủy',
-          style: 'cancel',
-        },
-        {
-          text: 'Xóa',
-          style: 'destructive',
+          label: 'Xóa',
+          variant: 'destructive',
           onPress: async () => {
             try {
               await deleteAddress(id!).unwrap();
               router.back();
             } catch (error) {
               console.error('Failed to delete address:', error);
-              Alert.alert('Lỗi', 'Không thể xóa địa chỉ');
+              alertDialog.showAlert({
+                title: 'Lỗi',
+                description: 'Không thể xóa địa chỉ',
+              });
             }
           },
         },
-      ]
-    );
+      ],
+    });
   };
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-background items-center justify-center">
-        <ActivityIndicator size="large" className="text-primary" />
+      <View className="flex-1 bg-background">
+        <Indicator />
       </View>
     );
   }
 
   if (error || !address) {
     return (
-      <View className="flex-1 bg-background items-center justify-center p-4">
-        <Text className="text-foreground text-center mb-4">Không tìm thấy địa chỉ</Text>
+      <View className="flex-1 bg-background p-4">
+        <View className="flex-1">
+          <Blank
+            icon={MapPin}
+            title="Không tìm thấy địa chỉ"
+            description="Địa chỉ này không tồn tại hoặc đã bị xóa."
+          />
+        </View>
         <Button onPress={() => router.back()} variant="outline">
           <Text>Quay lại</Text>
         </Button>
@@ -76,6 +88,11 @@ export default function EditAddress() {
 
   return (
     <View className="flex-1 bg-background">
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <View className="pt-16 pb-4 px-4 border-b border-border bg-background">
         <View className="flex-row items-center gap-3">
           <Button

@@ -730,10 +730,28 @@ export const api = createApi({
     }),
 
     // Orders CRUD
-    getAllOrders: build.query<any[], void>({
-      query: () => "/order",
-      providesTags: ["Order"],
+    // getAllOrders: build.query<any[], void>({
+    //   query: () => "/order",
+    //   providesTags: ["Order"],
+    // }),
+    getAllOrder: build.query({
+      query: () => '/order',
+      providesTags: ['Order'],
+      transformResponse: (response: any) => response?.data ?? response,
     }),
+    getMyOrder: build.query({
+      query: (params) => ({
+        url: '/order',
+        method: "GET",
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Order'],
+    }),
+    // getMyOrders: build.query<any[], void>({
+    //   query: () => `/order/my-order`,
+    //   providesTags: ["Order"],
+    // }),
     getOrderById: build.query<any, string>({
       query: (id) => `/order/${id}`,
       providesTags: (result, error, id) => [{ type: "Order", id }],
@@ -769,10 +787,6 @@ export const api = createApi({
     }),
     getOrderAnalytics: build.query<any, void>({
       query: () => `/order/analytics`,
-      providesTags: ["Order"],
-    }),
-    getMyOrders: build.query<any[], void>({
-      query: () => `/order/my-order`,
       providesTags: ["Order"],
     }),
     getCurrentOrder: build.query<any, void>({
@@ -1284,21 +1298,98 @@ export const api = createApi({
       }),
       invalidatesTags: ["Organization"],
     }),
-    getOrganizationMembers: build.query<any[], string>({
-      query: (id) => `/organization/${id}/members`,
+    getOrganizationMembers: build.query<
+      any,
+      | {
+          organizationId?: string
+          userId?: string
+          role?: string
+          page?: number
+          limit?: number
+        }
+      | void
+    >({
+      query: (params) => ({
+        url: "/organization/memberships",
+        params: params ?? {},
+      }),
       providesTags: ["Organization"],
     }),
-    addOrganizationMember: build.mutation<any, { id: string; data: any }>({
-      query: ({ id, data }) => ({
-        url: `/organization/${id}/member`,
+    getOrganizationMembershipById: build.query<any, string>({
+      query: (id) => `/organization/memberships/${id}`,
+      providesTags: ["Organization"],
+    }),
+    createOrganizationMembership: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/organization/memberships",
         method: "POST",
         body: data,
       }),
       invalidatesTags: ["Organization"],
     }),
-    removeOrganizationMember: build.mutation<any, { orgId: string; memberId: string }>({
-      query: ({ orgId, memberId }) => ({
-        url: `/organization/${orgId}/members/${memberId}`,
+    updateOrganizationMembership: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/organization/memberships/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+    deleteOrganizationMembership: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/organization/memberships/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+    bulkAddOrganizationMembers: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/organization/memberships/bulk-add",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+    bulkUpdateOrganizationMemberRoles: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/organization/memberships/bulk-update-roles",
+        method: "PATCH",
+        body: data,
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+
+    // Restaurant chain endpoints
+    getRestaurantChains: build.query<any, { organizationId?: string; search?: string; page?: number; limit?: number } | void>({
+      query: (params) => ({
+        url: "/restaurant/chain",
+        params: params ?? {},
+      }),
+      providesTags: ["Organization"],
+    }),
+    getRestaurantChainById: build.query<any, string>({
+      query: (id) => `/restaurant/chain/${id}`,
+      providesTags: ["Organization"],
+    }),
+    createRestaurantChain: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/restaurant/chain",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+    updateRestaurantChain: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/restaurant/chain/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Organization"],
+    }),
+    deleteRestaurantChain: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/restaurant/chain/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Organization"],
@@ -1336,8 +1427,9 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
-    getSuppliers: build.query<any[], void>({
-      query: () => "/supplies/suppliers",
+    getSuppliers: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: "/supply", params: params ?? {} }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Supply"],
     }),
     createSupplier: build.mutation<any, any>({
@@ -1348,13 +1440,81 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
-    getPurchaseOrders: build.query<any[], void>({
-      query: () => "/supply/purchase-orders",
+    updateSupplier: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/supply/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    deleteSupplier: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/supply/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    getPurchaseOrders: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: "/purchase/order", params: params ?? {} }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Supply"],
+    }),
+    getPurchaseOrderById: build.query<any, string>({
+      query: (id) => `/purchase/order/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (result, error, id) => [{ type: "Supply", id }],
     }),
     createPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/supply/purchase-orders",
+        url: "/purchase/order",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    updatePurchaseOrder: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/purchase/order/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    deletePurchaseOrder: build.mutation<any, string>({
+      query: (id) => ({
+        url: `/purchase/order/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    sendPurchaseOrder: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/purchase/order/send",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    confirmPurchaseOrder: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/purchase/order/confirm",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    receivePurchaseOrder: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/purchase/order/receive",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
+    cancelPurchaseOrder: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/purchase/order/cancel",
         method: "POST",
         body: data,
       }),
@@ -1689,12 +1849,12 @@ export const {
   useDeleteRestaurantMutation,
 
   // Orders
-  useGetAllOrdersQuery,
+  useGetAllOrderQuery,
   useGetOrderByIdQuery,
   useCreateOrderMutation,
   useUpdateOrderMutation,
   useDeleteOrderMutation,
-  useGetMyOrdersQuery,
+  useGetMyOrderQuery,
   useGetCurrentOrderQuery,
   useGetRestaurantOrdersQuery,
   useGetPendingOrdersQuery,
@@ -1819,8 +1979,17 @@ export const {
   useUpdateOrganizationMutation,
   useDeleteOrganizationMutation,
   useGetOrganizationMembersQuery,
-  useAddOrganizationMemberMutation,
-  useRemoveOrganizationMemberMutation,
+  useGetOrganizationMembershipByIdQuery,
+  useCreateOrganizationMembershipMutation,
+  useUpdateOrganizationMembershipMutation,
+  useDeleteOrganizationMembershipMutation,
+  useBulkAddOrganizationMembersMutation,
+  useBulkUpdateOrganizationMemberRolesMutation,
+  useGetRestaurantChainsQuery,
+  useGetRestaurantChainByIdQuery,
+  useCreateRestaurantChainMutation,
+  useUpdateRestaurantChainMutation,
+  useDeleteRestaurantChainMutation,
 
   // Supply API Hooks
   useGetAllSuppliesQuery,
@@ -1830,8 +1999,17 @@ export const {
   useDeleteSupplyMutation,
   useGetSuppliersQuery,
   useCreateSupplierMutation,
+  useUpdateSupplierMutation,
+  useDeleteSupplierMutation,
   useGetPurchaseOrdersQuery,
+  useGetPurchaseOrderByIdQuery,
   useCreatePurchaseOrderMutation,
+  useUpdatePurchaseOrderMutation,
+  useDeletePurchaseOrderMutation,
+  useSendPurchaseOrderMutation,
+  useConfirmPurchaseOrderMutation,
+  useReceivePurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
 
   // Analytics API Hooks
   useGetDashboardAnalyticsQuery,

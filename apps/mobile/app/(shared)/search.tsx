@@ -19,6 +19,7 @@ import {
 } from 'lucide-react-native';
 import { SearchBar } from '@/components/element/search-bar';
 import { HeaderStack } from '@/components/layout/header';
+import { Blank } from '@/components/layout/indicator';
 
 // Mock data cho kết quả tìm kiếm
 const recentSearches = [
@@ -304,13 +305,12 @@ export default function SearchScreen() {
 
               {/* No Results */}
               {searchResults.length === 0 && (
-                <View className="flex-1 items-center justify-center py-16">
-                  <Search size={64} color="#71717a" />
-                  <Text className="text-lg font-semibold mt-4 mb-2">Không tìm thấy kết quả</Text>
-                  <Text className="text-muted-foreground text-center px-8">
-                    Thử tìm kiếm với từ khóa khác hoặc kiểm tra chính tả
-                  </Text>
-                </View>
+                <Blank
+                  icon={Search}
+                  title="Không tìm thấy kết quả"
+                  description="Thử tìm kiếm với từ khóa khác hoặc kiểm tra chính tả."
+                  className="py-16"
+                />
               )}
             </>
           )}

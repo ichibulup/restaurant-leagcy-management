@@ -71,7 +71,6 @@ import {
   Search,
   Filter,
   Edit,
-  Eye,
   Package2,
   AlertTriangle,
   Truck,
@@ -260,13 +259,9 @@ export default function IngredientPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/update/${item.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/warehouse/inventory/ingredient/update/${item.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/${item.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -739,13 +734,9 @@ export function IngredientListPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/update/${item.id}`)}>
+              <DropdownMenuItem onClick={() => router.push(`/warehouse/inventory/ingredient/update/${item.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/${item.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -771,7 +762,7 @@ export function IngredientListPage() {
             Danh sách và quản lý tồn kho nguyên liệu
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/ingredient/create")}>
+        <Button onClick={() => router.push("/warehouse/inventory/ingredient/create")}>
           <Plus className="mr-2 h-4 w-4" />
           Thêm nguyên liệu
         </Button>

@@ -234,7 +234,11 @@ export const getOrders = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Orders retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages,
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get orders';

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View, ActivityIndicator, FlatList } from 'react-native';
+import { ScrollView, View, FlatList } from 'react-native';
 import { router, useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ArrowLeft, ListFilter, Search, ShoppingCart, Utensils } from 'lucide-react-native';
 import { MenuItemCard } from '@/components/element/menu';
@@ -10,12 +9,20 @@ import { SearchBarHolder } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
 import { MenuItemDataColumn } from '@/constants/interfaces';
 import { useGetAllMenuItemsQuery } from '@/state/api';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { useCart } from '@/hooks/use-cart';
+import { useUser } from '@/hooks/use-user';
+import { coerceNumber } from '@/lib/utils/formatters';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 
 export default function MenuTabScreen() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('popular');
   const [selectedItem, setSelectedItem] = useState<MenuItemDataColumn | null>(null);
+  const { user } = useUser();
+  const { addItem } = useCart(user?.id);
+  const alertDialog = useAlertDialog();
 
   const {
     data: menuItems, // Để nguyên để check fetch xong chưa
@@ -60,8 +67,51 @@ export default function MenuTabScreen() {
   //   );
   // }
 
+  const handleAddToCart = async (item: MenuItemDataColumn) => {
+    setSelectedItem(item);
+
+    if (!user?.id) {
+      alertDialog.showAlert({
+        title: 'Cần đăng nhập',
+        description: 'Vui lòng đăng nhập để thêm món vào giỏ hàng.',
+      });
+      return;
+    }
+
+    const added = await addItem(
+      {
+        menuItemId: item.id,
+        itemName: item.name,
+        unitPrice: coerceNumber(item.price),
+        itemImage: item.imageUrl ?? null,
+      },
+      1
+    );
+
+    alertDialog.showAlert({
+      title: added ? 'Đã thêm vào giỏ' : 'Không thể thêm món',
+      description: added
+        ? 'Món ăn đã được thêm vào giỏ hàng.'
+        : 'Vui lòng thử lại sau.',
+      actions: added
+        ? [
+            {
+              label: 'Xem giỏ hàng',
+              onPress: () => router.push('/(customer)/cart' as any),
+            },
+            { label: 'Tiếp tục', isCancel: true },
+          ]
+        : [{ label: 'Đóng', isCancel: true }],
+    });
+  };
+
   return (
     <>
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
@@ -70,9 +120,7 @@ export default function MenuTabScreen() {
       </HeaderDrawer>
       <View className="flex-1">
         {isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" />
-          </View>
+          <Indicator />
         ) : (
           <FlatList
             data={displayData}
@@ -87,18 +135,18 @@ export default function MenuTabScreen() {
               <View style={{ flex: 1 }}>
                 <MenuItemCard
                   item={item}
-                  onSelectItem={setSelectedItem}
+                  onSelectItem={handleAddToCart}
                   selectedItem={selectedItem}
                 />
               </View>
             )}
             ListEmptyComponent={
-              <View className="items-center justify-center py-20">
-                <Icon as={Utensils} size={48} className="text-muted-foreground/20" />
-                <Text className="mt-4 font-medium text-muted-foreground">
-                  Không tìm thấy món ăn nào
-                </Text>
-              </View>
+              <Blank
+                icon={Utensils}
+                title="Không tìm thấy món ăn"
+                description="Thử thay đổi bộ lọc hoặc tìm kiếm khác."
+                className="py-12"
+              />
             }
           />
         )}

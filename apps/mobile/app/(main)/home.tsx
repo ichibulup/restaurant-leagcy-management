@@ -19,37 +19,14 @@ import {
   Award,
   Utensils,
   ShoppingCart,
-  Bell,
-  Gift,
-  Phone,
-  ChefHat,
-  Camera,
-  MessageCircle, Menu
 } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { Image, ScrollView, TouchableOpacity, View, FlatList, Dimensions } from 'react-native';
 import { appGlobal, restaurantColors, quickActions } from '@/constants/constants';
-
-import { ThemeToggle } from '@/components/element/theme-toggle';
-import { UserMenu } from '@/components/form/auth/user-menu';
-import { Icon } from "@/components/ui/icon";
 import { HeaderDrawer, HeaderStack } from '@/components/layout/header';
-import { useAuthContext } from '@/components/provider/auth';
-import { useGetAllMenuItemsQuery } from '@/state/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
-
-// Mock data for restaurant
-const restaurantData = {
-  name: appGlobal.name,
-  rating: 4.8,
-  reviews: 1250,
-  location: "Hai Bà Trưng, Hà Nội",
-  openTime: "06:00 - 22:00",
-  deliveryTime: "30-45 phút",
-  promoMessage: "🎉 Giảm 20% cho đơn hàng đầu tiên!"
-}
 
 const popularDishes = [
   {
@@ -200,8 +177,7 @@ const promotions = [
 ];
 
 export default function HomeScreen() {
-  const { colorScheme } = useColorScheme();
-  const { user, isLoading } = useAuthContext();
+  // const { colorScheme } = useColorScheme();
 
   const renderRestaurantCard = ({ item }: { item: any }) => (
     <TouchableOpacity className="mr-4" onPress={() => router.push('/')}>

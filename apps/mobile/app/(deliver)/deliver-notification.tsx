@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Icon } from "@/components/ui/icon";
 import { NotifyItem } from '@/components/element/notify';
+import { Blank } from '@/components/layout/indicator';
 import {
   ArrowLeft,
   SquarePen,
@@ -201,48 +202,24 @@ export default function Notifications() {
               </View>
             </ScrollView>
           ) : (
-            <View className="w-full h-full flex flex-1 justify-center items-center gap-4">
-              {/*<Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">*/}
-              {/*  <CardContent className="p-8 items-center">*/}
-              {/*    <Text className="text-4xl mb-3">🔔</Text>*/}
-              {/*    <Text className="text-lg font-semibold text-foreground mb-2">*/}
-              {/*      Không có thông báo*/}
-              {/*    </Text>*/}
-              {/*    <Text className="text-sm text-muted-foreground text-center">*/}
-              {/*      Tất cả thông báo sẽ xuất hiện ở đây*/}
-              {/*    </Text>*/}
-              {/*  </CardContent>*/}
-              {/*</Card>*/}
-
-              <Icon as={Bell} className="size-12 text-primary" />
-              {/*<Text className="text-4xl mb-3">🔔</Text>*/}
-              <View className="flex justify-center items-center gap-2">
-                <Text className="text-lg font-semibold text-foreground">
-                  Không có thông báo
-                </Text>
-                <Text className="text-sm text-muted-foreground text-center">
-                  Tất cả thông báo sẽ xuất hiện ở đây
-                </Text>
-              </View>
-            </View>
+            <Blank
+              icon={Bell}
+              title="Không có thông báo"
+              description="Tất cả thông báo sẽ xuất hiện ở đây."
+              className="py-10"
+            />
           )}
         </TabsContent>
         <TabsContent
           value="2"
           className="flex-1"
         >
-          <View className="w-full h-full flex flex-1 justify-center items-center gap-4">
-            <Icon as={Bell} className="size-12 text-primary" />
-            {/*<Text className="text-4xl mb-3">🔔</Text>*/}
-            <View className="flex justify-center items-center gap-2">
-              <Text className="text-lg font-semibold text-foreground">
-                Không có thông báo
-              </Text>
-              <Text className="text-sm text-muted-foreground text-center">
-                Tất cả thông báo sẽ xuất hiện ở đây
-              </Text>
-            </View>
-          </View>
+          <Blank
+            icon={Bell}
+            title="Không có thông báo"
+            description="Tất cả thông báo sẽ xuất hiện ở đây."
+            className="py-10"
+          />
         </TabsContent>
       </Tabs>
     </>

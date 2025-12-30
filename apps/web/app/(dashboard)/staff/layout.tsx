@@ -13,10 +13,11 @@ import { appGlobal, staffSidebar } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
-import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
+import { useUser } from "@/hooks/use-user";
 
 export default function StaffLayout({ children }: { children: ReactNode } ) {
-  const { user, isLoading } = useAuthContext()
+  const { isLoading } = useAuthContext()
+  const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()
   

@@ -1,13 +1,11 @@
 import * as React from "react";
-import { ScrollView, TouchableOpacity, View, Alert, Image } from 'react-native';
-import { DrawerActions, useNavigation } from '@react-navigation/native';
+import { ScrollView, TouchableOpacity, View, Image } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { router } from "expo-router";
 import { BlurView } from 'expo-blur';
-import * as SecureStore from 'expo-secure-store';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { Icon } from "@/components/ui/icon";
 import {
@@ -23,22 +21,15 @@ import {
   CreditCard,
   MapPin,
   Receipt,
-  Award,
   Edit,
   HelpCircle,
-  Menu,
-  CheckCheck,
-  Camera,
-  Pen,
-  Pencil,
 } from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
 import { useAuthContext } from "@/components/provider/auth";
-import { ActionTile } from "@/lib/utils/renderers";
-import { useColorScheme } from "nativewind";
-import { AvatarEdit } from "@/components/element/avatar";
-import { cn } from "@/lib/utils";
-import { formatCurrency } from '@/lib/utils/formatters';
+import { ActionTile } from "@/components/element/flat-scroll";
+import { AvatarProfile } from "@/components/element/avatar";
+import { formatCurrency, getUserName } from '@/lib/utils/formatters';
+import { useUser } from '@/hooks/use-user';
 
 // ===================== Mock data =====================
 const recentBookings = [
@@ -129,7 +120,8 @@ const BookingItem = ({ item }: { item: (typeof recentBookings)[number] }) => (
 );
 
 export default function ProfileScreen() {
-  const { user, isLoading } = useAuthContext();
+  const { isLoading } = useAuthContext();
+  const { user } = useUser();
   const navigation = useNavigation();
   const [isScrolled, setIsScrolled] = React.useState(false);
 
@@ -170,60 +162,56 @@ export default function ProfileScreen() {
     </TouchableOpacity>
   );
 
-  const toggleDrawer = () => {
-    navigation.dispatch(DrawerActions.toggleDrawer());
-  }
-
   return (
     <>
-      {/*<HeaderDrawer*/}
-      {/*  title="Tài khoản"*/}
-      {/*  position="right"*/}
-      {/*  icon={Settings}*/}
-      {/*  action={() => router.push("/(settings)/general-setting")}*/}
-      {/*/>*/}
+      <HeaderDrawer
+        title={getUserName(user)}
+        position="right"
+        icon={Settings}
+        action={() => router.push("/(settings)/general-setting")}
+      />
 
-      <View
-        className={cn(
-          "absolute top-0 left-0 right-0 z-50 pt-16 pb-4 px-4 border-b transition-colors duration-200",
-          isScrolled ? "bg-background border-border" : "bg-transparent border-transparent"
-        )}
-      >
-        <View className="flex-row items-center justify-between gap-3">
-          <Button
-            onPress={toggleDrawer}
-            size="icon"
-            variant="ghost"
-            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
-          >
-            <Icon
-              as={Menu}
-              size={24}
-              // className="size-6"
-            />
-          </Button>
-          <View className="flex-1 justify-center items-center overflow-hidden h-10">
-            <Text 
-              className={cn(
-                "text-lg font-semibold text-foreground transition-opacity duration-200",
-                isScrolled ? "opacity-100" : "opacity-0"
-              )}
-              numberOfLines={1}
-            >
-              {user?.user_metadata?.first_name ? `${user.user_metadata.first_name} ${user.user_metadata.last_name || ''}` : user?.email || 'Tài khoản'}
-            </Text>
-          </View>
-          <Button
-            variant="ghost"
-            size="icon"
-            onPress={() => router.push("/(settings)/general-setting")}
-            // className="w-10 h-10 rounded-full items-center justify-center"
-            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full"
-          >
-            <Icon as={Settings} className="size-6" />
-          </Button>
-        </View>
-      </View>
+      {/*<View*/}
+      {/*  className={cn(*/}
+      {/*    "absolute top-0 left-0 right-0 z-50 pt-16 pb-4 px-4 border-b transition-colors duration-200",*/}
+      {/*    isScrolled ? "bg-background border-border" : "bg-transparent border-transparent"*/}
+      {/*  )}*/}
+      {/*>*/}
+      {/*  <View className="flex-row items-center justify-between gap-3">*/}
+      {/*    <Button*/}
+      {/*      onPress={toggleDrawer}*/}`
+      {/*      size="icon"*/}
+      {/*      variant="ghost"*/}
+      {/*      className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"*/}
+      {/*    >*/}
+      {/*      <Icon*/}
+      {/*        as={Menu}*/}
+      {/*        size={24}*/}
+      {/*        // className="size-6"*/}
+      {/*      />*/}
+      {/*    </Button>*/}
+      {/*    <View className="flex-1 justify-center items-center overflow-hidden h-10">*/}
+      {/*      <Text */}
+      {/*        className={cn(*/}
+      {/*          "text-lg font-semibold text-foreground transition-opacity duration-200",*/}
+      {/*          isScrolled ? "opacity-100" : "opacity-0"*/}
+      {/*        )}*/}
+      {/*        numberOfLines={1}*/}
+      {/*      >*/}
+      {/*        {user?.user_metadata?.first_name ? `${user.user_metadata.first_name} ${user.user_metadata.last_name || ''}` : user?.email || 'Tài khoản'}*/}
+      {/*      </Text>*/}
+      {/*    </View>*/}
+      {/*    <Button*/}
+      {/*      variant="ghost"*/}
+      {/*      size="icon"*/}
+      {/*      onPress={() => router.push("/(settings)/general-setting")}*/}
+      {/*      // className="w-10 h-10 rounded-full items-center justify-center"*/}
+      {/*      className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full"*/}
+      {/*    >*/}
+      {/*      <Icon as={Settings} className="size-6" />*/}
+      {/*    </Button>*/}
+      {/*  </View>*/}
+      {/*</View>*/}
 
       <View className="flex-1 bg-background">
         <ScrollView 
@@ -232,106 +220,10 @@ export default function ProfileScreen() {
           onScroll={handleScroll}
           scrollEventThrottle={16}
         >
-          {/* ===== Hero (Shopee-like) ===== */}
-          <View className="px-4 bg-muted-foreground">
-            <View className="rounded-3xl overflow-hidden">
-              {/* <View className="flex-row justify-between items-end p-4 px-0 pt-32">
-                <View className="">
-                  <Avatar
-                    alt="Ichibulup de Gortheia's Avatar"
-                    className='w-24 h-24 border-2 border-muted-foreground rounded-full'
-                  >
-                    <AvatarImage source={{ uri: "https://avatars.githubusercontent.com/u/95116413?v=4" }} />
-                    <AvatarFallback>
-                      <Text>RS</Text>
-                    </AvatarFallback>
-                  </Avatar>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => router.push("/(settings)/information-setting")}
-                  >
-                    <View className="flex justify-center items-center bg-muted aspect-square w-8 h-8 absolute bottom-0 right-0 border-4 border-muted-foreground rounded-full">
-                      <Icon as={Pencil} size={16} className="text-foreground" />
-                    </View>
-                  </TouchableOpacity>
-                </View>
-                <View className="">
-                  <Text className="text-xl font-bold text-foreground">
-                    {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}
-                  </Text>
-                  <Badge variant="secondary" className="self-end">
-                    <Star className="w-4 h-4" />
-                    <Text className="text-xs">VIP Member</Text>
-                  </Badge>
-                  <Text className="text-sm text-muted self-end">Thành viên từ tháng 3/2024</Text>
-                </View>
-              </View> */}
-              <AvatarEdit
-                className="pt-[136px]"
-                type="edit"
-                outline="border-muted-foreground"
-                badge={{
-                  text: 'VIP Member',
-                  icon: Star,
-                  // color: 'text-yellow-400',
-                }}
-              />
-              {/*<View className="p-4 bg-gradient-to-br from-primary/90 via-primary to-primary/70">*/}
-              {/*  <View className="flex-row items-center">*/}
-              {/*    <Avatar alt="User Avatar" className="w-14 h-14 mr-3 border-2 border-white/50">*/}
-              {/*      <AvatarImage source={{ uri: user.imageUrl }} />*/}
-              {/*      <AvatarFallback>*/}
-              {/*        <Text className="text-white font-bold">PJ</Text>*/}
-              {/*      </AvatarFallback>*/}
-              {/*    </Avatar>*/}
-              {/*    <View className="flex-1">*/}
-              {/*      <Text className="text-white text-base font-semibold">Xin chào, Pro J</Text>*/}
-              {/*      <View className="mt-1 self-start rounded-full bg-white/15 px-2 py-0.5 flex-row items-center">*/}
-              {/*        <Icon as={Award} className="size-3.5 mr-1 text-white" />*/}
-              {/*        <Text className="text-[11px] text-white">VIP Member</Text>*/}
-              {/*      </View>*/}
-              {/*    </View>*/}
-              {/*    <TouchableOpacity*/}
-              {/*      className="bg-white/15 rounded-xl px-3 py-2 active:opacity-90"*/}
-              {/*      onPress={() => router.push("/(settings)/profile" as any)}*/}
-              {/*    >*/}
-              {/*      <Text className="text-white text-xs font-medium">Cập nhật</Text>*/}
-              {/*    </TouchableOpacity>*/}
-              {/*  </View>*/}
-
-              {/*  /!* Progress to next tier *!/*/}
-              {/*  <View className="mt-3">*/}
-              {/*    <View className="flex-row items-center justify-between mb-1">*/}
-              {/*      <Text className="text-[11px] text-white/90">Còn {formatCurrency(500000)} để lên hạng</Text>*/}
-              {/*      <Text className="text-[11px] text-white/90">{userStats.loyaltyPoints} điểm</Text>*/}
-              {/*    </View>*/}
-              {/*    <View className="h-2 rounded-full bg-white/20 overflow-hidden">*/}
-              {/*      <View className="h-full w-2/3 bg-white/90" />*/}
-              {/*    </View>*/}
-              {/*  </View>*/}
-              {/*</View>*/}
-
-              {/* Quick wallet / voucher strip */}
-              <View className="bg-card px-4 py-3 flex-row justify-between">
-                <View className="items-center">
-                  <Text className="text-sm font-semibold">{userStats.totalBookings}</Text>
-                  <Text className="text-xs text-muted-foreground mt-0.5">Đặt bàn</Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-sm font-semibold">{userStats.favoriteRestaurants}</Text>
-                  <Text className="text-xs text-muted-foreground mt-0.5">Yêu thích</Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-sm font-semibold">{userStats.loyaltyPoints}</Text>
-                  <Text className="text-xs text-muted-foreground mt-0.5">Điểm</Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-sm font-semibold">{formatCurrency({ value: userStats.totalSpent })}</Text>
-                  <Text className="text-xs text-muted-foreground mt-0.5">Đã chi</Text>
-                </View>
-              </View>
-            </View>
-          </View>
+          <AvatarProfile
+            text="Hội viên"
+            icon={Star}
+          />
 
           {/* ===== Action Grid (mua sắm style) ===== */}
           <View className="p-4">

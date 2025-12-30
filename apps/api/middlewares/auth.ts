@@ -1,34 +1,20 @@
 import type { Request, Response, NextFunction } from "express";
-import { readAuthCookies, setAuthCookiesFromSession } from "@/middlewares/token";
-import { Auth } from "@/services/auth";
-import { UserRole, RestaurantStaffRole } from "@/prisma/generated/client";
-import { User } from "@/services/user";
+import { readAuthCookies } from "@/middlewares/token";
+import { UserRole, RestaurantStaffRole } from "@/constants/interfaces";
 import { createAdministrator } from "@/lib/supabase/admin";
-
-const COOKIE_DOMAIN = process.env.EXPRESS_AUTH_COOKIE_DOMAIN || undefined;
-
-export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { accessToken, refreshToken } = readAuthCookies(req as any);
-    const data = await Auth.sessionFromCookies({ accessToken, refreshToken });
-    // gắn user/session vào req và rotate cookie nếu cần
-    (req as any).auth = { user: data.user, dbUser: data.dbUser, session: data.session };
-    setAuthCookiesFromSession(res, data.session, COOKIE_DOMAIN);
-    return next();
-  } catch (e: any) {
-    const status = e?.status || 401;
-    return res.status(status).json({ ok: false, error: e?.message || "Unauthorized" });
-  }
-}
+import { prisma } from "@/lib/prisma";
+import { syncFromSupabase } from "@/services/user";
 
 export type WithAuthOptions = {
   /** Yêu cầu global role (optional) */
-  role?: UserRole[]; // ví dụ: [UserRole.admin, UserRole.master]
+  role?: Array<UserRole | string>; // ví dụ: [UserRole.admin, UserRole.master] hoặc ["admin"]
   /** Yêu cầu role trong restaurant (optional) */
-  restaurantRole?: RestaurantStaffRole[];
+  restaurantRole?: Array<RestaurantStaffRole | string>;
   /** Tùy biến cách lấy restaurantId từ request */
   selectRestaurantId?: (req: Request) => string | undefined;
 };
+
+type RequireAuthParam = Array<UserRole | string> | WithAuthOptions | undefined;
 
 function pickAccessToken(req: Request): string | undefined {
   const header = req.headers.authorization || req.headers.Authorization;
@@ -36,10 +22,20 @@ function pickAccessToken(req: Request): string | undefined {
   if (h?.startsWith("Bearer ")) return h.slice(7);
 
   // fallback cookie
-  const token =
-    (req.cookies && (req.cookies["access_token"])) ||
-    undefined;
-  return token;
+  const { accessToken } = readAuthCookies(req as any);
+  return accessToken;
+}
+
+function normalizeOptions(param?: RequireAuthParam): WithAuthOptions {
+  if (!param) return {};
+  if (Array.isArray(param)) return { role: param };
+  return param;
+}
+
+function resolveUserRole(params: { dbUser?: { role?: UserRole | null } | null; authUser?: any }) {
+  if (params.dbUser?.role) return params.dbUser.role;
+  const authRole = params.authUser?.app_metadata?.role ?? params.authUser?.user_metadata?.role;
+  return typeof authRole === "string" ? (authRole as UserRole) : null;
 }
 
 /** Middleware chính: xác thực Supabase access token, attach req.auth & req.dbUser, kiểm tra quyền nếu truyền options */
@@ -54,8 +50,7 @@ export function withAuth(options?: WithAuthOptions) {
         return res.status(401).json({ ok: false, error: "Unauthorized" });
       }
 
-      // Đồng bộ user & identities vào DB
-      const dbUser = await User.syncFromSupabase(data.user);
+      const dbUser = await syncFromSupabase(data.user);
 
       // Gắn vào req giống Clerk
       (req as any).auth = { userId: data.user.id, session: { accessToken }, user: data.user };
@@ -64,8 +59,14 @@ export function withAuth(options?: WithAuthOptions) {
 
       // Kiểm tra global role nếu yêu cầu
       if (options?.role?.length) {
-        const allowed = await User.hasGlobalRole(dbUser.id, options.role);
-        if (!allowed) return res.status(403).json({ ok: false, error: "Forbidden" });
+        const currentRole = resolveUserRole({
+          dbUser: dbUser ? { role: dbUser.role as UserRole } : undefined,
+          authUser: data.user,
+        });
+        const allowedRoles = options.role.map((role) => String(role));
+        if (!currentRole || !allowedRoles.includes(String(currentRole))) {
+          return res.status(403).json({ ok: false, error: "Forbidden" });
+        }
       }
 
       // Kiểm tra restaurant role nếu yêu cầu
@@ -80,12 +81,16 @@ export function withAuth(options?: WithAuthOptions) {
         if (!restaurantId) {
           return res.status(400).json({ ok: false, error: "Missing restaurantId" });
         }
-        const allowed = await User.hasRestaurantRole(
-          dbUser.id,
-          restaurantId,
-          options.restaurantRole
-        );
-        if (!allowed) return res.status(403).json({ ok: false, error: "Forbidden" });
+        const allowedRestaurantRoles = options.restaurantRole.map((role) => String(role)) as RestaurantStaffRole[];
+        const membership = await prisma.restaurantUserRole.findFirst({
+          where: {
+            userId: dbUser.id,
+            restaurantId,
+            role: { in: allowedRestaurantRoles },
+          },
+          select: { id: true },
+        });
+        if (!membership) return res.status(403).json({ ok: false, error: "Forbidden" });
       }
 
       return next();
@@ -93,6 +98,11 @@ export function withAuth(options?: WithAuthOptions) {
       return res.status(500).json({ ok: false, error: "Internal Server Error" });
     }
   };
+}
+
+export function requireAuth(param?: RequireAuthParam) {
+  const options = normalizeOptions(param);
+  return withAuth(options);
 }
 
 // ---------- Next.js middleware (Edge) ----------

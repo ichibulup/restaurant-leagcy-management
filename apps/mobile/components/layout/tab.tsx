@@ -9,11 +9,15 @@ import { HapticTab } from '@/components/element/haptic-tab';
 import { Icon } from '@/components/ui/icon';
 import {
   Bell,
+  Building2,
+  ClockFading,
   Home,
+  Info,
   LucideIcon,
   MessageCircle,
   Motorbike,
   Newspaper,
+  ReceiptText,
   ScrollText,
   User,
 } from 'lucide-react-native';
@@ -37,15 +41,15 @@ export function TabCustomerContent() {
       headerShown: false,
     },
     {
-      name: 'order',
-      title: 'Đặt món',
-      icon: ScrollText,
-      headerShown: false,
-    },
-    {
       name: 'menu',
       title: 'Thực đơn',
       icon: Newspaper,
+      headerShown: false,
+    },
+    {
+      name: 'order',
+      title: 'Đơn hàng',
+      icon: ReceiptText,
       headerShown: false,
     },
     {
@@ -101,15 +105,15 @@ export function TabDeliveryContent() {
       headerShown: false,
     },
     {
-      name: 'deliver-order',
-      title: 'Nhận đơn',
-      icon: ScrollText,
+      name: 'delivering',
+      title: 'Đang giao',
+      icon: ClockFading,
       headerShown: false,
     },
     {
-      name: 'delivering',
-      title: 'Đang giao',
-      icon: Motorbike,
+      name: 'deliver-order',
+      title: 'Nhận đơn',
+      icon: ReceiptText,
       headerShown: false,
     },
     {
@@ -191,6 +195,70 @@ export function TabStaffContent() {
     },
     {
       name: 'profile',
+      title: 'Cá nhân',
+      icon: User,
+      headerShown: false,
+    },
+  ];
+
+  return (
+    <>
+      <TabBarStack>
+        {tabs.map((tab) => (
+          <Tabs.Screen
+            key={tab.name}
+            name={tab.name}
+            options={{
+              title: tab.title,
+              headerShown: tab.headerShown,
+              tabBarIcon: ({ color }) => <Icon as={tab.icon} color={color} size={24} />,
+              tabBarBadge: tab.badge,
+            }}
+          />
+        ))}
+      </TabBarStack>
+    </>
+  );
+}
+
+export function TabGuestContent() {
+  const { unreadCount } = useNotification();
+
+  const tabs: TabConfig[] = [
+    {
+      name: 'guest',
+      title: 'Trang chủ',
+      icon: Home,
+      headerShown: false,
+    },
+    {
+      name: 'overview',
+      title: 'Giới thiệu',
+      icon: Info,
+      headerShown: false,
+    },
+    {
+      name: 'menu-list',
+      title: 'Thực đơn',
+      icon: Newspaper,
+      headerShown: false,
+    },
+    {
+      name: 'restaurant-list',
+      title: 'Nhà hàng',
+      icon: Building2,
+      badge: '9+',
+      headerShown: false,
+    },
+    {
+      name: 'guest-notify',
+      title: 'Thông báo',
+      icon: Bell,
+      badge: unreadCount > 0 ? unreadCount : undefined,
+      headerShown: false,
+    },
+    {
+      name: 'guest-profile',
       title: 'Cá nhân',
       icon: User,
       headerShown: false,
@@ -541,3 +609,97 @@ function DeliveryDrawerComponent() {
     </>
   );
 }
+
+function TabsDrawerComponent() {
+  const { colorScheme } = useColorScheme();
+  const navigation = useNavigation();
+  // const { unreadCount } = useNotifications();
+
+  const toggleDrawer = () => {
+    navigation.dispatch(DrawerActions.toggleDrawer());
+  };
+
+  return (
+    <>
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: THEME[colorScheme ?? 'light'].professionalMain,
+          tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
+          // tabBarShowLabel: false,
+          animation: 'shift',
+          headerShown: false,
+          tabBarButton: HapticTab,
+          // tabBarBackground: TabBarBackground,
+          tabBarStyle: {
+            height: 88,
+          },
+          tabBarLabelStyle: {
+            fontSize: 10,
+            // fontWeight: 500,
+            marginTop: 4,
+          },
+          tabBarIconStyle: {
+            marginTop: 4,
+          },
+          tabBarBadgeStyle: {
+            fontSize: 10,
+          },
+          tabBarItemStyle: {
+            // padding: 10
+            // marginBottom: 16
+          },
+        }}>
+        <Tabs.Screen
+          name="guest"
+          options={{
+            title: 'Trang chủ',
+            tabBarIcon: ({ color }) => <Icon as={Home} color={color} size={24} />,
+            tabBarBadgeStyle: {
+              // backgroundColor: 'red',
+              color: 'white',
+            },
+            // tabBarBadge: 1,
+          }}
+        />
+        <Tabs.Screen
+          name="overview"
+          options={{
+            title: 'Giới thiệu',
+            tabBarIcon: ({ color }) => <Icon as={Info} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="menu-list"
+          options={{
+            title: 'Thực đơn',
+            tabBarIcon: ({ color }) => <Icon as={Newspaper} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="restaurant-list"
+          options={{
+            title: 'Nhà hàng',
+            tabBarIcon: ({ color }) => <Icon as={Building2} color={color} size={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="guest-notify"
+          options={{
+            title: 'Thông báo',
+            tabBarIcon: ({ color }) => <Icon as={Bell} color={color} size={24} />,
+            // tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+          }}
+        />
+        <Tabs.Screen
+          name="guest-profile"
+          options={{
+            title: 'Cá nhân',
+            headerShown: false,
+            tabBarIcon: ({ color }) => <Icon as={User} color={color} size={24} />,
+          }}
+        />
+      </Tabs>
+    </>
+  );
+}
+

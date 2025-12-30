@@ -1,5 +1,13 @@
 import { Request, Response } from 'express';
-import { getUserIdFromRequest } from '@/lib/utils/auth';
+import { requireUserIdFromRequest } from '@/lib/utils/auth';
+import { prisma } from '@/lib/prisma';
+import { UserRole } from '@/prisma/generated/client';
+import {
+  getActorOrThrow,
+  isAdminRole,
+  requireOrganizationAdminOrSupplierLeader,
+  requireManagerOrAdminForRestaurant,
+} from '@/lib/utils/permissions';
 import {
   CreateOrganizationSchema,
   UpdateOrganizationSchema,
@@ -17,6 +25,7 @@ import {
   BulkUpdateMemberRolesSchema,
   BulkAddStaffSchema,
   TransferOwnershipSchema, CreateRestaurantSchema, RestaurantQuerySchema, UpdateRestaurantSchema,
+  TransferRestaurantStaffSchema,
 } from '@/schemas/organization';
 import * as organizationService from '@/services/organization';
 
@@ -40,7 +49,23 @@ export const createOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    const actor = await getActorOrThrow(userId);
+
+    if (!isAdminRole(actor.role) && actor.role !== UserRole.supplier) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden',
+      });
+    }
+
+    if (actor.role === UserRole.supplier && actor.id !== validation.data.ownerId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Supplier can only create their own organization',
+      });
+    }
+
     const organization = await organizationService.createOrganization(validation.data, userId);
 
     return res.status(201).json({
@@ -164,7 +189,18 @@ export const updateOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const organization = await organizationService.updateOrganization(id, validation.data, userId);
 
     return res.status(200).json({
@@ -211,7 +247,18 @@ export const deleteOrganization = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const result = await organizationService.deleteOrganization(id, userId);
 
     return res.status(200).json({
@@ -248,6 +295,18 @@ export const transferOwnership = async (req: Request, res: Response) => {
         success: false,
         message: 'Validation failed',
         errors: validation.error.issues,
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -323,6 +382,18 @@ export const createOrganizationMembership = async (req: Request, res: Response) 
         success: false,
         message: 'Validation failed',
         errors: validation.error.issues,
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -449,6 +520,30 @@ export const updateOrganizationMembership = async (req: Request, res: Response) 
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    const membershipRecord = await prisma.organizationMembership.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!membershipRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Membership not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, membershipRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const membership = await organizationService.updateOrganizationMembership(id, validation.data);
 
     return res.status(200).json({
@@ -485,6 +580,30 @@ export const deleteOrganizationMembership = async (req: Request, res: Response) 
       return res.status(400).json({
         success: false,
         message: 'Membership ID is required',
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    const membershipRecord = await prisma.organizationMembership.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!membershipRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Membership not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, membershipRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -527,6 +646,18 @@ export const bulkAddMembers = async (req: Request, res: Response) => {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const result = await organizationService.bulkAddMembers(validation.data);
 
     return res.status(201).json({
@@ -564,6 +695,18 @@ export const bulkUpdateMemberRoles = async (req: Request, res: Response) => {
         success: false,
         message: 'Validation failed',
         errors: validation.error.issues,
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -611,7 +754,18 @@ export const createRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const restaurant = await organizationService.createRestaurant(validation.data, userId);
 
     return res.status(201).json({
@@ -735,7 +889,30 @@ export const updateRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const organization = await organizationService.updateRestaurant(id, validation.data, userId);
 
     return res.status(200).json({
@@ -782,7 +959,30 @@ export const deleteRestaurant = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const result = await organizationService.deleteRestaurant(id, userId);
 
     return res.status(200).json({
@@ -857,7 +1057,18 @@ export const createRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, validation.data.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const chain = await organizationService.createRestaurantChain(validation.data, userId);
 
     return res.status(201).json({
@@ -981,7 +1192,30 @@ export const updateRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    const chainRecord = await prisma.restaurantChain.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!chainRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant chain not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, chainRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const chain = await organizationService.updateRestaurantChain(id, validation.data, userId);
 
     return res.status(200).json({
@@ -1021,7 +1255,30 @@ export const deleteRestaurantChain = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    const userId = requireUserIdFromRequest(req);
+    const chainRecord = await prisma.restaurantChain.findUnique({
+      where: { id },
+      select: { organizationId: true },
+    });
+
+    if (!chainRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant chain not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, chainRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const result = await organizationService.deleteRestaurantChain(id, userId);
 
     return res.status(200).json({
@@ -1065,6 +1322,30 @@ export const createRestaurantUserRole = async (req: Request, res: Response) => {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id: validation.data.restaurantId },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const role = await organizationService.createRestaurantUserRole(validation.data);
 
     return res.status(201).json({
@@ -1104,7 +1385,19 @@ export const getRestaurantUserRoleById = async (req: Request, res: Response) => 
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
     const role = await organizationService.getRestaurantUserRoleById(id);
+
+    try {
+      await requireManagerOrAdminForRestaurant(userId, role.restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -1144,6 +1437,27 @@ export const getRestaurantUserRoles = async (req: Request, res: Response) => {
         success: false,
         message: 'Validation failed',
         errors: validation.error.issues,
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    const actor = await getActorOrThrow(userId);
+
+    if (validation.data.restaurantId) {
+      try {
+        await requireManagerOrAdminForRestaurant(userId, validation.data.restaurantId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Forbidden';
+        const status = message === 'Restaurant not found' ? 404 : 403;
+        return res.status(status).json({
+          success: false,
+          message,
+        });
+      }
+    } else if (!isAdminRole(actor.role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Restaurant ID is required',
       });
     }
 
@@ -1188,6 +1502,42 @@ export const updateRestaurantUserRole = async (req: Request, res: Response) => {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    const roleRecord = await prisma.restaurantUserRole.findUnique({
+      where: { id },
+      select: { restaurantId: true },
+    });
+
+    if (!roleRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant user role not found',
+      });
+    }
+
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id: roleRecord.restaurantId },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const role = await organizationService.updateRestaurantUserRole(id, validation.data);
 
     return res.status(200).json({
@@ -1224,6 +1574,42 @@ export const deleteRestaurantUserRole = async (req: Request, res: Response) => {
       return res.status(400).json({
         success: false,
         message: 'Restaurant user role ID is required',
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    const roleRecord = await prisma.restaurantUserRole.findUnique({
+      where: { id },
+      select: { restaurantId: true },
+    });
+
+    if (!roleRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant user role not found',
+      });
+    }
+
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id: roleRecord.restaurantId },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -1266,6 +1652,30 @@ export const bulkAddStaff = async (req: Request, res: Response) => {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
+    const restaurantRecord = await prisma.restaurant.findUnique({
+      where: { id: validation.data.restaurantId },
+      select: { organizationId: true },
+    });
+
+    if (!restaurantRecord) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    try {
+      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Organization not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const result = await organizationService.bulkAddStaff(validation.data);
 
     return res.status(201).json({
@@ -1276,6 +1686,58 @@ export const bulkAddStaff = async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Error bulk adding staff:', error);
     
+    if (error instanceof Error) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+};
+
+/**
+ * Transfer staff to another restaurant
+ * POST /api/restaurant-user-roles/transfer
+ */
+export const transferRestaurantStaff = async (req: Request, res: Response) => {
+  try {
+    const validation = TransferRestaurantStaffSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: validation.error.issues,
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireManagerOrAdminForRestaurant(userId, validation.data.fromRestaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
+    const result = await organizationService.transferRestaurantStaff(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Staff transferred successfully',
+      data: result,
+    });
+  } catch (error) {
+    console.error('Error transferring staff:', error);
+
     if (error instanceof Error) {
       return res.status(400).json({
         success: false,
@@ -1302,6 +1764,18 @@ export const getRestaurantStaffStatistics = async (req: Request, res: Response) 
       return res.status(400).json({
         success: false,
         message: 'Restaurant ID is required',
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireManagerOrAdminForRestaurant(userId, restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 

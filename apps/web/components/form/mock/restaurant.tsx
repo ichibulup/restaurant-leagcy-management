@@ -30,6 +30,8 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { toast } from "sonner";
 import { useAuthContext } from "@/hooks/use-auth-context";
+import { useUser } from "@/hooks/use-user";
+import { getUserName } from "@/lib/utils/formatters";
 
 export interface ReservationFormProps {
   mode?: "create" | "update"
@@ -60,7 +62,8 @@ export function ReservationForm({
   submitText,
   isLoading = false
 }: ReservationFormProps) {
-  const { user } = useAuthContext();
+  // const { isLoading } = useAuthContext()
+  const { user } = useUser()
   // console.log(user)
   
   // RTK Query hooks
@@ -98,13 +101,7 @@ export function ReservationForm({
           restaurantId: propRestaurantId || initialValues?.restaurantId || "",
           tableId: initialValues?.tableId ?? "ff06b1f3-52f0-4635-90b1-c082529919e4",
           customerId: initialValues?.customerId ?? undefined,
-          customerName:
-            initialValues?.customerName ||
-            user?.user_metadata?.full_name || user?.user_metadata?.name ||
-            (user?.user_metadata?.first_name && user?.user_metadata?.last_name
-              ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
-              : "") ||
-            "",
+          customerName: getUserName(user),
           customerPhone: initialValues?.customerPhone || "",
           customerEmail:
             initialValues?.customerEmail ||

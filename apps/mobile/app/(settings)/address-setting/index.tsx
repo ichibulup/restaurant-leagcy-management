@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, FlatList, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -7,10 +7,15 @@ import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, Plus, MapPin, Pencil } from 'lucide-react-native';
 import { Address } from '@/constants/interfaces';
 import { useGetAddressesQuery } from '@/state/api';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { useUser } from '@/hooks/use-user';
 
 export default function AddressSetting() {
   const router = useRouter();
-  const { data: addresses, isLoading, error } = useGetAddressesQuery();
+  const { user } = useUser();
+  const { data: addresses, isLoading, error } = useGetAddressesQuery({
+    userId: user?.id
+  });
 
   const renderItem = ({ item }: { item: Address }) => (
     <TouchableOpacity
@@ -46,8 +51,8 @@ export default function AddressSetting() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-background justify-center items-center">
-        <ActivityIndicator size="large" className="text-primary" />
+      <View className="flex-1 bg-background">
+        <Indicator />
       </View>
     );
   }
@@ -99,12 +104,12 @@ export default function AddressSetting() {
         keyExtractor={(item) => item.id || Math.random().toString()}
         contentContainerStyle={{ paddingBottom: 20 }}
         ListEmptyComponent={
-          <View className="flex-1 items-center justify-center p-8 gap-4">
-            <Icon as={MapPin} className="text-muted-foreground size-12 opacity-50" />
-            <Text className="text-muted-foreground text-center">
-              Bạn chưa lưu địa chỉ nào.
-            </Text>
-          </View>
+          <Blank
+            icon={MapPin}
+            title="Chưa có địa chỉ"
+            description="Bạn chưa lưu địa chỉ nào."
+            className="py-12"
+          />
         }
       />
     </View>

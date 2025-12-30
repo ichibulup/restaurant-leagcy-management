@@ -38,7 +38,7 @@ export interface AppSidebarUser {
 }
 
 export interface AppSidebarUserProps {
-  user?: SupabaseUser | null;
+  user?: User | null;
   type?: "sidebar" | "navbar";
   size?: "icon" | "sm" | "md" | "lg";
   side?: "top" | "bottom" | "left" | "right";
@@ -56,7 +56,7 @@ export interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
     name: string;
     description: string;
   };
-  user?: SupabaseUser | null;
+  user?: User | null;
   // user: AppSidebarUser;
 }
 
@@ -155,9 +155,17 @@ export interface UserDataColumnShortly {
 export interface OrganizationShortly {
   id: string
   name: string
-  code: string
+  code?: string
   logoUrl?: string
   description?: string
+}
+
+export interface RestaurantShortly {
+  id: string;
+  name: string;
+  code?: string;
+  logoUrl?: string;
+  description?: string;
 }
 
 export interface RestaurantDataColumnShortly {

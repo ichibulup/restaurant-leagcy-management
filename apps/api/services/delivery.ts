@@ -514,12 +514,43 @@ export const getDeliveries = async (query: DeliveryQuery) => {
  */
 export const updateDelivery = async (id: string, data: UpdateDelivery) => {
   try {
+    const existing = await prisma.delivery.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new Error('Delivery not found');
+    }
+
+    const now = new Date();
+    const updateData: UpdateDelivery & { assignedAt?: Date | null; pickedUpAt?: Date | null; deliveredAt?: Date | null; actualArrival?: Date | null; isTrackingActive?: boolean } = {
+      ...data,
+      updatedAt: now,
+    };
+
+    if (data.status) {
+      if ((data.status === 'assigned' || data.status === 'accepted') && !existing.assignedAt) {
+        updateData.assignedAt = now;
+      }
+
+      if ((data.status === 'pickedUp' || data.status === 'inTransit') && !existing.pickedUpAt) {
+        updateData.pickedUpAt = now;
+      }
+
+      if (data.status === 'delivered' && !existing.deliveredAt) {
+        updateData.deliveredAt = now;
+        updateData.actualArrival = now;
+        updateData.isTrackingActive = false;
+      }
+
+      if (data.status === 'failed' || data.status === 'cancelled') {
+        updateData.isTrackingActive = false;
+      }
+    }
+
     const delivery = await prisma.delivery.update({
       where: { id },
-      data: {
-        ...data,
-        updatedAt: new Date(),
-      },
+      data: updateData,
       include: {
         order: {
           include: {
@@ -540,6 +571,59 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
         },
       },
     });
+
+    if (data.status === 'delivered') {
+      await prisma.order.update({
+        where: { id: existing.orderId },
+        data: {
+          status: 'completed',
+          deliveredAt: now,
+        },
+      });
+    }
+
+    const staffId = data.deliveryStaffId ?? existing.deliveryStaffId;
+    if (staffId && data.status) {
+      if (['assigned', 'accepted', 'pickedUp', 'inTransit'].includes(data.status)) {
+        await prisma.deliveryStaff.update({
+          where: { id: staffId },
+          data: {
+            status: 'busy',
+            updatedAt: now,
+          },
+        });
+      }
+
+      if (['delivered', 'failed', 'cancelled'].includes(data.status)) {
+        if (data.status === 'delivered') {
+          await prisma.deliveryStaff.update({
+            where: { id: staffId },
+            data: {
+              totalDeliveries: { increment: 1 },
+              totalEarnings: { increment: existing.deliveryFee },
+              updatedAt: now,
+            },
+          });
+        }
+
+        const activeCount = await prisma.delivery.count({
+          where: {
+            deliveryStaffId: staffId,
+            status: { in: ['assigned', 'accepted', 'pickedUp', 'inTransit'] },
+          },
+        });
+
+        if (activeCount === 0) {
+          await prisma.deliveryStaff.update({
+            where: { id: staffId },
+            data: {
+              status: 'available',
+              updatedAt: now,
+            },
+          });
+        }
+      }
+    }
 
     return delivery;
   } catch (error) {
