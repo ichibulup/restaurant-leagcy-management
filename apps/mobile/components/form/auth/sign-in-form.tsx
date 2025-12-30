@@ -22,6 +22,7 @@ import { AppleSignInButton } from '@/components/form/auth/apple-button';
 import { loginSchema, LoginInput } from "@/schemas/auth";
 import { Eye, EyeOff } from 'lucide-react-native';
 import axios from 'axios';
+import { callback } from '@/services/auth';
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -48,9 +49,6 @@ export function LoginForm() {
     setIsLoading(true);
     setError(null);
 
-    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
-    const apiUrl = process.env.EXPO_PUBLIC_CALLBACK_URL;
-
     try {
       const { data: { session }, error } = await supabase.auth.signInWithPassword({
         email: data.identifier,
@@ -60,51 +58,13 @@ export function LoginForm() {
       router.replace('/');
 
       if (session?.access_token) {
-        try {
-          await axios.post(`${apiUrl}/api/auth/demo`, {}, {
-            headers: {
-              'Authorization': `Bearer ${session.access_token}`,
-            },
-            withCredentials: true,
-          })
-          console.log('✅ User synced to backend')
-        } catch (error) {
-          console.error('❌ Failed to sync user:', error)
-        }
+        await callback(session)
       }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setIsLoading(false);
     }
-
-    // try {
-    //   const { data: authData, error } = await supabase.auth.signInWithPassword({
-    //     email: data.identifier,
-    //     password: data.password,
-    //   });
-    //   if (error) throw error;
-    //   router.replace('/');
-
-    //   // Sync user to backend with access token
-    //   if (authData.session?.access_token) {
-    //     try {
-    //       await axios.post('http://localhost:8081/api/auth/sync', {}, {
-    //         headers: {
-    //           'Authorization': `Bearer ${authData.session.access_token}`,
-    //         },
-    //         withCredentials: true,
-    //       });
-    //       console.log('✅ User synced to backend');
-    //     } catch (error) {
-    //       console.error('❌ Failed to sync user:', error);
-    //     }
-    //   }
-    // } catch (error: unknown) {
-    //   setError(error instanceof Error ? error.message : 'An error occurred');
-    // } finally {
-    //   setIsLoading(false);
-    // }
   };
 
   const onEmailSubmitEditing = () => {

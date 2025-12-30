@@ -72,10 +72,10 @@ export default function ReduxProvider({ children }: { children: ReactNode }) {
     storeRef.current = makeStore();
     // Thiết lập listeners cho RTK Query (cho caching, invalidation, polling, ...)
     // Chỉ chạy trên client (tránh lỗi `window is not defined` khi SSR)
-    if (typeof window !== 'undefined') {
-      setupListeners(storeRef.current.dispatch);
-    }
-    // setupListeners(storeRef.current.dispatch);
+    // if (typeof window !== 'undefined') {
+    //   setupListeners(storeRef.current.dispatch);
+    // }
+    setupListeners(storeRef.current.dispatch);
   }
 
   return <Provider store={storeRef.current}>{children}</Provider>;

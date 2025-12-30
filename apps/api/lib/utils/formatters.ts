@@ -187,9 +187,11 @@ export function buildAppMetadataFromDB(params: {
   organization?: { id: string; name: string; logoUrl?: string | null } | null;
   restaurant?: { id: string; name: string; logoUrl?: string | null } | null;
 }) {
-  const { organization, restaurant } = params;
+  const { user, organization, restaurant } = params;
 
   return {
+    sub: user?.id ?? null,
+    role: user?.role ?? null,
     organization_id: organization?.id ?? null,
     restaurant_id: restaurant?.id ?? null,
   };

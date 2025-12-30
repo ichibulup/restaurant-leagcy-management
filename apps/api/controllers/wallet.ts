@@ -3,11 +3,114 @@ import crypto from "crypto"
 // import moment from "moment";
 // import qs from "qs";
 import axios from "axios";
+import Stripe from "stripe";
 // import dotenv from "dotenv";
-
 import { formatDate, stringifyQuery } from "@/lib/utils/formatters";
 
 // dotenv.config()
+const stripe = new Stripe(process.env.EXPRESS_PUBLIC_STRIPE_SECRET_KEY!, {
+  appInfo: {
+    name: "Gorth Inc."
+  }
+});
+// const stripe = require('stripe')('sk_test_51SiRi9C1NslJy0Y1FFvYXtCOUmvLvPoRNxp3MSJzLUJIIRVXbi1cJbA00l0DvTIiUG7mSP5QjKSXSXcFHU2z7Iui0054eRB8kI');
+
+export async function stripePayment(
+  req: Request,
+  res: Response,
+) {
+  const { amount, currency } = req.body;
+  // This example sets up an endpoint using the Express framework.
+  // app.post('/payment-sheet', async (req, res) => {});
+  // Use an existing Customer ID if this is a returning customer.
+  try {
+    const customer = await stripe.customers.create({
+      // stripeAccount: '{{CONNECTED_ACCOUNT_ID}}'
+    });
+    const customerSession = await stripe.customerSessions.create({
+      customer: customer.id,
+      components: {
+        mobile_payment_element: {
+          enabled: true,
+          features: {
+            payment_method_save: 'enabled',
+            payment_method_redisplay: 'enabled',
+            payment_method_remove: 'enabled'
+          }
+        },
+      },
+    });
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount,
+      currency,
+      customer: customer.id,
+      // In the latest version of the API, specifying the `automatic_payment_methods` parameter
+      // is optional because Stripe enables its functionality by default.
+      automatic_payment_methods: {
+        enabled: true,
+      },
+    });
+
+    res.status(200).json({
+      paymentIntent: paymentIntent.client_secret,
+      customerSessionClientSecret: customerSession.client_secret,
+      customer: customer.id,
+      publishableKey: process.env.EXPRESS_PUBLIC_STRIPE_PUBLISHABLE_KEY
+    });
+  } catch (error: any) {
+    console.error("Stripe error:", error);
+    return res.status(500).json({ error: error.message })
+    // {
+    //   headers: { "Content-Type": "application/json" },
+    // }
+  }
+}
+
+export async function stripeSelection(
+  req: Request,
+  res: Response,
+) {
+  // This example sets up an endpoint using the Express framework.
+  // app.post('/payment-sheet', async (req, res) => {});
+  // Use an existing Customer ID if this is a returning customer.
+  try {
+    const customer = await stripe.customers.create({
+      // stripeAccount:'{{CONNECTED_ACCOUNT_ID}}'
+    });
+    const customerSession = await stripe.customerSessions.create({
+      customer: customer.id,
+      components: {
+        mobile_payment_element: {
+          enabled: true,
+          features: {
+            payment_method_save: 'enabled',
+            payment_method_redisplay: 'enabled',
+            payment_method_remove: 'enabled'
+          }
+        },
+      },
+    });
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: 999000,
+      currency: 'VND',
+      customer: customer.id,
+      payment_method_types: ['bancontact', 'card', 'ideal', 'klarna', 'sepa_debit'],
+    });
+
+    res.json({
+      paymentIntent: paymentIntent.client_secret,
+      customerSessionClientSecret: customerSession.client_secret,
+      customer: customer.id,
+      publishableKey: process.env.EXPRESS_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    });
+  } catch (error: any) {
+    console.error("Stripe error:", error);
+    return res.status(500).json({ error: error.message })
+    // {
+    //   headers: { "Content-Type": "application/json" },
+    // }
+  }
+}
 
 export async function momoPayment(
   req: Request,

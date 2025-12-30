@@ -9,11 +9,27 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
+import { UserRole } from '@/constants/interfaces';
 
 export default function Tracking() {
   const router = useRouter();
   const navigation = useNavigation();
   const INITIAL_ZOOM = 14;
+  const DELIVERY_PIN_COLOR = '#FFD400';
+  const CUSTOMER_PIN_COLOR = '#22C55E';
+  const normalizeRole = (role?: UserRole | string | null) =>
+    String(role ?? '').trim().toLowerCase();
+  const isDeliveryRole = (role?: UserRole | string | null) =>
+    normalizeRole(role) === UserRole.delivery;
+  const isCustomerRole = (role?: UserRole | string | null) =>
+    normalizeRole(role) === UserRole.customer;
+  const resolveParticipantRole = (role?: UserRole | string | null) => {
+    if (isDeliveryRole(role)) return UserRole.delivery;
+    if (isCustomerRole(role)) return UserRole.customer;
+    if (isDeliveryRole(userRole)) return UserRole.customer;
+    if (isCustomerRole(userRole)) return UserRole.delivery;
+    return UserRole.customer;
+  };
   
   // Initialize tracking - userId and role are extracted from auth context inside the hook
   const { latitude, longitude, participantLocations, isConnected, userRole } = useTracking();
@@ -118,6 +134,8 @@ export default function Tracking() {
       const lng = parseFloat(participant.longitude);
       const speed = participant.speedMetersPerSecond ? parseFloat(participant.speedMetersPerSecond) : null;
       
+      const participantRole = resolveParticipantRole(participant.role);
+
       return (
         <Marker
           key={participant.socketId}
@@ -125,13 +143,15 @@ export default function Tracking() {
             latitude: lat,
             longitude: lng,
           }}
-          pinColor={participant.role === 'delivery' ? '#FFD400' : '#4ECDC4'}
-          title={participant.role === 'delivery' ? 'Delivery Staff' : 'Customer'}
+          pinColor={
+            participantRole === UserRole.delivery ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR
+          }
+          title={participantRole === UserRole.delivery ? 'Delivery Staff' : 'Customer'}
         >
           <Callout>
             <View className="p-3">
               <Text className="font-semibold">
-                {participant.role === 'delivery' ? '🚗 Delivery Staff' : '👤 Customer'}
+                {participantRole === UserRole.delivery ? '🚗 Delivery Staff' : '👤 Customer'}
               </Text>
               <Text className="text-xs text-gray-600">
                 Lat: {lat.toFixed(6)}
@@ -209,13 +229,13 @@ export default function Tracking() {
                 latitude,
                 longitude,
               }}
-              pinColor={userRole === 'delivery' ? '#FFD400' : '#4ECDC4'}
-              title={userRole === 'delivery' ? 'You (Delivery)' : 'You (Customer)'}
+              pinColor={isDeliveryRole(userRole) ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR}
+              title={isDeliveryRole(userRole) ? 'You (Delivery)' : 'You (Customer)'}
             >
               <Callout>
                 <View className="p-3">
                   <Text className="font-semibold">
-                    {userRole === 'delivery' ? '🚗 You (Delivery Staff)' : '👤 You (Customer)'}
+                    {isDeliveryRole(userRole) ? '🚗 You (Delivery Staff)' : '👤 You (Customer)'}
                   </Text>
                   <Text className="text-xs text-gray-600">
                     Lat: {latitude.toFixed(6)}

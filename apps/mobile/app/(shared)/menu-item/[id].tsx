@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Image, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { HeaderStack } from '@/components/layout/header';
 import { Text } from '@/components/ui/text';
@@ -17,38 +17,50 @@ import {
   Utensils,
 } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
-import { formatCurrency } from '@/lib/utils/formatters';
+import { coerceNumber, formatCurrency } from '@/lib/utils/formatters';
 import { useGetMenuItemByIdQuery } from '@/state/api';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useUser } from '@/hooks/use-user';
 import { useCart } from '@/hooks/use-cart';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 export default function MenuItemScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>(); // Lấy ID từ URL
-
+  const [isOpen, setIsOpen] = useState(false);
+  const [alert, setAlert] = useState({
+    title: 'Thanh toán thông báo',
+    description: 'Nội dung.',
+  });
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
-  const { user } = useAuthContext();
-  const userId = user?.user_metadata?.id;
-  const { addItem } = useCart(userId);
+  const { user } = useUser();
+  const { addItem } = useCart(user?.id);
 
   // Fetch dữ liệu thực tế từ DB dựa trên ID
   const { data: item, isLoading, error } = useGetMenuItemByIdQuery(id as string);
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#EC6683" />
-        <Text className="mt-2 text-muted-foreground">Đang tải món ăn...</Text>
+      <View className="flex-1 bg-background">
+        <Indicator color="#EC6683" text="Đang tải món ăn..." />
       </View>
     );
   }
 
   if (error || !item) {
     return (
-      <View className="flex-1 items-center justify-center bg-background p-6">
-        <Utensils size={64} className="text-muted-foreground/20" />
-        <Text className="text-xl font-bold mt-4">Không tìm thấy món ăn</Text>
+      <View className="flex-1 bg-background p-6">
+        <View className="flex-1">
+          <Blank
+            icon={Utensils}
+            title="Không tìm thấy món ăn"
+            description="Món ăn này không tồn tại hoặc đã bị gỡ."
+          />
+        </View>
         <Button className="mt-4" onPress={() => router.back()}>
           <Text>Quay lại</Text>
         </Button>
@@ -56,17 +68,19 @@ export default function MenuItemScreen() {
     );
   }
 
-  // Chuyển đổi giá an toàn (khớp với interface DecimalString)
-  const priceValue = typeof item.price === "string" ? parseFloat(item.price) : Number(item.price);
-  const safePriceValue = Number.isFinite(priceValue) ? priceValue : 0;
+  const safePriceValue = coerceNumber(item.price);
 
-  const handleAddToCart = () => {
-    if (!userId) {
-      Alert.alert('Cần đăng nhập', 'Vui lòng đăng nhập để thêm món vào giỏ hàng.');
+  const handleAddToCart = async () => {
+    if (!user?.id) {
+      setIsOpen(true)
+      setAlert({
+        title: 'Cần đăng nhập',
+        description: 'Vui lòng đăng nhập để thêm món vào giỏ hàng.'
+      })
       return;
     }
 
-    addItem(
+    const added = await addItem(
       {
         menuItemId: item.id,
         itemName: item.name,
@@ -76,17 +90,30 @@ export default function MenuItemScreen() {
       quantity
     );
 
-    Alert.alert('Thành công', 'Đã thêm món vào giỏ hàng.', [
-      { text: 'Tiếp tục', style: 'cancel' },
-      {
-        text: 'Xem giỏ hàng',
-        onPress: () => router.push('/(customer)/cart' as any),
-      },
-    ]);
+    setIsOpen(true)
+    setAlert(
+      added
+        ? {
+            title: 'Thành công',
+            description: 'Đã thêm món vào giỏ hàng.',
+          }
+        : {
+            title: 'Lỗi',
+            description: 'Không thể thêm món vào giỏ hàng.',
+          }
+    );
+
+    // Alert.alert('Thành công', 'Đã thêm món vào giỏ hàng.', [
+    //   { text: 'Tiếp tục', style: 'cancel' },
+    //   {
+    //     text: 'Xem giỏ hàng',
+    //     onPress: () => router.push('/(customer)/cart' as any),
+    //   },
+    // ]);
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <>
       <HeaderStack
         title={item.name}
         position="sides"
@@ -352,7 +379,33 @@ export default function MenuItemScreen() {
       {/*    </Text>*/}
       {/*  </Button>*/}
       {/*</View>*/}
-    </View>
+      <AlertDialog className="" open={isOpen}>
+        <AlertDialogContent
+          className="min-w-full" // self-center
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alert.title}</AlertDialogTitle>
+            <AlertDialogDescription>{alert.description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row gap-4">
+            <AlertDialogCancel
+              className="flex-1 text-center"
+              onPress={() => {
+                setIsOpen(false);
+                setAlert({
+                  title: 'Thông báo',
+                  description: 'Nội dung!',
+                });
+              }}>
+              <Text className="">Đóng</Text>
+            </AlertDialogCancel>
+            {/*<AlertDialogAction className="flex-1 text-center" onPress={openPaymentSheet}>*/}
+            {/*  <Text>Xác nhận</Text>*/}
+            {/*</AlertDialogAction>*/}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

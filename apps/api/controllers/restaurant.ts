@@ -1,6 +1,13 @@
 import { Request, Response } from 'express';
 import { validate } from 'uuid';
-import { getUserIdFromRequest } from '@/lib/utils/auth';
+import { getUserIdFromRequest, requireUserIdFromRequest } from '@/lib/utils/auth';
+import {
+  getActorOrThrow,
+  isAdminRole,
+  requireManagerAccessToStaff,
+  requireManagerOrAdminForRestaurant,
+} from '@/lib/utils/permissions';
+import { prisma } from '@/lib/prisma';
 import {
   // Table services
   createTable as createTableService,
@@ -849,6 +856,18 @@ export const createStaffSchedule = async (req: Request, res: Response) => {
 
     const validatedData = result.data;
 
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireManagerOrAdminForRestaurant(userId, validatedData.restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     // Validate staff exists
     const staffExists = await checkUserExists(validatedData.staffId);
 
@@ -869,7 +888,6 @@ export const createStaffSchedule = async (req: Request, res: Response) => {
       });
     }
 
-    const userId = getUserIdFromRequest(req);
     const staffSchedule = await createStaffScheduleService(validatedData, userId);
 
     res.status(201).json({
@@ -908,12 +926,24 @@ export const getStaffScheduleById = async (req: Request, res: Response) => {
       });
     }
 
+    const userId = requireUserIdFromRequest(req);
     const staffSchedule = await getStaffScheduleByIdService(id);
 
     if (!staffSchedule) {
       return res.status(404).json({
         success: false,
         message: 'Staff schedule not found'
+      });
+    }
+
+    try {
+      await requireManagerOrAdminForRestaurant(userId, staffSchedule.restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
       });
     }
 
@@ -944,6 +974,27 @@ export const getStaffSchedules = async (req: Request, res: Response) => {
         success: false,
         message: 'Invalid query parameters',
         errors: result.error.issues
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    const actor = await getActorOrThrow(userId);
+
+    if (result.data.restaurantId) {
+      try {
+        await requireManagerOrAdminForRestaurant(userId, result.data.restaurantId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Forbidden';
+        const status = message === 'Restaurant not found' ? 404 : 403;
+        return res.status(status).json({
+          success: false,
+          message,
+        });
+      }
+    } else if (!isAdminRole(actor.role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Restaurant ID is required'
       });
     }
 
@@ -998,17 +1049,27 @@ export const updateStaffSchedule = async (req: Request, res: Response) => {
 
     const validatedData = result.data;
 
-    // Validate staff schedule exists
-    const staffScheduleExists = await checkStaffScheduleExists(id);
+    const userId = requireUserIdFromRequest(req);
+    const existingSchedule = await getStaffScheduleByIdService(id);
 
-    if (!staffScheduleExists) {
+    if (!existingSchedule) {
       return res.status(404).json({
         success: false,
         message: 'Staff schedule not found'
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    try {
+      await requireManagerOrAdminForRestaurant(userId, existingSchedule.restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     const staffSchedule = await updateStaffScheduleService(id, validatedData, userId);
 
     res.status(200).json({
@@ -1047,17 +1108,27 @@ export const deleteStaffSchedule = async (req: Request, res: Response) => {
       });
     }
 
-    // Validate staff schedule exists
-    const staffScheduleExists = await checkStaffScheduleExists(id);
+    const userId = requireUserIdFromRequest(req);
+    const existingSchedule = await getStaffScheduleByIdService(id);
 
-    if (!staffScheduleExists) {
+    if (!existingSchedule) {
       return res.status(404).json({
         success: false,
         message: 'Staff schedule not found'
       });
     }
 
-    const userId = getUserIdFromRequest(req);
+    try {
+      await requireManagerOrAdminForRestaurant(userId, existingSchedule.restaurantId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      const status = message === 'Restaurant not found' ? 404 : 403;
+      return res.status(status).json({
+        success: false,
+        message,
+      });
+    }
+
     await deleteStaffScheduleService(id, userId);
 
     res.status(200).json({
@@ -1433,6 +1504,9 @@ export const bulkUpdateStaffScheduleStatus = async (req: Request, res: Response)
 
     const validatedData = result.data;
 
+    const userId = requireUserIdFromRequest(req);
+    const actor = await getActorOrThrow(userId);
+
     // Validate all schedules exist
     const scheduleExists = await Promise.all(
       validatedData.scheduleIds.map(id => checkStaffScheduleExists(id))
@@ -1445,6 +1519,34 @@ export const bulkUpdateStaffScheduleStatus = async (req: Request, res: Response)
         success: false,
         message: 'One or more staff schedules not found'
       });
+    }
+
+    if (!isAdminRole(actor.role)) {
+      const schedules = await prisma.staffSchedule.findMany({
+        where: { id: { in: validatedData.scheduleIds } },
+        select: { restaurantId: true },
+      });
+
+      const restaurantIds = new Set(schedules.map(item => item.restaurantId));
+
+      if (restaurantIds.size !== 1) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden',
+        });
+      }
+
+      const [restaurantId] = Array.from(restaurantIds);
+      try {
+        await requireManagerOrAdminForRestaurant(userId, restaurantId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Forbidden';
+        const status = message === 'Restaurant not found' ? 404 : 403;
+        return res.status(status).json({
+          success: false,
+          message,
+        });
+      }
     }
 
     const response = await bulkUpdateStaffScheduleStatusService(validatedData);
@@ -1511,6 +1613,17 @@ export const checkStaffScheduleConflict = async (req: Request, res: Response) =>
         success: false,
         message: 'Validation failed',
         errors: result.error.issues
+      });
+    }
+
+    const userId = requireUserIdFromRequest(req);
+    try {
+      await requireManagerAccessToStaff(userId, result.data.staffId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Forbidden';
+      return res.status(403).json({
+        success: false,
+        message,
       });
     }
 

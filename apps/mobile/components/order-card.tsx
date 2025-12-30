@@ -8,38 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Clock, MapPin, DollarSign, Package, ChevronRight } from 'lucide-react-native';
 import type { Order } from '@/state/types';
+import {
+  getOrderStatusLabelRaw,
+  getOrderStatusVariantRaw,
+  getOrderTypeLabelRaw,
+} from '@/lib/utils/renderers';
 
 interface OrderCardProps {
   order: Order;
   onPress?: () => void;
   showActions?: boolean;
 }
-
-const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive'> = {
-  PENDING: 'secondary',
-  CONFIRMED: 'default',
-  PREPARING: 'default',
-  READY: 'default',
-  DELIVERING: 'default',
-  COMPLETED: 'default',
-  CANCELLED: 'destructive',
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Chờ xác nhận',
-  CONFIRMED: 'Đã xác nhận',
-  PREPARING: 'Đang chuẩn bị',
-  READY: 'Sẵn sàng',
-  DELIVERING: 'Đang giao',
-  COMPLETED: 'Hoàn thành',
-  CANCELLED: 'Đã hủy',
-};
-
-const ORDER_TYPE_LABELS: Record<string, string> = {
-  DINE_IN: 'Tại nhà hàng',
-  TAKEOUT: 'Mang đi',
-  DELIVERY: 'Giao hàng',
-};
 
 export function OrderCard({ order, onPress, showActions = true }: OrderCardProps) {
   const formattedDate = new Date(order.createdAt).toLocaleDateString('vi-VN', {
@@ -69,8 +48,8 @@ export function OrderCard({ order, onPress, showActions = true }: OrderCardProps
                 <Text className="text-sm text-muted-foreground">{formattedDate}</Text>
               </CardDescription>
             </View>
-            <Badge variant={STATUS_COLORS[order.status] || 'default'}>
-              <Text className="text-xs">{STATUS_LABELS[order.status]}</Text>
+            <Badge variant={getOrderStatusVariantRaw(order.status)}>
+              <Text className="text-xs">{getOrderStatusLabelRaw(order.status)}</Text>
             </Badge>
           </View>
         </CardHeader>
@@ -81,7 +60,7 @@ export function OrderCard({ order, onPress, showActions = true }: OrderCardProps
             <View className="flex-row items-center">
               <Package size={16} className="text-muted-foreground mr-2" />
               <Text className="text-sm text-muted-foreground flex-1">
-                {ORDER_TYPE_LABELS[order.orderType]}
+                {getOrderTypeLabelRaw(order.orderType)}
               </Text>
             </View>
 

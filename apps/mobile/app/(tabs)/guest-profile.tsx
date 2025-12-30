@@ -1,33 +1,25 @@
 import * as React from "react";
-import { ScrollView, TouchableOpacity, View, Alert } from "react-native";
-import { Link, Stack, router } from "expo-router";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollView, TouchableOpacity, View } from "react-native";
+import { router } from "expo-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { Separator } from "@/components/ui/separator";
 import {
   Settings,
-  MapPin,
   Calendar,
   Star,
-  CreditCard,
   Bell,
   HelpCircle,
-  LogOut,
   Edit,
-  Gift,
   Clock,
   Users,
-  Heart,
-  Award,
   ChevronRight,
-  Utensils,
-  Receipt,
-  SettingsIcon
-} from "lucide-react-native";
+  HatGlasses,
+} from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
+import { AlertDialogModal, useAlertDialog } from "@/components/element/alert";
+import { AvatarProfile } from '@/components/element/avatar';
+import { formatCurrency } from '@/lib/utils/formatters';
 
 // Mock data cho lịch sử đặt bàn
 const recentBookings = [
@@ -72,29 +64,7 @@ const userStats = {
 };
 
 export default function ProfileScreen() {
-  const { user } = {
-    user: {
-      id: "1",
-      firstName: "Pro",
-      lastName: "J",
-      email: "",
-      imageUrl: "",
-    }
-  };
-  const { signOut } = {
-    signOut: () => console.log("Signing out...")
-  };
-
-  const handleSignOut = () => {
-    Alert.alert(
-      "Đăng xuất",
-      "Bạn có chắc chắn muốn đăng xuất?",
-      [
-        { text: "Hủy", style: "cancel" },
-        { text: "Đăng xuất", style: "destructive", onPress: () => signOut() }
-      ]
-    );
-  };
+  const alertDialog = useAlertDialog();
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -107,13 +77,6 @@ export default function ProfileScreen() {
       default:
         return <View className="bg-gray-100 px-2 py-1 rounded-full"><Text className="text-gray-800 text-xs">Chờ xác nhận</Text></View>;
     }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount);
   };
 
   const MenuSection = ({ icon, title, subtitle, onPress, showChevron = true }: {
@@ -137,50 +100,21 @@ export default function ProfileScreen() {
 
   return (
     <>
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <HeaderDrawer
         title="Tài khoản"
         position="right"
         icon={Settings}
-        action={() => router.push("/(protected)/setting")}
+        action={() => router.push('/(protected)/setting')}
       />
       <View className="flex-1 bg-background">
-        <ScrollView className="flex-1 px-4">
+        <ScrollView className="flex-1">
           {/* Header Profile */}
-          <Card className="mt-4 mb-4">
-            <CardHeader>
-              <View className="flex-row items-center justify-between">
-                <CardTitle className="text-2xl font-bold">Hồ sơ của tôi</CardTitle>
-                <TouchableOpacity
-                  // onPress={() => router.push("/(settings)/profile")}
-                  className="p-2 bg-muted rounded-lg"
-                >
-                  <SettingsIcon className="w-5 h-5 text-muted-foreground" />
-                </TouchableOpacity>
-              </View>
-            </CardHeader>
-            <CardContent>
-              <View className="flex-row items-center">
-                <Avatar alt="User Avatar" className="w-20 h-20 mr-4">
-                  <AvatarImage source={{ uri: user?.imageUrl }} />
-                  <AvatarFallback>
-                    <Text className="text-lg font-bold">
-                      {/*{user?.firstName?.charAt(0) || user?.emailAddresses[0]?.emailAddress.charAt(0)}*/}
-                    </Text>
-                  </AvatarFallback>
-                </Avatar>
-                <View className="flex-1">
-                  <Text className="text-xl font-bold text-foreground mb-1">
-                    {/*{user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.emailAddresses[0]?.emailAddress}*/}
-                  </Text>
-                  <Text className="text-sm text-muted-foreground mb-2">Thành viên từ tháng 3/2024</Text>
-                  <Badge variant="secondary" className="self-start">
-                    <Star className="w-3 h-3 mr-1" />
-                    <Text className="text-xs">VIP Member</Text>
-                  </Badge>
-                </View>
-              </View>
-            </CardContent>
-          </Card>
+          <AvatarProfile text="Khách hàng" icon={HatGlasses} />
 
           {/* Stats Cards */}
           <Card className="mb-4">
@@ -189,20 +123,28 @@ export default function ProfileScreen() {
             </CardHeader>
             <CardContent>
               <View className="flex-row justify-between">
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-primary mb-1">{userStats.totalBookings}</Text>
+                <View className="flex-1 items-center">
+                  <Text className="mb-1 text-2xl font-bold text-primary">
+                    {userStats.totalBookings}
+                  </Text>
                   <Text className="text-xs text-muted-foreground">Đặt bàn</Text>
                 </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-green-600 mb-1">{userStats.favoriteRestaurants}</Text>
+                <View className="flex-1 items-center">
+                  <Text className="mb-1 text-2xl font-bold text-green-600">
+                    {userStats.favoriteRestaurants}
+                  </Text>
                   <Text className="text-xs text-muted-foreground">Yêu thích</Text>
                 </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-orange-600 mb-1">{formatCurrency(userStats.totalSpent)}</Text>
+                <View className="flex-1 items-center">
+                  <Text className="mb-1 text-2xl font-bold text-orange-600">
+                    {formatCurrency({ value: userStats.totalSpent })}
+                  </Text>
                   <Text className="text-xs text-muted-foreground">Đã chi tiêu</Text>
                 </View>
-                <View className="items-center flex-1">
-                  <Text className="text-2xl font-bold text-purple-600 mb-1">{userStats.loyaltyPoints}</Text>
+                <View className="flex-1 items-center">
+                  <Text className="mb-1 text-2xl font-bold text-purple-600">
+                    {userStats.loyaltyPoints}
+                  </Text>
                   <Text className="text-xs text-muted-foreground">Điểm tích lũy</Text>
                 </View>
               </View>
@@ -217,38 +159,35 @@ export default function ProfileScreen() {
             <CardContent className="p-0">
               <TouchableOpacity
                 // onPress={() => router.push("/(settings)/profile")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <Edit className="w-5 h-5 text-gray-600 mr-3" />
+                className="flex-row items-center border-b border-border p-4">
+                <Edit className="mr-3 h-5 w-5 text-gray-600" />
                 <View className="flex-1">
                   <Text className="font-medium">Chỉnh sửa hồ sơ</Text>
                   <Text className="text-sm text-muted-foreground">Cập nhật thông tin cá nhân</Text>
                 </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="h-5 w-5 text-gray-400" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 // onPress={() => router.push("/(settings)/notifications")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <Bell className="w-5 h-5 text-gray-600 mr-3" />
+                className="flex-row items-center border-b border-border p-4">
+                <Bell className="mr-3 h-5 w-5 text-gray-600" />
                 <View className="flex-1">
                   <Text className="font-medium">Thông báo</Text>
                   <Text className="text-sm text-muted-foreground">Quản lý cài đặt thông báo</Text>
                 </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="h-5 w-5 text-gray-400" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 // onPress={() => router.push("/(booking)/reservations")}
-                className="flex-row items-center p-4"
-              >
-                <Calendar className="w-5 h-5 text-gray-600 mr-3" />
+                className="flex-row items-center p-4">
+                <Calendar className="mr-3 h-5 w-5 text-gray-600" />
                 <View className="flex-1">
                   <Text className="font-medium">Lịch sử đặt bàn</Text>
                   <Text className="text-sm text-muted-foreground">Xem các đặt bàn trước đây</Text>
                 </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="h-5 w-5 text-gray-400" />
               </TouchableOpacity>
             </CardContent>
           </Card>
@@ -260,26 +199,26 @@ export default function ProfileScreen() {
             <CardContent className="p-0">
               <TouchableOpacity
                 // onPress={() => router.push("/(settings)/about")}
-                className="flex-row items-center p-4 border-b border-border"
-              >
-                <HelpCircle className="w-5 h-5 text-gray-600 mr-3" />
+                className="flex-row items-center border-b border-border p-4">
+                <HelpCircle className="mr-3 h-5 w-5 text-gray-600" />
                 <View className="flex-1">
                   <Text className="font-medium">Giới thiệu</Text>
                   <Text className="text-sm text-muted-foreground">FAQ & Hướng dẫn sử dụng</Text>
                 </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="h-5 w-5 text-gray-400" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 // onPress={() => router.push("/(tabs)/messages")}
-                className="flex-row items-center p-4"
-              >
-                <Users className="w-5 h-5 text-gray-600 mr-3" />
+                className="flex-row items-center p-4">
+                <Users className="mr-3 h-5 w-5 text-gray-600" />
                 <View className="flex-1">
                   <Text className="font-medium">Liên hệ hỗ trợ</Text>
-                  <Text className="text-sm text-muted-foreground">Chat trực tiếp với đội ngũ hỗ trợ</Text>
+                  <Text className="text-sm text-muted-foreground">
+                    Chat trực tiếp với đội ngũ hỗ trợ
+                  </Text>
                 </View>
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="h-5 w-5 text-gray-400" />
               </TouchableOpacity>
             </CardContent>
           </Card>
@@ -292,30 +231,45 @@ export default function ProfileScreen() {
             </CardHeader>
             <CardContent>
               {recentBookings.slice(0, 3).map((booking, index) => (
-                <View key={booking.id} className={`${index !== 2 ? 'border-b border-border pb-3 mb-3' : ''}`}>
-                  <View className="flex-row items-center justify-between mb-2">
+                <View
+                  key={booking.id}
+                  className={`${index !== 2 ? 'mb-3 border-b border-border pb-3' : ''}`}>
+                  <View className="mb-2 flex-row items-center justify-between">
                     <Text className="font-semibold text-foreground">{booking.restaurantName}</Text>
-                    <Badge variant={booking.status === 'completed' ? 'default' : booking.status === 'cancelled' ? 'destructive' : 'secondary'}>
+                    <Badge
+                      variant={
+                        booking.status === 'completed'
+                          ? 'default'
+                          : booking.status === 'cancelled'
+                            ? 'destructive'
+                            : 'secondary'
+                      }>
                       <Text className="text-xs">
-                        {booking.status === 'completed' ? 'Hoàn thành' : booking.status === 'cancelled' ? 'Đã hủy' : 'Chờ xác nhận'}
+                        {booking.status === 'completed'
+                          ? 'Hoàn thành'
+                          : booking.status === 'cancelled'
+                            ? 'Đã hủy'
+                            : 'Chờ xác nhận'}
                       </Text>
                     </Badge>
                   </View>
                   <View className="flex-row items-center text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    <Text className="text-sm text-muted-foreground mr-4">{booking.date}</Text>
-                    <Clock className="w-4 h-4 mr-1" />
-                    <Text className="text-sm text-muted-foreground mr-4">{booking.time}</Text>
-                    <Users className="w-4 h-4 mr-1" />
+                    <Calendar className="mr-1 h-4 w-4" />
+                    <Text className="mr-4 text-sm text-muted-foreground">{booking.date}</Text>
+                    <Clock className="mr-1 h-4 w-4" />
+                    <Text className="mr-4 text-sm text-muted-foreground">{booking.time}</Text>
+                    <Users className="mr-1 h-4 w-4" />
                     <Text className="text-sm text-muted-foreground">{booking.guests} người</Text>
                   </View>
                   {booking.status === 'completed' && booking.total > 0 && (
-                    <View className="flex-row items-center justify-between mt-2">
-                      <Text className="text-sm font-medium">{formatCurrency(booking.total)}</Text>
+                    <View className="mt-2 flex-row items-center justify-between">
+                      <Text className="text-sm font-medium">
+                        {formatCurrency({ value: booking.total })}
+                      </Text>
                       {booking.rating && (
                         <View className="flex-row items-center">
                           {Array.from({ length: booking.rating }).map((_, i) => (
-                            <Star key={i} className="w-4 h-4 text-yellow-400" fill="currentColor" />
+                            <Star key={i} className="h-4 w-4 text-yellow-400" fill="currentColor" />
                           ))}
                         </View>
                       )}

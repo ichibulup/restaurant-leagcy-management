@@ -51,6 +51,7 @@ import {
   useGetPurchaseOrdersQuery,
 } from '@/state/api';
 import { PurchaseOrder } from "@/constants/interfaces";
+import { useRestaurant } from "@/hooks/use-organization";
 
 export default function PurchaseOrderPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,6 +59,7 @@ export default function PurchaseOrderPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(null);
+  const { restaurantId } = useRestaurant();
 
   // API hooks
   const { data: purchaseOrders = [], isLoading, refetch } = useGetPurchaseOrdersQuery();
@@ -351,8 +353,7 @@ export default function PurchaseOrderPage() {
           <CreatePurchaseOrderForm
             onSuccess={handleCreateSuccess}
             onCancel={() => setIsCreateDialogOpen(false)}
-            defaultRestaurantId="your-restaurant-id" // TODO: Get from context or auth
-            defaultUserId="your-user-id" // TODO: Get from context or auth
+            defaultRestaurantId={restaurantId || ''}
           />
         </DialogContent>
       </Dialog>

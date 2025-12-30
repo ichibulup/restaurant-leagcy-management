@@ -24,7 +24,7 @@ export default function CreateWarehouseReceiptPage() {
       
       await createReceipt(payload).unwrap()
       toast.success("Tạo phiếu nhập kho thành công")
-      router.push("/manager/inventory/receipt")
+      router.push("/supplier/inventory/receipt")
     } catch (error) {
       console.error("Failed to create receipt:", error)
       toast.error("Có lỗi xảy ra khi tạo phiếu nhập kho")

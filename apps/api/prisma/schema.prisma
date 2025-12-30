@@ -895,8 +895,8 @@ model Address {
   district       String
   city           String
   country        String   @default("Vietnam")
-  lat            Decimal? @db.Decimal(10, 7)
-  lng            Decimal? @db.Decimal(10, 7)
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
   tag            String? // home, work...
   note           String?
   isDefault      Boolean  @default(false)

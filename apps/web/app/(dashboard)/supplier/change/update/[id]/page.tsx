@@ -22,7 +22,7 @@ export default function UpdateWarehousePage() {
     try {
       await updateWarehouse({ id, data }).unwrap();
       toast.success('Cập nhật kho hàng thành công!');
-      router.push('/manager/inventory/warehouse');
+      router.push('/supplier/change');
     } catch (error) {
       console.error('Error updating warehouse:', error);
       toast.error('Có lỗi xảy ra khi cập nhật kho hàng!');

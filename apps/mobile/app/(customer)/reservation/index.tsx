@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
@@ -18,64 +18,108 @@ import {
   AlertCircle
 } from 'lucide-react-native';
 import { useGetMyReservationsQuery } from '@/state/api';
-import { EmptyState } from '@/components/empty-state';
-import type { Reservation } from '@/state/types';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { ReservationForm } from '@/components/form/mock/restaurant';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import {
+  getArrayData,
+  getRecordValue,
+  getReservationDate,
+  getReservationId,
+  getReservationPartySize,
+  getReservationStatusValue,
+  getReservationTableNumber,
+} from '@/lib/utils/formatters';
+import type { Reservation } from '@/constants/interfaces';
+import { ReservationStatus } from '@/constants/interfaces';
+import {
+  getReservationStatusLabelCustomer,
+  getReservationStatusVariant,
+  normalizeReservationStatus,
+} from '@/lib/utils/renderers';
 
-const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive'> = {
-  PENDING: 'secondary',
-  CONFIRMED: 'default',
-  CHECKED_IN: 'default',
-  COMPLETED: 'default',
-  CANCELLED: 'destructive',
-  NO_SHOW: 'destructive',
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Chờ xác nhận',
-  CONFIRMED: 'Đã xác nhận',
-  CHECKED_IN: 'Đã check-in',
-  COMPLETED: 'Hoàn thành',
-  CANCELLED: 'Đã hủy',
-  NO_SHOW: 'Không đến',
-};
+type ReservationRecord = Partial<Reservation> & Record<string, unknown>;
 
 export default function CustomerReservationsScreen() {
   const router = useRouter();
   const { data: reservations = [], isLoading, error, refetch } = useGetMyReservationsQuery();
+  const reservationRecords = useMemo(
+    () => getArrayData<ReservationRecord>(reservations),
+    [reservations]
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [showForm, setShowForm] = useState(false);
+  const alertDialog = useAlertDialog();
 
   // Filter reservations
   const filteredReservations = useMemo(() => {
     const now = new Date();
-    
-    return reservations.filter((reservation: Reservation) => {
-      const reservationDate = new Date(reservation.reservationDate);
-      
-      if (filter === 'upcoming') {
-        return reservationDate >= now && !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(reservation.status);
-      } else if (filter === 'past') {
-        return reservationDate < now || ['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(reservation.status);
-      }
-      
-      return true;
-    }).sort((a: Reservation, b: Reservation) => {
-      return new Date(b.reservationDate).getTime() - new Date(a.reservationDate).getTime();
-    });
-  }, [reservations, filter]);
+
+    return reservationRecords
+      .filter((reservation) => {
+        const status = normalizeReservationStatus(
+          getReservationStatusValue(reservation)
+        );
+        const reservationDateValue = getReservationDate(reservation);
+        const reservationDate = reservationDateValue
+          ? new Date(reservationDateValue as string | Date)
+          : null;
+
+        if (filter === 'upcoming') {
+          return (
+            Boolean(reservationDate && reservationDate >= now) &&
+            status !== ReservationStatus.cancelled &&
+            status !== ReservationStatus.completed &&
+            status !== ReservationStatus.noShow
+          );
+        }
+        if (filter === 'past') {
+          return (
+            Boolean(reservationDate && reservationDate < now) ||
+            status === ReservationStatus.cancelled ||
+            status === ReservationStatus.completed ||
+            status === ReservationStatus.noShow
+          );
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        const aDate = getReservationDate(a);
+        const bDate = getReservationDate(b);
+        const aTime = aDate ? new Date(aDate as string | Date).getTime() : 0;
+        const bTime = bDate ? new Date(bDate as string | Date).getTime() : 0;
+        return bTime - aTime;
+      });
+  }, [reservationRecords, filter]);
 
   // Statistics
   const statistics = useMemo(() => {
     const now = new Date();
     return {
-      total: reservations.length,
-      upcoming: reservations.filter((r: Reservation) => 
-        new Date(r.reservationDate) >= now && 
-        !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(r.status)
+      total: reservationRecords.length,
+      upcoming: reservationRecords.filter((reservation) => {
+        const status = normalizeReservationStatus(
+          getReservationStatusValue(reservation)
+        );
+        const reservationDateValue = getReservationDate(reservation);
+        const reservationDate = reservationDateValue
+          ? new Date(reservationDateValue as string | Date)
+          : null;
+        return (
+          Boolean(reservationDate && reservationDate >= now) &&
+          status !== ReservationStatus.cancelled &&
+          status !== ReservationStatus.completed &&
+          status !== ReservationStatus.noShow
+        );
+      }).length,
+      completed: reservationRecords.filter((reservation) =>
+        normalizeReservationStatus(getReservationStatusValue(reservation)) ===
+        ReservationStatus.completed
       ).length,
-      completed: reservations.filter((r: Reservation) => r.status === 'COMPLETED').length,
     };
-  }, [reservations]);
+  }, [reservationRecords]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -83,13 +127,19 @@ export default function CustomerReservationsScreen() {
     setRefreshing(false);
   };
 
+  const handleReservationSuccess = () => {
+    setShowForm(false);
+    refetch();
+    alertDialog.showAlert({
+      title: 'Đặt bàn thành công',
+      description: 'Đơn đặt bàn của bạn đã được ghi nhận.',
+    });
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" />
-          <Text className="mt-4 text-muted-foreground">Đang tải danh sách đặt bàn...</Text>
-        </View>
+        <Indicator text="Đang tải danh sách đặt bàn..." />
       </SafeAreaView>
     );
   }
@@ -113,6 +163,11 @@ export default function CustomerReservationsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <ScrollView
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -123,15 +178,27 @@ export default function CustomerReservationsScreen() {
         <View className="p-6 pb-4">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-3xl font-bold">Đặt bàn</Text>
-            <Button onPress={() => router.push('/(customer)/reservations/new' as any)}>
+            <Button
+              variant={showForm ? 'outline' : 'default'}
+              onPress={() => setShowForm((prev) => !prev)}
+            >
               <Plus size={18} className="mr-2" />
-              <Text>Đặt mới</Text>
+              <Text>{showForm ? 'Đóng' : 'Đặt mới'}</Text>
             </Button>
           </View>
           <Text className="text-muted-foreground">
             Quản lý đặt bàn của bạn
           </Text>
         </View>
+
+        {showForm && (
+          <View className="px-6 pb-6">
+            <ReservationForm
+              onSuccess={handleReservationSuccess}
+              onCancel={() => setShowForm(false)}
+            />
+          </View>
+        )}
 
         {/* Statistics */}
         <View className="px-6 pb-4">
@@ -196,47 +263,79 @@ export default function CustomerReservationsScreen() {
         {/* Reservations List */}
         <View className="px-6 pb-6">
           {filteredReservations.length === 0 ? (
-            <EmptyState
-              icon={CalendarCheck}
-              title="Không có đặt bàn nào"
-              description={
-                filter === 'upcoming' 
-                  ? 'Bạn chưa có đặt bàn sắp tới'
-                  : filter === 'past'
-                  ? 'Chưa có lịch sử đặt bàn'
-                  : 'Bạn chưa đặt bàn lần nào'
-              }
-              actionLabel="Đặt bàn mới"
-              onAction={() => router.push('/(customer)/reservations/new' as any)}
-            />
+            <View className="py-8">
+              <Blank
+                icon={CalendarCheck}
+                title="Không có đặt bàn nào"
+                description={
+                  filter === 'upcoming'
+                    ? 'Bạn chưa có đặt bàn sắp tới.'
+                    : filter === 'past'
+                      ? 'Chưa có lịch sử đặt bàn.'
+                      : 'Bạn chưa đặt bàn lần nào.'
+                }
+                className="py-6"
+              />
+              <Button
+                onPress={() => setShowForm(true)}
+                className="self-center"
+              >
+                <Text>Đặt bàn mới</Text>
+              </Button>
+            </View>
           ) : (
-            filteredReservations.map((reservation: Reservation) => {
-              const reservationDate = new Date(reservation.reservationDate);
-              const formattedDate = reservationDate.toLocaleDateString('vi-VN', {
-                weekday: 'short',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-              });
+            filteredReservations.map((reservation) => {
+              const reservationId = getReservationId(reservation);
+              const statusKey = normalizeReservationStatus(
+                getReservationStatusValue(reservation)
+              );
+              const formattedDate = (() => {
+                const reservationDateValue = getReservationDate(reservation);
+                if (!reservationDateValue) return 'Không rõ thời gian';
+                return new Date(reservationDateValue as string | Date).toLocaleDateString(
+                  'vi-VN',
+                  {
+                    weekday: 'short',
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  }
+                );
+              })();
+              const reservationTimeValue = getRecordValue(
+                reservation,
+                'reservationTime',
+                'reservation_time'
+              );
+              const reservationTime = reservationTimeValue
+                ? String(reservationTimeValue)
+                : null;
+              const tableNumber = getReservationTableNumber(reservation);
 
               return (
                 <Card 
-                  key={reservation.reservationId} 
+                  key={reservationId || `reservation-${formattedDate}`} 
                   className="mb-4"
-                  onPress={() => router.push(`/(customer)/reservations/${reservation.reservationId}` as any)}
+                  onPress={() =>
+                    reservationId
+                      ? router.push(`/(customer)/reservation/${reservationId}` as any)
+                      : undefined
+                  }
                 >
                   <CardHeader>
                     <View className="flex-row items-center justify-between">
                       <View className="flex-1">
                         <CardTitle className="text-base">
-                          {reservation.restaurant?.name || 'Nhà hàng'}
+                          {(reservation as ReservationRecord).restaurant?.name || 'Nhà hàng'}
                         </CardTitle>
                         <CardDescription className="mt-1">
-                          #{reservation.reservationId.slice(-8).toUpperCase()}
+                          {reservationId ? `#${reservationId.slice(-8).toUpperCase()}` : '#---'}
                         </CardDescription>
                       </View>
-                      <Badge variant={STATUS_COLORS[reservation.status]}>
-                        <Text className="text-xs">{STATUS_LABELS[reservation.status]}</Text>
+                      <Badge variant={getReservationStatusVariant(statusKey)}>
+                        <Text className="text-xs">
+                          {getReservationStatusLabelCustomer(statusKey)}
+                        </Text>
                       </Badge>
                     </View>
                   </CardHeader>
@@ -251,7 +350,7 @@ export default function CustomerReservationsScreen() {
                         </Text>
                         <Clock size={16} className="text-muted-foreground mr-2" />
                         <Text className="text-sm text-muted-foreground">
-                          {reservation.reservationTime}
+                          {reservationTime || '--:--'}
                         </Text>
                       </View>
 
@@ -259,20 +358,20 @@ export default function CustomerReservationsScreen() {
                       <View className="flex-row items-center">
                         <Users size={16} className="text-muted-foreground mr-2" />
                         <Text className="text-sm text-muted-foreground flex-1">
-                          {reservation.numberOfGuests} người
+                          {getReservationPartySize(reservation)} người
                         </Text>
                         <MapPin size={16} className="text-muted-foreground mr-2" />
                         <Text className="text-sm text-muted-foreground">
-                          Bàn {reservation.table?.tableNumber || 'TBD'}
+                          Bàn {tableNumber || 'TBD'}
                         </Text>
                       </View>
 
                       {/* Special Requests */}
-                      {reservation.specialRequests && (
+                      {(reservation as ReservationRecord).specialRequests && (
                         <>
                           <Separator />
                           <Text className="text-sm text-muted-foreground italic" numberOfLines={2}>
-                            {reservation.specialRequests}
+                            {(reservation as ReservationRecord).specialRequests}
                           </Text>
                         </>
                       )}

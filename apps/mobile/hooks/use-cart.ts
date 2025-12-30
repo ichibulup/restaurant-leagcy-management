@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState } from 'react';
 import type { CartItem, DecimalString } from '@/constants/interfaces';
+import {
+  useAddToCartMutation,
+  useClearCartMutation,
+  useCreateCartMutation,
+  useDeleteCartItemMutation,
+  useLazyGetCartByIdQuery,
+  useLazyGetCartsQuery,
+  useUpdateCartItemMutation,
+} from '@/state/api';
 
 type CartState = {
+  cartId: string | null;
   items: CartItem[];
   isLoading: boolean;
 };
 
-type CartItemInput = Omit<CartItem, 'id' | 'cartId' | 'quantity' | 'totalPrice' | 'isGift' | 'unitPrice'> & {
+type CartItemInput = Omit<
+  CartItem,
+  'id' | 'cartId' | 'quantity' | 'totalPrice' | 'isGift' | 'unitPrice'
+> & {
   unitPrice: DecimalString | number;
 };
-
-const CART_STORAGE_PREFIX = 'cart';
 
 const coerceNumber = (value: unknown) => {
   if (typeof value === 'number') return value;
@@ -30,223 +40,283 @@ const toDecimalString = (value: unknown, fallback: DecimalString = '0'): Decimal
 
 const buildCartItemId = (cartId: string, itemKey: string) => `${cartId}:${itemKey}`;
 
-const normalizeCartItems = (value: string | null, fallbackCartId: string): CartItem[] => {
-  if (!value) return [];
+const isValidImageUrl = (value: unknown) =>
+  typeof value === 'string' && /^https?:\/\//i.test(value);
 
-  try {
-    const parsed = JSON.parse(value);
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .map((item) => {
-        if (!item || (!item.menuItemId && !item.retailProductId)) {
-          return null;
-        }
-
-        const menuItemId = typeof item.menuItemId === 'string' ? item.menuItemId : null;
-        const retailProductId = typeof item.retailProductId === 'string' ? item.retailProductId : null;
-        const quantity = Math.max(1, Math.floor(coerceNumber(item.quantity)));
-        const legacyUnitPrice = item.unitPrice ?? item.price;
-        const unitPrice = toDecimalString(legacyUnitPrice);
-        const totalPrice = toDecimalString(
-          item.totalPrice ?? coerceNumber(legacyUnitPrice) * quantity
-        );
-        const cartId = typeof item.cartId === 'string' ? item.cartId : fallbackCartId;
-        const itemKey = menuItemId ?? retailProductId ?? String(quantity);
-
-        return {
-          id: typeof item.id === 'string' ? item.id : buildCartItemId(cartId, itemKey),
-          cartId,
-          menuItemId,
-          retailProductId,
-          quantity,
-          unitPrice,
-          totalPrice,
-          notes: typeof item.notes === 'string' ? item.notes : null,
-          itemName:
-            typeof item.itemName === 'string'
-              ? item.itemName
-              : typeof item.name === 'string'
-                ? item.name
-                : null,
-          itemImage:
-            typeof item.itemImage === 'string'
-              ? item.itemImage
-              : typeof item.image === 'string'
-                ? item.image
-                : null,
-          specialInstructions:
-            typeof item.specialInstructions === 'string' ? item.specialInstructions : null,
-          isGift: Boolean(item.isGift),
-          giftMessage: typeof item.giftMessage === 'string' ? item.giftMessage : null,
-        } satisfies CartItem;
-      })
-      .filter((item): item is CartItem => Boolean(item));
-  } catch (error) {
-    console.warn('Failed to parse cart items:', error);
-    return [];
+const normalizeCartItem = (item: any, fallbackCartId: string): CartItem | null => {
+  if (!item || (!item.menuItemId && !item.retailProductId)) {
+    return null;
   }
+
+  const menuItemId = typeof item.menuItemId === 'string' ? item.menuItemId : null;
+  const retailProductId = typeof item.retailProductId === 'string' ? item.retailProductId : null;
+  const quantity = Math.max(1, Math.floor(coerceNumber(item.quantity)));
+  const unitPrice = toDecimalString(item.unitPrice);
+  const totalPrice = toDecimalString(
+    item.totalPrice ?? coerceNumber(item.unitPrice) * quantity
+  );
+  const cartId = typeof item.cartId === 'string' ? item.cartId : fallbackCartId;
+  const itemKey = menuItemId ?? retailProductId ?? String(quantity);
+
+  const itemName =
+    typeof item.itemName === 'string'
+      ? item.itemName
+      : typeof item.menuItem?.name === 'string'
+        ? item.menuItem.name
+        : typeof item.retailProduct?.name === 'string'
+          ? item.retailProduct.name
+          : null;
+
+  const itemImage =
+    typeof item.itemImage === 'string'
+      ? item.itemImage
+      : typeof item.menuItem?.imageUrl === 'string'
+        ? item.menuItem.imageUrl
+        : Array.isArray(item.retailProduct?.imageUrls)
+          ? item.retailProduct.imageUrls[0] ?? null
+          : null;
+
+  return {
+    id: typeof item.id === 'string' ? item.id : buildCartItemId(cartId, itemKey),
+    cartId,
+    menuItemId,
+    retailProductId,
+    quantity,
+    unitPrice,
+    totalPrice,
+    notes: typeof item.notes === 'string' ? item.notes : null,
+    itemName,
+    itemImage,
+    specialInstructions:
+      typeof item.specialInstructions === 'string' ? item.specialInstructions : null,
+    isGift: Boolean(item.isGift),
+    giftMessage: typeof item.giftMessage === 'string' ? item.giftMessage : null,
+  } satisfies CartItem;
+};
+
+const normalizeCartItems = (value: unknown, fallbackCartId: string): CartItem[] => {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((item) => normalizeCartItem(item, fallbackCartId))
+    .filter((item): item is CartItem => Boolean(item));
 };
 
 export function useCart(userId?: string | null) {
-  const storageKey = useMemo(
-    () => (userId ? `${CART_STORAGE_PREFIX}:${userId}` : null),
-    [userId]
-  );
-  const cartId = useMemo(
-    () => (userId ? `${CART_STORAGE_PREFIX}-${userId}` : `${CART_STORAGE_PREFIX}-guest`),
-    [userId]
-  );
-  const [state, setState] = useState<CartState>({ items: [], isLoading: true });
+  const [state, setState] = useState<CartState>({
+    cartId: null,
+    items: [],
+    isLoading: true,
+  });
 
-  const persistCart = useCallback(
-    async (items: CartItem[]) => {
-      if (!storageKey) return;
-      try {
-        await AsyncStorage.setItem(storageKey, JSON.stringify(items));
-      } catch (error) {
-        console.warn('Failed to save cart:', error);
-      }
-    },
-    [storageKey]
-  );
+  const [fetchCarts] = useLazyGetCartsQuery();
+  const [fetchCartById] = useLazyGetCartByIdQuery();
+  const [createCartMutation] = useCreateCartMutation();
+  const [addToCartMutation] = useAddToCartMutation();
+  const [updateCartItemMutation] = useUpdateCartItemMutation();
+  const [deleteCartItemMutation] = useDeleteCartItemMutation();
+  const [clearCartMutation] = useClearCartMutation();
 
   const loadCart = useCallback(async () => {
-    if (!storageKey) {
-      setState({ items: [], isLoading: false });
-      return;
+    if (!userId) {
+      setState({ cartId: null, items: [], isLoading: false });
+      return null;
     }
+
+    setState((prev) => ({ ...prev, isLoading: true }));
 
     try {
-      const raw = await AsyncStorage.getItem(storageKey);
-      const items = normalizeCartItems(raw, cartId);
-      setState({ items, isLoading: false });
+      const carts = await fetchCarts({
+        userId,
+        limit: 1,
+        sortBy: 'lastActivity',
+        sortOrder: 'desc',
+      }).unwrap();
+
+      let cart = Array.isArray(carts) ? carts[0] : null;
+
+      if (!cart) {
+        cart = await createCartMutation({ userId }).unwrap();
+      }
+
+      const cartId = cart?.id ?? null;
+      let items: CartItem[] = [];
+
+      if (cartId) {
+        try {
+          const detailed = await fetchCartById(cartId).unwrap();
+          items = normalizeCartItems(detailed?.items ?? cart?.items ?? [], cartId);
+        } catch (error) {
+          console.warn('Failed to fetch cart details, using cached items:', error);
+          items = normalizeCartItems(cart?.items ?? [], cartId);
+        }
+      }
+
+      setState({ cartId, items, isLoading: false });
+      return cartId;
     } catch (error) {
       console.warn('Failed to load cart:', error);
-      setState({ items: [], isLoading: false });
+      setState({ cartId: null, items: [], isLoading: false });
+      return null;
     }
-  }, [cartId, storageKey]);
+  }, [createCartMutation, fetchCartById, fetchCarts, userId]);
 
   useEffect(() => {
-    loadCart();
+    void loadCart();
   }, [loadCart]);
 
-  const updateCart = useCallback(
-    (updater: (items: CartItem[]) => CartItem[]) => {
-      setState((prev) => {
-        const nextItems = updater(prev.items);
-        void persistCart(nextItems);
-        return { items: nextItems, isLoading: false };
-      });
-    },
-    [persistCart]
-  );
-
   const addItem = useCallback(
-    (item: CartItemInput, quantity = 1) => {
-      if (!storageKey) return;
+    async (item: CartItemInput, quantity = 1) => {
+      if (!userId) return false;
 
       const safeQuantity = Math.max(1, Math.floor(quantity));
-      if (!item.menuItemId && !item.retailProductId) return;
+      if (!item.menuItemId && !item.retailProductId) return false;
 
-      updateCart((items) => {
-        const existing = items.find((entry) => {
-          if (item.menuItemId) return entry.menuItemId === item.menuItemId;
-          if (item.retailProductId) return entry.retailProductId === item.retailProductId;
-          return false;
+      const cartId = state.cartId ?? (await loadCart());
+      if (!cartId) return false;
+
+      const unitPrice = toDecimalString(item.unitPrice);
+      const totalPrice = toDecimalString(coerceNumber(unitPrice) * safeQuantity);
+
+      try {
+        const cartItem = await addToCartMutation({
+          cartId,
+          menuItemId: item.menuItemId ?? undefined,
+          retailProductId: item.retailProductId ?? undefined,
+          quantity: safeQuantity,
+          unitPrice: coerceNumber(unitPrice),
+          totalPrice: coerceNumber(totalPrice),
+          notes: item.notes ?? undefined,
+          itemName: item.itemName ?? undefined,
+          itemImage: isValidImageUrl(item.itemImage) ? item.itemImage ?? undefined : undefined,
+          specialInstructions: item.specialInstructions ?? undefined,
+          isGift: false,
+          giftMessage: item.giftMessage ?? undefined,
+          userId,
+        }).unwrap();
+
+        const normalized = normalizeCartItem(cartItem, cartId);
+        if (!normalized) return false;
+
+        setState((prev) => {
+          const existingIndex = prev.items.findIndex((entry) => {
+            if (normalized.menuItemId) return entry.menuItemId === normalized.menuItemId;
+            if (normalized.retailProductId) {
+              return entry.retailProductId === normalized.retailProductId;
+            }
+            return entry.id === normalized.id;
+          });
+
+          if (existingIndex >= 0) {
+            const nextItems = [...prev.items];
+            nextItems[existingIndex] = normalized;
+            return { ...prev, items: nextItems };
+          }
+
+          return { ...prev, items: [...prev.items, normalized] };
         });
 
-        if (!existing) {
-          const unitPrice = toDecimalString(item.unitPrice);
-          const totalPrice = toDecimalString(coerceNumber(unitPrice) * safeQuantity);
-          const itemKey = item.menuItemId ?? item.retailProductId ?? String(items.length + 1);
-
-          return [
-            ...items,
-            {
-              id: buildCartItemId(cartId, itemKey),
-              cartId,
-              menuItemId: item.menuItemId ?? null,
-              retailProductId: item.retailProductId ?? null,
-              quantity: safeQuantity,
-              unitPrice,
-              totalPrice,
-              notes: item.notes ?? null,
-              itemName: item.itemName ?? null,
-              itemImage: item.itemImage ?? null,
-              specialInstructions: item.specialInstructions ?? null,
-              isGift: false,
-              giftMessage: item.giftMessage ?? null,
-            },
-          ];
-        }
-
-        const nextQuantity = existing.quantity + safeQuantity;
-        const unitPriceValue = coerceNumber(existing.unitPrice);
-        const nextTotal = toDecimalString(unitPriceValue * nextQuantity);
-
-        return items.map((entry) =>
-          entry.id === existing.id
-            ? { ...entry, quantity: nextQuantity, totalPrice: nextTotal }
-            : entry
-        );
-      });
+        return true;
+      } catch (error) {
+        console.warn('Failed to add item to cart:', error);
+        return false;
+      }
     },
-    [cartId, storageKey, updateCart]
-  );
-
-  const updateItemQuantity = useCallback(
-    (menuItemId: string, quantity: number) => {
-      updateCart((items) => {
-        const nextQuantity = Math.max(0, Math.floor(quantity));
-        if (nextQuantity <= 0) {
-          return items.filter((entry) => entry.menuItemId !== menuItemId);
-        }
-
-        return items.map((entry) =>
-          entry.menuItemId === menuItemId
-            ? {
-                ...entry,
-                quantity: nextQuantity,
-                totalPrice: toDecimalString(coerceNumber(entry.unitPrice) * nextQuantity),
-              }
-            : entry
-        );
-      });
-    },
-    [updateCart]
+    [addToCartMutation, loadCart, state.cartId, userId]
   );
 
   const removeItem = useCallback(
-    (menuItemId: string) => {
-      updateCart((items) => items.filter((entry) => entry.menuItemId !== menuItemId));
+    async (menuItemId: string) => {
+      const target = state.items.find((entry) => entry.menuItemId === menuItemId);
+      if (!target) return;
+
+      try {
+        await deleteCartItemMutation(target.id).unwrap();
+        setState((prev) => ({
+          ...prev,
+          items: prev.items.filter((entry) => entry.id !== target.id),
+        }));
+      } catch (error) {
+        console.warn('Failed to remove cart item:', error);
+      }
     },
-    [updateCart]
+    [deleteCartItemMutation, state.items]
+  );
+
+  const updateItemQuantity = useCallback(
+    async (menuItemId: string, quantity: number) => {
+      const target = state.items.find((entry) => entry.menuItemId === menuItemId);
+      if (!target) return;
+
+      const nextQuantity = Math.max(0, Math.floor(quantity));
+      if (nextQuantity <= 0) {
+        await removeItem(menuItemId);
+        return;
+      }
+
+      const unitPriceValue = coerceNumber(target.unitPrice);
+      const nextTotal = coerceNumber(unitPriceValue * nextQuantity);
+
+      try {
+        const updated = await updateCartItemMutation({
+          id: target.id,
+          quantity: nextQuantity,
+          totalPrice: nextTotal,
+        }).unwrap();
+
+        const normalized = normalizeCartItem(updated, target.cartId);
+        if (!normalized) return;
+
+        setState((prev) => ({
+          ...prev,
+          items: prev.items.map((entry) => (entry.id === target.id ? normalized : entry)),
+        }));
+      } catch (error) {
+        console.warn('Failed to update cart item quantity:', error);
+      }
+    },
+    [removeItem, state.items, updateCartItemMutation]
   );
 
   const updateItemInstructions = useCallback(
-    (menuItemId: string, instructions: string) => {
-      updateCart((items) =>
-        items.map((entry) =>
-          entry.menuItemId === menuItemId ? { ...entry, specialInstructions: instructions } : entry
-        )
-      );
+    async (menuItemId: string, instructions: string) => {
+      const target = state.items.find((entry) => entry.menuItemId === menuItemId);
+      if (!target) return;
+
+      try {
+        const updated = await updateCartItemMutation({
+          id: target.id,
+          specialInstructions: instructions,
+        }).unwrap();
+
+        const normalized = normalizeCartItem(updated, target.cartId);
+        if (!normalized) return;
+
+        setState((prev) => ({
+          ...prev,
+          items: prev.items.map((entry) => (entry.id === target.id ? normalized : entry)),
+        }));
+      } catch (error) {
+        console.warn('Failed to update cart item instructions:', error);
+      }
     },
-    [updateCart]
+    [state.items, updateCartItemMutation]
   );
 
   const clearCart = useCallback(async () => {
-    if (!storageKey) return;
+    if (!state.cartId) return;
+
     try {
-      await AsyncStorage.removeItem(storageKey);
+      await clearCartMutation(state.cartId).unwrap();
     } catch (error) {
       console.warn('Failed to clear cart:', error);
     } finally {
-      setState({ items: [], isLoading: false });
+      setState((prev) => ({ ...prev, items: [], isLoading: false }));
     }
-  }, [storageKey]);
+  }, [clearCartMutation, state.cartId]);
 
   return {
+    cartId: state.cartId,
     items: state.items,
     isLoading: state.isLoading,
     addItem,

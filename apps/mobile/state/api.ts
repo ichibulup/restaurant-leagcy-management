@@ -9,7 +9,11 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
-import { MenuItemDataColumn } from '@/constants/interfaces';
+import { Cart, CartItem, MenuItemDataColumn, Order, PurchaseOrder } from '@/constants/interfaces';
+import { OrderQuery } from "@/schemas/order";
+import { build } from '@expo/plist/build/build';
+
+type CartWithItems = Cart & { items?: CartItem[] };
 
 // Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
@@ -18,8 +22,8 @@ const baseQueryWithAuth: BaseQueryFn<
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
-    // baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
-    baseUrl: "http://192.168.1.4:8080",
+    baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+    // baseUrl: process.env.EXPO_PUBLIC_API_SOCKET_URL,
     credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
@@ -60,6 +64,7 @@ export const api = createApi({
     'Address',
     'Restaurant',
     'Order',
+    'Cart',
     'Menu',
     'Category',
     'Recipe',
@@ -174,82 +179,6 @@ export const api = createApi({
       },
       invalidatesTags: ['Auth'],
     }),
-    // login: build.mutation<any, { identifier: string; password: string; remember_me?: boolean }>({
-    //   query: (data) => ({
-    //     url: "/auth/login",
-    //     method: "POST",
-    //     credentials: "include",
-    //     body: data,
-    //   }),
-    //   transformResponse: async (response: any) => {
-    //     try {
-    //       console.log('Login response:', response);
-    //       // Save access token to SecureStore for mobile (React Native)
-    //       const setCookieHeader = response.headers.get('set-cookie');
-    //       // Backend returns accessToken in JSON response for mobile apps
-    //       // if (response.authenticated) {
-    //       //   try {
-    //       //     await SecureStore.setItemAsync('access_token', response.accessToken);
-    //       //     if (response.refreshToken) {
-    //       //       await SecureStore.setItemAsync('refresh_token', response.refreshToken);
-    //       //     }
-    //       //     console.log('api.ts login: Saved tokens to SecureStore');
-    //       //   } catch (error) {
-    //       //     console.error('api.ts login: Failed to save tokens:', error);
-    //       //   }
-    //       // }
-    //       // return response;
-    //       if (setCookieHeader) {
-    //         console.log('📝 Received Set-Cookie header:', setCookieHeader);
-
-    //         // Parse cookies: "access_token=xxx; Path=/; HttpOnly, refresh_token=yyy; Path=/; HttpOnly"
-    //         const cookies = setCookieHeader.split(',').map((c: any) => c.trim());
-
-    //         for (const cookie of cookies) {
-    //           const [cookiePart] = cookie.split(';');
-    //           const [name, value] = cookiePart.split('=');
-
-    //           if (name === 'access_token' && value) {
-    //             await SecureStore.setItemAsync('access_token', value);
-    //             // console.log('✅ Saved access_token from cookie to SecureStore');
-    //             // setHasAccessToken(true);
-    //           } else if (name === 'refresh_token' && value) {
-    //             await SecureStore.setItemAsync('refresh_token', value);
-    //             // console.log('✅ Saved refresh_token from cookie to SecureStore');
-    //           }
-    //         }
-    //       }
-
-    //       const result = await response.json();
-
-    //       if (result.authenticated) {
-    //         // Set user state
-    //         // setUser(result.user);
-    //         // setLoading(false);
-    //         return { data: result, error: null };
-    //       }
-    //       return { data: null, error: { message: result.message || 'Login failed' } };
-    //     } catch (error: any) {
-    //       console.error('Login error:', error);
-    //       return { data: null, error: { message: error.message || 'Login failed' } };
-    //     }
-    //   },
-    //   async onQueryStarted(args, { dispatch, queryFulfilled }) {
-    //     try {
-    //       const { data } = await queryFulfilled;
-    //       // Giả sử server trả về { user, token } trong body JSON
-    //       if (data.token) {
-    //         await SecureStore.setItemAsync('access_token', data.token);
-    //         // Cập nhật trạng thái global nếu cần
-    //         // dispatch(authSlice.actions.setToken(data.token));
-    //       }
-    //     } catch (error) {
-    //       // Xử lý lỗi đăng nhập
-    //     }
-    //   },
-    //   invalidatesTags: ["Auth"],
-    // }),
-
     // Register
     register: build.mutation<
       any,
@@ -286,31 +215,6 @@ export const api = createApi({
         },
       }),
       invalidatesTags: ['Auth'],
-    }),
-
-    // Logout
-    logout: build.mutation<any, string>({
-      queryFn: async (args, _api, _extraOptions, _baseQuery) => {
-        try {
-          const baseUrl = 'http://192.168.1.191:8080';
-          await axios.post(
-            `${baseUrl}/auth/logout`,
-            {
-              accessToken: args,
-              scope: 'global',
-            },
-            {
-              withCredentials: true,
-            }
-          );
-        } catch (error: any) {
-          // Even if server fails, we continue to clear local tokens
-          console.error('Server logout failed, proceeding to local logout');
-        }
-
-        return { data: { ok: true } };
-      },
-      invalidatesTags: ['Auth', 'User'],
     }),
 
     // Get current user
@@ -463,20 +367,29 @@ export const api = createApi({
     // ============= ADDRESS =============
     getAddresses: build.query({
       query: (params) => ({
-        url: '/address',
+        url: '/user/address',
         params,
       }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ['Address'],
     }),
 
+    // getMyAddresses: build.query({
+    //   query: (params) => ({
+    //     url: 'address',
+    //     params,
+    //   }),
+    //   providesTags: ['Address'],
+    // }),
+
     getAddressById: build.query({
-      query: (id) => `/address/${id}`,
+      query: (id) => `/user/address/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Address', id }],
     }),
 
     createAddress: build.mutation({
       query: (data) => ({
-        url: '/address',
+        url: '/user/address',
         method: 'POST',
         body: data,
       }),
@@ -485,7 +398,7 @@ export const api = createApi({
 
     updateAddress: build.mutation({
       query: ({ id, ...data }) => ({
-        url: `/address/${id}`,
+        url: `/user/address/${id}`,
         method: 'PUT',
         body: data,
       }),
@@ -494,7 +407,7 @@ export const api = createApi({
 
     deleteAddress: build.mutation({
       query: (id) => ({
-        url: `/address/${id}`,
+        url: `/user/address/${id}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['Address'],
@@ -502,36 +415,70 @@ export const api = createApi({
 
     setDefaultAddress: build.mutation({
       query: (id) => ({
-        url: `/address/set-default/${id}`,
+        url: `/user/address/set-default/${id}`,
         method: 'PUT',
       }),
       invalidatesTags: ['Address'],
     }),
 
     getDefaultAddress: build.query({
-      query: (userId) => `/user/default-address/${userId}`,
+      query: (userId) => `/user/address/get-default/${userId}`,
       providesTags: ['Address'],
     }),
 
     // ============= ORDERS =============
-    getAllOrders: build.query({
-      query: () => '/orders',
+    getAllOrder: build.query({
+      query: () => '/order',
+      providesTags: ['Order'],
+      transformResponse: (response: any) => response?.data ?? response,
+    }),
+
+    getMyOrder: build.query({
+      query: (params) => ({
+        url: '/order',
+        method: 'GET',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ['Order'],
     }),
 
-    getMyOrders: build.query({
-      query: () => '/orders/my-orders',
-      providesTags: ['Order'],
-    }),
+    // getMyOrder: build.mutation<any, any>({
+    //   query: (data) => ({
+    //     url: '/order',
+    //     method: 'GET',
+    //     body: data,
+    //   }),
+    //   invalidatesTags: ['Order'],
+    // }),
 
     getOrderById: build.query({
-      query: (id) => `/orders/${id}`,
+      query: (id) => `/order/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Order', id }],
     }),
 
     createOrder: build.mutation({
       query: (data) => ({
-        url: '/orders',
+        url: '/order',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Order'],
+    }),
+
+    createOrderItem: build.mutation({
+      query: (data) => ({
+        url: '/order/item',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Order'],
+    }),
+
+    // ============= PAYMENTS =============
+    createPayment: build.mutation({
+      query: (data) => ({
+        url: '/payment',
         method: 'POST',
         body: data,
       }),
@@ -540,7 +487,7 @@ export const api = createApi({
 
     updateOrder: build.mutation({
       query: ({ id, ...data }) => ({
-        url: `/orders/${id}`,
+        url: `/order/${id}`,
         method: 'PUT',
         body: data,
       }),
@@ -549,7 +496,7 @@ export const api = createApi({
 
     updateOrderStatus: build.mutation({
       query: ({ id, status }) => ({
-        url: `/orders/${id}/status`,
+        url: `/order/${id}/status`,
         method: 'PATCH',
         body: { status },
       }),
@@ -558,25 +505,53 @@ export const api = createApi({
 
     deleteOrder: build.mutation({
       query: (id) => ({
-        url: `/orders/${id}`,
+        url: `/order/${id}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['Order'],
     }),
 
-    // ============= DELIVERY ORDERS =============
-    getDeliveryOrders: build.query({
-      query: () => '/orders/delivery/assigned',
+    // ============= DELIVERY =============
+    getDeliveryStaff: build.query({
+      query: (params) => ({
+        url: '/delivery/delivery-staff',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ['Delivery'],
     }),
 
-    updateDeliveryStatus: build.mutation({
-      query: ({ orderId, status, location }) => ({
-        url: `/orders/${orderId}/delivery-status`,
-        method: 'PATCH',
-        body: { status, location },
+    getDeliveries: build.query({
+      query: (params) => ({
+        url: '/delivery/deliveries',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Delivery'],
+    }),
+
+    getDeliveryById: build.query({
+      query: (id) => `/delivery/deliveries/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: 'Delivery', id }],
+    }),
+
+    createDelivery: build.mutation({
+      query: (data) => ({
+        url: '/delivery/deliveries',
+        method: 'POST',
+        body: data,
       }),
       invalidatesTags: ['Delivery', 'Order'],
+    }),
+
+    updateDelivery: build.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/delivery/deliveries/${id}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Delivery', id }, 'Delivery', 'Order'],
     }),
 
     // ============= MENU ITEMS =============
@@ -599,6 +574,130 @@ export const api = createApi({
       providesTags: ['Menu'],
     }),
 
+    // ============= MARKETPLACE / CARTS =============
+    getCarts: build.query<
+      CartWithItems[],
+      {
+        userId?: string;
+        restaurantId?: string;
+        hasItems?: boolean;
+        isExpired?: boolean;
+        page?: number;
+        limit?: number;
+        sortBy?: 'createdAt' | 'updatedAt' | 'lastActivity' | 'totalAmount';
+        sortOrder?: 'asc' | 'desc';
+      }
+    >({
+      query: (params) => {
+        const queryParts: string[] = [];
+        const addParam = (key: string, value: unknown) => {
+          if (value === undefined || value === null || value === '') return;
+          queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+        };
+
+        addParam('userId', params?.userId);
+        addParam('restaurantId', params?.restaurantId);
+        addParam('hasItems', params?.hasItems);
+        addParam('isExpired', params?.isExpired);
+        addParam('page', params?.page);
+        addParam('limit', params?.limit);
+        addParam('sortBy', params?.sortBy);
+        addParam('sortOrder', params?.sortOrder);
+
+        const queryString = queryParts.length ? `?${queryParts.join('&')}` : '';
+
+        return {
+          url: `/marketplace/cart${queryString}`,
+        };
+      },
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Cart'],
+    }),
+
+    getCartById: build.query<CartWithItems, string>({
+      query: (id) => `/marketplace/cart/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: 'Cart', id }],
+    }),
+
+    createCart: build.mutation<CartWithItems, { userId: string; restaurantId?: string | null }>({
+      query: (data) => ({
+        url: '/marketplace/cart',
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ['Cart'],
+    }),
+
+    addToCart: build.mutation<
+      CartItem,
+      {
+        cartId: string;
+        menuItemId?: string;
+        retailProductId?: string;
+        quantity: number;
+        unitPrice: number;
+        totalPrice: number;
+        notes?: string | null;
+        itemName?: string | null;
+        itemImage?: string | null;
+        specialInstructions?: string | null;
+        isGift?: boolean;
+        giftMessage?: string | null;
+        userId?: string;
+        restaurantId?: string;
+      }
+    >({
+      query: (data) => ({
+        url: '/marketplace/cart/item/add',
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ['Cart'],
+    }),
+
+    updateCartItem: build.mutation<
+      CartItem,
+      {
+        id: string;
+        quantity?: number;
+        unitPrice?: number;
+        totalPrice?: number;
+        notes?: string | null;
+        itemName?: string | null;
+        itemImage?: string | null;
+        specialInstructions?: string | null;
+        isGift?: boolean;
+        giftMessage?: string | null;
+      }
+    >({
+      query: ({ id, ...data }) => ({
+        url: `/marketplace/cart/item/${id}`,
+        method: 'PUT',
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Cart', id }, 'Cart'],
+    }),
+
+    deleteCartItem: build.mutation<{ message?: string }, string>({
+      query: (id) => ({
+        url: `/marketplace/cart/item/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Cart'],
+    }),
+
+    clearCart: build.mutation<{ message?: string }, string>({
+      query: (id) => ({
+        url: `/marketplace/cart/${id}/clear`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Cart'],
+    }),
+
     // ============= ORGANIZATIONS =============
     getOrganizationById: build.query({
       query: (id) => `/organization/${id}`,
@@ -607,34 +706,73 @@ export const api = createApi({
 
     // ============= RESTAURANTS =============
     getAllRestaurants: build.query({
-      query: () => '/restaurants',
+      query: () => '/restaurant',
       providesTags: ['Restaurant'],
     }),
 
     getRestaurantById: build.query({
-      query: (id) => `/restaurants/${id}`,
+      query: (id) => `/restaurant/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Restaurant', id }],
     }),
 
     // ============= RESERVATIONS =============
     getReservations: build.query({
-      query: () => '/reservations',
+      query: (params) => ({
+        url: '/restaurant/reservation',
+        params,
+      }),
       providesTags: ['Reservation'],
     }),
 
     getMyReservations: build.query({
-      query: () => '/reservations/my-reservations',
+      query: (params) => ({
+        url: '/restaurant/reservation',
+        params,
+      }),
       providesTags: ['Reservation'],
     }),
 
+    // getMyReservations: build.query({
+    //   query: () => '/reservations/my-reservations',
+    //   providesTags: ['Reservation'],
+    // }),
+
+    // ============= PURCHASE ORDERS =============
+    getPurchaseOrders: build.query<
+      PurchaseOrder[],
+      {
+        supplierId?: string;
+        restaurantId?: string;
+        createdById?: string;
+        status?: string;
+      } | void
+    >({
+      query: (params) => {
+        const queryParts: string[] = [];
+        const addParam = (key: string, value: unknown) => {
+          if (value === undefined || value === null || value === '') return;
+          queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+        };
+
+        addParam('supplierId', params?.supplierId);
+        addParam('restaurantId', params?.restaurantId);
+        addParam('createdById', params?.createdById);
+        addParam('status', params?.status);
+
+        const queryString = queryParts.length ? `?${queryParts.join('&')}` : '';
+        return `/purchase/order${queryString}`;
+      },
+      providesTags: ['Supply'],
+    }),
+
     getReservationById: build.query({
-      query: (id) => `/reservations/${id}`,
+      query: (id) => `/restaurant/reservation/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Reservation', id }],
     }),
 
     createReservation: build.mutation({
       query: (data) => ({
-        url: '/reservations',
+        url: '/restaurant/reservation',
         method: 'POST',
         body: data,
       }),
@@ -643,7 +781,7 @@ export const api = createApi({
 
     updateReservation: build.mutation({
       query: ({ id, ...data }) => ({
-        url: `/reservations/${id}`,
+        url: `/restaurant/reservation/${id}`,
         method: 'PUT',
         body: data,
       }),
@@ -652,8 +790,8 @@ export const api = createApi({
 
     updateReservationStatus: build.mutation({
       query: ({ id, status }) => ({
-        url: `/reservations/${id}/status`,
-        method: 'PATCH',
+        url: `/restaurant/reservation/${id}`,
+        method: 'PUT',
         body: { status },
       }),
       invalidatesTags: (_result, _error, { id }) => [{ type: 'Reservation', id }, 'Reservation'],
@@ -661,29 +799,31 @@ export const api = createApi({
 
     cancelReservation: build.mutation({
       query: (id) => ({
-        url: `/reservations/${id}/cancel`,
-        method: 'PATCH',
+        url: `/restaurant/reservation/${id}`,
+        method: 'PUT',
+        body: { status: 'cancelled' },
       }),
       invalidatesTags: (_result, _error, id) => [{ type: 'Reservation', id }, 'Reservation'],
     }),
 
     checkAvailability: build.mutation({
-      query: (data) => ({
-        url: '/reservations/check-availability',
-        method: 'POST',
-        body: data,
+      query: (params) => ({
+        url: '/restaurant/table/availability',
+        params,
       }),
     }),
 
     // ============= TABLES =============
     getAllTables: build.query({
-      query: () => '/tables',
+      query: () => '/restaurant/table',
       providesTags: ['Table'],
     }),
 
     getAvailableTables: build.query({
-      query: ({ date, time, partySize }) =>
-        `/tables/available?date=${date}&time=${time}&partySize=${partySize}`,
+      query: ({ restaurantId, date, partySize, durationHours }) => ({
+        url: '/restaurant/table/availability',
+        params: { restaurantId, date, partySize, durationHours },
+      }),
       providesTags: ['Table'],
     }),
 
@@ -705,7 +845,7 @@ export const {
   // Authentication API Hooks
   useLoginMutation,
   useRegisterMutation,
-  useLogoutMutation,
+  // useLogoutMutation,
   useGetMeQuery,
   useForgotPasswordMutation,
   useResetPasswordMutation,
@@ -726,6 +866,7 @@ export const {
 
   // Address
   useGetAddressesQuery,
+  // useGetMyAddressesQuery,
   useGetAddressByIdQuery,
   useCreateAddressMutation,
   useUpdateAddressMutation,
@@ -734,22 +875,39 @@ export const {
   useGetDefaultAddressQuery,
   
   // Orders
-  useGetAllOrdersQuery,
-  useGetMyOrdersQuery,
+  useGetAllOrderQuery,
+  useGetMyOrderQuery,
+  // useGetMyOrderMutation,
   useGetOrderByIdQuery,
   useCreateOrderMutation,
+  useCreateOrderItemMutation,
+  useCreatePaymentMutation,
   useUpdateOrderMutation,
   useUpdateOrderStatusMutation,
   useDeleteOrderMutation,
   
   // Delivery
-  useGetDeliveryOrdersQuery,
-  useUpdateDeliveryStatusMutation,
+  useGetDeliveryStaffQuery,
+  useGetDeliveriesQuery,
+  useGetDeliveryByIdQuery,
+  useCreateDeliveryMutation,
+  useUpdateDeliveryMutation,
   
   // Menu Items
   useGetAllMenuItemsQuery,
   useGetMenuItemByIdQuery,
   useSearchMenuItemsQuery,
+
+  // Carts
+  useGetCartsQuery,
+  useLazyGetCartsQuery,
+  useGetCartByIdQuery,
+  useLazyGetCartByIdQuery,
+  useCreateCartMutation,
+  useAddToCartMutation,
+  useUpdateCartItemMutation,
+  useDeleteCartItemMutation,
+  useClearCartMutation,
 
   // Organizations
   useGetOrganizationByIdQuery,
@@ -767,6 +925,9 @@ export const {
   useUpdateReservationStatusMutation,
   useCancelReservationMutation,
   useCheckAvailabilityMutation,
+
+  // Purchase Orders
+  useGetPurchaseOrdersQuery,
   
   // Tables
   useGetAllTablesQuery,

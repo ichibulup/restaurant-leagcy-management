@@ -6,7 +6,7 @@ import Image from "next/image"
 import { NavMain } from "@/components/dashboard/nav-main"
 import { NavProjects } from "@/components/dashboard/nav-projects"
 import { NavUser } from "@/components/dashboard/nav-user"
-// import { TeamSwitcher } from "@/app/(dashboard)/settings/components/team-switcher"
+import { TeamSwitcher } from "@/components/dashboard/team-switcher"
 import { type LucideIcon } from "lucide-react"
 import {
   Sidebar,
@@ -18,8 +18,8 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/element/sidebar"
-// import { appGlobal } from "@/constants/constants";
 import { AppSidebarProps } from "@/constants/interfaces"
+// import { appGlobal } from "@/constants/constants";
 
 export function AppSidebar({ sidebar, global, user, ...props }: AppSidebarProps) {
 // export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {

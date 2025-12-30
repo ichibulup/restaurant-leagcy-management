@@ -23,7 +23,7 @@ export default function CreateWarehouseIssuePage() {
       
       await createIssue(payload).unwrap()
       toast.success("Tạo phiếu xuất kho thành công")
-      router.push("/manager/inventory/issue")
+      router.push("/supplier/inventory/issue")
     } catch (error) {
       console.error("Failed to create issue:", error)
       toast.error("Có lỗi xảy ra khi tạo phiếu xuất kho")

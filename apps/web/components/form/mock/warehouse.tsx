@@ -247,7 +247,7 @@ export function CreatePurchaseOrderForm({
       orderDate: new Date(),
       totalAmount: 0,
       notes: '',
-      createdById: defaultUserId,
+      createdById: defaultUserId || undefined,
       items: [
         {
           inventoryItemId: '',
@@ -255,7 +255,7 @@ export function CreatePurchaseOrderForm({
           unitPrice: 0,
           totalPrice: 0,
           receivedQty: 0,
-          notes: null,
+          notes: '',
         },
       ],
     },
@@ -300,7 +300,7 @@ export function CreatePurchaseOrderForm({
       unitPrice: 0,
       totalPrice: 0,
       receivedQty: 0,
-      notes: null,
+      notes: '',
     });
   };
 
@@ -316,6 +316,11 @@ export function CreatePurchaseOrderForm({
   // Submit form
   const onSubmit = async (data: any) => {
     try {
+      if (!data.restaurantId) {
+        toast.error('Vui lòng chọn nhà hàng trước khi tạo đơn');
+        return;
+      }
+
       setIsSubmitting(true);
 
       // Format dữ liệu để gửi lên API
@@ -325,14 +330,15 @@ export function CreatePurchaseOrderForm({
         expectedDate: data.expectedDate ? data.expectedDate.toISOString() : undefined,
         receivedDate: data.receivedDate ? data.receivedDate.toISOString() : undefined,
         totalAmount: Number(data.totalAmount),
-        notes: data.notes || null,
+        notes: data.notes || undefined,
+        createdById: data.createdById || undefined,
         items: data.items.map((item: any) => ({
           inventoryItemId: item.inventoryItemId,
           quantity: Number(item.quantity),
           unitPrice: Number(item.unitPrice),
           totalPrice: Number(item.totalPrice),
           receivedQty: Number(item.receivedQty || 0),
-          notes: item.notes || null,
+          notes: item.notes || undefined,
         })),
       };
 

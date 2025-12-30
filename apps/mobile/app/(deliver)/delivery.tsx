@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, RefreshControl, ActivityIndicator, Pressable } from 'react-native';
+import { View, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
@@ -20,40 +20,64 @@ import {
   AlertCircle,
   Map
 } from 'lucide-react-native';
-import { useGetDeliveryOrdersQuery } from '@/state/api';
-import { EmptyState } from '@/components/empty-state';
+import { useGetDeliveriesQuery, useGetDeliveryStaffQuery } from '@/state/api';
 import { HeaderDrawer } from '@/components/layout/header';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { useUser } from '@/hooks/use-user';
+import {
+  Address,
+  Delivery,
+  DeliveryStatus,
+  Order,
+} from '@/constants/interfaces';
+import {
+  coerceNumber,
+  formatAddress,
+  formatCurrency,
+  formatDateTime,
+  getOrderCode,
+  getOrderId,
+} from '@/lib/utils/formatters';
+import {
+  getDeliveryStatusLabelStaff,
+  getDeliveryStatusPriority,
+  getDeliveryStatusVariant,
+  normalizeDeliveryStatus,
+} from '@/lib/utils/renderers';
 
-const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive'> = {
-  ASSIGNED: 'secondary',
-  PICKED_UP: 'default',
-  ON_THE_WAY: 'default',
-  DELIVERED: 'default',
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  ASSIGNED: 'Đã nhận',
-  PICKED_UP: 'Đã lấy hàng',
-  ON_THE_WAY: 'Đang giao',
-  DELIVERED: 'Đã giao',
+type DeliveryRecord = Partial<Delivery> & {
+  order?: (Partial<Order> & { address?: Address | null; customer?: { phoneNumber?: string | null } | null }) | null;
+  restaurant?: { name?: string | null; address?: string | null } | null;
 };
 
 export default function DeliveryDashboardScreen() {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
+  const { user } = useUser();
+  const userId = user?.id;
+
+  const { data: staffData } = useGetDeliveryStaffQuery(userId ? { userId } : undefined, {
+    skip: !userId,
+  });
+  const staffList = useMemo(() => {
+    const payload = staffData as { data?: any[] } | null;
+    return Array.isArray(payload?.data) ? payload?.data : [];
+  }, [staffData]);
+  const staffId = staffList[0]?.id ?? null;
 
   const { 
-    data: deliveryOrders = [], 
+    data: deliveryData, 
     isLoading, 
     error, 
     refetch 
-  } = {
-    data: [],
-    isLoading: false,
-    error: null,
-    refetch: async () => {},
-  };
-  // } = useGetDeliveryOrdersQuery();
+  } = useGetDeliveriesQuery(staffId ? { deliveryStaffId: staffId } : undefined, {
+    skip: !staffId,
+  });
+
+  const deliveryOrders = useMemo<DeliveryRecord[]>(() => {
+    const payload = deliveryData as { data?: DeliveryRecord[] } | null;
+    return Array.isArray(payload?.data) ? payload?.data : [];
+  }, [deliveryData]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -63,14 +87,15 @@ export default function DeliveryDashboardScreen() {
 
   // Calculate statistics
   const statistics = useMemo(() => {
-    const assigned = deliveryOrders.filter((o: any) => o.deliveryStatus === 'ASSIGNED').length;
-    const inProgress = deliveryOrders.filter((o: any) => 
-      ['PICKED_UP', 'ON_THE_WAY'].includes(o.deliveryStatus)
-    ).length;
-    const completed = deliveryOrders.filter((o: any) => o.deliveryStatus === 'DELIVERED').length;
+    const assigned = deliveryOrders.filter((o) => normalizeDeliveryStatus(o.status) === DeliveryStatus.assigned).length;
+    const inProgress = deliveryOrders.filter((o) => {
+      const status = normalizeDeliveryStatus(o.status);
+      return status === DeliveryStatus.pickedUp || status === DeliveryStatus.inTransit || status === DeliveryStatus.accepted;
+    }).length;
+    const completed = deliveryOrders.filter((o) => normalizeDeliveryStatus(o.status) === DeliveryStatus.delivered).length;
     const totalEarnings = deliveryOrders
-      .filter((o: any) => o.deliveryStatus === 'DELIVERED')
-      .reduce((sum: number, o: any) => sum + (o.order?.deliveryFee || 0), 0);
+      .filter((o) => normalizeDeliveryStatus(o.status) === DeliveryStatus.delivered)
+      .reduce((sum, o) => sum + coerceNumber(o.deliveryFee), 0);
 
     return { assigned, inProgress, completed, totalEarnings };
   }, [deliveryOrders]);
@@ -78,24 +103,21 @@ export default function DeliveryDashboardScreen() {
   // Active deliveries (ASSIGNED, PICKED_UP, ON_THE_WAY)
   const activeDeliveries = useMemo(() => {
     return deliveryOrders
-      .filter((o: any) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.deliveryStatus))
-      .sort((a: any, b: any) => {
-        const statusPriority: Record<string, number> = {
-          ON_THE_WAY: 1,
-          PICKED_UP: 2,
-          ASSIGNED: 3,
-        };
-        return statusPriority[a.deliveryStatus] - statusPriority[b.deliveryStatus];
+      .filter((o) => {
+        const status = normalizeDeliveryStatus(o.status);
+        return status === DeliveryStatus.assigned || status === DeliveryStatus.pickedUp || status === DeliveryStatus.inTransit || status === DeliveryStatus.accepted;
+      })
+      .sort((a, b) => {
+        const aStatus = normalizeDeliveryStatus(a.status) ?? DeliveryStatus.assigned;
+        const bStatus = normalizeDeliveryStatus(b.status) ?? DeliveryStatus.assigned;
+        return getDeliveryStatusPriority(aStatus) - getDeliveryStatusPriority(bStatus);
       });
   }, [deliveryOrders]);
 
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" />
-          <Text className="text-muted-foreground mt-4">Đang tải đơn giao hàng...</Text>
-        </View>
+        <Indicator text="Đang tải đơn giao hàng..." />
       </SafeAreaView>
     );
   }
@@ -188,33 +210,50 @@ export default function DeliveryDashboardScreen() {
             </CardHeader>
             <CardContent>
               {activeDeliveries.length === 0 ? (
-                <EmptyState
+                <Blank
                   icon={Package}
                   title="Không có đơn đang giao"
-                  description="Các đơn giao hàng mới sẽ xuất hiện ở đây"
+                  description="Các đơn giao hàng mới sẽ xuất hiện ở đây."
+                  className="py-8"
                 />
               ) : (
                 <View className="space-y-4">
-                  {activeDeliveries.map((delivery: any, index: number) => (
-                    <React.Fragment key={delivery.deliveryId}>
+                  {activeDeliveries.map((delivery, index) => {
+                    const status = normalizeDeliveryStatus(delivery.status) ?? DeliveryStatus.assigned;
+                    const order = delivery.order ?? null;
+                    const orderCode = getOrderCode(order ?? {}) || getOrderId(order ?? {}) || delivery.orderId;
+                    const assignedAtLabel = delivery.assignedAt
+                      ? formatDateTime({ date: delivery.assignedAt })
+                      : 'Chưa có thời gian';
+                    const addressLabel = formatAddress(order?.address ?? null);
+                    const deliveryFee = formatCurrency({ value: coerceNumber(delivery.deliveryFee) });
+                    const contactPhone =
+                      order?.address?.recipientPhone ||
+                      order?.customer?.phoneNumber ||
+                      '';
+
+                    return (
+                    <React.Fragment key={delivery.id ?? `${orderCode}-${index}`}>
                       <Pressable
-                        onPress={() =>
-                          router.push(`/(deliver)/orders/${delivery.order.orderId}` as any)
-                        }
+                        onPress={() => {
+                          if (order?.id) {
+                            router.push(`/(protected)/order/${order.id}` as any);
+                          }
+                        }}
                         className="active:opacity-70">
                         <View className="space-y-3">
                           {/* Header */}
                           <View className="flex-row items-start justify-between">
                             <View className="flex-1">
                               <Text className="text-base font-semibold">
-                                Đơn #{delivery.order.orderId}
+                                Đơn #{orderCode}
                               </Text>
                               <Text className="mt-1 text-xs text-muted-foreground">
-                                {new Date(delivery.assignedAt).toLocaleString('vi-VN')}
+                                {assignedAtLabel}
                               </Text>
                             </View>
-                            <Badge variant={STATUS_COLORS[delivery.deliveryStatus]}>
-                              <Text>{STATUS_LABELS[delivery.deliveryStatus]}</Text>
+                            <Badge variant={getDeliveryStatusVariant(status)}>
+                              <Text>{getDeliveryStatusLabelStaff(status)}</Text>
                             </Badge>
                           </View>
 
@@ -223,10 +262,10 @@ export default function DeliveryDashboardScreen() {
                             <MapPin size={16} className="mr-2 mt-0.5 text-muted-foreground" />
                             <View className="flex-1">
                               <Text className="text-sm font-medium">
-                                {delivery.order.restaurant?.name || 'Nhà hàng'}
+                                {delivery.restaurant?.name || 'Nhà hàng'}
                               </Text>
                               <Text className="mt-1 text-xs text-muted-foreground">
-                                {delivery.order.restaurant?.address || 'Địa chỉ không có'}
+                                {delivery.restaurant?.address || 'Địa chỉ không có'}
                               </Text>
                             </View>
                           </View>
@@ -237,52 +276,53 @@ export default function DeliveryDashboardScreen() {
                             <View className="flex-1">
                               <Text className="text-sm font-medium">Giao đến</Text>
                               <Text className="mt-1 text-xs text-muted-foreground">
-                                {delivery.order.deliveryAddress || 'Địa chỉ không có'}
+                                {addressLabel || 'Địa chỉ không có'}
                               </Text>
                             </View>
                           </View>
 
                           {/* Customer Phone */}
-                          {delivery.order.deliveryPhone && (
+                          {contactPhone ? (
                             <View className="flex-row items-center">
                               <Phone size={16} className="mr-2 text-primary" />
                               <Text className="text-sm text-primary">
-                                {delivery.order.deliveryPhone}
+                                {contactPhone}
                               </Text>
                             </View>
-                          )}
+                          ) : null}
 
                           {/* Delivery Fee */}
                           <View className="flex-row items-center justify-between pt-2">
                             <View className="flex-row items-center">
                               <Clock size={14} className="mr-1 text-muted-foreground" />
                               <Text className="text-xs text-muted-foreground">
-                                {delivery.estimatedDeliveryTime
-                                  ? `${delivery.estimatedDeliveryTime} phút`
+                                {delivery.estimatedTimeMin
+                                  ? `${delivery.estimatedTimeMin} phút`
                                   : 'Chưa ước tính'}
                               </Text>
                             </View>
                             <Text className="font-semibold text-primary">
-                              +{(delivery.order.deliveryFee || 0).toLocaleString('vi-VN')}₫
+                              {deliveryFee}
                             </Text>
                           </View>
 
                           {/* Action Button */}
                           <Button
-                            variant={delivery.deliveryStatus === 'ASSIGNED' ? 'default' : 'outline'}
+                            variant={status === DeliveryStatus.assigned ? 'default' : 'outline'}
                             size="sm"
                             className="w-full">
                             <Text>
-                              {delivery.deliveryStatus === 'ASSIGNED' && 'Bắt đầu lấy hàng'}
-                              {delivery.deliveryStatus === 'PICKED_UP' && 'Đang giao hàng'}
-                              {delivery.deliveryStatus === 'ON_THE_WAY' && 'Hoàn tất giao hàng'}
+                              {status === DeliveryStatus.assigned && 'Chờ nhận đơn'}
+                              {status === DeliveryStatus.accepted && 'Đã nhận đơn'}
+                              {status === DeliveryStatus.pickedUp && 'Đã lấy hàng'}
+                              {status === DeliveryStatus.inTransit && 'Đang giao hàng'}
                             </Text>
                           </Button>
                         </View>
                       </Pressable>
                       {index < activeDeliveries.length - 1 && <Separator className="my-4" />}
                     </React.Fragment>
-                  ))}
+                  )})}
                 </View>
               )}
             </CardContent>

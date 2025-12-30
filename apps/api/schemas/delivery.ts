@@ -156,6 +156,7 @@ export const UpdateDeliverySchema = z.object({
   actualArrival: z.date().optional(),
   customerNotifiedAt: z.date().optional(),
   staffNotifiedAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 });
 
 // Delivery Query schema

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { GalleryVerticalEnd } from "lucide-react";
 import { useAuthContext } from "@/hooks/use-auth-context";
+import { useUser } from "@/hooks/use-user";
 import "./page.css";
 
 export default function AuthLayout({
@@ -16,7 +17,8 @@ export default function AuthLayout({
   const [layout] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading } = useAuthContext();
+  const { isLoading } = useAuthContext();
+  const { user } = useUser()
 
   // Redirect authenticated users away from auth pages
   useEffect(() => {

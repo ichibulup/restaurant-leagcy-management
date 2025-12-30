@@ -3,7 +3,8 @@ import { Link, Stack, useRouter } from "expo-router";
 import { Text } from "@/components/ui/text";
 import { Card, CardContent } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
-import { ArrowLeft, SquarePen, Settings, Check, X } from "lucide-react-native";
+import { ArrowLeft, SquarePen, Settings, Check, X, Bell } from "lucide-react-native";
+import { Blank } from '@/components/layout/indicator';
 import { useState } from "react";
 import {
   Notification,
@@ -12,23 +13,7 @@ import {
   NotificationType,
 } from "@/constants/interfaces";
 import { formatDateTime } from "@/lib/utils/formatters";
-
-const getNotificationIcon = (type: NotificationType) => {
-  switch (type) {
-    case NotificationType.reservationConfirmed:
-      return "✅";
-    case NotificationType.promotionCreated:
-      return "🎉";
-    case NotificationType.orderReady:
-      return "🍜";
-    case NotificationType.newReview:
-      return "⭐";
-    case NotificationType.orderPaymentSuccess:
-      return "🏆";
-    default:
-      return "🔔";
-  }
-};
+import { getNotificationIcon } from "@/lib/utils/renderers";
 
 export default function Notifications() {
   const router = useRouter();
@@ -240,17 +225,12 @@ export default function Notifications() {
               </TouchableOpacity>
             ))
           ) : (
-            <Card className="border-0 shadow-sm bg-card/50 backdrop-blur-sm">
-              <CardContent className="p-8 items-center">
-                <Text className="text-4xl mb-3">🔔</Text>
-                <Text className="text-lg font-semibold text-foreground mb-2">
-                  Không có thông báo
-                </Text>
-                <Text className="text-sm text-muted-foreground text-center">
-                  Tất cả thông báo sẽ xuất hiện ở đây
-                </Text>
-              </CardContent>
-            </Card>
+            <Blank
+              icon={Bell}
+              title="Không có thông báo"
+              description="Tất cả thông báo sẽ xuất hiện ở đây."
+              className="py-10"
+            />
           )}
         </View>
 

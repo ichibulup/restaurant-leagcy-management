@@ -91,11 +91,9 @@ import {
   TrendingUp,
   ShoppingCart,
   Copy,
-  Warehouse,
   ArrowRightLeft,
   ArrowDownToLine,
   ArrowUpFromLine,
-  History,
 } from "lucide-react"
 import { toast } from 'sonner'
 import { formatCurrency } from "@/lib/utils/formatters"
@@ -143,14 +141,6 @@ export default function InventoryDashboardPage() {
 
   const modules = [
     {
-      title: "Kho hàng",
-      description: "Quản lý danh sách kho, vị trí và sức chứa",
-      icon: Warehouse,
-      href: "/manager/inventory/warehouse",
-      color: "text-blue-500",
-      bgColor: "bg-blue-50"
-    },
-    {
       title: "Nhập kho",
       description: "Tạo và quản lý phiếu nhập kho từ nhà cung cấp",
       icon: ArrowDownToLine,
@@ -175,10 +165,10 @@ export default function InventoryDashboardPage() {
       bgColor: "bg-purple-50"
     },
     {
-      title: "Kiểm kê",
-      description: "Thực hiện kiểm kê và điều chỉnh tồn kho",
-      icon: History,
-      href: "/manager/inventory/audit",
+      title: "Cân bằng kho",
+      description: "Theo dõi tồn kho cuối ngày",
+      icon: Scale,
+      href: "/manager/inventory/balance",
       color: "text-indigo-500",
       bgColor: "bg-indigo-50"
     },
@@ -197,7 +187,7 @@ export default function InventoryDashboardPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Tổng quan kho</h1>
         <p className="text-muted-foreground">
-          Theo dõi và quản lý hoạt động kho hàng
+          Theo dõi báo cáo kho hàng
         </p>
       </div>
 

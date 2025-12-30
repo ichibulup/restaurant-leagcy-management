@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 
 
 export const metadata: Metadata = {
-  title: "Restaurant Chain Management System",
+  title: "Gorthenburg", // Restaurant Chain Management System
   description: "Hệ thống quản lý chuỗi nhà hàng đa nền tảng",
 };
 

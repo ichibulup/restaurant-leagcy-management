@@ -69,9 +69,10 @@ import {
   Heart
 } from "lucide-react";
 import { useAuthContext } from "@/hooks/use-auth-context"
+import { useUser } from "@/hooks/use-user";
 
 export function Navbar() {
-  const { user } = useAuthContext();
+  const { user } = useUser();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
   const [openSearch, setOpenSearch] = useState(false);
@@ -330,13 +331,11 @@ export function Navbar() {
                       className="h-9 w-9 p-0 cursor-pointer"
                     >
                       <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage src={user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? undefined} alt={`${user?.user_metadata?.name}`} />
+                        <AvatarImage src={user?.avatarUrl ?? user?.imageUrl ?? undefined} alt={`${user?.fullName}`} />
                         {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
                         <AvatarFallback className="rounded-md" suppressHydrationWarning>
-                          {(
-                            user?.user_metadata?.first_name?.charAt(0) ?? "U"
-                          ).toUpperCase()}
-                          {(user?.user_metadata?.last_name?.charAt(0) ?? "A").toUpperCase()}
+                          {(user?.firstName?.charAt(0) ?? "U").toUpperCase()}
+                          {(user?.lastName?.charAt(0) ?? "A").toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                     </Button>

@@ -143,17 +143,26 @@ export const PurchaseOrderSchema = z.object({
   restaurantId: z.string().uuid(),
   orderNumber: z.string(),
   status: PurchaseOrderStatus,
-  orderDate: z.date(),
-  expectedDate: z.date().nullable(),
-  receivedDate: z.date().nullable(),
+  orderDate: z.coerce.date(),
+  expectedDate: z.coerce.date().nullable(),
+  receivedDate: z.coerce.date().nullable(),
   totalAmount: z.number().min(0),
   notes: z.string().nullable(),
   createdById: z.string().uuid(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
-  deletedAt: z.date().nullable(),
+  deletedAt: z.coerce.date().nullable(),
+});
+
+const PurchaseOrderItemInputSchema = z.object({
+  inventoryItemId: z.string().uuid(),
+  quantity: z.number().positive('Quantity must be positive'),
+  unitPrice: z.number().min(0, 'Unit price cannot be negative'),
+  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
+  receivedQty: z.number().min(0, 'Received quantity cannot be negative').default(0),
+  notes: z.string().max(500, 'Notes too long').optional(),
 });
 
 // Create PurchaseOrder schema
@@ -162,20 +171,21 @@ export const CreatePurchaseOrderSchema = z.object({
   restaurantId: z.string().uuid(),
   orderNumber: z.string().min(1, 'Order number is required').max(50, 'Order number too long'),
   status: PurchaseOrderStatus.default('draft'),
-  orderDate: z.date(),
-  expectedDate: z.date().optional(),
-  receivedDate: z.date().optional(),
+  orderDate: z.coerce.date(),
+  expectedDate: z.coerce.date().optional(),
+  receivedDate: z.coerce.date().optional(),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
   notes: z.string().max(1000, 'Notes too long').optional(),
-  createdById: z.string().uuid(),
+  createdById: z.string().uuid().optional(),
+  items: z.array(PurchaseOrderItemInputSchema).min(1, 'At least one item is required').optional(),
 });
 
 // Update PurchaseOrder schema
 export const UpdatePurchaseOrderSchema = z.object({
   status: PurchaseOrderStatus.optional(),
-  orderDate: z.date().optional(),
-  expectedDate: z.date().optional(),
-  receivedDate: z.date().optional(),
+  orderDate: z.coerce.date().optional(),
+  expectedDate: z.coerce.date().optional(),
+  receivedDate: z.coerce.date().optional(),
   totalAmount: z.number().min(0, 'Total amount cannot be negative').optional(),
   notes: z.string().max(1000, 'Notes too long').optional(),
 });
@@ -185,8 +195,8 @@ export const PurchaseOrderQuerySchema = z.object({
   supplierId: z.string().uuid().optional(),
   restaurantId: z.string().uuid().optional(),
   status: PurchaseOrderStatus.optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   createdById: z.string().uuid().optional(),
   search: z.string().optional(),
   page: z.number().int().min(1).default(1),

@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -9,15 +9,19 @@ import { Card } from '@/components/ui/card';
 import { Settings, Star } from 'lucide-react-native';
 import { SignOutElement } from '@/components/form/auth/sign-out-button';
 import { AvatarUser } from '@/components/element/avatar';
-import { ButtonClear, ButtonReset, ButtonSync } from '@/components/auth-old/clear';
+import { ButtonCheckout, ButtonClear, ButtonReset, ButtonSync } from '@/components/auth-old/clear';
+import { useUser } from '@/hooks/use-user';
 
 export function DrawerContent({ children }: { children: ReactNode }) {
+  const { user } = useUser();
+  const router = useRouter();
   return (
     <>
       <ScrollView className="bg-background px-4 pb-4 pt-16">
         <View className="mb-4 flex items-center">
           <Card className="w-full items-start bg-muted p-0">
             <AvatarUser
+              user={user}
               // className="pt-[136px]"
               type="edit"
               outline="border-muted"
@@ -30,6 +34,7 @@ export function DrawerContent({ children }: { children: ReactNode }) {
         <ButtonReset/>
         <ButtonSync/>
         <SignOutElement />
+        <Button onPress={() => router.push("/(customer)/cart")}></Button>
       </ScrollView>
     </>
   );
@@ -104,6 +109,13 @@ export function DrawerMainContent() {
           variant="default"
           className="mb-4">
           <Text>Tracking</Text>
+        </Button>
+        <Button
+          onPress={() => router.push('/(protected)/payment')}
+          // size="icon"
+          variant="default"
+          className="mb-4">
+          <Text>Pay</Text>
         </Button>
       </DrawerContent>
     </>

@@ -17,42 +17,17 @@ import {
 import { LogOut, } from 'lucide-react-native';
 import { supabase } from "@/lib/supabase"
 import axios from 'axios';
+import { callback } from '@/services/auth';
 
 export function SignOutElement() {
 	const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
 	const logout = async () => {
-		// try {
-		// 	setIsLoading(true)
-		// 	const { error } = await supabase.auth.signOut()
-		// 	if (error) {
-		// 		console.error('Error signing out:', error)
-		// 	} else {
-		// 		router.replace('/(auth)/sign-in')
-		// 	}
-		// } catch (error) {
-		// 	console.error('Error during sign out:', error)
-		// } finally {
-		// 	setIsLoading(false)
-		// }
-
-		// await supabase.auth.signOut()
-    // // router.replace('/')
-    // router.replace('/(auth)/sign-in')
-		// try {
-		// 	await axios.post('/api/auth/demo', {}, {
-		// 		withCredentials: true,
-		// 	});
-		// 	console.log('✅ User synced to backend');
-		// } catch (error) {
-		// 	console.error('❌ Failed to sync user:', error);
-		// }
-
 		setIsLoading(true)
 
-    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
-    const apiUrl = process.env.EXPO_PUBLIC_CALLBACK_URL;
+    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL;
+    const apiUrl = process.env.EXPO_PUBLIC_API_CALLBACK_URL;
 
     try {
       // Get current session before signing out
@@ -60,17 +35,7 @@ export function SignOutElement() {
       
       // Optionally sync logout to backend if session exists
       if (session?.access_token) {
-        try {
-          await axios.post(`${apiUrl}/api/auth/demo`, {}, {
-            headers: {
-              'Authorization': `Bearer ${session.access_token}`,
-            },
-            withCredentials: true,
-          })
-          console.log('✅ Logout synced to backend')
-        } catch (error) {
-          console.error('❌ Failed to sync logout:', error)
-        }
+        await callback(session)
       }
 
       // Sign out from Supabase
@@ -125,7 +90,7 @@ export function SignOutElement() {
 
 	return (
 		<>
-			<AlertDialog className="pb-8">
+			<AlertDialog className="">
 				<AlertDialogTrigger asChild>
 					<Button
 						// onPress={handleSignOut}
@@ -143,7 +108,7 @@ export function SignOutElement() {
 						</Text>
 					</Button>
 				</AlertDialogTrigger>
-				<AlertDialogContent className="">
+				<AlertDialogContent className="min-w-full">
 					<AlertDialogHeader>
 						<AlertDialogTitle>Đăng xuất?</AlertDialogTitle>
 						<AlertDialogDescription>

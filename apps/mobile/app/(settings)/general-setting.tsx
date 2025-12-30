@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Switch } from '@/components/ui/switch';
 import { HeaderStack } from '@/components/layout/header';
-import { SettingAction } from '@/lib/utils/renderers';
+import { SettingAction } from '@/components/element/flat-scroll';
 // import { useAuthContext } from '@/components/providers/auth';
 import {
   ArrowLeft,

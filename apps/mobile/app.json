@@ -24,7 +24,9 @@
         "googleMapsApiKey": "EXPO_PUBLIC_GOOGLE_MAP_API_KEY"
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": ["vi"]
       }
     },
     "android": {

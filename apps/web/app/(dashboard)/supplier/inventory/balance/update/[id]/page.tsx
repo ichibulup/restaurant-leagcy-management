@@ -22,7 +22,7 @@ export default function UpdateInventoryBalancePage() {
     try {
       await updateBalance({ id, data: values }).unwrap()
       toast.success("Cập nhật cân bằng kho thành công")
-      router.push("/manager/inventory/balance")
+      router.push("/supplier/inventory/balance")
     } catch (error) {
       console.error("Failed to update balance:", error)
       toast.error("Có lỗi xảy ra khi cập nhật cân bằng kho")

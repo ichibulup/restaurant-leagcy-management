@@ -1,7 +1,5 @@
 "use client"
 
-import React, { useState } from "react"
-import { useRouter } from "next/navigation"
 import { ColumnDef } from "@tanstack/react-table"
 import {
   Card,
@@ -10,60 +8,21 @@ import {
   CardHeader,
   CardTitle
 } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
 import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
 import { WarehouseIssue, WarehouseIssueStatus, WarehouseIssuePurpose } from "@/constants/interfaces"
-import { useGetWarehouseIssuesQuery, useDeleteWarehouseIssueMutation } from "@/state/api"
+import { useGetWarehouseIssuesQuery } from "@/state/api"
 import {
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  MoreHorizontal,
   FileText,
   Calendar,
 } from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { format } from "date-fns"
-import { toast } from "sonner"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 
 export default function WarehouseIssueListPage() {
-  const router = useRouter()
-  const { data: issues = [], isLoading, refetch } = useGetWarehouseIssuesQuery()
-  const [deleteIssue, { isLoading: isDeleting }] = useDeleteWarehouseIssueMutation()
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteIssue(id).unwrap()
-      toast.success("Xóa phiếu xuất thành công")
-      setDeletingId(null)
-      refetch()
-    } catch (error) {
-      console.error("Failed to delete issue:", error)
-      toast.error("Có lỗi xảy ra khi xóa phiếu xuất")
-    }
-  }
+  const { data: issues = [], isLoading } = useGetWarehouseIssuesQuery()
 
   const getStatusBadge = (status: WarehouseIssueStatus) => {
     switch (status) {
@@ -139,40 +98,6 @@ export default function WarehouseIssueListPage() {
       header: "Trạng thái",
       cell: ({ row }) => getStatusBadge(row.original.status),
     },
-    {
-      id: "actions",
-      cell: ({ row }) => {
-        const issue = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/issue/update/${issue.id}`)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/issue/${issue.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeletingId(issue.id)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Xóa
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
-    },
   ]
 
   return (
@@ -181,13 +106,9 @@ export default function WarehouseIssueListPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Phiếu xuất kho</h1>
           <p className="text-muted-foreground">
-            Quản lý các phiếu xuất hàng cho bếp hoặc mục đích khác
+            Xem các phiếu xuất kho đã tạo
           </p>
         </div>
-        <Button onClick={() => router.push("/manager/inventory/issue/create")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Tạo phiếu xuất
-        </Button>
       </div>
 
       <Card>
@@ -209,26 +130,6 @@ export default function WarehouseIssueListPage() {
           />
         </CardContent>
       </Card>
-
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Hành động này không thể hoàn tác. Phiếu xuất này sẽ bị xóa vĩnh viễn khỏi hệ thống.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deletingId && handleDelete(deletingId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

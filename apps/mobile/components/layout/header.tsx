@@ -1,11 +1,11 @@
 import React, { ReactNode } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { View, StatusBar } from 'react-native';
 import { DrawerActions, useNavigation } from '@react-navigation/native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { LucideIcon, Menu, Search } from "lucide-react-native";
+import { ArrowLeft, LucideIcon, Menu, Search } from "lucide-react-native";
 import { cn } from '@/lib/utils';
 
 interface HeaderDrawerProps {
@@ -280,6 +280,81 @@ export function HeaderStack({
     />
   );
 }
+
+interface HeaderBackProps {
+  title?: string;
+  showBorder?: boolean;
+  backgroundColor?: string;
+  icon?: LucideIcon;
+  action?: () => void;
+}
+
+export function HeaderBack({
+  title,
+  // position = 'left',
+  showBorder = true,
+  backgroundColor = 'bg-background',
+  // iconToggle = Menu,
+  icon,
+  action,
+  // children,
+}: HeaderBackProps) {
+  const router = useRouter();
+
+  return (
+    <Stack.Screen
+      options={{
+        headerShown: true,
+        header: () => (
+          <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
+            <View className="flex-row items-center gap-3">
+              <Button
+                onPress={() => router.back()}
+                size="icon"
+                variant="ghost"
+                className="rounded-full p-4">
+                <Icon
+                  as={ArrowLeft}
+                  size={24}
+                  // className="size-6"
+                />
+              </Button>
+
+              {title ? (
+                <View className="flex-1 items-center justify-center">
+                  <Text className="text-xl font-semibold text-foreground">{title}</Text>
+                </View>
+              ) : (
+                <View className="flex-1" />
+              )}
+              {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
+              {/*{children}*/}
+              {/*</View>*/}
+
+              {icon && action ? (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  // disabled
+                  onPress={action}
+                  className="rounded-full p-4"
+                >
+                  <Icon as={icon} size={24}/>
+                </Button>
+              ) : (
+                <Button size="icon" variant="ghost" disabled className="rounded-full p-4"></Button>
+              )}
+            </View>
+          </View>
+        ),
+      }}
+    />
+  );
+}
+
+
+
+
 
 interface HeaderAction {
   icon?: LucideIcon;

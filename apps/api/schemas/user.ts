@@ -537,12 +537,12 @@ export const CreateAddressSchema = z.object({
     .max(100, 'District name too long'),
   city: z.string().min(1, 'City is required').max(100, 'City name too long'),
   country: z.string().max(100, 'Country name too long').default('Vietnam'),
-  lat: z
+  latitude: z
     .number()
     .min(-90, 'Latitude must be between -90 and 90')
     .max(90, 'Latitude must be between -90 and 90')
     .optional(),
-  lng: z
+  longitude: z
     .number()
     .min(-180, 'Longitude must be between -180 and 180')
     .max(180, 'Longitude must be between -180 and 180')
@@ -586,12 +586,12 @@ export const UpdateAddressSchema = z.object({
     .optional(),
   city: z.string().min(1, 'City is required').max(100, 'City name too long').optional(),
   country: z.string().max(100, 'Country name too long').optional(),
-  lat: z
+  latitude: z
     .number()
     .min(-90, 'Latitude must be between -90 and 90')
     .max(90, 'Latitude must be between -90 and 90')
     .optional(),
-  lng: z
+  longitude: z
     .number()
     .min(-180, 'Longitude must be between -180 and 180')
     .max(180, 'Longitude must be between -180 and 180')

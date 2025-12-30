@@ -1,21 +1,27 @@
 import React from 'react';
-import { View, Alert } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft } from 'lucide-react-native';
-import { AddressForm } from '@/components/form/address-form';
-import { useCreateAddressMutation, useGetMeQuery } from '@/state/api';
+import { AddressForm, AddressFormValues } from '@/components/form/mock/user';
+import { useCreateAddressMutation } from '@/state/api';
+import { useUser } from '@/hooks/use-user';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 
 export default function CreateAddress() {
   const router = useRouter();
-  const { data: user } = useGetMeQuery();
+  const { user } = useUser();
   const [createAddress, { isLoading }] = useCreateAddressMutation();
+  const alertDialog = useAlertDialog();
 
-  const handleSubmit = async (data: any) => {
+  const handleSubmit = async (data: AddressFormValues) => {
     if (!user?.id) {
-      Alert.alert('Lỗi', 'Không tìm thấy thông tin người dùng');
+      alertDialog.showAlert({
+        title: 'Lỗi',
+        description: 'Không tìm thấy thông tin người dùng',
+      });
       return;
     }
 
@@ -24,12 +30,20 @@ export default function CreateAddress() {
       router.back();
     } catch (error) {
       console.error('Failed to create address:', error);
-      Alert.alert('Lỗi', 'Không thể tạo địa chỉ mới');
+      alertDialog.showAlert({
+        title: 'Lỗi',
+        description: 'Không thể tạo địa chỉ mới',
+      });
     }
   };
 
   return (
     <View className="flex-1 bg-background">
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       <View className="pt-16 pb-4 px-4 border-b border-border bg-background">
         <View className="flex-row items-center gap-3">
           <Button

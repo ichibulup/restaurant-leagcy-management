@@ -30,7 +30,6 @@ import {
   XCircle,
   AlertTriangle,
   DollarSign,
-  Eye
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -214,10 +213,6 @@ export default function IngredientListPage() {
               <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/update/${item.id}`)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/manager/inventory/ingredient/${item.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
-                Xem chi tiết
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

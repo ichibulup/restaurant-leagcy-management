@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   ScrollView,
   View,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -19,6 +18,7 @@ import { ArrowLeft, EllipsisVertical } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { updateProfileSchema } from '@/schemas/user';
+import { Indicator } from '@/components/layout/indicator';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -205,15 +205,6 @@ export default function InformationSetting() {
       });
     }
   }
-
-  // if (isInitializing) {
-  //   return (
-  //     <View className="flex-1 justify-center items-center">
-  //       <ActivityIndicator size="large" />
-  //       <Text className="mt-4 text-muted-foreground">Đang tải thông tin...</Text>
-  //     </View>
-  //   );
-  // }
 
   return (
     <>
@@ -566,7 +557,7 @@ export default function InformationSetting() {
             onPress={handleSubmit(onSubmit)}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="white" />
+              <Indicator size="small" color="white" inline />
             ) : (
               <Text>Lưu thay đổi</Text>
             )}

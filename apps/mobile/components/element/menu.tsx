@@ -1,29 +1,114 @@
 // import { Image } from 'expo-image';
 import React from 'react';
 import { Image, View, TouchableOpacity, Pressable } from 'react-native';
-import { useRouter } from 'expo-router'
+import { useRouter } from 'expo-router';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
+import { Separator } from '@/components/ui/separator';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Star, Heart, ShoppingCart, Utensils, Clock, Flame } from 'lucide-react-native';
+  Star,
+  Minus,
+  Plus,
+  Trash2,
+  ShoppingCart,
+  Clock,
+  Flame,
+} from 'lucide-react-native';
 import { MenuItemDataColumn } from '@/constants/interfaces';
 import { formatCurrency } from '@/lib/utils/formatters';
 import { cn } from '@/lib/utils';
+import type { CartItem } from '@/constants/interfaces';
 
 interface MenuItemCardProps {
-  item: MenuItemDataColumn
-  onSelectItem: (item: MenuItemDataColumn) => void
-  selectedItem: MenuItemDataColumn | null
+  item: MenuItemDataColumn;
+  onSelectItem: (item: MenuItemDataColumn) => void;
+  selectedItem: MenuItemDataColumn | null;
+}
+
+interface CartItemCardProps {
+  item: CartItem;
+  checked: boolean;
+  onToggle: () => void;
+  onIncrease: () => void;
+  onDecrease: () => void;
+  onRemove: () => void;
+};
+
+const coerceNumber = (value: unknown) => {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+};
+
+export function CartItemCard({
+  item,
+  checked,
+  onToggle,
+  onIncrease,
+  onDecrease,
+  onRemove,
+}: CartItemCardProps) {
+  const unitPriceValue = coerceNumber(item.unitPrice);
+  const totalPriceValue = unitPriceValue * item.quantity;
+
+  return (
+    <View className="flex-row items-center gap-4">
+      <View className="">
+        <Checkbox checked={checked} onCheckedChange={onToggle} />
+      </View>
+      {/*<Image*/}
+      {/*  source={item.itemImage ? { uri: item.itemImage } : require('@/public/avatar/shadcn.jpg')}*/}
+      {/*  className="mr-3 h-20 w-20 rounded-md"*/}
+      {/*/>*/}
+      <View className="h-12 w-12 overflow-hidden rounded-md bg-muted">
+        <Image
+          source={{
+            uri: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+          }}
+          className="h-full w-full"
+        />
+      </View>
+      <View className="flex-1">
+        <Text className="mb-1 font-medium">{item.itemName || 'Món ăn'}</Text>
+        <View className="flex-row justify-between">
+          <Text className="text-sm text-muted-foreground">
+            {unitPriceValue.toLocaleString('vi-VN')}₫
+          </Text>
+
+          <View className="flex-row items-center rounded-sm border border-border">
+            <Pressable onPress={onDecrease} className="px-1 border-r border-border">
+              <Icon as={Minus} size={12} />
+            </Pressable>
+            <Text className="w-8 text-center text-xs font-semibold">{item.quantity}</Text>
+            <Pressable onPress={onIncrease} className="px-1 border-l border-border">
+              <Icon as={Plus} size={12} />
+            </Pressable>
+          </View>
+        </View>
+        {/*{note && (*/}
+        {/*  <Text className="mt-1 text-xs italic text-muted-foreground">Ghi chú: {String(note)}</Text>*/}
+        {/*)}*/}
+        {item.specialInstructions && (
+          <Text className="mb-2 text-xs text-muted-foreground">{item.specialInstructions}</Text>
+        )}
+      </View>
+      <View className="items-end gap-2">
+        <View className="flex-row items-center">
+          <Pressable onPress={onRemove}>
+            <Icon as={Trash2} size={16} className="text-destructive" />
+          </Pressable>
+        </View>
+        <Text className="font-semibold">{totalPriceValue.toLocaleString('vi-VN')}₫</Text>
+      </View>
+    </View>
+  );
 }
 
 export function MenuItemCard({ item, onSelectItem }: MenuItemCardProps) {
@@ -31,15 +116,15 @@ export function MenuItemCard({ item, onSelectItem }: MenuItemCardProps) {
   const priceValue = typeof item.price === 'string' ? parseFloat(item.price) : Number(item.price);
 
   return (
-    <Card className="flex-1 gap-2 overflow-hidden border-none bg-card pb-2 pt-0">
-      {/* Image Section */}
-      <Pressable onPress={() => router.push(`/(shared)/menu-item/${item.id}`)}>
+    <Pressable onPress={() => router.push(`/(shared)/menu-item/${item.id}`)}>
+      <Card className="flex-1 gap-2 overflow-hidden pb-2 pt-0">
+        {/* Image Section */}
         <CardHeader className="relative aspect-[4/3] w-full overflow-hidden bg-muted p-0">
           {item.imageUrl ? (
             <Image source={{ uri: item.imageUrl }} className="h-full w-full object-cover" />
           ) : (
             <Image
-              source={require('../../public/element/1.png')}
+              source={require('../../public/element/2.png')}
               className="h-full w-full object-cover"
             />
           )}
@@ -60,9 +145,9 @@ export function MenuItemCard({ item, onSelectItem }: MenuItemCardProps) {
           </View>
 
           {/* Nút Heart nhỏ góc phải giống Web */}
-          <TouchableOpacity className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full bg-white/80 shadow-sm backdrop-blur-md">
-            <Heart size={12} />
-          </TouchableOpacity>
+          {/*<TouchableOpacity className="absolute right-2 top-2 h-8 w-8 items-center justify-center rounded-full bg-white/80 shadow-sm backdrop-blur-md">*/}
+          {/*  <Heart size={12} />*/}
+          {/*</TouchableOpacity>*/}
         </CardHeader>
 
         <CardContent className="px-2">
@@ -94,46 +179,122 @@ export function MenuItemCard({ item, onSelectItem }: MenuItemCardProps) {
             </View>
           </View>
         </CardContent>
-      </Pressable>
 
-      {/* Price & Action Footer */}
-      <CardFooter className="flex-row items-center justify-between border-t border-border p-2 pb-0">
-        <View>
-          {/* Discount Price (Optional) */}
-          <Text className="mb-1 text-xs text-professional-danger line-through">
-            {formatCurrency({ value: (priceValue * 1.2).toString(), currency: 'VND' })}
+        {/* Price & Action Footer */}
+        <CardFooter className="flex-row items-center justify-between border-t border-border p-2 pb-0">
+          <View>
+            {/* Discount Price (Optional) */}
+            <Text className="mb-1 text-xs text-professional-danger line-through">
+              {formatCurrency({ value: (priceValue * 1.2).toString(), currency: 'VND' })}
+            </Text>
+            <Text className="font-black text-primary">
+              {formatCurrency({ value: priceValue.toString(), currency: 'VND' })}
+            </Text>
+          </View>
+
+          {/*<Button*/}
+          {/*  size="icon"*/}
+          {/*  // variant="default"*/}
+          {/*  // className="rounded-full"*/}
+          {/*  disabled={!item.isAvailable}*/}
+          {/*  onPress={() => onSelectItem(item)}>*/}
+          {/*  <Icon as={ShoppingCart} size={16} className="text-background" />*/}
+          {/*</Button>*/}
+        </CardFooter>
+      </Card>
+    </Pressable>
+  );
+}
+
+export function MenuItemOrder({
+  name,
+  price,
+  quantity,
+  note,
+  total
+}: {
+  name: string;
+  price: number | string;
+  quantity: number;
+  note?: string | null;
+  total: number | string;
+}) {
+  return (
+    <>
+      <View className="flex-row gap-4">
+        <View className="h-12 w-12 overflow-hidden rounded-md bg-muted">
+          <Image
+            source={{
+              uri: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+            }}
+            className="h-full w-full"
+          />
+        </View>
+        <View className="mr-4 flex-1">
+          <Text className="mb-1 font-medium">{name}</Text>
+          <Text className="text-sm text-muted-foreground">Số lượng: {quantity}</Text>
+          {note && (
+            <Text className="mt-1 text-xs italic text-muted-foreground">
+              Ghi chú: {String(note)}
+            </Text>
+          )}
+        </View>
+        <View className="items-end">
+          <Text className="mb-1 text-sm text-muted-foreground">
+            {price} x{' '}
+            {quantity}
           </Text>
-          <Text className="font-black text-primary">
-            {formatCurrency({ value: priceValue.toString(), currency: 'VND' })}
+          <Text className="font-semibold">
+            {total}
           </Text>
         </View>
+        {/*<Text className="font-medium" numberOfLines={1}>*/}
+        {/*  Burger Đặc Biệt*/}
+        {/*</Text>*/}
+        {/*<Text className="font-semibold text-primary">{formatCurrency({ value: '95000' })}</Text>*/}
+      </View>
 
-        <Button
-          size="icon"
-          // variant="default"
-          // className="rounded-full"
-          disabled={!item.isAvailable}
-          onPress={() => onSelectItem(item)}>
-          <Icon as={ShoppingCart} size={16} className="text-background" />
-        </Button>
-      </CardFooter>
-    </Card>
+      {/*<React.Fragment key={item.id ?? String(index)}>*/}
+      {/*  {index > 0 && <Separator />}*/}
+      {/*  <View className="flex-row items-start justify-between">*/}
+      {/*    <View className="mr-4 flex-1">*/}
+      {/*      <Text className="mb-1 font-medium">{getOrderItemName(item)}</Text>*/}
+      {/*      <Text className="text-sm text-muted-foreground">*/}
+      {/*        Số lượng: {getOrderItemQuantity(item)}*/}
+      {/*      </Text>*/}
+      {/*      {item.specialInstructions && (*/}
+      {/*        <Text className="mt-1 text-xs italic text-muted-foreground">*/}
+      {/*          Ghi chú: {String(item.specialInstructions)}*/}
+      {/*        </Text>*/}
+      {/*      )}*/}
+      {/*    </View>*/}
+      {/*    <View className="items-end">*/}
+      {/*      <Text className="mb-1 text-sm text-muted-foreground">*/}
+      {/*        {formatCurrency({ value: getOrderItemUnitPrice(item) })} x{' '}*/}
+      {/*        {getOrderItemQuantity(item)}*/}
+      {/*      </Text>*/}
+      {/*      <Text className="font-semibold">*/}
+      {/*        {formatCurrency({ value: getOrderItemTotal(item) })}*/}
+      {/*      </Text>*/}
+      {/*    </View>*/}
+      {/*  </View>*/}
+      {/*</React.Fragment>*/}
+    </>
   );
 }
 
 export function MenuItemCardX({ item, onSelectItem, selectedItem }: MenuItemCardProps) {
   // Chuyển đổi giá từ Decimal/String sang Number an toàn
-  const priceValue = typeof item.price === "string" ? parseFloat(item.price) : Number(item.price)
+  const priceValue = typeof item.price === 'string' ? parseFloat(item.price) : Number(item.price);
 
   return (
     <Card
       className={cn(
         'group overflow-hidden border-none pt-0 shadow-sm transition-all duration-300 ease-in-out',
-        'hover:ring-professional-main hover:ring-1' // hover:-translate-y-1 hover:shadow-xl
+        'hover:ring-1 hover:ring-professional-main' // hover:-translate-y-1 hover:shadow-xl
       )}>
       {/* Image Section */}
       <CardHeader className="relative aspect-[4/3] overflow-hidden bg-muted">
-
         <View className="absolute left-4 top-4 flex flex-col gap-2">
           {item.isFeatured && (
             <Badge className="bg-professional-main hover:bg-professional-sub">
@@ -195,7 +356,7 @@ export function MenuItemCardX({ item, onSelectItem, selectedItem }: MenuItemCard
               <Text>{item.calories || 0} kcal</Text>
             </View>
           </View>
-          <View className="text-professional-warning items-center gap-1">
+          <View className="items-center gap-1 text-professional-warning">
             <Icon as={Star} className="h-4 w-4 fill-current" />
             <Text>4.8</Text>
           </View>
@@ -206,7 +367,7 @@ export function MenuItemCardX({ item, onSelectItem, selectedItem }: MenuItemCard
         {/* Price & Action */}
         <View className="flex flex-col">
           {/*<Text className="text-xs text-muted-foreground leading-none mb-1">Giá từ</Text>*/}
-          <Text className="text-professional-danger mb-1 leading-none line-through">
+          <Text className="mb-1 leading-none text-professional-danger line-through">
             {formatCurrency({ value: '100000', currency: 'VND' })}
           </Text>
           <Text className="text-xl font-extrabold text-primary">

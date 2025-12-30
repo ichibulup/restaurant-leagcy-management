@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, ScrollView, Pressable, ActivityIndicator, Linking, Alert } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, ScrollView, Pressable, Linking, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/text';
@@ -26,70 +26,91 @@ import {
   useGetReservationByIdQuery,
   useCancelReservationMutation 
 } from '@/state/api';
+import { Indicator } from '@/components/layout/indicator';
+import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import {
+  getRecordValue,
+  getReservationDate,
+  getReservationId,
+  getReservationPartySize,
+  getReservationStatusValue,
+  getReservationTableNumber,
+  toStringValue,
+} from '@/lib/utils/formatters';
+import { Reservation, ReservationStatus } from '@/constants/interfaces';
+import {
+  getReservationStatusLabelDetail,
+  getReservationStatusVariant,
+  normalizeReservationStatus,
+} from '@/lib/utils/renderers';
 
-const STATUS_COLORS: Record<string, 'default' | 'secondary' | 'destructive'> = {
-  PENDING: 'secondary',
-  CONFIRMED: 'default',
-  CANCELLED: 'destructive',
-  COMPLETED: 'default',
-  NO_SHOW: 'destructive',
-  SEATED: 'default',
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Chờ xác nhận',
-  CONFIRMED: 'Đã xác nhận',
-  CANCELLED: 'Đã hủy',
-  COMPLETED: 'Hoàn thành',
-  NO_SHOW: 'Không đến',
-  SEATED: 'Đang phục vụ',
-};
+type ReservationRecord = Partial<Reservation> & Record<string, unknown>;
 
 export default function ReservationDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   
   const { 
-    data: reservation, 
+    data: reservationResponse, 
     isLoading, 
     error, 
     refetch 
   } = useGetReservationByIdQuery(id as string);
 
+  const reservation = useMemo(() => {
+    if (!reservationResponse) return null;
+    const record = (reservationResponse as { data?: ReservationRecord }).data;
+    return (record ?? reservationResponse) as ReservationRecord;
+  }, [reservationResponse]);
+
   const [cancelReservation, { isLoading: cancelling }] = useCancelReservationMutation();
+  const alertDialog = useAlertDialog();
 
   const handleCancel = () => {
-    Alert.alert(
-      'Hủy đặt bàn',
-      'Bạn có chắc chắn muốn hủy đặt bàn này?',
-      [
-        { text: 'Không', style: 'cancel' },
+    alertDialog.showAlert({
+      title: 'Hủy đặt bàn',
+      description: 'Bạn có chắc chắn muốn hủy đặt bàn này?',
+      actions: [
+        { label: 'Không', isCancel: true },
         {
-          text: 'Hủy đặt bàn',
-          style: 'destructive',
+          label: 'Hủy đặt bàn',
+          variant: 'destructive',
           onPress: async () => {
             try {
               await cancelReservation(id as string).unwrap();
-              Alert.alert('Thành công', 'Đã hủy đặt bàn');
-              router.back();
+              alertDialog.showAlert({
+                title: 'Thành công',
+                description: 'Đã hủy đặt bàn',
+                actions: [
+                  {
+                    label: 'Đóng',
+                    isCancel: true,
+                    onPress: () => router.back(),
+                  },
+                ],
+              });
             } catch (error: any) {
-              Alert.alert('Lỗi', error?.data?.message || 'Không thể hủy đặt bàn');
+              alertDialog.showAlert({
+                title: 'Lỗi',
+                description: error?.data?.message || 'Không thể hủy đặt bàn',
+              });
             }
           },
         },
-      ]
-    );
+      ],
+    });
   };
 
   const handleCallRestaurant = () => {
-    if (reservation?.restaurant?.phone) {
-      Linking.openURL(`tel:${reservation.restaurant.phone}`);
+    const phoneValue = restaurantPhone ? toStringValue(restaurantPhone) : '';
+    if (phoneValue) {
+      Linking.openURL(`tel:${phoneValue}`);
     }
   };
 
   const handleGetDirections = () => {
-    if (reservation?.restaurant?.address) {
-      const address = encodeURIComponent(reservation.restaurant.address);
+    if (restaurantAddress) {
+      const address = encodeURIComponent(restaurantAddress);
       const url = Platform.OS === 'ios' 
         ? `maps://app?daddr=${address}`
         : `geo:0,0?q=${address}`;
@@ -99,16 +120,16 @@ export default function ReservationDetailScreen() {
 
   const handleContactSupport = () => {
     // Navigate to support or open messaging
-    Alert.alert('Hỗ trợ', 'Chức năng đang phát triển');
+    alertDialog.showAlert({
+      title: 'Hỗ trợ',
+      description: 'Chức năng đang phát triển',
+    });
   };
 
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center p-6">
-          <ActivityIndicator size="large" />
-          <Text className="text-muted-foreground mt-4">Đang tải thông tin đặt bàn...</Text>
-        </View>
+        <Indicator text="Đang tải thông tin đặt bàn..." />
       </SafeAreaView>
     );
   }
@@ -122,7 +143,7 @@ export default function ReservationDetailScreen() {
             Không thể tải thông tin đặt bàn
           </Text>
           <Text className="text-muted-foreground text-center mb-4">
-            {error?.data?.message || 'Vui lòng thử lại sau'}
+            {error?.message || 'Vui lòng thử lại sau'}
           </Text>
           <Button onPress={() => refetch()}>
             <RefreshCcw size={16} className="mr-2" />
@@ -133,19 +154,62 @@ export default function ReservationDetailScreen() {
     );
   }
 
-  const reservationDate = new Date(reservation.reservationDate);
-  const formattedDate = reservationDate.toLocaleDateString('vi-VN', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const reservationRecord = reservation;
+  const reservationId = getReservationId(reservationRecord);
+  const reservationStatus = normalizeReservationStatus(
+    getReservationStatusValue(reservationRecord)
+  );
+  const reservationDateValue = getReservationDate(reservationRecord);
+  const reservationDate = reservationDateValue
+    ? new Date(reservationDateValue as string | Date)
+    : null;
+  const formattedDate = reservationDate
+    ? reservationDate.toLocaleDateString('vi-VN', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : 'Không rõ ngày';
+  const reservationTimeValue = getRecordValue(
+    reservationRecord,
+    'reservationTime',
+    'reservation_time'
+  );
+  const reservationTime = reservationTimeValue ? toStringValue(reservationTimeValue) : null;
+  const partySize = getReservationPartySize(reservationRecord);
+  const tableNumber = getReservationTableNumber(reservationRecord);
+  const tableInfo = (reservationRecord.table ?? reservationRecord.tables) as
+    | { capacity?: number | string | null }
+    | null
+    | undefined;
+  const restaurantRecord =
+    reservationRecord.restaurant && typeof reservationRecord.restaurant === 'object'
+      ? (reservationRecord.restaurant as Record<string, unknown>)
+      : null;
+  const restaurantName = restaurantRecord ? toStringValue(restaurantRecord.name) : '';
+  const restaurantAddress = restaurantRecord
+    ? toStringValue(restaurantRecord.address)
+    : '';
+  const restaurantPhone = restaurantRecord
+    ? getRecordValue(restaurantRecord, 'phoneNumber', 'phone')
+    : null;
+  const restaurantEmail = restaurantRecord ? getRecordValue(restaurantRecord, 'email') : null;
 
-  const canCancel = ['PENDING', 'CONFIRMED'].includes(reservation.status);
-  const isPast = reservationDate < new Date();
+  const statusLabel = getReservationStatusLabelDetail(reservationStatus);
+  const statusVariant = getReservationStatusVariant(reservationStatus);
+  const canCancel =
+    reservationStatus === ReservationStatus.pending ||
+    reservationStatus === ReservationStatus.confirmed;
+  const isPast = reservationDate ? reservationDate < new Date() : false;
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <AlertDialogModal
+        isOpen={alertDialog.isOpen}
+        setIsOpen={alertDialog.setIsOpen}
+        alert={alertDialog.alert}
+      />
       {/* Header */}
       <View className="flex-row items-center justify-between p-4 border-b border-border">
         <View className="flex-row items-center flex-1">
@@ -155,7 +219,7 @@ export default function ReservationDetailScreen() {
           <View className="flex-1">
             <Text className="text-xl font-bold">Chi tiết đặt bàn</Text>
             <Text className="text-sm text-muted-foreground">
-              #{reservation.reservationId}
+              #{reservationId || '---'}
             </Text>
           </View>
         </View>
@@ -169,11 +233,11 @@ export default function ReservationDetailScreen() {
         <Card className="mb-4">
           <CardContent className="pt-6">
             <View className="items-center">
-              <Badge variant={STATUS_COLORS[reservation.status]} className="mb-3">
-                <Text>{STATUS_LABELS[reservation.status]}</Text>
+              <Badge variant={statusVariant} className="mb-3">
+                <Text>{statusLabel}</Text>
               </Badge>
               <Text className="text-sm text-muted-foreground text-center">
-                Đặt ngày: {new Date(reservation.createdAt).toLocaleDateString('vi-VN')}
+                Đặt ngày: {new Date(reservation.createdAt!).toLocaleDateString('vi-VN')}
               </Text>
             </View>
           </CardContent>
@@ -189,26 +253,30 @@ export default function ReservationDetailScreen() {
           </CardHeader>
           <CardContent className="space-y-3">
             <View>
-              <Text className="text-lg font-semibold">{reservation.restaurant?.name}</Text>
+              <Text className="text-lg font-semibold">
+                {restaurantName || 'Nhà hàng'}
+              </Text>
               <Text className="text-sm text-muted-foreground mt-1">
-                {reservation.restaurant?.address}
+                {restaurantAddress || 'Địa chỉ chưa cập nhật'}
               </Text>
             </View>
 
-            {reservation.restaurant?.phone && (
+            {restaurantPhone && (
               <Pressable 
                 onPress={handleCallRestaurant}
                 className="flex-row items-center py-2"
               >
                 <Phone size={16} className="text-primary mr-2" />
-                <Text className="text-primary">{reservation.restaurant.phone}</Text>
+                <Text className="text-primary">
+                  {toStringValue(restaurantPhone)}
+                </Text>
               </Pressable>
             )}
 
-            {reservation.restaurant?.email && (
+            {restaurantEmail && (
               <View className="flex-row items-center">
                 <Mail size={16} className="text-muted-foreground mr-2" />
-                <Text className="text-sm">{reservation.restaurant.email}</Text>
+                <Text className="text-sm">{toStringValue(restaurantEmail)}</Text>
               </View>
             )}
 
@@ -244,7 +312,9 @@ export default function ReservationDetailScreen() {
               <Clock size={20} className="text-muted-foreground mr-3 mt-0.5" />
               <View className="flex-1">
                 <Text className="text-sm text-muted-foreground">Giờ đặt</Text>
-                <Text className="font-medium mt-1">{reservation.reservationTime}</Text>
+                <Text className="font-medium mt-1">
+                  {reservationTime || 'Chưa cập nhật'}
+                </Text>
               </View>
             </View>
 
@@ -253,21 +323,23 @@ export default function ReservationDetailScreen() {
               <Users size={20} className="text-muted-foreground mr-3 mt-0.5" />
               <View className="flex-1">
                 <Text className="text-sm text-muted-foreground">Số lượng khách</Text>
-                <Text className="font-medium mt-1">{reservation.numberOfGuests} người</Text>
+                <Text className="font-medium mt-1">{partySize || 0} người</Text>
               </View>
             </View>
 
             {/* Table */}
-            {reservation.table && (
+            {tableNumber ? (
               <View className="flex-row items-start">
                 <MapPin size={20} className="text-muted-foreground mr-3 mt-0.5" />
                 <View className="flex-1">
                   <Text className="text-sm text-muted-foreground">Bàn số</Text>
                   <Text className="font-medium mt-1">
-                    Bàn {reservation.table.tableNumber} - {reservation.table.capacity} chỗ
+                    Bàn {String(tableNumber)} - {tableInfo?.capacity ?? '-'} chỗ
                   </Text>
                 </View>
               </View>
+            ) : (
+              <></>
             )}
           </CardContent>
         </Card>
@@ -328,7 +400,7 @@ export default function ReservationDetailScreen() {
               className="flex-row items-center justify-center"
             >
               {cancelling ? (
-                <ActivityIndicator color="white" />
+                <Indicator size="small" color="white" inline />
               ) : (
                 <>
                   <XCircle size={18} className="mr-2" />
@@ -347,10 +419,10 @@ export default function ReservationDetailScreen() {
             <Text>Liên hệ hỗ trợ</Text>
           </Button>
 
-          {reservation.status === 'COMPLETED' && (
+          {reservationStatus === ReservationStatus.completed && (
             <Button 
               variant="default"
-              onPress={() => router.push('/(customer)/reservations/new' as any)}
+              onPress={() => router.push('/(customer)/reservation/new' as any)}
               className="flex-row items-center justify-center"
             >
               <Calendar size={18} className="mr-2" />

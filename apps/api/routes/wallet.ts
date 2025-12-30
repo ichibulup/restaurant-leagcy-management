@@ -1,5 +1,7 @@
 import Router from "express";
 import {
+  stripePayment,
+  stripeSelection,
   momoPayment,
   momoCallback,
   momoTransactionStatus,
@@ -11,6 +13,9 @@ import {
 } from "@/controllers/wallet";
 
 const router = Router();
+
+router.post("/stripe", stripePayment)
+router.post("/stripe/sheet", stripeSelection)
 
 router.post("/momo", momoPayment);
 router.post("/momo/callback", momoCallback);

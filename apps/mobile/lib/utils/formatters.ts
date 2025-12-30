@@ -3,42 +3,57 @@
 // export const toggleDrawer = (navigation) => {}
 // 	navigation.dispatch(DrawerActions.toggleDrawer());
 // }
-import type { User as SupabaseUser } from '@supabase/supabase-js'
-import { appGlobal } from "@/constants/constants"
+import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { appGlobal } from '@/constants/constants';
 import {
   AuthProvider,
+  PaymentStatus,
+  ReservationStatus,
   UserActivityStatus,
   UserRole,
   UserStatus,
-} from '@/constants/interfaces'
-import type { OrganizationShortly, RestaurantShortly, User } from '@/constants/interfaces'
+} from '@/constants/interfaces';
+import { normalizePaymentStatus, normalizeReservationStatus } from '@/lib/utils/renderers';
+import type {
+  Address,
+  Delivery,
+  DeliveryStaff,
+  Order,
+  OrderItem,
+  OrganizationShortly,
+  Payment,
+  PurchaseOrder,
+  Reservation,
+  RestaurantShortly,
+  User,
+} from '@/constants/interfaces';
 
 export interface FormatUtils {
-  formatCurrency(value: number, currency: string): string
-  formatDate(date: Date): string
+  formatCurrency(value: number, currency: string): string;
+  formatDate(date: Date): string;
 }
 
 export interface FormatCurrencyProps {
-  value: number | string
-  currency?: string
-  locales?: string
+  value: number | string;
+  currency?: string;
+  locales?: string;
 }
 
 export interface FormatDateTimeProps {
-  date: Date | string
-  locales?: string
+  date: Date | string;
+  locales?: string;
 }
 
 export function formatCurrency({
   value,
   currency = appGlobal.currency,
-  locales = appGlobal.locales
+  locales = appGlobal.locales,
 }: FormatCurrencyProps) {
-  const numeric = typeof value === 'string' ? parseFloat(value) : value
+  const numeric = typeof value === 'string' ? parseFloat(value) : value;
   return new Intl.NumberFormat(locales, {
     style: 'currency',
-    currency
-  }).format(numeric || 0)
+    currency,
+  }).format(numeric || 0);
 
   // return new Intl.NumberFormat(locales, {
   //   style: "currency",
@@ -53,19 +68,16 @@ export function formatCurrency({
   // };
 }
 
-export function formatDateTime({
-  date,
-  locales = appGlobal.locales
-}: FormatDateTimeProps) {
-  const object = typeof date === 'string' ? new Date(date) : date
+export function formatDateTime({ date, locales = appGlobal.locales }: FormatDateTimeProps) {
+  const object = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locales, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).format(object)
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).format(object);
 
   // return new Intl.DateTimeFormat("vi-VN", {
   //   year: "numeric",
@@ -74,48 +86,66 @@ export function formatDateTime({
   // }).format(date)
 }
 
-type SupabaseMeta = Record<string, any>
+export function getUserName(user: User | null | undefined): string {
+  return user
+    ? user?.fullName ||
+        (user?.firstName && user?.lastName ? `${user?.firstName} ${user?.lastName}` : null) ||
+        'User Account'
+    : 'Visitor Account';
+}
 
-const hasOwn = (obj: SupabaseMeta, key: string) =>
-  Object.prototype.hasOwnProperty.call(obj, key)
+export function getSupabaseUserName(user: SupabaseUser): string {
+  return user
+    ? user?.user_metadata?.full_name ||
+        user?.user_metadata?.name ||
+        (user?.user_metadata?.first_name && user?.user_metadata?.last_name
+          ? `${user?.user_metadata?.first_name} ${user?.user_metadata?.last_name}`
+          : null) ||
+        'User Account'
+    : 'Visitor Account';
+}
+
+type SupabaseMeta = Record<string, any>;
+
+const hasOwn = (obj: SupabaseMeta, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
 
 const getValue = (obj: SupabaseMeta, ...keys: string[]) => {
   for (const key of keys) {
     if (hasOwn(obj, key)) {
-      return obj[key]
+      return obj[key];
     }
   }
-  return undefined
-}
+  return undefined;
+};
 
 const toDate = (value: unknown): Date | null => {
-  if (!value) return null
-  const date = value instanceof Date ? value : new Date(value as string)
-  return Number.isNaN(date.getTime()) ? null : date
-}
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value as string);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
 
 const toNumber = (value: unknown, fallback = 0): number => {
-  if (value === null || value === undefined) return fallback
-  const num = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(num) ? num : fallback
-}
+  if (value === null || value === undefined) return fallback;
+  const num = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(num) ? num : fallback;
+};
 
 const toOptionalNumber = (value: unknown): number | null => {
-  if (value === null || value === undefined) return null
-  const num = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(num) ? num : null
-}
+  if (value === null || value === undefined) return null;
+  const num = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(num) ? num : null;
+};
 
 const toBoolean = (value: unknown, fallback = false): boolean => {
-  if (typeof value === 'boolean') return value
+  if (typeof value === 'boolean') return value;
   if (typeof value === 'string') {
-    if (value.toLowerCase() === 'true') return true
-    if (value.toLowerCase() === 'false') return false
+    if (value.toLowerCase() === 'true') return true;
+    if (value.toLowerCase() === 'false') return false;
   }
-  if (typeof value === 'number') return value !== 0
-  if (value === null || value === undefined) return fallback
-  return Boolean(value)
-}
+  if (typeof value === 'number') return value !== 0;
+  if (value === null || value === undefined) return fallback;
+  return Boolean(value);
+};
 
 const toEnumValue = <T extends Record<string, string>>(
   enumObj: T,
@@ -123,53 +153,53 @@ const toEnumValue = <T extends Record<string, string>>(
   fallback: T[keyof T]
 ): T[keyof T] => {
   if (typeof value === 'string' && Object.values(enumObj).includes(value as T[keyof T])) {
-    return value as T[keyof T]
+    return value as T[keyof T];
   }
-  return fallback
-}
+  return fallback;
+};
 
 const isAuthProvider = (value: unknown): value is AuthProvider =>
-  typeof value === 'string' && Object.values(AuthProvider).includes(value as AuthProvider)
+  typeof value === 'string' && Object.values(AuthProvider).includes(value as AuthProvider);
 
 const normalizeProviders = (value: unknown): AuthProvider[] => {
   if (Array.isArray(value)) {
-    return value.filter(isAuthProvider)
+    return value.filter(isAuthProvider);
   }
   if (isAuthProvider(value)) {
-    return [value]
+    return [value];
   }
-  return []
-}
+  return [];
+};
 
-const toArray = (value: unknown): any[] => (Array.isArray(value) ? value : [])
+const toArray = (value: unknown): any[] => (Array.isArray(value) ? value : []);
 
 const getMetaObject = (value: unknown): SupabaseMeta | null => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  return value as SupabaseMeta
-}
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as SupabaseMeta;
+};
 
 const toStringOrEmpty = (value: unknown): string => {
-  if (value === null || value === undefined) return ''
-  return String(value)
-}
+  if (value === null || value === undefined) return '';
+  return String(value);
+};
 
 const toOptionalString = (value: unknown): string | undefined => {
-  if (typeof value === 'string') return value
-  return undefined
-}
+  if (typeof value === 'string') return value;
+  return undefined;
+};
 
 const toNonEmptyString = (value: unknown): string | null => {
-  const str = toOptionalString(value)
-  if (!str) return null
-  const trimmed = str.trim()
-  return trimmed ? trimmed : null
-}
+  const str = toOptionalString(value);
+  if (!str) return null;
+  const trimmed = str.trim();
+  return trimmed ? trimmed : null;
+};
 
 const getIdFromObject = (value: unknown): string | null => {
-  const obj = getMetaObject(value)
-  if (!obj) return null
-  return toNonEmptyString(obj.id)
-}
+  const obj = getMetaObject(value);
+  if (!obj) return null;
+  return toNonEmptyString(obj.id);
+};
 
 export const getMetadataId = (
   appMeta: Record<string, any>,
@@ -177,24 +207,24 @@ export const getMetadataId = (
   camelKey: string,
   objectKey: string
 ) => {
-  const direct = toNonEmptyString(appMeta[snakeKey] ?? appMeta[camelKey])
-  if (direct) return direct
-  return getIdFromObject(appMeta[objectKey])
-}
+  const direct = toNonEmptyString(appMeta[snakeKey] ?? appMeta[camelKey]);
+  if (direct) return direct;
+  return getIdFromObject(appMeta[objectKey]);
+};
 
 export const unwrapApiData = <T>(data: unknown): T | null => {
-  if (!data) return null
-  const payload = (data as { data?: T }).data
-  return (payload ?? data) as T
-}
+  if (!data) return null;
+  const payload = (data as { data?: T }).data;
+  return (payload ?? data) as T;
+};
 
 export const normalizeOrganizationShortly = (value: unknown): OrganizationShortly | null => {
-  const obj = getMetaObject(value)
-  if (!obj) return null
+  const obj = getMetaObject(value);
+  if (!obj) return null;
 
-  const id = toNonEmptyString(obj.id)
-  const name = toNonEmptyString(obj.name)
-  if (!id || !name) return null
+  const id = toNonEmptyString(obj.id);
+  const name = toNonEmptyString(obj.name);
+  if (!id || !name) return null;
 
   return {
     id,
@@ -202,16 +232,16 @@ export const normalizeOrganizationShortly = (value: unknown): OrganizationShortl
     code: toStringOrEmpty(obj.code),
     logoUrl: toOptionalString(obj.logo_url) ?? toOptionalString(obj.logoUrl),
     description: toOptionalString(obj.description),
-  }
-}
+  };
+};
 
 export const normalizeRestaurantShortly = (value: unknown): RestaurantShortly | null => {
-  const obj = getMetaObject(value)
-  if (!obj) return null
+  const obj = getMetaObject(value);
+  if (!obj) return null;
 
-  const id = toNonEmptyString(obj.id)
-  const name = toNonEmptyString(obj.name)
-  if (!id || !name) return null
+  const id = toNonEmptyString(obj.id);
+  const name = toNonEmptyString(obj.name);
+  if (!id || !name) return null;
 
   return {
     id,
@@ -219,82 +249,78 @@ export const normalizeRestaurantShortly = (value: unknown): RestaurantShortly | 
     code: toStringOrEmpty(obj.code),
     logoUrl: toOptionalString(obj.logo_url) ?? toOptionalString(obj.logoUrl),
     description: toOptionalString(obj.description),
-  }
-}
+  };
+};
 
 export function normalizeUserFromSupabase(user: SupabaseUser): User {
-  const meta = (user.user_metadata ?? {}) as SupabaseMeta
-  const appMeta = (user.app_metadata ?? {}) as SupabaseMeta
+  const meta = (user.user_metadata ?? {}) as SupabaseMeta;
+  const appMeta = (user.app_metadata ?? {}) as SupabaseMeta;
 
-  const email = (user.email ?? getValue(meta, 'email') ?? '') as string
+  const email = (user.email ?? getValue(meta, 'email') ?? '') as string;
   const emailNormalized = String(
     getValue(meta, 'email_normalized', 'emailNormalized') ?? email ?? ''
-  ).toLowerCase()
+  ).toLowerCase();
 
-  const firstName = (getValue(meta, 'first_name', 'firstName') ?? null) as string | null
-  const lastName = (getValue(meta, 'last_name', 'lastName') ?? null) as string | null
-  const fullNameValue = getValue(meta, 'full_name', 'fullName', 'name')
+  const firstName = (getValue(meta, 'first_name', 'firstName') ?? null) as string | null;
+  const lastName = (getValue(meta, 'last_name', 'lastName') ?? null) as string | null;
+  const fullNameValue = getValue(meta, 'full_name', 'fullName', 'name');
   const fullName =
     fullNameValue !== undefined
       ? String(fullNameValue ?? '').trim() || null
-      : [firstName, lastName].filter(Boolean).join(' ') || null
+      : [firstName, lastName].filter(Boolean).join(' ') || null;
 
-  const phoneNumber =
-    (getValue(meta, 'phone_number', 'phoneNumber') ?? user.phone ?? null) as string | null
-  const phoneCode = (getValue(meta, 'phone_code', 'phoneCode') ?? null) as string | null
-
-  const avatarUrl = (getValue(meta, 'avatar_url', 'avatarUrl', 'picture') ?? null) as
+  const phoneNumber = (getValue(meta, 'phone_number', 'phoneNumber') ?? user.phone ?? null) as
     | string
-    | null
-  const imageUrl =
-    (getValue(meta, 'image_url', 'imageUrl') ?? avatarUrl ?? null) as string | null
+    | null;
+  const phoneCode = (getValue(meta, 'phone_code', 'phoneCode') ?? null) as string | null;
 
-  const status = toEnumValue(UserStatus, getValue(meta, 'status'), UserStatus.active)
+  const avatarUrl = (getValue(meta, 'avatar_url', 'avatarUrl', 'picture') ?? null) as string | null;
+  const imageUrl = (getValue(meta, 'image_url', 'imageUrl') ?? avatarUrl ?? null) as string | null;
+
+  const status = toEnumValue(UserStatus, getValue(meta, 'status'), UserStatus.active);
   const role = toEnumValue(
     UserRole,
     getValue(meta, 'role') ?? getValue(appMeta, 'role'),
     UserRole.customer
-  )
+  );
   const activityStatus = toEnumValue(
     UserActivityStatus,
     getValue(meta, 'activity_status', 'activityStatus'),
     UserActivityStatus.available
-  )
+  );
 
-  const providers = normalizeProviders(getValue(appMeta, 'providers') ?? getValue(meta, 'providers'))
+  const providers = normalizeProviders(
+    getValue(appMeta, 'providers') ?? getValue(meta, 'providers')
+  );
   const lastProviderValue =
     getValue(appMeta, 'provider', 'last_provider', 'lastProvider') ??
-    getValue(meta, 'provider', 'last_provider', 'lastProvider')
-  const lastProvider = isAuthProvider(lastProviderValue) ? lastProviderValue : null
+    getValue(meta, 'provider', 'last_provider', 'lastProvider');
+  const lastProvider = isAuthProvider(lastProviderValue) ? lastProviderValue : null;
 
   const createdAt =
-    toDate(getValue(meta, 'created_at', 'createdAt')) ??
-    toDate(user.created_at) ??
-    new Date()
+    toDate(getValue(meta, 'created_at', 'createdAt')) ?? toDate(user.created_at) ?? new Date();
   const updatedAt =
-    toDate(getValue(meta, 'updated_at', 'updatedAt')) ??
-    toDate(user.updated_at) ??
-    createdAt
+    toDate(getValue(meta, 'updated_at', 'updatedAt')) ?? toDate(user.updated_at) ?? createdAt;
 
-  const legalAcceptedAt = toDate(getValue(meta, 'legal_accepted_at', 'legalAcceptedAt'))
-  const dateOfBirth = toDate(getValue(meta, 'date_of_birth', 'dateOfBirth'))
+  const legalAcceptedAt = toDate(getValue(meta, 'legal_accepted_at', 'legalAcceptedAt'));
+  const dateOfBirth = toDate(getValue(meta, 'date_of_birth', 'dateOfBirth'));
 
   const emailVerifiedAt = toDate(
     getValue(meta, 'email_verified_at', 'emailVerifiedAt') ?? user.email_confirmed_at
-  )
+  );
   const phoneVerifiedAt = toDate(
     getValue(meta, 'phone_verified_at', 'phoneVerifiedAt') ?? user.phone_confirmed_at
-  )
+  );
   const lastSignInAt = toDate(
     getValue(meta, 'last_sign_in_at', 'lastSignInAt') ?? user.last_sign_in_at
-  )
-  const lastActivityAt = toDate(getValue(meta, 'last_activity_at', 'lastActivityAt'))
-  const lastSeenAt = toDate(getValue(meta, 'last_seen_at', 'lastSeenAt'))
+  );
+  const lastActivityAt = toDate(getValue(meta, 'last_activity_at', 'lastActivityAt'));
+  const lastSeenAt = toDate(getValue(meta, 'last_seen_at', 'lastSeenAt'));
 
-  const totalSpentValue = getValue(meta, 'total_spent', 'totalSpent')
+  const totalSpentValue = getValue(meta, 'total_spent', 'totalSpent');
 
   return {
-    id: String(getValue(appMeta, 'id') ?? getValue(meta, 'id') ?? user.id),
+    id: String(getValue(appMeta, 'sub')),
     username: (getValue(meta, 'username', 'preferred_username') ?? null) as string | null,
     email,
     emailNormalized,
@@ -322,7 +348,7 @@ export function normalizeUserFromSupabase(user: SupabaseUser): User {
     totalSpent: String(totalSpentValue ?? '0'),
     lastSignInAt,
 
-    supabaseUserId: String(getValue(meta, 'supabase_user_id', 'supabaseUserId') ?? user.id),
+    supabaseUserId: user.id,
     providers,
     lastProvider,
 
@@ -368,5 +394,259 @@ export function normalizeUserFromSupabase(user: SupabaseUser): User {
 
     createdAt,
     updatedAt,
-  }
+  };
 }
+
+type OrderItemRecord = Partial<OrderItem> & {
+  menuItem?: { name?: string | null } | null;
+  itemName?: string | null;
+  name?: string | null;
+  price?: number | string | null;
+  subtotal?: number | string | null;
+  total?: number | string | null;
+  unitPrice?: number | string | null;
+  totalPrice?: number | string | null;
+  quantity?: number | string | null;
+};
+
+type DeliveryRecord = Partial<Delivery> & {
+  deliveryStaff?: DeliveryStaff | null;
+  staff?: User | null;
+};
+
+type OrderRecord = Partial<Order> & {
+  items?: OrderItemRecord[] | null;
+  orderItems?: OrderItemRecord[] | null;
+  payments?: Payment[] | null;
+  payment?: Payment | null;
+  address?: Address | null;
+  customer?: User | null;
+  delivery?: DeliveryRecord | null;
+  restaurant?: { name?: string | null } | null;
+  orderId?: string | null;
+  orderCode?: string | null;
+  order_id?: string | null;
+  order_code?: string | null;
+};
+
+type ReservationRecord = Partial<Reservation> & Record<string, unknown>;
+type PurchaseOrderRecord = Partial<PurchaseOrder> & Record<string, unknown>;
+
+export const coerceNumber = (value: unknown, fallback = 0): number => toNumber(value, fallback);
+
+export const toStringValue = (value: unknown): string => toStringOrEmpty(value);
+
+export const getRecordValue = (record: Record<string, unknown>, ...keys: string[]) => {
+  for (const key of keys) {
+    if (record[key] !== undefined && record[key] !== null) {
+      return record[key];
+    }
+  }
+  return null;
+};
+
+export const getArrayData = <T>(data: unknown): T[] => {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>;
+    const list = record.data ?? record.items;
+    if (Array.isArray(list)) return list as T[];
+  }
+  return [];
+};
+
+export const toTimestamp = (value: unknown) => {
+  const date = toDate(value);
+  return date ? date.getTime() : 0;
+};
+
+export const isCheckedInReservation = (status?: unknown) =>
+  normalizeReservationStatus(status) === ReservationStatus.seated;
+
+export const getOrderStatusValue = (order: Record<string, unknown> | Partial<Order>) =>
+  getRecordValue(order as Record<string, unknown>, 'status', 'order_status');
+
+export const getOrderTypeValue = (order: Record<string, unknown> | Partial<Order>) =>
+  getRecordValue(order as Record<string, unknown>, 'orderType', 'order_type');
+
+export const getPaymentStatusValue = (order: Record<string, unknown> | Partial<Order>) =>
+  getRecordValue(order as Record<string, unknown>, 'paymentStatus', 'payment_status');
+
+export const getOrderDate = (order: Record<string, unknown> | Partial<Order>) =>
+  getRecordValue(order as Record<string, unknown>, 'createdAt', 'orderDate', 'created_at');
+
+export const getOrderTotal = (order: Record<string, unknown> | Partial<Order>) =>
+  coerceNumber(
+    getRecordValue(
+      order as Record<string, unknown>,
+      'finalAmount',
+      'totalAmount',
+      'total',
+      'total_amount'
+    )
+  );
+
+export const getOrderId = (order: Record<string, unknown> | Partial<Order> | null) => {
+  if (!order) return '';
+  const value = getRecordValue(
+    order as Record<string, unknown>,
+    'id',
+    'orderId',
+    'order_id',
+    'orderCode',
+    'order_code'
+  );
+  return toStringValue(value);
+};
+
+export const getOrderCode = (order: Record<string, unknown> | Partial<Order> | null) => {
+  if (!order) return '';
+  const value = getRecordValue(order as Record<string, unknown>, 'orderCode', 'order_code');
+  return toStringValue(value);
+};
+
+export const getOrderItems = (order: OrderRecord | null) => {
+  if (!order) return [];
+  const items = order.items ?? order.orderItems ?? [];
+  return Array.isArray(items) ? items : [];
+};
+
+export const getOrderItemName = (item: OrderItemRecord) =>
+  item?.menuItem?.name ?? item?.itemName ?? item?.name ?? 'M\u00f3n \u0103n';
+
+export const getOrderItemQuantity = (item: OrderItemRecord) =>
+  Math.max(1, coerceNumber(item?.quantity ?? 1));
+
+export const getOrderItemUnitPrice = (item: OrderItemRecord) =>
+  coerceNumber(item?.unitPrice ?? item?.price ?? 0);
+
+export const getOrderItemTotal = (item: OrderItemRecord) => {
+  const totalValue = item?.totalPrice ?? item?.subtotal ?? item?.total;
+  if (totalValue !== undefined && totalValue !== null) {
+    return coerceNumber(totalValue);
+  }
+  return getOrderItemUnitPrice(item) * getOrderItemQuantity(item);
+};
+
+export const getOrderItemCount = (order: OrderRecord | Record<string, unknown>) => {
+  const items = (order as OrderRecord).items ?? (order as OrderRecord).orderItems;
+  if (Array.isArray(items)) {
+    return items.reduce((sum, item) => sum + getOrderItemQuantity(item), 0);
+  }
+  return coerceNumber(
+    getRecordValue(order as Record<string, unknown>, 'itemCount', 'itemsCount', 'item_count')
+  );
+};
+
+export const getPrimaryPayment = (order: OrderRecord | null) => {
+  if (!order || !Array.isArray(order.payments)) return null;
+  const payments = [...order.payments];
+  payments.sort((a, b) => {
+    const aTime = toTimestamp(a?.processedAt ?? a?.createdAt);
+    const bTime = toTimestamp(b?.processedAt ?? b?.createdAt);
+    return bTime - aTime;
+  });
+  return payments[0] ?? null;
+};
+
+export const formatAddress = (address?: Address | null) => {
+  if (!address) return null;
+  const parts = [
+    address.streetAddress,
+    address.ward,
+    address.district,
+    address.city,
+    address.country,
+  ].filter(Boolean);
+  return parts.join(', ');
+};
+
+export const getCustomerName = (order: OrderRecord | null, address?: Address | null) => {
+  const customer = order?.customer;
+  if (customer?.fullName) return customer.fullName;
+  const name = [customer?.firstName, customer?.lastName].filter(Boolean).join(' ');
+  return name || address?.recipientName || null;
+};
+
+export const getCustomerPhone = (order: OrderRecord | null, address?: Address | null) => {
+  const customer = order?.customer;
+  if (customer?.phoneNumber) return customer.phoneNumber;
+  return address?.recipientPhone ?? null;
+};
+
+export const getDeliveryStaff = (delivery?: DeliveryRecord | null) => {
+  if (!delivery) return null;
+  const staffFromDelivery = delivery.staff ?? null;
+  const staffFromMeta =
+    (delivery.deliveryStaff as DeliveryStaff & { user?: User | null })?.user ?? null;
+  return staffFromDelivery ?? staffFromMeta ?? null;
+};
+
+export const getDeliveryStaffName = (delivery?: DeliveryRecord | null) => {
+  const staff = getDeliveryStaff(delivery);
+  if (staff?.fullName) return staff.fullName;
+  const name = [staff?.firstName, staff?.lastName].filter(Boolean).join(' ');
+  return name || null;
+};
+
+export const getDeliveryStaffPhone = (delivery?: DeliveryRecord | null) => {
+  const staff = getDeliveryStaff(delivery);
+  return staff?.phoneNumber ?? null;
+};
+
+export const getReservationId = (reservation: ReservationRecord) => {
+  const value = reservation?.id ?? reservation?.reservationId ?? reservation?.reservation_id;
+  return toStringValue(value);
+};
+
+export const getReservationStatusValue = (reservation: ReservationRecord) =>
+  getRecordValue(reservation, 'status', 'reservation_status');
+
+export const getReservationDate = (reservation: ReservationRecord) =>
+  getRecordValue(reservation, 'reservationDate', 'reservation_date', 'createdAt', 'created_at');
+
+export const getReservationPartySize = (reservation: ReservationRecord) =>
+  coerceNumber(
+    getRecordValue(reservation, 'partySize', 'party_size', 'numberOfGuests', 'number_of_guests')
+  );
+
+export const getReservationTableNumber = (reservation: ReservationRecord) => {
+  const table = reservation?.table ?? reservation?.tables;
+  if (table && typeof table === 'object') {
+    return getRecordValue(table as Record<string, unknown>, 'tableNumber', 'table_number');
+  }
+  return null;
+};
+
+export const getPurchaseOrderStatusValue = (order: PurchaseOrderRecord) =>
+  getRecordValue(order, 'status', 'purchase_status');
+
+export const getPurchaseOrderDate = (order: PurchaseOrderRecord) =>
+  getRecordValue(order, 'orderDate', 'order_date', 'createdAt');
+
+export const getPurchaseOrderTotal = (order: PurchaseOrderRecord) =>
+  coerceNumber(getRecordValue(order, 'totalAmount', 'total_amount', 'total'));
+
+export const getPurchaseOrderItemsCount = (order: PurchaseOrderRecord) => {
+  const count = (order?._count as Record<string, unknown> | undefined)?.items;
+  if (count !== undefined && count !== null) return coerceNumber(count);
+  const items = order?.items;
+  if (Array.isArray(items)) return items.length;
+  return 0;
+};
+
+export const hasCompletedPayment = (order: OrderRecord) => {
+  const paymentStatus = normalizePaymentStatus(
+    getPaymentStatusValue(order as Record<string, unknown>)
+  );
+  if (paymentStatus === PaymentStatus.completed) return true;
+  if (order?.payment && normalizePaymentStatus(order.payment.status) === PaymentStatus.completed) {
+    return true;
+  }
+  if (Array.isArray(order?.payments)) {
+    return order.payments.some(
+      (payment) => normalizePaymentStatus(payment?.status) === PaymentStatus.completed
+    );
+  }
+  return false;
+};

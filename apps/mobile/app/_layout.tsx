@@ -1,11 +1,11 @@
 import '@/global.css';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { router, useSegments, useRootNavigationState, Stack, ErrorBoundary } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { PortalHost } from '@rn-primitives/portal';
 import { StatusBar } from 'expo-status-bar';
-import { StripeProvider } from '@stripe/stripe-react-native';
+import { StripeProvider } from '@/components/provider/stripe';
 import { ThemeProvider } from '@/components/provider/theme';
 import { StoreProvider } from '@/components/provider/store';
 import { AuthProvider } from '@/components/provider/auth';
@@ -15,21 +15,8 @@ import { SplashScreenController } from '@/components/element/splash-screen-contr
 import { useUser } from '@/hooks/use-user';
 
 export default function RootLayout() {
-  const [publishableKey, setPublishableKey] = useState<string>("");
-  // Navigation is now handled by AuthProvider and individual page components
-  // No need for duplicate auth state management here
-  const fetchPublishableKey = async () => {
-    // const key = await fetchKey()
-    const key = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY!;
-    setPublishableKey(key)
-  }
-
-  useEffect(() => {
-    fetchPublishableKey()
-  }, [])
-
   return (
-    <StripeProvider publishableKey={publishableKey}>
+    <StripeProvider>
       <StoreProvider>
         <ThemeProvider>
           <AuthProvider>

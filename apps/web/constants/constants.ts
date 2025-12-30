@@ -741,8 +741,8 @@ export const managerSidebar = {
       ],
     },
     {
-      title: "Quản lý kho",
-      describe: "Inventory and stock management",
+      title: "Báo cáo kho",
+      describe: "Inventory reporting and tracking",
       url: "#",
       icon: Package2,
       items: [
@@ -775,11 +775,6 @@ export const managerSidebar = {
           title: "Nguyên liệu",
           describe: "Inventory items",
           url: "/manager/inventory/ingredient",
-        },
-        {
-          title: "Nhà cung cấp",
-          describe: "Supplier management",
-          url: "/manager/inventory/supplier",
         },
       ],
     },
@@ -956,6 +951,16 @@ export const administratorSidebar = {
           title: "Chỉnh sửa tổ chức",
           describe: "Manage organizations",
           url: "/administrator/organization",
+        },
+        {
+          title: "Thành viên tổ chức",
+          describe: "Organization memberships",
+          url: "/administrator/organization/memberships",
+        },
+        {
+          title: "Chuỗi nhà hàng",
+          describe: "Restaurant chains",
+          url: "/administrator/organization/chains",
         },
         {
           title: "Quản lý người dùng",
@@ -2107,6 +2112,16 @@ export const DELIVER_ROUTES = [
   '/deliver',
 ];
 
+// Warehouse role routes
+export const WAREHOUSE_ROUTES = [
+  '/warehouse',
+];
+
+// Supplier role routes
+export const SUPPLIER_ROUTES = [
+  '/supplier',
+];
+
 // Combined role routes mapping
 export const ROLE_ROUTES: Record<string, string[]> = {
   master: MASTER_ROUTES,
@@ -2115,6 +2130,8 @@ export const ROLE_ROUTES: Record<string, string[]> = {
   staff: STAFF_ROUTES,
   customer: CUSTOMER_ROUTES,
   deliver: DELIVER_ROUTES,
+  warehouse: WAREHOUSE_ROUTES,
+  supplier: SUPPLIER_ROUTES,
 };
 
 // Default redirect paths for each role
@@ -2125,44 +2142,11 @@ export const ROLE_DEFAULT_PATHS: Record<string, string> = {
   staff: '/staff',
   customer: '/customer',
   deliver: '/deliver',
+  warehouse: '/warehouse',
+  supplier: '/supplier',
 };
 
 // Test users for development
 export const testUsers = {
-  tenant: {
-    username: "Carol White",
-    userId: "us-east-2:76543210-90ab-cdef-1234-567890abcdef",
-    signInDetails: {
-      loginId: "carol.white@example.com",
-      authFlowType: "USER_SRP_AUTH",
-    },
-  },
-  tenantRole: "tenant",
-  manager: {
-    username: "John Smith",
-    userId: "us-east-2:12345678-90ab-cdef-1234-567890abcdef",
-    signInDetails: {
-      loginId: "john.smith@example.com",
-      authFlowType: "USER_SRP_AUTH",
-    },
-  },
-  managerRole: "manager",
-  staff: {
-    username: "Alice Johnson",
-    userId: "us-east-2:11111111-2222-3333-4444-555555555555",
-    signInDetails: {
-      loginId: "alice.staff@waddles.com",
-      authFlowType: "USER_SRP_AUTH",
-    },
-  },
-  staffRole: "staff",
-  customer: {
-    username: "Bob Customer",
-    userId: "us-east-2:99999999-8888-7777-6666-555555555555",
-    signInDetails: {
-      loginId: "bob.customer@example.com",
-      authFlowType: "USER_SRP_AUTH",
-    },
-  },
-  customerRole: "customer",
+
 };

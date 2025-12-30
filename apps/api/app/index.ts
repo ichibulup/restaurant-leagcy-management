@@ -46,7 +46,6 @@ import orderRoutes from "@/routes/order";
 import paymentRoutes from "@/routes/payment";
 import financeRoutes from "@/routes/finance";
 import walletRoutes from "@/routes/wallet";
-import addressRoutes from "@/routes/address";
 import promotionRoutes from "@/routes/promotion";
 import feedbackRoutes from "@/routes/feedback";
 import analyticsRoutes from "@/routes/analytics";
@@ -251,7 +250,6 @@ app.use("/order", orderRoutes)
 app.use("/payment", paymentRoutes)
 app.use("/finance", financeRoutes)
 app.use("/wallet", walletRoutes)
-app.use("/address", addressRoutes)
 app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)

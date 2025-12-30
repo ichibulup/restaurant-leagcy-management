@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { DeliveryLocation, UserRole } from '@/constants/interfaces';
+import { normalizeUserFromSupabase } from '@/lib/utils/formatters';
 
 interface Coordinates {
   latitude: number;
@@ -13,7 +14,7 @@ interface Coordinates {
   speed?: number | null;
 }
 
-const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL ?? 'http://localhost:8080';
+const SOCKET_URL = process.env.EXPO_PUBLIC_API_SOCKET_URL;
 
 export type TrackingTarget = {
   orderId?: string | null;
@@ -61,10 +62,14 @@ export function useTrackingController(trackingId: string | null): TrackingContro
   // Get auth context
   const { user } = useAuthContext();
   const deliveryId = trackingId;
+  const normalizedUser = React.useMemo(
+    () => (user ? normalizeUserFromSupabase(user) : null),
+    [user]
+  );
 
-  // Extract userId and role from user metadata
+  // Extract userId and role from supabase profile payload
   const userId = user?.id;
-  const userRole: UserRole = user?.user_metadata?.role;
+  const userRole = normalizedUser?.role ?? UserRole.customer;
 
   // Participants tracking - using DeliveryLocation + socketId + role
   const [participantLocations, setParticipantLocations] = React.useState<ParticipantLocation[]>([]);

@@ -65,6 +65,7 @@ import {
   updateRestaurantUserRole,
   deleteRestaurantUserRole,
   bulkAddStaff,
+  transferRestaurantStaff,
   getRestaurantStaffStatistics,
 } from "@/controllers/organization";
 
@@ -228,6 +229,9 @@ router.delete('/role/:id', deleteRestaurantUserRole);
 
 // Bulk add staff to restaurant
 router.post('/role/bulk-add', bulkAddStaff);
+
+// Transfer staff to another restaurant
+router.post('/role/transfer', transferRestaurantStaff);
 
 // Get restaurant staff statistics
 router.get('/role/restaurants/:restaurantId/statistics', getRestaurantStaffStatistics);

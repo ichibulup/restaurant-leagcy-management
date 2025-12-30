@@ -1,45 +1,39 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Organization } from '@/constants/interfaces';
+import { Organization, OrganizationMembership, RestaurantChain } from '@/constants/interfaces';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { useState, useEffect } from 'react';
+import { useGetOrganizationByIdQuery } from '@/state/api';
+import { unwrapApiData } from '@/lib/utils/formatters';
 
-// Mock data
-const mockOrganizations: Record<string, Organization> = {
-  'org-1': {
-    id: 'org-1',
-    name: 'ABC Restaurant Group',
-    code: 'ABC_RG',
-    description: 'Restaurant group with multiple branches across the city',
-    ownerId: 'owner-1',
-    logoUrl: 'https://example.com/logo.png',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-12-01'),
-    createdById: 'admin-1',
-    updatedById: 'admin-1',
-    deletedById: null,
-    deletedAt: null,
-  },
-  'org-2': {
-    id: 'org-2',
-    name: 'XYZ Culinary',
-    code: 'XYZ_CUL',
-    description: 'Premium restaurant chain with fine dining experience',
-    ownerId: 'owner-2',
-    logoUrl: null,
-    createdAt: new Date('2024-02-15'),
-    updatedAt: new Date('2024-11-20'),
-    createdById: 'admin-2',
-    updatedById: 'admin-2',
-    deletedById: null,
-    deletedAt: null,
-  },
+type OrganizationDetail = Organization & {
+  owner?: {
+    id: string;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    avatarUrl?: string | null;
+  };
+  memberships?: (OrganizationMembership & {
+    user?: {
+      id: string;
+      email?: string | null;
+      firstName?: string | null;
+      lastName?: string | null;
+      avatarUrl?: string | null;
+    };
+  })[];
+  chains?: RestaurantChain[];
+  _count?: {
+    restaurants: number;
+    chains: number;
+    memberships: number;
+  };
 };
 
 interface OrganizationDetailPageProps {
@@ -48,29 +42,10 @@ interface OrganizationDetailPageProps {
   };
 }
 
-export default function OrganizationDetailPage({
-  params,
-}: OrganizationDetailPageProps) {
+export default function OrganizationDetailPage({ params }: OrganizationDetailPageProps) {
   const router = useRouter();
-  const [organization, setOrganization] = useState<Organization | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Simulate API call
-    const timeout = setTimeout(() => {
-      const org = mockOrganizations[params.id];
-      if (org) {
-        setOrganization(org);
-        setError(null);
-      } else {
-        setError('Tổ chức không tồn tại');
-      }
-      setIsLoading(false);
-    }, 500);
-
-    return () => clearTimeout(timeout);
-  }, [params.id]);
+  const { data, isLoading, error } = useGetOrganizationByIdQuery(params.id);
+  const organization = unwrapApiData<OrganizationDetail | null>(data);
 
   if (isLoading) {
     return (
@@ -90,7 +65,7 @@ export default function OrganizationDetailPage({
             <CardTitle className="text-destructive">Lỗi</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-gray-600 mb-4">{error || 'Không thể tải tổ chức'}</p>
+            <p className="text-gray-600 mb-4">Không thể tải tổ chức</p>
             <Link href="/administrator/organization">
               <Button variant="outline">Quay lại danh sách</Button>
             </Link>
@@ -100,32 +75,49 @@ export default function OrganizationDetailPage({
     );
   }
 
+  const memberships = organization.memberships ?? [];
+  const chains = organization.chains ?? [];
+
   return (
     <div className="container mx-auto py-10 space-y-8">
-      {/* Header */}
-      <div className="flex justify-between items-start">
+      <div className="flex flex-wrap justify-between items-start gap-4">
         <div>
           <div className="flex items-center gap-3 mb-2">
             <h1 className="text-3xl font-bold">{organization.name}</h1>
             <Badge variant="default">Hoạt động</Badge>
           </div>
-          <p className="text-gray-600">Mã: <span className="font-mono">{organization.code}</span></p>
+          <p className="text-gray-600">
+            Mã: <span className="font-mono">{organization.code}</span>
+          </p>
         </div>
-        <div className="space-x-2">
-          <Link href={`/administrator/organization/edit/${organization.id}`}>
-            <Button>Chỉnh sửa</Button>
-          </Link>
-          <Link href="/administrator/organization">
-            <Button variant="outline">Quay lại</Button>
-          </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => router.push(`/administrator/organization/edit/${organization.id}`)}>
+            Chỉnh sửa
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(`/administrator/organization/memberships?organizationId=${organization.id}`)
+            }
+          >
+            Quản lý thành viên
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(`/administrator/organization/chains?organizationId=${organization.id}`)
+            }
+          >
+            Quản lý chuỗi
+          </Button>
+          <Button variant="outline" onClick={() => router.push('/administrator/organization')}>
+            Quay lại
+          </Button>
         </div>
       </div>
 
-      {/* Main Content Grid */}
       <div className="grid grid-cols-3 gap-6">
-        {/* Left Column - Main Info */}
         <div className="col-span-2 space-y-6">
-          {/* General Information */}
           <Card>
             <CardHeader>
               <CardTitle>Thông tin chung</CardTitle>
@@ -159,23 +151,71 @@ export default function OrganizationDetailPage({
             </CardContent>
           </Card>
 
-          {/* Restaurants */}
           <Card>
             <CardHeader>
-              <CardTitle>Nhà hàng</CardTitle>
-              <CardDescription>Danh sách nhà hàng thuộc tổ chức này</CardDescription>
+              <CardTitle>Thành viên tổ chức</CardTitle>
+              <CardDescription>
+                {organization._count?.memberships ?? memberships.length} thành viên
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-gray-500 text-center py-8">
-                Chưa có nhà hàng nào được tạo
-              </p>
+            <CardContent className="space-y-3">
+              {memberships.length === 0 ? (
+                <p className="text-gray-500 text-center py-6">
+                  Chưa có thành viên nào
+                </p>
+              ) : (
+                memberships.slice(0, 5).map((member) => {
+                  const name = `${member.user?.firstName ?? ''} ${member.user?.lastName ?? ''}`.trim();
+                  return (
+                    <div key={member.id} className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">
+                          {name || member.user?.email || member.userId}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{member.user?.email || member.userId}</p>
+                      </div>
+                      <Badge variant="outline">{member.role}</Badge>
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Chuỗi nhà hàng</CardTitle>
+              <CardDescription>
+                {organization._count?.chains ?? chains.length} chuỗi
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {chains.length === 0 ? (
+                <p className="text-gray-500 text-center py-6">
+                  Chưa có chuỗi nhà hàng nào
+                </p>
+              ) : (
+                chains.slice(0, 5).map((chain) => (
+                  <div key={chain.id} className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium">{chain.name}</p>
+                      <p className="text-xs text-muted-foreground">{chain.description || '—'}</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => router.push(`/administrator/organization/chains/edit/${chain.id}`)}
+                    >
+                      Sửa
+                    </Button>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Right Column - Metadata */}
         <div className="space-y-6">
-          {/* System Information */}
           <Card>
             <CardHeader>
               <CardTitle>Thông tin hệ thống</CardTitle>
@@ -191,13 +231,13 @@ export default function OrganizationDetailPage({
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase">Chủ tổ chức</p>
                 <p className="text-xs font-mono bg-gray-100 p-2 rounded break-all">
-                  {organization.ownerId}
+                  {organization.owner?.email || organization.ownerId}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-500 uppercase">Người tạo</p>
-                <p className="text-xs font-mono bg-gray-100 p-2 rounded break-all">
-                  {organization.createdById}
+                <p className="text-xs font-medium text-gray-500 uppercase">Nhà hàng</p>
+                <p className="text-sm">
+                  {organization._count?.restaurants ?? 0}
                 </p>
               </div>
               <div>
@@ -219,17 +259,35 @@ export default function OrganizationDetailPage({
             </CardContent>
           </Card>
 
-          {/* Actions */}
           <Card>
             <CardHeader>
               <CardTitle>Hành động</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Button className="w-full" variant="outline">
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() => navigator.clipboard.writeText(organization.id)}
+              >
                 Sao chép ID
               </Button>
-              <Button className="w-full" variant="destructive">
-                Xóa tổ chức
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() =>
+                  router.push(`/administrator/organization/memberships/create?organizationId=${organization.id}`)
+                }
+              >
+                Thêm thành viên
+              </Button>
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() =>
+                  router.push(`/administrator/organization/chains/create?organizationId=${organization.id}`)
+                }
+              >
+                Tạo chuỗi nhà hàng
               </Button>
             </CardContent>
           </Card>

@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@/prisma/generated/client';
+import { Prisma, PrismaClient, OrganizationRole } from '@/prisma/generated/client';
 import {
   CreateSupplier,
   UpdateSupplier,
@@ -28,6 +28,15 @@ import {
   CancelPurchaseOrder,
 } from '@/schemas/supply';
 import { prisma } from '@/lib/prisma';
+
+const computeItemPricing = (quantity: number, unitPrice?: number | null, totalPrice?: number | null) => {
+  const safeQuantity = Number(quantity ?? 0);
+  const safeUnitPrice = Number(unitPrice ?? 0);
+  const safeTotalPrice = totalPrice !== undefined && totalPrice !== null
+    ? Number(totalPrice)
+    : safeQuantity * safeUnitPrice;
+  return { quantity: safeQuantity, unitPrice: safeUnitPrice, totalPrice: safeTotalPrice };
+};
 
 // =========================
 // SUPPLIER SERVICES
@@ -93,6 +102,24 @@ export const createSupplier = async (data: CreateSupplier, userId?: string | nul
         },
       },
     });
+
+    if (userId) {
+      await prisma.organizationMembership.upsert({
+        where: {
+          organizationId_userId: {
+            organizationId: data.organizationId,
+            userId,
+          },
+        },
+        create: {
+          organizationId: data.organizationId,
+          userId,
+          role: OrganizationRole.member,
+          joinedAt: new Date(),
+        },
+        update: {},
+      });
+    }
 
     return supplier;
   } catch (error) {
@@ -336,6 +363,14 @@ export const createSupplierItem = async (data: CreateSupplierItem, userId?: stri
       throw new Error('Supplier not found');
     }
 
+    if (supplier.status !== 'active') {
+      throw new Error('Supplier is not active');
+    }
+
+    if (supplier.status !== 'active') {
+      throw new Error('Supplier is not approved to provide items');
+    }
+
     // Check if inventory item exists
     const inventoryItem = await prisma.inventoryItem.findUnique({
       where: { id: data.inventoryItemId }
@@ -343,6 +378,10 @@ export const createSupplierItem = async (data: CreateSupplierItem, userId?: stri
 
     if (!inventoryItem) {
       throw new Error('Inventory item not found');
+    }
+
+    if (!inventoryItem.isActive) {
+      throw new Error('Inventory item is not approved yet');
     }
 
     // Check if supplier item already exists
@@ -556,9 +595,15 @@ export const createPurchaseOrder = async (data: CreatePurchaseOrder, userId?: st
       throw new Error('Restaurant not found');
     }
 
+    const createdById = userId || data.createdById;
+
+    if (!createdById) {
+      throw new Error('Created by user is required');
+    }
+
     // Check if user exists
     const user = await prisma.user.findUnique({
-      where: { id: data.createdById }
+      where: { id: createdById }
     });
 
     if (!user) {
@@ -574,29 +619,69 @@ export const createPurchaseOrder = async (data: CreatePurchaseOrder, userId?: st
       throw new Error('Order number already exists');
     }
 
-    const purchaseOrder = await prisma.purchaseOrder.create({
-      data: {
-        supplierId: data.supplierId,
-        restaurantId: data.restaurantId,
-        orderNumber: data.orderNumber,
-        status: data.status,
-        orderDate: data.orderDate,
-        expectedDate: data.expectedDate,
-        receivedDate: data.receivedDate,
-        totalAmount: data.totalAmount,
-        notes: data.notes,
-        createdById: userId || data.createdById,
-      },
-      include: {
-        supplier: true,
-        restaurant: true,
-        createdBy: true,
-        items: {
-          include: {
-            inventoryItem: true,
+    const normalizedItems = (data.items ?? []).map((item) => {
+      const pricing = computeItemPricing(item.quantity, item.unitPrice, item.totalPrice);
+      return {
+        inventoryItemId: item.inventoryItemId,
+        quantity: pricing.quantity,
+        unitPrice: pricing.unitPrice,
+        totalPrice: pricing.totalPrice,
+        receivedQty: Number(item.receivedQty ?? 0),
+        notes: item.notes,
+      };
+    });
+
+    if (normalizedItems.length > 0) {
+      const uniqueItemIds = Array.from(new Set(normalizedItems.map((item) => item.inventoryItemId)));
+      const existingItems = await prisma.inventoryItem.findMany({
+        where: { id: { in: uniqueItemIds } },
+        select: { id: true, isActive: true },
+      });
+
+      if (existingItems.length !== uniqueItemIds.length) {
+        throw new Error('One or more inventory items not found');
+      }
+
+      const inactiveItems = existingItems.filter((item) => !item.isActive);
+      if (inactiveItems.length > 0) {
+        throw new Error('One or more inventory items are not approved yet');
+      }
+    }
+
+    const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+    const purchaseOrder = await prisma.$transaction(async (tx) => {
+      const createdOrder = await tx.purchaseOrder.create({
+        data: {
+          supplierId: data.supplierId,
+          restaurantId: data.restaurantId,
+          orderNumber: data.orderNumber,
+          status: data.status,
+          orderDate: data.orderDate,
+          expectedDate: data.expectedDate,
+          receivedDate: data.receivedDate,
+          totalAmount: normalizedItems.length ? itemsTotal : data.totalAmount,
+          notes: data.notes,
+          createdById: createdById,
+          items: normalizedItems.length
+            ? {
+                create: normalizedItems,
+              }
+            : undefined,
+        },
+        include: {
+          supplier: true,
+          restaurant: true,
+          createdBy: true,
+          items: {
+            include: {
+              inventoryItem: true,
+            },
           },
         },
-      },
+      });
+
+      return createdOrder;
     });
 
     return purchaseOrder;

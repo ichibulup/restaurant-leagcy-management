@@ -12,6 +12,7 @@ import {
   useGetAllTablesQuery,
 } from "@/state/api"
 import { useAuthContext } from "@/hooks/use-auth-context";
+import { useUser } from "@/hooks/use-user";
 
 // Helper function for Vietnamese relative time
 const getRelativeTime = (date: string | undefined) => {
@@ -52,7 +53,8 @@ const formatCurrency = (amount: number) => {
 
 export default function StaffDashboard() {
   // API Hooks
-  const { user } = useAuthContext()
+  // const { isLoading } = useAuthContext()
+  const { user } = useUser()
   const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
   const { data: tablesData, isLoading: isLoadingTables, error: tablesError, refetch: refetchTables } = useGetAllTablesQuery()
 
@@ -192,7 +194,7 @@ export default function StaffDashboard() {
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard Nhân viên</h2>
           <p className="text-muted-foreground">
-            Chào mừng quay trở lại, {user?.user_metadata.fullName || "Nhân viên"}!
+            Chào mừng quay trở lại, {user?.fullName || "Nhân viên"}!
           </p>
         </div>
         <div className="flex gap-2">

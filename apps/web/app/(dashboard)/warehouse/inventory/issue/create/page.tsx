@@ -8,22 +8,46 @@ import { useCreateWarehouseIssueMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
+import { useRestaurant } from "@/hooks/use-organization"
 
 export default function CreateWarehouseIssuePage() {
   const router = useRouter()
   const [createIssue, { isLoading }] = useCreateWarehouseIssueMutation()
+  const { restaurantId } = useRestaurant()
 
   const handleSubmit = async (values: any) => {
     try {
+      if (!restaurantId) {
+        toast.error("Không tìm thấy nhà hàng để tạo phiếu xuất kho");
+        return;
+      }
+
+      const items = (values.items ?? []).map((item: any) => {
+        const quantity = Number(item.quantity || 0);
+        const unitPrice = Number(item.unitPrice || 0);
+        const totalPrice = Number(item.totalPrice ?? quantity * unitPrice);
+        return {
+          inventoryItemId: item.inventoryItemId,
+          quantity,
+          unitPrice,
+          totalPrice,
+          batchNumber: item.batchNumber,
+          notes: item.notes,
+        };
+      });
+
+      const totalAmount = items.reduce((sum: number, item: any) => sum + Number(item.totalPrice || 0), 0);
+
       const payload = {
         ...values,
-        restaurantId: "5dc89877-8c0b-482d-a71d-609d6e14cb9e",
-        createdById: "user-id-placeholder",
+        restaurantId,
+        totalAmount,
+        items,
       }
       
       await createIssue(payload).unwrap()
       toast.success("Tạo phiếu xuất kho thành công")
-      router.push("/manager/inventory/issue")
+      router.push("/warehouse/inventory/issue")
     } catch (error) {
       console.error("Failed to create issue:", error)
       toast.error("Có lỗi xảy ra khi tạo phiếu xuất kho")

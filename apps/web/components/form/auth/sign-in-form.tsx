@@ -25,6 +25,7 @@ import axios from 'axios'
 import { SocialConnections } from "@/components/form/auth/social-connections";
 import { loginSchema } from "@/schemas/auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { callback } from "@/services/auth";
 
 export function LoginForm({
   className,
@@ -69,14 +70,7 @@ export function LoginForm({
       router.push('/')
       // Update this route to redirect to an authenticated route. The user already has an active session.
       // await sync();
-      try {
-        await axios.post('/api/auth/sync', {}, {
-          withCredentials: true,
-        });
-        console.log('✅ User synced to backend');
-      } catch (error) {
-        console.error('❌ Failed to sync user:', error);
-      }
+      await callback()
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {
