@@ -286,7 +286,7 @@ export default function CustomerDetailPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push("/staff/customers/profile")}>
+          <Button variant="ghost" size="icon" onClick={() => router.push("/staff/customer/profile")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
@@ -307,7 +307,7 @@ export default function CustomerDetailPage() {
             <RefreshCcw className="mr-2 h-4 w-4" />
             Thử lại
           </Button>
-          <Button onClick={() => router.push("/staff/customers/profile")} variant="outline">
+          <Button onClick={() => router.push("/staff/customer/profile")} variant="outline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Quay lại danh sách
           </Button>
@@ -325,7 +325,7 @@ export default function CustomerDetailPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => router.push("/staff/customers/profile")}
+            onClick={() => router.push("/staff/customer/profile")}
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -550,7 +550,7 @@ export default function CustomerDetailPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Link href={`/staff/customers/orders#${order.orderId}`}>
+                          <Link href={`/staff/order?orderId=${order.orderId}`}>
                             <Button size="sm" variant="outline">
                               Xem
                             </Button>

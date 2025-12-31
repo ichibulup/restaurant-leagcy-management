@@ -104,25 +104,15 @@ export default function WarehouseReceiptListPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh sách phiếu nhập</CardTitle>
-          <CardDescription>
-            Hiển thị tất cả các phiếu nhập kho trong hệ thống
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={receipts}
-            search={{
-              column: "receiptNumber",
-              placeholder: "Tìm kiếm mã phiếu..."
-            }}
-            // isLoading={isLoading}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={receipts}
+        search={{
+          column: "receiptNumber",
+          placeholder: "Tìm kiếm mã phiếu..."
+        }}
+        // isLoading={isLoading}
+      />
     </div>
   )
 }

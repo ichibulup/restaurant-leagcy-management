@@ -22,6 +22,7 @@ import {
   setDefaultAddress,
 } from "@/controllers/user";
 import { requireAuth } from "@/middlewares/auth";
+import { UserRole } from "@/constants/interfaces";
 
 const router = Router();
 
@@ -137,7 +138,7 @@ router.get("/:id", getUserById);
  * @desc    Create new user
  * @access  Private (Admin)
  */
-router.post("/", createUser);
+router.post("/", requireAuth({ role: [UserRole.admin, UserRole.master] }), createUser);
 
 /**
  * @route   PUT /user/:id

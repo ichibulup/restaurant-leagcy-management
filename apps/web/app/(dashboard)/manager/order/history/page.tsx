@@ -7,12 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DataTable } from "@/components/ui/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Download, Search, Calendar, TrendingUp, TrendingDown, DollarSign, Package, Star, Printer, RefreshCw } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
 
@@ -373,20 +373,27 @@ export default function OrderHistoryPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "orderNumber",

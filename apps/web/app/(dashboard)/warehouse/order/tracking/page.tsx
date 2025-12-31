@@ -92,7 +92,7 @@ const mockTrackingData: DeliveryTracking[] = [
         location: "Nhà hàng"
       },
       {
-        id: "2", 
+        id: "2",
         label: "Bắt đầu chuẩn bị",
         timestamp: "2024-01-20T18:35:00Z",
         status: "completed",
@@ -325,12 +325,12 @@ export default function OrderTrackingPage() {
   // Auto refresh every 30 seconds
   useEffect(() => {
     if (!autoRefresh) return
-    
+
     const interval = setInterval(() => {
       // In real app, this would fetch fresh data from API
       console.log("Refreshing tracking data...")
     }, 30000)
-    
+
     return () => clearInterval(interval)
   }, [autoRefresh])
 
@@ -349,27 +349,27 @@ export default function OrderTrackingPage() {
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
       const matchesSearch = order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           order.customerPhone.includes(searchQuery) ||
-                           order.driverName?.toLowerCase().includes(searchQuery.toLowerCase())
+        order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customerPhone.includes(searchQuery) ||
+        order.driverName?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || order.status === statusFilter
       const matchesOrderType = orderTypeFilter === "all" || order.orderType === orderTypeFilter
-      
+
       return matchesSearch && matchesStatus && matchesOrderType
     })
   }, [orders, searchQuery, statusFilter, orderTypeFilter])
 
   const getEstimatedTimeRemaining = (order: DeliveryTracking) => {
     if (order.status === "delivered") return null
-    
+
     const orderTime = new Date(order.orderTime)
     const estimatedMinutes = parseInt(order.estimatedTime.replace(' phút', ''))
     const estimatedCompletion = new Date(orderTime.getTime() + estimatedMinutes * 60000)
     const now = new Date()
-    
+
     const remainingMs = estimatedCompletion.getTime() - now.getTime()
     const remainingMinutes = Math.floor(remainingMs / 60000)
-    
+
     return remainingMinutes
   }
 
@@ -383,20 +383,27 @@ export default function OrderTrackingPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "orderNumber",
@@ -458,7 +465,7 @@ export default function OrderTrackingPage() {
         const Icon = config.icon
         const progress = getTrackingProgress(order)
         const timeRemaining = getEstimatedTimeRemaining(order)
-        
+
         return (
           <div className="space-y-2">
             <Badge className={`${config.color} text-white`}>
@@ -515,8 +522,8 @@ export default function OrderTrackingPage() {
                 currency: 'VND'
               }).format(order.totalAmount)}
             </div>
-            <Badge 
-              variant="outline" 
+            <Badge
+              variant="outline"
               className={paymentStatusConfig[order.paymentStatus].color + " text-white"}
             >
               {paymentStatusConfig[order.paymentStatus].label}
@@ -596,8 +603,8 @@ export default function OrderTrackingPage() {
           </p>
         </div>
         <div className="flex items-center space-x-2">
-          <Button 
-            variant={autoRefresh ? "default" : "outline"} 
+          <Button
+            variant={autoRefresh ? "default" : "outline"}
             size="sm"
             onClick={() => setAutoRefresh(!autoRefresh)}
           >
@@ -621,7 +628,7 @@ export default function OrderTrackingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Đang giao</CardTitle>
@@ -634,7 +641,7 @@ export default function OrderTrackingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Đang chuẩn bị</CardTitle>
@@ -647,7 +654,7 @@ export default function OrderTrackingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Thời gian TB</CardTitle>
@@ -734,14 +741,14 @@ export default function OrderTrackingPage() {
               Chi tiết quá trình xử lý và giao hàng
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedOrder && (
             <Tabs defaultValue="tracking" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="tracking">Theo dõi</TabsTrigger>
                 <TabsTrigger value="details">Chi tiết</TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="tracking" className="space-y-6">
                 {/* Customer Info */}
                 <div className="grid grid-cols-2 gap-4 text-sm">
@@ -802,23 +809,20 @@ export default function OrderTrackingPage() {
                     {selectedOrder.trackingSteps.map((step, index) => (
                       <div key={step.id} className="flex items-start space-x-4">
                         <div className="flex flex-col items-center">
-                          <div className={`w-4 h-4 rounded-full border-2 ${
-                            step.status === "completed" 
-                              ? "bg-green-500 border-green-500" 
+                          <div className={`w-4 h-4 rounded-full border-2 ${step.status === "completed"
+                              ? "bg-green-500 border-green-500"
                               : step.status === "current"
-                              ? "bg-blue-500 border-blue-500"
-                              : "bg-gray-200 border-gray-300"
-                          }`} />
-                          {index < selectedOrder.trackingSteps.length - 1 && (
-                            <div className={`w-0.5 h-8 ${
-                              step.status === "completed" ? "bg-green-500" : "bg-gray-200"
+                                ? "bg-blue-500 border-blue-500"
+                                : "bg-gray-200 border-gray-300"
                             }`} />
+                          {index < selectedOrder.trackingSteps.length - 1 && (
+                            <div className={`w-0.5 h-8 ${step.status === "completed" ? "bg-green-500" : "bg-gray-200"
+                              }`} />
                           )}
                         </div>
                         <div className="flex-1">
-                          <div className={`font-medium ${
-                            step.status === "current" ? "text-blue-600" : ""
-                          }`}>
+                          <div className={`font-medium ${step.status === "current" ? "text-blue-600" : ""
+                            }`}>
                             {step.label}
                           </div>
                           {step.timestamp && (

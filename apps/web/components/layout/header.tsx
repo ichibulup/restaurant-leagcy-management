@@ -1,11 +1,11 @@
 "use client"
 
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/hooks/use-auth'
+import { useAuthContext } from '@/hooks/use-auth-context'
 import Link from 'next/link'
 
 export function Header() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuthContext()
 
   return (
     <header className="flex h-16 items-center justify-between gap-4 border-b px-4">
@@ -33,7 +33,7 @@ export function Header() {
             <span className="text-sm text-muted-foreground">
               {user.user_metadata?.full_name || user.email}
             </span>
-            <Button variant="ghost" onClick={() => signOut()}>
+            <Button variant="ghost" onClick={() => {}}>
               Sign out
             </Button>
           </div>

@@ -73,7 +73,7 @@ export default function ReservationsPage() {
   useEffect(() => {
     if (isSuccess) {
       setTimeout(() => {
-        router.push('/dashboard/customer/reservations/history')
+        router.push('/customer/reservations/history')
       }, 2000)
     }
   }, [isSuccess, router])
@@ -216,7 +216,7 @@ export default function ReservationsPage() {
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link href="/dashboard/customer/reservations/history">Lịch sử đặt bàn</Link>
+          <Link href="/customer/reservations/history">Lịch sử đặt bàn</Link>
         </Button>
       </div>
 

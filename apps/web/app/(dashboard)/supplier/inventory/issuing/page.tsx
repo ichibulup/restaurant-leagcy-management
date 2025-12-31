@@ -205,11 +205,11 @@ export default function InventoryIssuingPage() {
   const filteredRecords = useMemo(() => {
     return records.filter(record => {
       const matchesSearch = record.issueNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           record.requestedBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           record.purpose.toLowerCase().includes(searchQuery.toLowerCase())
+        record.requestedBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        record.purpose.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || record.status === statusFilter
       const matchesDepartment = departmentFilter === "all" || record.department === departmentFilter
-      
+
       return matchesSearch && matchesStatus && matchesDepartment
     })
   }, [records, searchQuery, statusFilter, departmentFilter])
@@ -279,8 +279,8 @@ export default function InventoryIssuingPage() {
   }
 
   const handleApprove = (id: string) => {
-    setRecords(records.map(record => 
-      record.id === id 
+    setRecords(records.map(record =>
+      record.id === id
         ? { ...record, status: "approved" as const, approvedBy: "Quản lý hiện tại" }
         : record
     ))
@@ -292,8 +292,8 @@ export default function InventoryIssuingPage() {
   }
 
   const handleCancel = (id: string) => {
-    setRecords(records.map(record => 
-      record.id === id 
+    setRecords(records.map(record =>
+      record.id === id
         ? { ...record, status: "cancelled" as const }
         : record
     ))
@@ -301,18 +301,18 @@ export default function InventoryIssuingPage() {
 
   const updateIssuedQuantity = (itemId: string, issuedQuantity: number) => {
     if (!selectedRecord) return
-    
+
     const updatedItems = selectedRecord.items.map(item =>
       item.id === itemId ? { ...item, issuedQuantity } : item
     )
-    
-    const updatedRecord = { 
-      ...selectedRecord, 
+
+    const updatedRecord = {
+      ...selectedRecord,
       items: updatedItems,
       status: "issued" as const,
       issuedDate: new Date().toISOString().split('T')[0]
     }
-    
+
     setRecords(records.map(r => r.id === selectedRecord.id ? updatedRecord : r))
     setSelectedRecord(updatedRecord)
   }
@@ -322,20 +322,27 @@ export default function InventoryIssuingPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "issueNumber",
@@ -437,7 +444,7 @@ export default function InventoryIssuingPage() {
                     <CheckCircle className="mr-2 h-4 w-4" />
                     Duyệt yêu cầu
                   </DropdownMenuItem>
-                  <DropdownMenuItem 
+                  <DropdownMenuItem
                     onClick={() => handleCancel(record.id)}
                     className="text-red-600"
                   >
@@ -456,7 +463,7 @@ export default function InventoryIssuingPage() {
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
               </DropdownMenuItem>
-              <DropdownMenuItem 
+              <DropdownMenuItem
                 onClick={() => handleDelete(record.id)}
                 className="text-red-600"
               >
@@ -586,7 +593,7 @@ export default function InventoryIssuingPage() {
                   {editingRecord ? "Cập nhật thông tin phiếu xuất kho" : "Tạo yêu cầu xuất kho mới"}
                 </DialogDescription>
               </DialogHeader>
-              
+
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -594,7 +601,7 @@ export default function InventoryIssuingPage() {
                     <Input
                       id="issueNumber"
                       value={formData.issueNumber}
-                      onChange={(e) => setFormData({...formData, issueNumber: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, issueNumber: e.target.value })}
                       placeholder="ISS-2024-001"
                     />
                   </div>
@@ -603,7 +610,7 @@ export default function InventoryIssuingPage() {
                     <Input
                       id="requestedBy"
                       value={formData.requestedBy}
-                      onChange={(e) => setFormData({...formData, requestedBy: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, requestedBy: e.target.value })}
                       placeholder="Tên người yêu cầu"
                     />
                   </div>
@@ -611,7 +618,7 @@ export default function InventoryIssuingPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="department">Bộ phận</Label>
-                  <Select value={formData.department} onValueChange={(value) => setFormData({...formData, department: value})}>
+                  <Select value={formData.department} onValueChange={(value) => setFormData({ ...formData, department: value })}>
                     <SelectTrigger>
                       <SelectValue placeholder="Chọn bộ phận" />
                     </SelectTrigger>
@@ -630,7 +637,7 @@ export default function InventoryIssuingPage() {
                   <Input
                     id="purpose"
                     value={formData.purpose}
-                    onChange={(e) => setFormData({...formData, purpose: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
                     placeholder="Ví dụ: Chuẩn bị cho ca tối"
                   />
                 </div>
@@ -640,7 +647,7 @@ export default function InventoryIssuingPage() {
                   <Textarea
                     id="notes"
                     value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Ghi chú thêm..."
                     rows={3}
                   />
@@ -674,7 +681,7 @@ export default function InventoryIssuingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Tổng giá trị</CardTitle>
@@ -693,7 +700,7 @@ export default function InventoryIssuingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Chờ duyệt</CardTitle>
@@ -706,7 +713,7 @@ export default function InventoryIssuingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Đã duyệt</CardTitle>
@@ -794,7 +801,7 @@ export default function InventoryIssuingPage() {
               Cập nhật số lượng xuất cho từng sản phẩm
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedRecord && (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-4 text-sm">
@@ -808,7 +815,7 @@ export default function InventoryIssuingPage() {
                   <strong>Mục đích:</strong> {selectedRecord.purpose}
                 </div>
               </div>
-              
+
               <DataTable
                 columns={itemColumns}
                 data={selectedRecord.items}

@@ -239,12 +239,8 @@ export const pathToVietnamese: Record<string, string> = {
   '/manager/notifications': 'Thông báo',
   '/manager/reviews': 'Đánh giá',
   '/manager/reviews/feedback': 'Phản hồi',
-  '/settings': 'Cài đặt',
-  '/settings/general': 'Tổng quát',
-  '/settings/appearance': 'Giao diện',
-  '/settings/privacy': 'Quyền riêng tư',
-  '/settings/security': 'Bảo mật',
-  '/settings/integrations': 'Tích hợp',
-  '/settings/billing': 'Thanh toán',
-  '/settings/support': 'Hỗ trợ'
+  '/setting': 'Cài đặt',
+  '/setting/information': 'Thông tin liên hệ',
+  '/setting/information/security': 'Bảo mật',
+  '/setting/privacy': 'Quyền riêng tư'
 }

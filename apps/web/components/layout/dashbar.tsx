@@ -3,7 +3,6 @@
 import React, { ReactNode, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-// import { useUser } from "@clerk/nextjs"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,19 +12,17 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { ModeToggle } from "@/components/element/mode-toggle"
-import { Customizer } from "@/components/element/customizer"
-import { NotifyButton } from "@/components/element/notify"
-import { Utility } from "@/components/element/utility"
 import { appGlobal } from "@/constants/constants"
 import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
+import { NavElement } from "@/components/dashboard/nav-element"
+import { useUser } from "@/hooks/use-user";
 
 export function Dashbar({
   children
 }: {
   children: ReactNode
 }) {
-  // const { user } = useUser()
+  const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()
 
@@ -66,10 +63,7 @@ export function Dashbar({
           </div>
           <div className="items-center">
             <div className="ml-auto flex items-center space-x-2">
-              <ModeToggle />
-              <Customizer />
-              <NotifyButton/>
-              <Utility/>
+              <NavElement user={null} />
             </div>
           </div>
         </div>

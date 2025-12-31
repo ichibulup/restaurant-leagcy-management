@@ -35,8 +35,9 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  const { data } = await supabase.auth.getClaims()
-  const user = data?.claims
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const claims = claimsData?.claims
+  const user = claims
 
   // Expose basic auth info via headers so the proxy middleware can do RBAC.
   // Use getUser() (server-verified) instead of getSession() to avoid trusting
@@ -45,14 +46,19 @@ export async function updateSession(request: NextRequest) {
     data: { user: verifiedUser },
   } = await supabase.auth.getUser()
 
-  const userId = verifiedUser?.id ?? ''
-  const userRole =
-    (verifiedUser as any)?.meta_data?.role ||
-    verifiedUser?.user_metadata?.role ||
-    (verifiedUser as any)?.metadata?.role ||
-    (verifiedUser?.app_metadata as any)?.role ||
-    verifiedUser?.app_metadata?.userRole ||
-    'customer'
+  const claimUserId = typeof claims?.sub === 'string' ? claims.sub : ''
+  const claimRoleRaw =
+    claims?.app_metadata?.role ??
+    claims?.user_metadata?.role ??
+    claims?.role ??
+    "customer"
+  const userId = verifiedUser?.id ?? claimUserId ?? ''
+  const rawRole =
+    verifiedUser?.app_metadata?.role ??
+    verifiedUser?.user_metadata?.role ??
+    claimRoleRaw ??
+    "customer"
+  const userRole = typeof rawRole === 'string' ? rawRole.toLowerCase() : "customer"
 
   supabaseResponse.headers.set('x-user-id', userId)
   supabaseResponse.headers.set('x-user-role', userRole)

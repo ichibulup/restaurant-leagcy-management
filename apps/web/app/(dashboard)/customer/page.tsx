@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Star, Heart, Clock, Gift, CreditCard, Calendar, AlertCircle, Loader2 } from "lucide-react"
 import Link from "next/link"
-import { useGetMeQuery, useGetMyOrdersQuery, useGetReservationsQuery } from "@/state/api"
+import {
+  // useGetMyOrdersQuery,
+  useGetReservationsQuery
+} from "@/state/api"
 import { useMemo } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useUser } from "@/hooks/use-user"
 
 // Helper function to get relative time
 const getRelativeTime = (date: Date | string): string => {
@@ -33,9 +37,14 @@ const getMembershipLevel = (points: number): { level: string; nextLevel: string;
 }
 
 export default function CustomerDashboard() {
+  const { user } = useUser()
   // API Hooks
-  const { data: user, isLoading: isLoadingUser, error: userError, refetch: refetchUser } = useGetMeQuery()
-  const { data: orders = [], isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetMyOrdersQuery()
+  // const { data: user, isLoading: isLoadingUser, error: userError, refetch: refetchUser } = useGetMeQuery()
+  // const { data: orders = [], isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetMyOrdersQuery()
+  const orders = [] // Placeholder until API is ready
+  const isLoadingOrders = false
+  const ordersError = null
+  const refetchOrders = () => {}
   const { data: reservations = [], isLoading: isLoadingReservations } = useGetReservationsQuery()
 
   // Calculate stats from real data
@@ -128,8 +137,8 @@ export default function CustomerDashboard() {
     { title: "Tặng trà sữa", desc: "Khi mua combo", code: "COMBO01", expires: "3 ngày" },
   ]
 
-  const isLoading = isLoadingUser || isLoadingOrders || isLoadingReservations
-  const hasError = userError || ordersError
+  const isLoading = isLoadingOrders || isLoadingReservations
+  const hasError = ordersError
 
   // Loading State
   if (isLoading) {
@@ -271,7 +280,7 @@ export default function CustomerDashboard() {
                 </div>
                 <div className="mt-4">
                   <Button asChild className="w-full">
-                    <Link href="/dashboard/customer/orders">Xem tất cả đơn hàng</Link>
+                    <Link href="/customer/orders">Xem tất cả đơn hàng</Link>
                   </Button>
                 </div>
               </>
@@ -414,7 +423,7 @@ export default function CustomerDashboard() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-4">
             <Button asChild className="h-auto flex-col py-6">
-              <Link href="/dashboard/customer/reservations">
+              <Link href="/customer/reservations">
                 <Calendar className="h-8 w-8 mb-2" />
                 Đặt bàn
               </Link>
@@ -426,13 +435,13 @@ export default function CustomerDashboard() {
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-auto flex-col py-6">
-              <Link href="/dashboard/customer/orders">
+              <Link href="/customer/orders">
                 <CreditCard className="h-8 w-8 mb-2" />
                 Đơn hàng
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-auto flex-col py-6">
-              <Link href="/dashboard/settings">
+              <Link href="/setting">
                 <Star className="h-8 w-8 mb-2" />
                 Hồ sơ
               </Link>

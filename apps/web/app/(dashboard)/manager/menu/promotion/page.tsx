@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -49,9 +59,65 @@ import { toast } from 'sonner';
 
 // Import form components and API hooks
 import { PromotionForm, VoucherForm } from '@/components/form/mock/promotion';
-import { ConfirmDialog } from '@/components/element/confirm-dialog';
-// import { useGetPromotionsQuery, useCreatePromotionMutation, useUpdatePromotionMutation, useDeletePromotionMutation, useGetVouchersQuery, useCreateVoucherMutation, useUpdateVoucherMutation, useDeleteVoucherMutation } from '@/state/api';
-import { Promotion, Voucher } from "@/constants/interfaces"
+import { useRestaurant } from '@/hooks/use-organization';
+import { unwrapApiData } from '@/lib/utils/formatters';
+import {
+  useCreatePromotionMutation,
+  useCreateVoucherMutation,
+  useDeletePromotionMutation,
+  useDeleteVoucherMutation,
+  useGetPromotionsQuery,
+  useGetVouchersQuery,
+  useUpdatePromotionMutation,
+  useUpdateVoucherMutation,
+} from '@/state/api';
+import { Promotion, PromotionType, Voucher, VoucherDiscountType } from "@/constants/interfaces"
+
+interface DeleteConfirmDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  confirmText?: string;
+  cancelText?: string;
+  isLoading?: boolean;
+  onConfirm: () => void | Promise<void>;
+}
+
+function DeleteConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmText = "Xóa",
+  cancelText = "Hủy",
+  isLoading = false,
+  onConfirm,
+}: DeleteConfirmDialogProps) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isLoading}>{cancelText}</AlertDialogCancel>
+          <AlertDialogAction asChild>
+            <Button
+              variant="destructive"
+              className="bg-destructive"
+              onClick={onConfirm}
+              disabled={isLoading}
+            >
+              {confirmText}
+            </Button>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 export default function PromotionsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,75 +140,123 @@ export default function PromotionsPage() {
   const [deletingVoucher, setDeletingVoucher] = useState<Voucher | null>(null);
 
   // API hooks
-  const { data: promotions = [], isLoading: promotionsLoading, refetch: refetchPromotions } = useGetPromotionsQuery();
-  const [createPromotion] = useCreatePromotionMutation();
-  const [updatePromotion] = useUpdatePromotionMutation();
-  const [deletePromotion] = useDeletePromotionMutation();
+  const { restaurantId } = useRestaurant();
+  const promotionsQuery = useGetPromotionsQuery(
+    restaurantId ? { restaurantId } : undefined,
+    { skip: !restaurantId }
+  );
+  const vouchersQuery = useGetVouchersQuery(
+    restaurantId ? { restaurantId } : undefined,
+    { skip: !restaurantId }
+  );
 
-  const { data: vouchers = [], isLoading: vouchersLoading, refetch: refetchVouchers } = useGetVouchersQuery();
-  const [createVoucher] = useCreateVoucherMutation();
-  const [updateVoucher] = useUpdateVoucherMutation();
-  const [deleteVoucher] = useDeleteVoucherMutation();
+  const promotions = useMemo(
+    () => unwrapApiData<Promotion[]>(promotionsQuery.data) ?? [],
+    [promotionsQuery.data]
+  );
+  const vouchers = useMemo(
+    () => unwrapApiData<Voucher[]>(vouchersQuery.data) ?? [],
+    [vouchersQuery.data]
+  );
+
+  const promotionsLoading = promotionsQuery.isLoading;
+  const vouchersLoading = vouchersQuery.isLoading;
+  const refetchPromotions = promotionsQuery.refetch;
+  const refetchVouchers = vouchersQuery.refetch;
+
+  const [createPromotion, { isLoading: isCreatingPromotion }] = useCreatePromotionMutation();
+  const [updatePromotion, { isLoading: isUpdatingPromotion }] = useUpdatePromotionMutation();
+  const [deletePromotion, { isLoading: isDeletingPromotion }] = useDeletePromotionMutation();
+
+  const [createVoucher, { isLoading: isCreatingVoucher }] = useCreateVoucherMutation();
+  const [updateVoucher, { isLoading: isUpdatingVoucher }] = useUpdateVoucherMutation();
+  const [deleteVoucher, { isLoading: isDeletingVoucher }] = useDeleteVoucherMutation();
+
+  const normalizedSearch = searchTerm.trim().toLowerCase();
 
   const filteredPromotions = promotions.filter((promotion: Promotion) => {
-    const matchesSearch = promotion.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         promotion.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = selectedType === 'all' || promotion.promotion_type === selectedType;
+    const matchesSearch = !normalizedSearch ||
+      promotion.name.toLowerCase().includes(normalizedSearch) ||
+      (promotion.description ?? "").toLowerCase().includes(normalizedSearch);
+    const matchesType = selectedType === 'all' || promotion.type === selectedType;
     const matchesStatus = selectedStatus === 'all' || 
-                         (selectedStatus === 'active' && promotion.is_active) ||
-                         (selectedStatus === 'inactive' && !promotion.is_active);
+                         (selectedStatus === 'active' && promotion.isActive) ||
+                         (selectedStatus === 'inactive' && !promotion.isActive);
     return matchesSearch && matchesType && matchesStatus;
   });
 
   const filteredVouchers = vouchers.filter((voucher: Voucher) => {
-    const matchesSearch = voucher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         voucher.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         voucher.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = selectedType === 'all' || voucher.discount_type === selectedType;
+    const matchesSearch = !normalizedSearch ||
+      voucher.name.toLowerCase().includes(normalizedSearch) ||
+      voucher.code.toLowerCase().includes(normalizedSearch) ||
+      (voucher.description ?? "").toLowerCase().includes(normalizedSearch);
+    const matchesType = selectedType === 'all' || voucher.discountType === selectedType;
     const matchesStatus = selectedStatus === 'all' || 
-                         (selectedStatus === 'active' && voucher.is_active) ||
-                         (selectedStatus === 'inactive' && !voucher.is_active);
+                         (selectedStatus === 'active' && voucher.isActive) ||
+                         (selectedStatus === 'inactive' && !voucher.isActive);
     return matchesSearch && matchesType && matchesStatus;
   });
 
+  const toDate = (value: Date | string | null | undefined) => {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+
+  const toNumber = (value: number | string | null | undefined) => {
+    if (value === null || value === undefined) return null;
+    const numeric = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(numeric) ? numeric : null;
+  };
+
   const getPromotionStats = () => {
     const totalPromotions = promotions.length;
-    const activePromotions = promotions.filter((p: Promotion) => p.is_active).length;
-    const totalUsage = promotions.reduce((sum: number, p: Promotion) => sum + p.used_count, 0);
+    const activePromotions = promotions.filter((p: Promotion) => p.isActive).length;
+    const now = new Date();
+    const soon = new Date();
+    soon.setDate(now.getDate() + 7);
+    const expiringSoonPromotions = promotions.filter((p: Promotion) => {
+      const endDate = toDate(p.endDate);
+      return !!endDate && endDate >= now && endDate <= soon;
+    }).length;
     const totalVouchers = vouchers.length;
-    const activeVouchers = vouchers.filter((v: Voucher) => v.is_active).length;
-    const totalVoucherUsage = vouchers.reduce((sum: number, v: Voucher) => sum + v.used_count, 0);
+    const activeVouchers = vouchers.filter((v: Voucher) => v.isActive).length;
+    const totalVoucherUsage = vouchers.reduce((sum: number, v: Voucher) => sum + (v.usedCount ?? 0), 0);
 
     return { 
       totalPromotions, 
       activePromotions, 
-      totalUsage, 
+      expiringSoonPromotions, 
       totalVouchers, 
       activeVouchers, 
       totalVoucherUsage 
     };
   };
 
-  const getPromotionTypeBadge = (type: Promotion['promotion_type']) => {
+  const getPromotionTypeBadge = (type: Promotion['type']) => {
     switch (type) {
-      case 'percentage':
+      case PromotionType.percentage:
         return <Badge className="bg-blue-100 text-blue-800"><Percent className="w-3 h-3 mr-1" />Phần trăm</Badge>;
-      case 'fixed_amount':
+      case PromotionType.fixedAmount:
         return <Badge className="bg-green-100 text-green-800"><Gift className="w-3 h-3 mr-1" />Số tiền cố định</Badge>;
-      case 'buy_one_get_one':
+      case PromotionType.buyOneGetOne:
         return <Badge className="bg-purple-100 text-purple-800"><Target className="w-3 h-3 mr-1" />Mua 1 tặng 1</Badge>;
-      case 'combo':
+      case PromotionType.comboDeal:
         return <Badge className="bg-orange-100 text-orange-800"><TrendingUp className="w-3 h-3 mr-1" />Combo</Badge>;
+      case PromotionType.happyHour:
+        return <Badge className="bg-yellow-100 text-yellow-800"><Calendar className="w-3 h-3 mr-1" />Giờ vàng</Badge>;
+      case PromotionType.seasonal:
+        return <Badge className="bg-rose-100 text-rose-800"><Star className="w-3 h-3 mr-1" />Theo mùa</Badge>;
       default:
         return <Badge variant="outline">Không xác định</Badge>;
     }
   };
 
-  const getVoucherTypeBadge = (type: Voucher['discount_type']) => {
+  const getVoucherTypeBadge = (type: Voucher['discountType']) => {
     switch (type) {
-      case 'percentage':
+      case VoucherDiscountType.percentage:
         return <Badge className="bg-blue-100 text-blue-800"><Percent className="w-3 h-3 mr-1" />Phần trăm</Badge>;
-      case 'fixed_amount':
+      case VoucherDiscountType.fixedAmount:
         return <Badge className="bg-green-100 text-green-800"><Gift className="w-3 h-3 mr-1" />Số tiền cố định</Badge>;
       default:
         return <Badge variant="outline">Không xác định</Badge>;
@@ -155,30 +269,57 @@ export default function PromotionsPage() {
       <Badge className="bg-gray-100 text-gray-800"><Pause className="w-3 h-3 mr-1" />Tạm dừng</Badge>;
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | string | null | undefined) => {
+    const numeric = toNumber(amount);
+    if (numeric === null) return "—";
     return new Intl.NumberFormat('vi-VN', { 
       style: 'currency', 
       currency: 'VND',
       maximumFractionDigits: 0
-    }).format(amount);
+    }).format(numeric);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
+  const formatPercent = (amount: number | string | null | undefined) => {
+    const numeric = toNumber(amount);
+    return numeric === null ? "—" : `${numeric}%`;
+  };
+
+  const formatDate = (value: Date | string | null | undefined) => {
+    const date = toDate(value);
+    return date ? date.toLocaleDateString('vi-VN') : "—";
   };
 
   // Promotion handlers
-  const handleCreatePromotionSuccess = () => {
-    setIsCreatePromotionDialogOpen(false);
-    refetchPromotions();
-    toast.success('Khuyến mãi đã được tạo thành công!');
+  const handleCreatePromotionSuccess = async (payload: any) => {
+    if (!restaurantId) {
+      toast.error('Không tìm thấy nhà hàng để tạo khuyến mãi!');
+      return;
+    }
+
+    try {
+      await createPromotion({ ...payload, restaurantId }).unwrap();
+      setIsCreatePromotionDialogOpen(false);
+      refetchPromotions();
+      toast.success('Khuyến mãi đã được tạo thành công!');
+    } catch (error) {
+      console.error('Failed to create promotion:', error);
+      toast.error('Có lỗi xảy ra khi tạo khuyến mãi!');
+    }
   };
 
-  const handleUpdatePromotionSuccess = () => {
-    setIsEditPromotionDialogOpen(false);
-    setEditingPromotion(null);
-    refetchPromotions();
-    toast.success('Khuyến mãi đã được cập nhật!');
+  const handleUpdatePromotionSuccess = async (payload: any) => {
+    if (!editingPromotion) return;
+
+    try {
+      await updatePromotion({ id: editingPromotion.id, data: payload }).unwrap();
+      setIsEditPromotionDialogOpen(false);
+      setEditingPromotion(null);
+      refetchPromotions();
+      toast.success('Khuyến mãi đã được cập nhật!');
+    } catch (error) {
+      console.error('Failed to update promotion:', error);
+      toast.error('Có lỗi xảy ra khi cập nhật khuyến mãi!');
+    }
   };
 
   const handleDeletePromotionSuccess = () => {
@@ -189,6 +330,10 @@ export default function PromotionsPage() {
   };
 
   const openCreatePromotionDialog = () => {
+    if (!restaurantId) {
+      toast.error('Không tìm thấy nhà hàng để tạo khuyến mãi!');
+      return;
+    }
     setIsCreatePromotionDialogOpen(true);
   };
 
@@ -203,17 +348,36 @@ export default function PromotionsPage() {
   };
 
   // Voucher handlers
-  const handleCreateVoucherSuccess = () => {
-    setIsCreateVoucherDialogOpen(false);
-    refetchVouchers();
-    toast.success('Mã giảm giá đã được tạo thành công!');
+  const handleCreateVoucherSuccess = async (payload: any) => {
+    if (!restaurantId) {
+      toast.error('Không tìm thấy nhà hàng để tạo mã giảm giá!');
+      return;
+    }
+
+    try {
+      await createVoucher({ ...payload, restaurantId }).unwrap();
+      setIsCreateVoucherDialogOpen(false);
+      refetchVouchers();
+      toast.success('Mã giảm giá đã được tạo thành công!');
+    } catch (error) {
+      console.error('Failed to create voucher:', error);
+      toast.error('Có lỗi xảy ra khi tạo mã giảm giá!');
+    }
   };
 
-  const handleUpdateVoucherSuccess = () => {
-    setIsEditVoucherDialogOpen(false);
-    setEditingVoucher(null);
-    refetchVouchers();
-    toast.success('Mã giảm giá đã được cập nhật!');
+  const handleUpdateVoucherSuccess = async (payload: any) => {
+    if (!editingVoucher) return;
+
+    try {
+      await updateVoucher({ id: editingVoucher.id, data: payload }).unwrap();
+      setIsEditVoucherDialogOpen(false);
+      setEditingVoucher(null);
+      refetchVouchers();
+      toast.success('Mã giảm giá đã được cập nhật!');
+    } catch (error) {
+      console.error('Failed to update voucher:', error);
+      toast.error('Có lỗi xảy ra khi cập nhật mã giảm giá!');
+    }
   };
 
   const handleDeleteVoucherSuccess = () => {
@@ -224,6 +388,10 @@ export default function PromotionsPage() {
   };
 
   const openCreateVoucherDialog = () => {
+    if (!restaurantId) {
+      toast.error('Không tìm thấy nhà hàng để tạo mã giảm giá!');
+      return;
+    }
     setIsCreateVoucherDialogOpen(true);
   };
 
@@ -304,14 +472,14 @@ export default function PromotionsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Lượt sử dụng
+              Sắp hết hạn
             </CardTitle>
-            <Target className="h-4 w-4 text-blue-600" />
+            <Calendar className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats.totalUsage}</div>
+            <div className="text-2xl font-bold text-blue-600">{stats.expiringSoonPromotions}</div>
             <p className="text-xs text-muted-foreground">
-              Tổng lượt dùng
+              Khuyến mãi sắp hết hạn
             </p>
           </CardContent>
         </Card>
@@ -419,7 +587,6 @@ export default function PromotionsPage() {
                   <TableHead>Giá trị</TableHead>
                   <TableHead>Thời gian</TableHead>
                   <TableHead>Trạng thái</TableHead>
-                  <TableHead>Sử dụng</TableHead>
                   <TableHead className="text-right">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
@@ -433,48 +600,32 @@ export default function PromotionsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getPromotionTypeBadge(promotion.promotion_type)}
+                      {getPromotionTypeBadge(promotion.type)}
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <div className="font-medium">
-                          {promotion.promotion_type === 'percentage' 
-                            ? `${promotion.discount_value}%` 
-                            : formatCurrency(promotion.discount_value)
+                          {promotion.type === PromotionType.percentage
+                            ? formatPercent(promotion.discountValue)
+                            : formatCurrency(promotion.discountValue)
                           }
                         </div>
-                        {promotion.min_order_value && (
-                          <div className="text-xs text-muted-foreground">
-                            Tối thiểu: {formatCurrency(promotion.min_order_value)}
-                          </div>
-                        )}
-                        {promotion.max_discount && (
-                          <div className="text-xs text-muted-foreground">
-                            Tối đa: {formatCurrency(promotion.max_discount)}
-                          </div>
-                        )}
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <div className="text-sm">
                           <Calendar className="w-3 h-3 inline mr-1" />
-                          {formatDate(promotion.start_date)}
+                          {formatDate(promotion.startDate)}
                         </div>
                         <div className="text-sm">
                           <Calendar className="w-3 h-3 inline mr-1" />
-                          {formatDate(promotion.end_date)}
+                          {formatDate(promotion.endDate)}
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getStatusBadge(promotion.is_active)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm">
-                        {promotion.used_count}
-                        {promotion.usage_limit && ` / ${promotion.usage_limit}`}
-                      </div>
+                      {getStatusBadge(promotion.isActive)}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -541,24 +692,24 @@ export default function PromotionsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getVoucherTypeBadge(voucher.discount_type)}
+                      {getVoucherTypeBadge(voucher.discountType)}
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <div className="font-medium">
-                          {voucher.discount_type === 'percentage' 
-                            ? `${voucher.discount_value}%` 
-                            : formatCurrency(voucher.discount_value)
+                          {voucher.discountType === VoucherDiscountType.percentage
+                            ? formatPercent(voucher.discountValue)
+                            : formatCurrency(voucher.discountValue)
                           }
                         </div>
-                        {voucher.min_order_value && (
+                        {voucher.minOrderValue && (
                           <div className="text-xs text-muted-foreground">
-                            Tối thiểu: {formatCurrency(voucher.min_order_value)}
+                            Tối thiểu: {formatCurrency(voucher.minOrderValue)}
                           </div>
                         )}
-                        {voucher.max_discount && (
+                        {voucher.maxDiscount && (
                           <div className="text-xs text-muted-foreground">
-                            Tối đa: {formatCurrency(voucher.max_discount)}
+                            Tối đa: {formatCurrency(voucher.maxDiscount)}
                           </div>
                         )}
                       </div>
@@ -567,21 +718,21 @@ export default function PromotionsPage() {
                       <div className="space-y-1">
                         <div className="text-sm">
                           <Calendar className="w-3 h-3 inline mr-1" />
-                          {formatDate(voucher.start_date)}
+                          {formatDate(voucher.startDate)}
                         </div>
                         <div className="text-sm">
                           <Calendar className="w-3 h-3 inline mr-1" />
-                          {formatDate(voucher.end_date)}
+                          {formatDate(voucher.endDate)}
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getStatusBadge(voucher.is_active)}
+                      {getStatusBadge(voucher.isActive)}
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        {voucher.used_count}
-                        {voucher.usage_limit && ` / ${voucher.usage_limit}`}
+                        {voucher.usedCount}
+                        {voucher.usageLimit && ` / ${voucher.usageLimit}`}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -633,8 +784,10 @@ export default function PromotionsPage() {
           </DialogHeader>
           <PromotionForm
             mode="create"
+            restaurantId={restaurantId ?? undefined}
             onSuccess={handleCreatePromotionSuccess}
             onCancel={() => setIsCreatePromotionDialogOpen(false)}
+            isLoading={isCreatingPromotion}
           />
         </DialogContent>
       </Dialog>
@@ -651,9 +804,11 @@ export default function PromotionsPage() {
           {editingPromotion && (
             <PromotionForm
               mode="update"
+              restaurantId={restaurantId ?? undefined}
               initialValues={editingPromotion}
               onSuccess={handleUpdatePromotionSuccess}
               onCancel={() => setIsEditPromotionDialogOpen(false)}
+              isLoading={isUpdatingPromotion}
             />
           )}
         </DialogContent>
@@ -665,12 +820,15 @@ export default function PromotionsPage() {
         onOpenChange={setIsDeletePromotionDialogOpen}
         title="Xóa khuyến mãi"
         description={`Bạn có chắc chắn muốn xóa "${deletingPromotion?.name}"?`}
-        onConfirm={() => {
-          if (deletingPromotion) {
-            deletePromotion(deletingPromotion.id)
-              .unwrap()
-              .then(handleDeletePromotionSuccess)
-              .catch(() => toast.error('Có lỗi xảy ra khi xóa khuyến mãi!'));
+        isLoading={isDeletingPromotion}
+        onConfirm={async () => {
+          if (!deletingPromotion) return;
+          try {
+            await deletePromotion(deletingPromotion.id).unwrap();
+            handleDeletePromotionSuccess();
+          } catch (error) {
+            console.error('Failed to delete promotion:', error);
+            toast.error('Có lỗi xảy ra khi xóa khuyến mãi!');
           }
         }}
       />
@@ -686,8 +844,10 @@ export default function PromotionsPage() {
           </DialogHeader>
           <VoucherForm
             mode="create"
+            restaurantId={restaurantId ?? undefined}
             onSuccess={handleCreateVoucherSuccess}
             onCancel={() => setIsCreateVoucherDialogOpen(false)}
+            isLoading={isCreatingVoucher}
           />
         </DialogContent>
       </Dialog>
@@ -704,9 +864,11 @@ export default function PromotionsPage() {
           {editingVoucher && (
             <VoucherForm
               mode="update"
+              restaurantId={restaurantId ?? undefined}
               initialValues={editingVoucher}
               onSuccess={handleUpdateVoucherSuccess}
               onCancel={() => setIsEditVoucherDialogOpen(false)}
+              isLoading={isUpdatingVoucher}
             />
           )}
         </DialogContent>
@@ -718,12 +880,15 @@ export default function PromotionsPage() {
         onOpenChange={setIsDeleteVoucherDialogOpen}
         title="Xóa mã giảm giá"
         description={`Bạn có chắc chắn muốn xóa "${deletingVoucher?.name}"?`}
-        onConfirm={() => {
-          if (deletingVoucher) {
-            deleteVoucher(deletingVoucher.id)
-              .unwrap()
-              .then(handleDeleteVoucherSuccess)
-              .catch(() => toast.error('Có lỗi xảy ra khi xóa mã giảm giá!'));
+        isLoading={isDeletingVoucher}
+        onConfirm={async () => {
+          if (!deletingVoucher) return;
+          try {
+            await deleteVoucher(deletingVoucher.id).unwrap();
+            handleDeleteVoucherSuccess();
+          } catch (error) {
+            console.error('Failed to delete voucher:', error);
+            toast.error('Có lỗi xảy ra khi xóa mã giảm giá!');
           }
         }}
       />

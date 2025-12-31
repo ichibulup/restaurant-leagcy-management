@@ -99,25 +99,15 @@ export default function WarehouseTransferListPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh sách phiếu chuyển</CardTitle>
-          <CardDescription>
-            Hiển thị tất cả các phiếu chuyển kho trong hệ thống
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={transfers}
-            search={{
-              column: "transferNumber",
-              placeholder: "Tìm kiếm mã phiếu..."
-            }}
-            isLoading={isLoading}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={transfers}
+        search={{
+          column: "transferNumber",
+          placeholder: "Tìm kiếm mã phiếu..."
+        }}
+        // isLoading={isLoading}
+      />
     </div>
   )
 }

@@ -659,6 +659,30 @@ export const getRecipeById = async (id: string) => {
 };
 
 /**
+ * Get recipe by menu item ID
+ */
+export const getRecipeByMenuItemId = async (menuItemId: string) => {
+  try {
+    const recipe = await prisma.recipe.findFirst({
+      where: { menuItemId },
+      include: {
+        menuItem: true,
+        ingredients: {
+          include: {
+            inventoryItem: true,
+          },
+        },
+      },
+    });
+
+    return recipe;
+  } catch (error) {
+    console.error('Error getting recipe by menu item ID:', error);
+    throw new Error('Failed to get recipe');
+  }
+};
+
+/**
  * Update recipe
  */
 export const updateRecipe = async (id: string, data: UpdateRecipe, userId?: string | null) => {

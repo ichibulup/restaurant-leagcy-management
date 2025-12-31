@@ -464,6 +464,22 @@ export async function getMe(req: Request, res: Response) {
  */
 export async function createUser(req: Request, res: Response) {
   try {
+    const dbUser = (req as any).dbUser;
+
+    if (!dbUser?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not authenticated',
+      });
+    }
+
+    if (!isAdminRole(dbUser.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden',
+      });
+    }
+
     // Validate request body
     if (!req.body || Object.keys(req.body).length === 0) {
       return res.status(400).json({
@@ -482,7 +498,7 @@ export async function createUser(req: Request, res: Response) {
       });
     }
 
-    const user = await createUserService(validation.data);
+    const user = await createUserService(validation.data, { creatorId: dbUser.id });
 
     return res.status(201).json({
       success: true,
@@ -492,8 +508,33 @@ export async function createUser(req: Request, res: Response) {
   } catch (error: any) {
     console.error('Error in createUser controller:', error);
 
+    if (error.message === 'User not authenticated') {
+      return res.status(401).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (error.message === 'Forbidden') {
+      return res.status(403).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     if (error.message.includes('already exists') || error.message.includes('already taken')) {
       return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (
+      error.message === 'Role not allowed for admin creation' ||
+      error.message === 'Organization not found for creator' ||
+      error.message === 'Creator is required'
+    ) {
+      return res.status(400).json({
         success: false,
         message: error.message,
       });

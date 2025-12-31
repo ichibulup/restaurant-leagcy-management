@@ -262,13 +262,13 @@ export default function SuppliersPage() {
     },
     {
       accessorKey: "rating",
-      header: "Đánh giá",
+      header: () => <div className="text-right">Đánh giá</div>,
       cell: ({ row }) => {
         const supplier = row.original
         const rating = (Number(supplier.rating) || 0)
         return (
-          <div className="space-y-1">
-            <div className="flex items-center space-x-1">
+          <div className="space-y-1 text-right">
+            <div className="flex items-center justify-end space-x-1">
               {renderStars(rating)}
             </div>
             <div className="text-sm text-muted-foreground">

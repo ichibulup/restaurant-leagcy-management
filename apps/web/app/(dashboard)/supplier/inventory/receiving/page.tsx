@@ -287,16 +287,16 @@ export default function InventoryReceivingPage() {
   const filteredRecords = useMemo(() => {
     return records.filter(record => {
       const matchesSearch = record.receiptNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           record.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           record.createdBy.toLowerCase().includes(searchQuery.toLowerCase())
+        record.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        record.createdBy.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || record.status === statusFilter
-      
+
       let matchesDate = true
       if (dateRange.from && dateRange.to) {
         const recordDate = new Date(record.orderDate)
         matchesDate = recordDate >= dateRange.from && recordDate <= dateRange.to
       }
-      
+
       return matchesSearch && matchesStatus && matchesDate
     })
   }, [records, searchQuery, statusFilter, dateRange])
@@ -376,15 +376,15 @@ export default function InventoryReceivingPage() {
 
   const updateItemQuantity = (itemId: string, receivedQuantity: number, quality: string) => {
     if (!selectedRecord) return
-    
+
     const updatedItems = selectedRecord.items.map(item =>
       item.id === itemId ? { ...item, receivedQuantity, quality: quality as ReceivingItem["quality"] } : item
     )
-    
+
     const updatedRecord = { ...selectedRecord, items: updatedItems }
     const allReceived = updatedItems.every(item => item.receivedQuantity >= item.orderedQuantity)
     const partiallyReceived = updatedItems.some(item => item.receivedQuantity > 0 && item.receivedQuantity < item.orderedQuantity)
-    
+
     if (allReceived) {
       updatedRecord.status = "received"
       updatedRecord.receivedDate = new Date().toISOString().split('T')[0]
@@ -392,7 +392,7 @@ export default function InventoryReceivingPage() {
       updatedRecord.status = "partially_received"
       updatedRecord.receivedDate = new Date().toISOString().split('T')[0]
     }
-    
+
     setRecords(records.map(r => r.id === selectedRecord.id ? updatedRecord : r))
     setSelectedRecord(updatedRecord)
   }
@@ -402,20 +402,27 @@ export default function InventoryReceivingPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "receiptNumber",
@@ -516,7 +523,7 @@ export default function InventoryReceivingPage() {
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
               </DropdownMenuItem>
-              <DropdownMenuItem 
+              <DropdownMenuItem
                 onClick={() => handleDelete(record.id)}
                 className="text-red-600"
               >
@@ -764,7 +771,7 @@ export default function InventoryReceivingPage() {
                   {editingRecord ? "Cập nhật thông tin phiếu nhập kho" : "Tạo phiếu nhập kho mới từ nhà cung cấp"}
                 </DialogDescription>
               </DialogHeader>
-              
+
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -772,7 +779,7 @@ export default function InventoryReceivingPage() {
                     <Input
                       id="receiptNumber"
                       value={formData.receiptNumber}
-                      onChange={(e) => setFormData({...formData, receiptNumber: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, receiptNumber: e.target.value })}
                       placeholder="REC-2024-001"
                     />
                   </div>
@@ -781,7 +788,7 @@ export default function InventoryReceivingPage() {
                     <Input
                       id="supplier"
                       value={formData.supplier}
-                      onChange={(e) => setFormData({...formData, supplier: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
                       placeholder="Tên nhà cung cấp"
                     />
                   </div>
@@ -793,7 +800,7 @@ export default function InventoryReceivingPage() {
                     <Input
                       id="supplierContact"
                       value={formData.supplierContact}
-                      onChange={(e) => setFormData({...formData, supplierContact: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, supplierContact: e.target.value })}
                       placeholder="0123456789"
                     />
                   </div>
@@ -803,7 +810,7 @@ export default function InventoryReceivingPage() {
                       id="orderDate"
                       type="date"
                       value={formData.orderDate}
-                      onChange={(e) => setFormData({...formData, orderDate: e.target.value})}
+                      onChange={(e) => setFormData({ ...formData, orderDate: e.target.value })}
                     />
                   </div>
                 </div>
@@ -814,7 +821,7 @@ export default function InventoryReceivingPage() {
                     id="expectedDate"
                     type="date"
                     value={formData.expectedDate}
-                    onChange={(e) => setFormData({...formData, expectedDate: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, expectedDate: e.target.value })}
                   />
                 </div>
 
@@ -823,7 +830,7 @@ export default function InventoryReceivingPage() {
                   <Textarea
                     id="notes"
                     value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Ghi chú về đơn hàng..."
                     rows={3}
                   />
@@ -857,7 +864,7 @@ export default function InventoryReceivingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Tổng giá trị</CardTitle>
@@ -876,7 +883,7 @@ export default function InventoryReceivingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Chờ xử lý</CardTitle>
@@ -889,7 +896,7 @@ export default function InventoryReceivingPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Đang vận chuyển</CardTitle>
@@ -964,7 +971,7 @@ export default function InventoryReceivingPage() {
               Cập nhật số lượng và chất lượng hàng nhận được
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedRecord && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -975,7 +982,7 @@ export default function InventoryReceivingPage() {
                   <strong>Ngày dự kiến:</strong> {new Date(selectedRecord.expectedDate).toLocaleDateString('vi-VN')}
                 </div>
               </div>
-              
+
               <DataTable
                 columns={itemColumns}
                 data={selectedRecord.items}

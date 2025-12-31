@@ -318,7 +318,7 @@ export function InventoryXPage() {
       ),
       cell: ({ row }) => {
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center">
             <Badge variant="outline">
               {row.original.unit}
             </Badge>
@@ -329,13 +329,13 @@ export function InventoryXPage() {
     },
     {
       accessorKey: "quantity",
-      header: () => <div className="text-center">Số lượng</div>,
+      header: () => <div className="text-right">Số lượng</div>,
       cell: ({ row }) => {
         const quantity = typeof row.original.quantity === 'string'
           ? parseFloat(row.original.quantity)
           : row.original.quantity || 0;
         return (
-          <div className="text-center font-medium">
+          <div className="text-right font-medium">
             {quantity.toLocaleString()} {row.original.unit}
           </div>
         )
@@ -344,7 +344,7 @@ export function InventoryXPage() {
     },
     {
       accessorKey: "unitCost",
-      header: () => <div className="text-center">Đơn giá</div>,
+      header: () => <div className="text-right">Đơn giá</div>,
       cell: ({ row }) => {
         const unitCost = typeof row.original.unitCost === 'string'
           ? parseFloat(row.original.unitCost)
@@ -359,11 +359,29 @@ export function InventoryXPage() {
     },
     {
       accessorKey: "supplier",
-      header: "Nhà cung cấp",
+      header: ({ column }) => (
+        <DataTableSortButton column={column} title="Nhà cung cấp" />
+      ),
       cell: ({ row }) => {
+        const supplierName = row.original.supplier || "Chưa có";
+        const initials = supplierName
+          .split(" ")
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join("")
+          .toUpperCase();
+
         return (
-          <div className="flex items-center justify-center">
-            {row.original.supplier || "Chưa có"}
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+              <span className="text-sm font-medium text-primary">
+                {initials || "NA"}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">{supplierName}</div>
+            </div>
           </div>
         )
       },
@@ -371,12 +389,12 @@ export function InventoryXPage() {
     },
     {
       accessorKey: "expiry_date",
-      header: "Hạn sử dụng",
+      header: () => <div className="text-right">Hạn sử dụng</div>,
       cell: ({ row }) => {
         const expiryDate = row.original.expiryDate;
         if (!expiryDate) {
           return (
-            <div className="flex items-center justify-center">
+            <div className="text-right">
               <span className="text-muted-foreground">Không có</span>
             </div>
           )
@@ -388,7 +406,7 @@ export function InventoryXPage() {
         const isNearExpiry = expiry < new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
         return (
-          <div className="flex items-center justify-center">
+          <div className="text-right">
             <Badge
               variant={isExpired ? "destructive" : isNearExpiry ? "secondary" : "outline"}
             >

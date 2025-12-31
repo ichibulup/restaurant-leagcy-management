@@ -87,7 +87,7 @@ const mockOrderHistory: OrderHistory[] = [
         notes: "Tái"
       },
       {
-        id: "2", 
+        id: "2",
         name: "Salad Caesar",
         category: "Khai vị",
         quantity: 1,
@@ -136,7 +136,7 @@ const mockOrderHistory: OrderHistory[] = [
       {
         id: "5",
         name: "Chả cá Lả Vọng",
-        category: "Món chính", 
+        category: "Món chính",
         quantity: 1,
         unitPrice: 170000,
         totalPrice: 170000
@@ -315,26 +315,26 @@ export default function OrderHistoryPage() {
   const totalRevenue = orders.filter(order => order.paymentStatus === "paid")
     .reduce((sum, order) => sum + order.total, 0)
   const avgRating = orders.filter(order => order.rating)
-    .reduce((sum, order) => sum + (order.rating || 0), 0) / 
+    .reduce((sum, order) => sum + (order.rating || 0), 0) /
     Math.max(orders.filter(order => order.rating).length, 1)
 
   // Filtered orders
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
       const matchesSearch = order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           order.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           order.customerPhone?.includes(searchQuery) ||
-                           order.tableNumber?.toLowerCase().includes(searchQuery.toLowerCase())
+        order.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customerPhone?.includes(searchQuery) ||
+        order.tableNumber?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || order.status === statusFilter
       const matchesOrderType = orderTypeFilter === "all" || order.orderType === orderTypeFilter
       const matchesPaymentMethod = paymentMethodFilter === "all" || order.paymentMethod === paymentMethodFilter
-      
+
       let matchesDate = true
       if (dateRange?.from && dateRange?.to) {
         const orderDate = new Date(order.orderDate)
         matchesDate = orderDate >= dateRange.from && orderDate <= dateRange.to
       }
-      
+
       return matchesSearch && matchesStatus && matchesOrderType && matchesPaymentMethod && matchesDate
     })
   }, [orders, searchQuery, statusFilter, orderTypeFilter, paymentMethodFilter, dateRange])
@@ -343,11 +343,10 @@ export default function OrderHistoryPage() {
     return Array.from({ length: 5 }, (_, i) => (
       <Star
         key={i}
-        className={`h-4 w-4 ${
-          i < Math.floor(rating) 
-            ? "fill-yellow-400 text-yellow-400" 
+        className={`h-4 w-4 ${i < Math.floor(rating)
+            ? "fill-yellow-400 text-yellow-400"
             : "text-gray-300"
-        }`}
+          }`}
       />
     ))
   }
@@ -363,7 +362,7 @@ export default function OrderHistoryPage() {
       "Phương thức thanh toán": order.paymentMethod,
       "Đánh giá": order.rating || "Chưa đánh giá"
     }))
-    
+
     // Simplified CSV export (in real app, use proper CSV library)
     console.log("Xuất CSV:", csvData)
   }
@@ -373,20 +372,27 @@ export default function OrderHistoryPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "orderNumber",
@@ -472,8 +478,8 @@ export default function OrderHistoryPage() {
                 currency: 'VND'
               }).format(order.total)}
             </div>
-            <Badge 
-              variant="outline" 
+            <Badge
+              variant="outline"
               className={paymentStatusConfig[order.paymentStatus].color + " text-white"}
             >
               {paymentStatusConfig[order.paymentStatus].label}
@@ -625,7 +631,7 @@ export default function OrderHistoryPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Hoàn thành</CardTitle>
@@ -638,7 +644,7 @@ export default function OrderHistoryPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Doanh thu</CardTitle>
@@ -657,7 +663,7 @@ export default function OrderHistoryPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Đánh giá TB</CardTitle>
@@ -696,7 +702,7 @@ export default function OrderHistoryPage() {
                 onDateChange={setDateRange}
               />
             </div>
-            
+
             <div className="flex flex-col space-y-4 md:flex-row md:space-y-0 md:space-x-4">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-[180px]">
@@ -709,7 +715,7 @@ export default function OrderHistoryPage() {
                   <SelectItem value="refunded">Đã hoàn tiền</SelectItem>
                 </SelectContent>
               </Select>
-              
+
               <Select value={orderTypeFilter} onValueChange={setOrderTypeFilter}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Loại đơn" />
@@ -722,7 +728,7 @@ export default function OrderHistoryPage() {
                   <SelectItem value="online">Online</SelectItem>
                 </SelectContent>
               </Select>
-              
+
               <Select value={paymentMethodFilter} onValueChange={setPaymentMethodFilter}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Thanh toán" />
@@ -767,7 +773,7 @@ export default function OrderHistoryPage() {
               Thông tin chi tiết đơn hàng đã hoàn thành
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedOrder && (
             <div className="space-y-6">
               {/* Order Info */}
@@ -818,7 +824,7 @@ export default function OrderHistoryPage() {
                   <strong>Ghi chú:</strong> {selectedOrder.notes}
                 </div>
               )}
-              
+
               {/* Items Table */}
               <div>
                 <h3 className="text-lg font-semibold mb-3">Chi tiết món ăn</h3>

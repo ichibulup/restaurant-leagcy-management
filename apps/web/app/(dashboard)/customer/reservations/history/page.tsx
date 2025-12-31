@@ -350,7 +350,7 @@ export default function ReservationHistory() {
             <RefreshCcw className="h-4 w-4 mr-2" />
             Làm mới
           </Button>
-          <Button onClick={() => router.push('/dashboard/customer/reservations')}>
+          <Button onClick={() => router.push('/customer/reservations')}>
             <CalendarDays className="h-4 w-4 mr-2" />
             Đặt bàn mới
           </Button>
@@ -507,7 +507,7 @@ export default function ReservationHistory() {
                   </p>
                 </div>
                 {!searchTerm && statusFilter === "all" && timeFilter === "all" && (
-                  <Button onClick={() => router.push('/dashboard/customer/reservations')}>
+                  <Button onClick={() => router.push('/customer/reservations')}>
                     <CalendarDays className="h-4 w-4 mr-2" />
                     Đặt bàn ngay
                   </Button>
@@ -534,7 +534,7 @@ export default function ReservationHistory() {
                     Bạn chưa có lịch đặt bàn nào trong thời gian tới
                   </p>
                 </div>
-                <Button onClick={() => router.push('/dashboard/customer/reservations')}>
+                <Button onClick={() => router.push('/customer/reservations')}>
                   <CalendarDays className="h-4 w-4 mr-2" />
                   Đặt bàn ngay
                 </Button>

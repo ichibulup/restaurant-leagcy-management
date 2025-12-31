@@ -100,7 +100,7 @@ export default function MenusPage() {
       enableSorting: false,
       enableHiding: false,
       // enableResizing: false,
-      size: 50, // Width cho checkbox column
+      size: 50,
     },
     {
       accessorKey: "name",

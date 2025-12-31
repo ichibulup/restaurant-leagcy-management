@@ -125,8 +125,6 @@ export default function RecipeDetailPage() {
     }
   }
 
-  console.log(router)
-
   const columns: ColumnDef<RecipeDataColumn, unknown>[] = [
     {
       id: "select",

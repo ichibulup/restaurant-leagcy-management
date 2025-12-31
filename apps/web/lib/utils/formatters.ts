@@ -53,11 +53,11 @@ export function formatDateTime({
   const object = typeof date === 'string' ? new Date(date) : date
   return new Intl.DateTimeFormat(locales, {
     year: "numeric",
-    month: "long",
+    month: "numeric",
     day: "numeric",
     hour: "numeric",
     minute: "numeric",
-    second: "numeric",
+    // second: "numeric",
   }).format(object)
 
   // return new Intl.DateTimeFormat("vi-VN", {

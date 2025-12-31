@@ -1,381 +1,192 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users, Clock, QrCode, CheckCircle, AlertCircle, Utensils } from "lucide-react"
+"use client";
+
+import React, { useMemo } from "react";
+import { ColumnDef } from "@tanstack/react-table";
+import { MoreHorizontal, RefreshCcw, Users, CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { DataTable, DataTableSortButton } from "@/components/element/data-table";
+import { StatsBox } from "@/components/element/stats-box";
+import { TableDataColumn, TableStatus, StatsBoxProps } from "@/constants/interfaces";
+import { renderTableStatusBadge } from "@/lib/utils/renderers";
+import { useGetAllTablesQuery, useUpdateTableMutation } from "@/state/api";
+import { toast } from "sonner";
 
 export default function StaffTablesPage() {
-  const tables = [
-    {
-      number: "01",
-      capacity: 2,
-      status: "available",
-      customer: null,
-      orderTime: null,
-      totalAmount: 0,
-      waitTime: null,
-      section: "A"
-    },
-    {
-      number: "02", 
-      capacity: 4,
-      status: "occupied",
-      customer: "Nguyễn Văn A",
-      orderTime: "14:30",
-      totalAmount: 350000,
-      waitTime: "45 phút",
-      section: "A"
-    },
-    {
-      number: "03",
-      capacity: 4,
-      status: "reserved",
-      customer: "Trần Thị B",
-      orderTime: "15:00",
-      totalAmount: 0,
-      waitTime: null,
-      section: "A"
-    },
-    {
-      number: "04",
-      capacity: 6,
-      status: "cleaning",
-      customer: null,
-      orderTime: null,
-      totalAmount: 0,
-      waitTime: "5 phút",
-      section: "A"
-    },
-    {
-      number: "05",
-      capacity: 2,
-      status: "occupied",
-      customer: "Lê Văn C",
-      orderTime: "14:15",
-      totalAmount: 180000,
-      waitTime: "1 giờ",
-      section: "B"
-    },
-    {
-      number: "06",
-      capacity: 4,
-      status: "available",
-      customer: null,
-      orderTime: null,
-      totalAmount: 0,
-      waitTime: null,
-      section: "B"
-    },
-    {
-      number: "07",
-      capacity: 8,
-      status: "reserved",
-      customer: "Phạm Thị D",
-      orderTime: "16:30",
-      totalAmount: 0,
-      waitTime: null,
-      section: "B"
-    },
-    {
-      number: "08",
-      capacity: 2,
-      status: "occupied",
-      customer: "Hoàng Văn E",
-      orderTime: "14:45",
-      totalAmount: 120000,
-      waitTime: "30 phút",
-      section: "B"
-    }
-  ]
+  const { data: tables = [], isLoading, refetch } = useGetAllTablesQuery();
+  const [updateTable, { isLoading: isUpdating }] = useUpdateTableMutation();
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'available': return 'outline'
-      case 'occupied': return 'destructive'
-      case 'reserved': return 'secondary'
-      case 'cleaning': return 'default'
-      default: return 'outline'
-    }
-  }
+  const stats = useMemo(() => {
+    const total = tables.length;
+    const available = tables.filter((table) => table.status === TableStatus.available).length;
+    const occupied = tables.filter((table) => table.status === TableStatus.occupied).length;
+    const reserved = tables.filter((table) => table.status === TableStatus.reserved).length;
 
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'available': return 'Trống'
-      case 'occupied': return 'Có khách'
-      case 'reserved': return 'Đã đặt'
-      case 'cleaning': return 'Đang dọn'
-      default: return status
-    }
-  }
+    return { total, available, occupied, reserved };
+  }, [tables]);
 
-  const sectionA = tables.filter(table => table.section === "A")
-  const sectionB = tables.filter(table => table.section === "B")
+  const statCards: StatsBoxProps[] = [
+    {
+      title: "Tổng bàn",
+      description: "Toàn bộ bàn",
+      icon: Users,
+      stats: stats.total,
+    },
+    {
+      title: "Bàn trống",
+      description: "Sẵn sàng",
+      icon: CheckCircle,
+      stats: stats.available,
+      color: "success",
+    },
+    {
+      title: "Có khách",
+      description: "Đang phục vụ",
+      icon: Users,
+      stats: stats.occupied,
+      color: "warning",
+    },
+    {
+      title: "Đã đặt",
+      description: "Chờ khách",
+      icon: CheckCircle,
+      stats: stats.reserved,
+    },
+  ];
+
+  const handleUpdateStatus = async (tableId: string, status: TableStatus) => {
+    try {
+      await updateTable({ id: tableId, data: { status } }).unwrap();
+      toast.success("Đã cập nhật trạng thái bàn");
+      refetch();
+    } catch (error) {
+      toast.error("Không thể cập nhật trạng thái");
+    }
+  };
+
+  const columns: ColumnDef<TableDataColumn, unknown>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          className="w-[18px] h-[18px] ml-2"
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 50,
+    },
+    {
+      accessorKey: "tableNumber",
+      header: ({ column }) => <DataTableSortButton column={column} title="Số bàn" />,
+      cell: ({ row }) => <div className="font-medium">{row.original.tableNumber}</div>,
+      size: 120,
+    },
+    {
+      accessorKey: "capacity",
+      header: () => <div className="text-right">Sức chứa</div>,
+      cell: ({ row }) => <div className="text-right">{row.original.capacity ?? "—"}</div>,
+      size: 120,
+    },
+    {
+      accessorKey: "location",
+      header: "Vị trí",
+      cell: ({ row }) => <div className="truncate">{row.original.location || "—"}</div>,
+      size: 180,
+    },
+    {
+      accessorKey: "status",
+      header: "Trạng thái",
+      cell: ({ row }) => renderTableStatusBadge(row.original.status as TableStatus),
+      size: 140,
+    },
+    {
+      accessorKey: "_count",
+      header: () => <div className="text-right">Đặt bàn</div>,
+      cell: ({ row }) => (
+        <div className="text-right">{row.original._count?.reservations ?? 0}</div>
+      ),
+      size: 120,
+    },
+    {
+      id: "actions",
+      enableResizing: false,
+      size: 64,
+      cell: ({ row }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className="flex items-center justify-center">
+              <Button variant="ghost" size="icon" className="p-0" disabled={isUpdating}>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => handleUpdateStatus(row.original.id, TableStatus.occupied)}
+            >
+              Check-in khách
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => handleUpdateStatus(row.original.id, TableStatus.available)}
+            >
+              Giải phóng bàn
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold">Quản lý bàn</h2>
-          <p className="text-muted-foreground">
-            Xem tình trạng và quản lý các bàn trong nhà hàng
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">Danh sách bàn ăn</h1>
+          <p className="text-muted-foreground">Cập nhật trạng thái khi khách check-in</p>
         </div>
-        <div className="flex gap-2">
-          <Select>
-            <SelectTrigger className="w-[150px]">
-              <SelectValue placeholder="Khu vực" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
-              <SelectItem value="A">Khu vực A</SelectItem>
-              <SelectItem value="B">Khu vực B</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button>Làm mới</Button>
-        </div>
+        <Button variant="outline" onClick={() => refetch()}>
+          <RefreshCcw className="mr-2 h-4 w-4" />
+          Làm mới
+        </Button>
       </div>
 
-      {/* Quick Stats */}
       <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <div>
-                <p className="text-sm font-medium">Bàn trống</p>
-                <p className="text-2xl font-bold">
-                  {tables.filter(t => t.status === 'available').length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-red-500" />
-              <div>
-                <p className="text-sm font-medium">Có khách</p>
-                <p className="text-2xl font-bold">
-                  {tables.filter(t => t.status === 'occupied').length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-yellow-500" />
-              <div>
-                <p className="text-sm font-medium">Đã đặt</p>
-                <p className="text-2xl font-bold">
-                  {tables.filter(t => t.status === 'reserved').length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-blue-500" />
-              <div>
-                <p className="text-sm font-medium">Đang dọn</p>
-                <p className="text-2xl font-bold">
-                  {tables.filter(t => t.status === 'cleaning').length}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {statCards.map((stat) => (
+          <StatsBox key={stat.title} {...stat} />
+        ))}
       </div>
 
-      {/* Section A */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Khu vực A - Tầng trệt</CardTitle>
-          <CardDescription>
-            Khu vực chính với {sectionA.length} bàn
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            {sectionA.map((table) => {
-              return (
-                <Card key={table.number} className={`${table.status === 'occupied' ? 'border-red-200 bg-red-50/50' : table.status === 'reserved' ? 'border-yellow-200 bg-yellow-50/50' : ''}`}>
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-center">
-                      <CardTitle className="text-lg">Bàn {table.number}</CardTitle>
-                      <Badge variant={getStatusColor(table.status)}>
-                        {getStatusText(table.status)}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Users className="h-4 w-4" />
-                      <span>{table.capacity} chỗ ngồi</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {table.status === 'occupied' && (
-                      <div className="space-y-2">
-                        <div className="text-sm">
-                          <p className="font-medium">{table.customer}</p>
-                          <p className="text-muted-foreground">
-                            Từ {table.orderTime} ({table.waitTime})
-                          </p>
-                          <p className="font-medium text-green-600">
-                            {table.totalAmount.toLocaleString('vi-VN')}₫
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" className="flex-1">
-                            <Utensils className="h-4 w-4 mr-1" />
-                            Gọi món
-                          </Button>
-                          <Button size="sm" className="flex-1">
-                            Thanh toán
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {table.status === 'reserved' && (
-                      <div className="space-y-2">
-                        <div className="text-sm">
-                          <p className="font-medium">{table.customer}</p>
-                          <p className="text-muted-foreground">
-                            Đặt lúc {table.orderTime}
-                          </p>
-                        </div>
-                        <Button size="sm" className="w-full">
-                          Check-in khách
-                        </Button>
-                      </div>
-                    )}
-                    
-                    {table.status === 'cleaning' && (
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          Đang dọn dẹp, còn khoảng {table.waitTime}
-                        </p>
-                        <Button size="sm" className="w-full">
-                          Hoàn thành dọn bàn
-                        </Button>
-                      </div>
-                    )}
-                    
-                    {table.status === 'available' && (
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          Sẵn sàng phục vụ khách
-                        </p>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" className="flex-1">
-                            <QrCode className="h-4 w-4 mr-1" />
-                            QR Code
-                          </Button>
-                          <Button size="sm" className="flex-1">
-                            Nhận khách
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={tables}
+        search={{ column: "tableNumber", placeholder: "Tìm số bàn..." }}
+        max="tableNumber"
+        onReload={refetch}
+        onChange={() => undefined}
+      />
 
-      {/* Section B */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Khu vực B - Tầng 2</CardTitle>
-          <CardDescription>
-            Khu vực VIP với {sectionB.length} bàn
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            {sectionB.map((table) => {
-              return (
-                <Card key={table.number} className={`${table.status === 'occupied' ? 'border-red-200 bg-red-50/50' : table.status === 'reserved' ? 'border-yellow-200 bg-yellow-50/50' : ''}`}>
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-center">
-                      <CardTitle className="text-lg">Bàn {table.number}</CardTitle>
-                      <Badge variant={getStatusColor(table.status)}>
-                        {getStatusText(table.status)}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Users className="h-4 w-4" />
-                      <span>{table.capacity} chỗ ngồi</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {table.status === 'occupied' && (
-                      <div className="space-y-2">
-                        <div className="text-sm">
-                          <p className="font-medium">{table.customer}</p>
-                          <p className="text-muted-foreground">
-                            Từ {table.orderTime} ({table.waitTime})
-                          </p>
-                          <p className="font-medium text-green-600">
-                            {table.totalAmount.toLocaleString('vi-VN')}₫
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" className="flex-1">
-                            <Utensils className="h-4 w-4 mr-1" />
-                            Gọi món
-                          </Button>
-                          <Button size="sm" className="flex-1">
-                            Thanh toán
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {table.status === 'reserved' && (
-                      <div className="space-y-2">
-                        <div className="text-sm">
-                          <p className="font-medium">{table.customer}</p>
-                          <p className="text-muted-foreground">
-                            Đặt lúc {table.orderTime}
-                          </p>
-                        </div>
-                        <Button size="sm" className="w-full">
-                          Check-in khách
-                        </Button>
-                      </div>
-                    )}
-                    
-                    {table.status === 'available' && (
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          Sẵn sàng phục vụ khách
-                        </p>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" className="flex-1">
-                            <QrCode className="h-4 w-4 mr-1" />
-                            QR Code
-                          </Button>
-                          <Button size="sm" className="flex-1">
-                            Nhận khách
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      {isLoading && <div className="text-sm text-muted-foreground">Đang tải dữ liệu...</div>}
     </div>
-  )
+  );
 }

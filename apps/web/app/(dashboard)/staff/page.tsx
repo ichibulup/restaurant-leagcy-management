@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { AlertCircle, ClipboardList, QrCode, CreditCard, Clock, RefreshCcw, Users, CheckCircle } from "lucide-react"
 import Link from "next/link"
 import {
-  useGetAllOrdersQuery,
+  // useGetAllOrdersQuery,
   useGetAllTablesQuery,
 } from "@/state/api"
 import { useAuthContext } from "@/hooks/use-auth-context";
@@ -55,7 +55,11 @@ export default function StaffDashboard() {
   // API Hooks
   // const { isLoading } = useAuthContext()
   const { user } = useUser()
-  const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
+  // const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
+  const ordersData = [] // Placeholder until API is ready
+  const isLoadingOrders = false
+  const ordersError = null
+  const refetchOrders = () => {}
   const { data: tablesData, isLoading: isLoadingTables, error: tablesError, refetch: refetchTables } = useGetAllTablesQuery()
 
   // const isLoading = isLoadingUser || isLoadingOrders || isLoadingTables
@@ -202,7 +206,7 @@ export default function StaffDashboard() {
             <RefreshCcw className="h-4 w-4 mr-2" /> Làm mới
           </Button>
           <Button asChild size="sm">
-            <Link href="/dashboard/staff/orders/new">
+            <Link href="/staff/order/new">
               <ClipboardList className="h-4 w-4 mr-2" /> Tạo đơn mới
             </Link>
           </Button>
@@ -238,7 +242,7 @@ export default function StaffDashboard() {
                 </div>
                 <p className="text-sm text-muted-foreground">Chưa có đơn hàng nào trong hôm nay.</p>
                 <Button asChild variant="link" className="mt-2">
-                  <Link href="/dashboard/staff/orders/new">Tạo đơn ngay</Link>
+                  <Link href="/staff/order/new">Tạo đơn ngay</Link>
                 </Button>
               </div>
             ) : (
@@ -305,25 +309,25 @@ export default function StaffDashboard() {
         <CardContent>
           <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
             <Button asChild variant="outline" className="h-24 flex-col gap-2 hover:border-blue-500 hover:text-blue-600">
-              <Link href="/dashboard/staff/orders/new">
+              <Link href="/staff/order/new">
                 <ClipboardList className="h-6 w-6" /> 
                 <span>Đơn mới</span>
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-24 flex-col gap-2 hover:border-green-500 hover:text-green-600">
-              <Link href="/dashboard/staff/tables">
+              <Link href="/staff/table">
                 <QrCode className="h-6 w-6" /> 
                 <span>Quản lý bàn</span>
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-24 flex-col gap-2 hover:border-purple-500 hover:text-purple-600">
-              <Link href="/dashboard/staff/pos">
+              <Link href="/staff/pos">
                 <CreditCard className="h-6 w-6" /> 
                 <span>Thu ngân</span>
               </Link>
             </Button>
             <Button asChild variant="outline" className="h-24 flex-col gap-2 hover:border-orange-500 hover:text-orange-600">
-              <Link href="/dashboard/staff/customers">
+              <Link href="/staff/customer">
                 <Users className="h-6 w-6" /> 
                 <span>Khách hàng</span>
               </Link>
