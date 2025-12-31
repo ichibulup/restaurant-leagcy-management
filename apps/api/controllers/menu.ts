@@ -22,6 +22,7 @@ import {
   // Recipe services
   createRecipe as createRecipeService,
   getRecipeById as getRecipeByIdService,
+  getRecipeByMenuItemId as getRecipeByMenuItemIdService,
   updateRecipe as updateRecipeService,
   deleteRecipe as deleteRecipeService,
   
@@ -755,6 +756,50 @@ export const getRecipeById = async (req: Request, res: Response) => {
     }
 
     const recipe = await getRecipeByIdService(id);
+
+    if (!recipe) {
+      return res.status(404).json({
+        success: false,
+        message: 'Recipe not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Recipe found',
+      data: recipe,
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to get recipe';
+    res.status(500).json({
+      success: false,
+      message: errorMessage
+    });
+  }
+};
+
+/**
+ * Get recipe by menu item ID
+ */
+export const getRecipeByMenuItemId = async (req: Request, res: Response) => {
+  try {
+    const { menuItemId } = req.params;
+
+    if (!menuItemId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Menu item ID is required'
+      });
+    }
+
+    if (!validate(menuItemId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Menu item ID is not valid'
+      });
+    }
+
+    const recipe = await getRecipeByMenuItemIdService(menuItemId);
 
     if (!recipe) {
       return res.status(404).json({

@@ -383,20 +383,27 @@ export default function OrderTrackingPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "orderNumber",

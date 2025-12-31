@@ -169,11 +169,11 @@ export default function ReservationPage() {
     },
     {
       accessorKey: "partySize",
-      header: "Số người",
+      header: () => <div className="text-right">Số người</div>,
       cell: ({ row }) => {
         return (
-          <div className="flex items-center justify-center">
-            <div className="flex items-center gap-1">
+          <div className="flex items-center justify-end">
+            <div className="flex items-center gap-1 text-right">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span className="font-medium">{row.original.partySize}</span>
             </div>
@@ -190,11 +190,11 @@ export default function ReservationPage() {
       cell: ({ row }) => {
         const date = new Date(row.original.reservationDate);
         return (
-          <div className="text-center">
+          <div className="text-right">
             <div className="font-medium">
               {date.toLocaleDateString('vi-VN')}
             </div>
-            <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+            <div className="text-xs text-muted-foreground flex items-center justify-end gap-1">
               <Clock className="h-3 w-3" />
               {date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
             </div>
@@ -205,16 +205,16 @@ export default function ReservationPage() {
     },
     {
       accessorKey: "table",
-      header: "Bàn",
+      header: () => <div className="text-right">Bàn</div>,
       cell: ({ row }) => {
         const tableNumber = (row.original as any)?.tables?.tableNumber;
         const isVirtual = tableNumber === "ff06b1f3-52f0-4635-90b1-c082529919e4";
         return (
-          <div className="text-center">
+          <div className="text-right">
             <div className="font-medium">
               {isVirtual ? 'Chưa gán' : (tableNumber || 'N/A')}
             </div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground text-right">
               {(row.original as any)?.tables?.capacity ? `${(row.original as any).tables.capacity} người` : ''}
             </div>
           </div>
@@ -224,7 +224,7 @@ export default function ReservationPage() {
     },
     {
       accessorKey: "status",
-      header: "Trạng thái",
+      header: () => <div className="text-left">Trạng thái</div>,
       cell: ({ row }) => {
         const status = (row.original as any).status;
         const statusConfig = {
@@ -240,7 +240,7 @@ export default function ReservationPage() {
         const Icon = config.icon;
 
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center">
             <Badge variant="secondary" className={`${config.color} flex items-center gap-1`}>
               <Icon className="h-3 w-3" />
               {config.label}
@@ -255,10 +255,10 @@ export default function ReservationPage() {
     },
     {
       accessorKey: "durationHours",
-      header: "Thời gian",
+      header: () => <div className="text-right">Thời gian</div>,
       cell: ({ row }) => {
         return (
-          <div className="text-center font-medium">
+          <div className="text-right font-medium">
             {row.original.durationHours}h
           </div>
         )
@@ -531,6 +531,7 @@ export default function ReservationPage() {
           }
         ]}
         onReload={refetchReservations}
+        onCreate={() => toast.info("Tính năng tạo đặt bàn đang được phát triển")}
       />
 
       <Dialog open={isCheckInDialogOpen} onOpenChange={setIsCheckInDialogOpen}>

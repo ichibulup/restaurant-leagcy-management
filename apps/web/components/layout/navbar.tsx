@@ -35,29 +35,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Utility } from "@/components/element/utility";
-import { Customizer } from "@/components/element/customizer";
-import { ModeToggle } from "@/components/element/mode-toggle";
 import { Separator } from "@/components/ui/separator";
-// import { useDispatch } from "react-redux";
-// import { logout as logoutAction } from "@/store/slices/userSlice";
-// import { useLogoutMutation } from "@/state/api";
-import { SearchBarHolder } from "@/components/element/search-bar";
 import { NavAvatar, NavDropdownItem, NavName, NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
 import { navigation, appGlobal } from "@/constants/constants";
-import { CartButton } from "@/components/element/cart";
-import { NotifyButton } from "@/components/element/notify";
-import { SearchDialog } from "@/components/element/search-bar";
 import {
-  BadgeCheck,
-  CreditCard,
-  Search,
-  Sparkles,
-  Bell,
-  Globe,
-  LogOut,
-  Bolt,
   Menu,
   User,
   LogIn,
@@ -65,17 +46,14 @@ import {
   Phone,
   Clock,
   MapPin,
-  ShoppingCart,
-  Heart
 } from "lucide-react";
-import { useAuthContext } from "@/hooks/use-auth-context"
 import { useUser } from "@/hooks/use-user";
+import { Nav } from "react-day-picker";
+import { NavElement } from "@/components/dashboard/nav-element";
 
 export function Navbar() {
   const { user } = useUser();
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false)
-  const [openSearch, setOpenSearch] = useState(false);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -268,58 +246,7 @@ export function Navbar() {
 
           {/* Search */}
           <div className="ml-auto flex items-center space-x-2">
-            {/*<div className="hidden lg:flex">*/}
-            {/*  <div className="relative">*/}
-            {/*    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />*/}
-            {/*    <Input*/}
-            {/*      type="search"*/}
-            {/*      placeholder="Search..."*/}
-            {/*      className="w-[200px] pl-8"*/}
-            {/*    />*/}
-            {/*  </div>*/}
-            {/*</div>*/}
-            <Button variant="ghost" size="icon" onClick={() => setOpenSearch(true)}>
-              <Search className="h-4 w-4" />
-            </Button>
-            <SearchDialog open={openSearch} onOpenChange={setOpenSearch} />
-            {/* <SearchBarHolder /> */}
-
-            {/* Language */}
-            {/* <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="hidden sm:flex">
-                  <Globe className="h-5 w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem>English</DropdownMenuItem>
-                <DropdownMenuItem>Spanish</DropdownMenuItem>
-                <DropdownMenuItem>French</DropdownMenuItem>
-                <DropdownMenuItem>German</DropdownMenuItem>
-                <DropdownMenuItem>Italian</DropdownMenuItem>
-                <DropdownMenuItem>Vietnamese</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu> */}
-
-            {/* Theme Toggle */}
-            <ModeToggle />
-            {/* Theme Custom */}
-            <Customizer />
-
-            {/* <Tooltip>
-              <TooltipTrigger asChild>
-
-              </TooltipTrigger>
-              <TooltipContent align="center" side="top">
-                <p>Favorite</p>
-              </TooltipContent>
-            </Tooltip> */}
-            {/* Notifications */}
-            <NotifyButton/>
-            {/* Carts */}
-            <CartButton/>
-            {/* Utility */}
-            <Utility/>
+            <NavElement user={user}/>
 
             {user ? (
               <>
@@ -330,14 +257,7 @@ export function Navbar() {
                       size="icon"
                       className="h-9 w-9 p-0 cursor-pointer"
                     >
-                      <Avatar className="h-9 w-9 rounded-md">
-                        <AvatarImage src={user?.avatarUrl ?? user?.imageUrl ?? undefined} alt={`${user?.fullName}`} />
-                        {/* <AvatarFallback className="rounded-md">JG</AvatarFallback> */}
-                        <AvatarFallback className="rounded-md" suppressHydrationWarning>
-                          {(user?.firstName?.charAt(0) ?? "U").toUpperCase()}
-                          {(user?.lastName?.charAt(0) ?? "A").toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
+                      <NavAvatar user={user} />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
@@ -387,10 +307,6 @@ export function Navbar() {
                 </DropdownMenu>
               </>
             )}
-
-            {/* User Menu */}
-
-            {/*<NavUser user={data.user}/>*/}
           </div>
         </div>
       </div>

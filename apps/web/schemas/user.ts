@@ -271,8 +271,15 @@ export const UserSchema = z.object({
 /** Server-side: dữ liệu client gửi lên để tạo mới.
  *  Lưu ý: emailNormalized/supabaseUserId/providers/lastProvider… do server set.
  */
+const AdminCreatableUserRole = z.enum([
+  "manager",
+  "staff",
+  "delivery",
+  "warehouse",
+  "customer",
+]);
+
 export const CreateUserSchema = z.object({
-  id: z.string().uuid(), // Supabase auth ID
   email: z.string().email(),
   username: z.string().min(1).max(100).optional(),
   firstName: z.string().optional(),
@@ -283,7 +290,7 @@ export const CreateUserSchema = z.object({
   avatarUrl: z.string().url().optional(),
 
   status: UserStatus.optional(),
-  role: UserRole.optional(),
+  role: AdminCreatableUserRole.optional(),
   activityStatus: UserActivityStatus.optional(),
 
   emailVerifiedAt: z.date().optional(),

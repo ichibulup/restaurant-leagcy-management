@@ -111,25 +111,15 @@ export default function WarehouseIssueListPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh sách phiếu xuất</CardTitle>
-          <CardDescription>
-            Hiển thị tất cả các phiếu xuất kho trong hệ thống
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={issues}
-            search={{
-              column: "issueNumber",
-              placeholder: "Tìm kiếm mã phiếu..."
-            }}
-            isLoading={isLoading}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={issues}
+        search={{
+          column: "issueNumber",
+          placeholder: "Tìm kiếm mã phiếu..."
+        }}
+        // isLoading={isLoading}
+      />
     </div>
   )
 }

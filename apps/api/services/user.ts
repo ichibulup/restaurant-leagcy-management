@@ -1,7 +1,8 @@
 import type { Session, User as SupaUser } from "@supabase/supabase-js";
 import { Address, UserShortly } from "@/constants/interfaces";
-import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole } from "@/constants/interfaces";
+import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole, OrganizationRole } from "@/constants/interfaces";
 import type {
+  CreateUser,
   CreateAddress,
   UpdateAddress,
   AddressQuery,
@@ -189,53 +190,67 @@ export async function syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
 
     const phoneNumber = (u.phone as string | undefined) ?? undefined;
 
-    // Upsert vào public.User
-    const user = await prisma.user.upsert({
-      where: { id: u.id },
-      create: {
-        id: u.id,
-        supabaseUserId: u.id,
-        email: safeEmail,
-        emailNormalized,
-        username,
-        fullName,
-        avatarUrl,
-        phoneNumber,
-        emailVerifiedAt,
-        role: UserRole.customer,
-        status: UserStatus.active,
-        activityStatus: undefined, // để default available
-        isOnline: false,
-        lastSignInAt,
-        publicMetadata: (u.user_metadata as object) ?? {},
-        externalAccounts: Array.isArray(u.identities)
-          ? { identities: u.identities }
-          : undefined,
-        providers, // gán trực tiếp khi create
-        lastProvider: lastProvider ?? undefined,
+    const createData = {
+      id: u.id,
+      supabaseUserId: u.id,
+      email: safeEmail,
+      emailNormalized,
+      username,
+      fullName,
+      avatarUrl,
+      phoneNumber,
+      emailVerifiedAt,
+      role: UserRole.customer,
+      status: UserStatus.active,
+      activityStatus: undefined, // để default available
+      isOnline: false,
+      lastSignInAt,
+      publicMetadata: (u.user_metadata as object) ?? {},
+      externalAccounts: Array.isArray(u.identities)
+        ? { identities: u.identities }
+        : undefined,
+      providers, // gán trực tiếp khi create
+      lastProvider: lastProvider ?? undefined,
+    };
+
+    const updateData = {
+      supabaseUserId: u.id,
+      email: safeEmail,
+      emailNormalized,
+      username,
+      fullName,
+      avatarUrl,
+      phoneNumber,
+      emailVerifiedAt,
+      lastSignInAt,
+      publicMetadata: (u.user_metadata as object) ?? {},
+      // chỉ cập nhật nếu có identities, để không xoá mất dữ liệu cũ
+      externalAccounts: Array.isArray(u.identities)
+        ? { identities: u.identities }
+        : undefined,
+      // với mảng enum phải dùng set khi update
+      providers: { set: providers },
+      lastProvider: lastProvider ?? undefined,
+    };
+
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { supabaseUserId: u.id },
+          { id: u.id },
+        ],
       },
-      update: {
-        supabaseUserId: u.id,
-        email: safeEmail,
-        emailNormalized,
-        username,
-        fullName,
-        avatarUrl,
-        phoneNumber,
-        emailVerifiedAt,
-        lastSignInAt,
-        publicMetadata: (u.user_metadata as object) ?? {},
-        // chỉ cập nhật nếu có identities, để không xoá mất dữ liệu cũ
-        externalAccounts: Array.isArray(u.identities)
-          ? { identities: u.identities }
-          : undefined,
-        // với mảng enum phải dùng set khi update
-        providers: { set: providers },
-        lastProvider: lastProvider ?? undefined,
-      },
+      select: { id: true },
     });
 
-    return user;
+    if (existingUser) {
+      return await prisma.user.update({
+        where: { id: existingUser.id },
+        data: updateData,
+      });
+    }
+
+    return await prisma.user.create({ data: createData });
   } catch (err) {
     // Để service/controller phía trên bắt
     throw err;
@@ -449,36 +464,30 @@ export async function getUserById(id: string) {
 /**
  * Create new user
  */
-export async function createUser(data: {
-  id: string;
-  email: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  fullName?: string;
-  phoneCode?: string;
-  phoneNumber?: string;
-  avatarUrl?: string;
-  status?: string;
-  role?: string;
-  activityStatus?: string;
-  emailVerifiedAt?: Date;
-  phoneVerifiedAt?: Date;
-  dateOfBirth?: Date;
-  gender?: string;
-  publicMetadata?: any;
-  privateMetadata?: any;
-  unsafeMetadata?: any;
-}) {
+export async function createUser(
+  data: CreateUser,
+  options?: { creatorId?: string | null }
+) {
   try {
     // Normalize email
     const emailNormalized = data.email.toLowerCase().trim();
+    const allowedRoles = new Set<UserRole>([
+      UserRole.manager,
+      UserRole.staff,
+      UserRole.delivery,
+      UserRole.warehouse,
+      UserRole.customer,
+    ]);
+    const role = (data.role as UserRole | undefined) ?? UserRole.customer;
+
+    if (!allowedRoles.has(role)) {
+      throw new Error('Role not allowed for admin creation');
+    }
 
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
-          { id: data.id },
           { email: data.email },
           { emailNormalized },
         ],
@@ -486,7 +495,7 @@ export async function createUser(data: {
     });
 
     if (existingUser) {
-      throw new Error('User already exists with this ID or email');
+      throw new Error('User already exists with this email');
     }
 
     // Check username uniqueness if provided
@@ -500,34 +509,140 @@ export async function createUser(data: {
       }
     }
 
-    // Create user
-    const user = await prisma.user.create({
-      data: {
-        id: data.id,
-        email: data.email,
-        emailNormalized,
-        username: data.username,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        fullName: data.fullName || [data.firstName, data.lastName].filter(Boolean).join(' '),
-        phoneCode: data.phoneCode,
-        phoneNumber: data.phoneNumber,
-        avatarUrl: data.avatarUrl,
-        status: data.status as any || 'active',
-        role: data.role as any || 'customer',
-        activityStatus: data.activityStatus as any || 'available',
-        emailVerifiedAt: data.emailVerifiedAt,
-        phoneVerifiedAt: data.phoneVerifiedAt,
-        dateOfBirth: data.dateOfBirth,
-        gender: data.gender,
-        publicMetadata: data.publicMetadata,
-        privateMetadata: data.privateMetadata,
-        unsafeMetadata: data.unsafeMetadata,
-        supabaseUserId: data.id, // Same as ID for Supabase auth
+    const admin = createAdministrator();
+    const fullName =
+      data.fullName?.trim() ||
+      [data.firstName, data.lastName].filter(Boolean).join(' ').trim() ||
+      undefined;
+
+    const { data: authData, error: authError } = await admin.auth.admin.createUser({
+      email: data.email,
+      email_confirm: true,
+      user_metadata: {
+        ...(data.firstName ? { first_name: data.firstName } : {}),
+        ...(data.lastName ? { last_name: data.lastName } : {}),
+        ...(fullName ? { full_name: fullName, name: fullName } : {}),
+        ...(data.username ? { username: data.username } : {}),
+        ...(data.avatarUrl ? { avatar_url: data.avatarUrl } : {}),
+      },
+      app_metadata: {
+        role,
       },
     });
 
-    return user;
+    if (authError) {
+      if (authError.message?.toLowerCase().includes('already')) {
+        throw new Error('User already exists with this email');
+      }
+      throw authError;
+    }
+
+    if (!authData?.user?.id) {
+      throw new Error('Failed to create Supabase user');
+    }
+
+    const supabaseUserId = authData.user.id;
+    let createdUser: Awaited<ReturnType<typeof prisma.user.create>>;
+
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            email: data.email,
+            emailNormalized,
+            username: data.username,
+            firstName: data.firstName,
+            lastName: data.lastName,
+            fullName,
+            phoneCode: data.phoneCode,
+            phoneNumber: data.phoneNumber,
+            avatarUrl: data.avatarUrl,
+            status: data.status as any || UserStatus.active,
+            role,
+            activityStatus: data.activityStatus as any || 'available',
+            emailVerifiedAt: data.emailVerifiedAt,
+            phoneVerifiedAt: data.phoneVerifiedAt,
+            dateOfBirth: data.dateOfBirth,
+            gender: data.gender,
+            publicMetadata: data.publicMetadata,
+            privateMetadata: data.privateMetadata,
+            unsafeMetadata: data.unsafeMetadata,
+            supabaseUserId,
+          },
+        });
+
+        if (!options?.creatorId) {
+          throw new Error('Creator is required');
+        }
+
+        const creatorMembership =
+          (await tx.organizationMembership.findFirst({
+            where: {
+              userId: options.creatorId,
+              role: OrganizationRole.admin,
+            },
+            orderBy: { createdAt: 'asc' },
+          })) ??
+          (await tx.organizationMembership.findFirst({
+            where: { userId: options.creatorId },
+            orderBy: { createdAt: 'asc' },
+          }));
+
+        const ownedOrganization = await tx.organization.findFirst({
+          where: { ownerId: options.creatorId },
+          select: { id: true },
+          orderBy: { createdAt: 'asc' },
+        });
+
+        const organizationId = creatorMembership?.organizationId ?? ownedOrganization?.id;
+
+        if (!organizationId) {
+          throw new Error('Organization not found for creator');
+        }
+
+        const membershipRole =
+          role === UserRole.customer ? OrganizationRole.guest : OrganizationRole.member;
+
+        await tx.organizationMembership.create({
+          data: {
+            organizationId,
+            userId: user.id,
+            role: membershipRole,
+            joinedAt: new Date(),
+          },
+        });
+
+        return { user };
+      });
+
+      createdUser = result.user;
+    } catch (dbError) {
+      try {
+        await admin.auth.admin.deleteUser(supabaseUserId);
+      } catch (cleanupError) {
+        console.error('Failed to rollback Supabase user:', cleanupError);
+      }
+      throw dbError;
+    }
+
+    try {
+      const { organization, restaurant } = await getUserOrgRestaurant(createdUser.id);
+      const userMetadata = buildUserMetadataFromDBFull(createdUser as any);
+      const appMetadata = buildAppMetadataFromDB({
+        user: createdUser,
+        organization,
+        restaurant,
+      });
+
+      await admin.auth.admin.updateUserById(supabaseUserId, {
+        user_metadata: userMetadata,
+        app_metadata: appMetadata,
+      });
+    } catch (syncError) {
+      console.error('Failed to sync user metadata to Supabase:', syncError);
+    }
+
+    return createdUser;
   } catch (error) {
     console.error('Error in createUser service:', error);
     throw error;

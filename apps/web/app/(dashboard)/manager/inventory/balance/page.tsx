@@ -80,7 +80,7 @@ export default function InventoryBalanceListPage() {
       header: "Số lượng điều chỉnh",
       cell: ({ row }) => (
         <Badge variant="outline">
-          {row.original.adjustedQty > 0 ? "+" : ""}{row.original.adjustedQty}
+          {Number(row.original.adjustedQty) > 0 ? "+" : ""}{row.original.adjustedQty}
         </Badge>
       ),
     },
@@ -108,25 +108,15 @@ export default function InventoryBalanceListPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh sách cân bằng kho</CardTitle>
-          <CardDescription>
-            Hiển thị tất cả các bản ghi cân bằng kho
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={balances}
-            search={{
-              column: "inventoryItemId",
-              placeholder: "Tìm kiếm mặt hàng..."
-            }}
-            isLoading={isLoading}
-          />
-        </CardContent>
-      </Card>
+      <DataTable
+        columns={columns}
+        data={balances}
+        search={{
+          column: "inventoryItemId",
+          placeholder: "Tìm kiếm mặt hàng..."
+        }}
+        // isLoading={isLoading}
+      />
     </div>
   )
 }

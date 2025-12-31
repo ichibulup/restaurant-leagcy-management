@@ -1,25 +1,329 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import React, { useMemo } from "react"
+import { useRouter } from "next/navigation"
+import { ColumnDef } from "@tanstack/react-table"
+import { Badge } from "@/components/element/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Star, Search, Clock, MapPin, RefreshCw, Eye, AlertCircle, Loader2, Package } from "lucide-react"
-import Link from "next/link"
-import { useGetMyOrdersQuery } from "@/state/api"
-import { useState, useMemo } from "react"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { DataTable, DataTableSortButton } from "@/components/element/data-table"
+import { StatsBox } from "@/components/element/stats-box"
+import {
+  Order,
+  OrderStatus,
+  OrderType,
+  PaymentStatus,
+  StatsBoxProps,
+} from "@/constants/interfaces"
+import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
+import {
+  normalizeOrderStatus,
+  normalizeOrderType,
+  normalizePaymentStatus,
+  renderOrderStatusBadge,
+  renderPaymentStatusBadge,
+} from "@/lib/utils/renderers"
+import { useGetMyOrdersQuery } from "@/state/api"
+import { toast } from "sonner"
+import {
+  CheckCircle,
+  ClipboardList,
+  Clock,
+  MoreHorizontal,
+  Package,
+  ShoppingBag,
+} from "lucide-react"
+
+const orderTypeLabels: Record<OrderType, string> = {
+  [OrderType.dineIn]: "Tại chỗ",
+  [OrderType.takeaway]: "Mang về",
+  [OrderType.delivery]: "Giao hàng",
+}
+
+const orderTypeIcons: Record<OrderType, React.ElementType> = {
+  [OrderType.dineIn]: ShoppingBag,
+  [OrderType.takeaway]: Package,
+  [OrderType.delivery]: Package,
+}
+
+type OrderRow = Order & {
+  orderNumber?: string | null
+  orderItems?: { menuItem?: { name?: string | null } }[]
+  items?: { menuItem?: { name?: string | null } }[]
+  createdAt?: Date | string
+}
+
+const toNumber = (value: string | number | null | undefined) =>
+  typeof value === "number" ? value : Number(value || 0)
+
+const getOrderCode = (order: OrderRow) => order.orderCode || order.orderNumber || order.id
+
+const getOrderItems = (order: OrderRow) => order.orderItems || order.items || []
 
 export default function CustomerOrdersPage() {
+  const router = useRouter()
+  const { data, isLoading, error, refetch } = useGetMyOrdersQuery()
+
+  const orders = useMemo(() => unwrapApiData<OrderRow[]>(data) ?? [], [data])
+
+  const stats = useMemo(() => {
+    const totalOrders = orders.length
+    const completedOrders = orders.filter((order) =>
+      [OrderStatus.completed, OrderStatus.served].includes(
+        normalizeOrderStatus(order.status) ?? OrderStatus.pending
+      )
+    ).length
+    const pendingOrders = orders.filter(
+      (order) => normalizeOrderStatus(order.status) === OrderStatus.pending
+    ).length
+    const totalSpent = orders.reduce((sum, order) => sum + toNumber(order.finalAmount || order.totalAmount), 0)
+
+    return { totalOrders, completedOrders, pendingOrders, totalSpent }
+  }, [orders])
+
+  const statCards: StatsBoxProps[] = [
+    {
+      title: "Tổng đơn",
+      description: "Đơn hàng đã đặt",
+      icon: ClipboardList,
+      stats: stats.totalOrders,
+    },
+    {
+      title: "Hoàn thành",
+      description: "Đơn đã phục vụ",
+      icon: CheckCircle,
+      color: "professional-green",
+      stats: stats.completedOrders,
+    },
+    {
+      title: "Chờ xác nhận",
+      description: "Cần xử lý",
+      icon: Clock,
+      color: "professional-yellow",
+      stats: stats.pendingOrders,
+    },
+    {
+      title: "Tổng chi tiêu",
+      description: "Tổng giá trị đơn",
+      icon: ShoppingBag,
+      color: "professional-blue",
+      stats: formatCurrency({ value: stats.totalSpent }),
+    },
+  ]
+
+  const columns: ColumnDef<OrderRow, unknown>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          className="w-[18px] h-[18px] ml-2"
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 50,
+    },
+    {
+      id: "orderCode",
+      accessorFn: (row) =>
+        `${getOrderCode(row)} ${getOrderItems(row)
+          .map((item) => item.menuItem?.name || "")
+          .join(" ")}`.trim(),
+      header: ({ column }) => <DataTableSortButton column={column} title="Mã đơn" />,
+      cell: ({ row }) => <div className="font-medium">{getOrderCode(row.original)}</div>,
+      size: 160,
+    },
+    {
+      id: "orderType",
+      accessorFn: (row) => normalizeOrderType(row.orderType) ?? row.orderType,
+      header: "Loại đơn",
+      cell: ({ row }) => {
+        const normalized = normalizeOrderType(row.original.orderType) || OrderType.dineIn
+        const Icon = orderTypeIcons[normalized]
+        return (
+          <Badge variant="secondary" className="gap-1">
+            <Icon className="h-3 w-3" />
+            {orderTypeLabels[normalized]}
+          </Badge>
+        )
+      },
+      size: 140,
+    },
+    {
+      id: "status",
+      accessorFn: (row) => normalizeOrderStatus(row.status) ?? row.status,
+      header: "Trạng thái",
+      cell: ({ row }) => (
+        <div className="flex justify-center">
+          {renderOrderStatusBadge(normalizeOrderStatus(row.original.status))}
+        </div>
+      ),
+      size: 140,
+    },
+    {
+      id: "paymentStatus",
+      accessorFn: (row) => normalizePaymentStatus(row.paymentStatus) ?? row.paymentStatus,
+      header: "Thanh toán",
+      cell: ({ row }) => (
+        <div className="flex justify-center">
+          {renderPaymentStatusBadge(normalizePaymentStatus(row.original.paymentStatus) ?? PaymentStatus.pending)}
+        </div>
+      ),
+      size: 140,
+    },
+    {
+      id: "totalAmount",
+      accessorFn: (row) => toNumber(row.finalAmount || row.totalAmount),
+      header: () => <div className="text-right">Tổng tiền</div>,
+      cell: ({ row }) => (
+        <div className="text-right font-medium">
+          {formatCurrency({ value: toNumber(row.original.finalAmount || row.original.totalAmount) })}
+        </div>
+      ),
+      size: 140,
+    },
+    {
+      id: "createdAt",
+      accessorFn: (row) => row.createdAt ?? row.updatedAt,
+      header: "Thời gian",
+      cell: ({ row }) => (
+        <div className="text-sm">
+          {row.original.createdAt ? formatDateTime({ date: row.original.createdAt }) : "—"}
+        </div>
+      ),
+      size: 170,
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => router.push(`/customer/orders/${row.original.id}`)}>
+              Xem chi tiết
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+      size: 64,
+    },
+  ]
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center py-12 text-muted-foreground">
+        Đang tải dữ liệu...
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12">
+        <Badge variant="destructive">Không thể tải danh sách đơn hàng</Badge>
+        <Button variant="outline" onClick={() => refetch()}>
+          Thử lại
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Lịch sử đơn hàng</h1>
+          <p className="text-muted-foreground">Xem lại các đơn hàng đã đặt</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => refetch()}>
+            Làm mới
+          </Button>
+          <Button onClick={() => router.push("/customer")}>Đặt món mới</Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {statCards.map((stat) => (
+          <StatsBox key={stat.title} {...stat} />
+        ))}
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={orders}
+        search={{
+          column: "orderCode",
+          placeholder: "Tìm theo mã đơn hoặc món ăn...",
+        }}
+        max="orderCode"
+        filter={[
+          {
+            column: "status",
+            title: "Trạng thái",
+            options: [
+              { label: "Chờ xác nhận", value: OrderStatus.pending },
+              { label: "Đã xác nhận", value: OrderStatus.confirmed },
+              { label: "Đang chuẩn bị", value: OrderStatus.preparing },
+              { label: "Sẵn sàng", value: OrderStatus.ready },
+              { label: "Hoàn thành", value: OrderStatus.completed },
+              { label: "Đã hủy", value: OrderStatus.cancelled },
+            ],
+          },
+          {
+            column: "orderType",
+            title: "Loại đơn",
+            options: [
+              { label: "Tại chỗ", value: OrderType.dineIn },
+              { label: "Mang về", value: OrderType.takeaway },
+              { label: "Giao hàng", value: OrderType.delivery },
+            ],
+          },
+          {
+            column: "paymentStatus",
+            title: "Thanh toán",
+            options: [
+              { label: "Chờ xử lý", value: PaymentStatus.pending },
+              { label: "Thành công", value: PaymentStatus.completed },
+              { label: "Đang xử lý", value: PaymentStatus.processing },
+              { label: "Thất bại", value: PaymentStatus.failed },
+              { label: "Hoàn tiền", value: PaymentStatus.refunded },
+            ],
+          },
+        ]}
+        onReload={() => refetch()}
+        onCreate={() => router.push("/customer")}
+        onDownload={() => toast.info("Đang chuẩn bị file xuất dữ liệu")}
+      />
+    </div>
+  )
+}
+
+export function CustomerOrder() {
   // API Hooks
   const { data: orders = [], isLoading, error, refetch } = useGetMyOrdersQuery()
 
@@ -210,6 +514,45 @@ export default function CustomerOrdersPage() {
         </Button>
       </div>
 
+      {/* Summary Stats */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-blue-500" />
+              <div>
+                <p className="text-sm font-medium">Tổng đơn hàng</p>
+                <p className="text-2xl font-bold">{stats.totalOrders}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Star className="h-5 w-5 text-yellow-500" />
+              <div>
+                <p className="text-sm font-medium">Đánh giá trung bình</p>
+                <p className="text-2xl font-bold">{stats.avgRating}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-green-500" />
+              <div>
+                <p className="text-sm font-medium">Tổng chi tiêu</p>
+                <p className="text-2xl font-bold">
+                  {stats.totalSpent.toLocaleString('vi-VN')}₫
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Filters */}
       <Card>
         <CardHeader>
@@ -396,45 +739,6 @@ export default function CustomerOrdersPage() {
           </CardContent>
         </Card>
       )}
-
-      {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-blue-500" />
-              <div>
-                <p className="text-sm font-medium">Tổng đơn hàng</p>
-                <p className="text-2xl font-bold">{stats.totalOrders}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Star className="h-5 w-5 text-yellow-500" />
-              <div>
-                <p className="text-sm font-medium">Đánh giá trung bình</p>
-                <p className="text-2xl font-bold">{stats.avgRating}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-green-500" />
-              <div>
-                <p className="text-sm font-medium">Tổng chi tiêu</p>
-                <p className="text-2xl font-bold">
-                  {stats.totalSpent.toLocaleString('vi-VN')}₫
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Order Details Dialog */}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>

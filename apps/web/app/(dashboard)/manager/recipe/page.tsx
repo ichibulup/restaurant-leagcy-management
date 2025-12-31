@@ -114,9 +114,9 @@ export default function RecipesPage() {
     },
     {
       accessorKey: "quantity",
-      header: () => <div className="text-center">Số lượng</div>,
+      header: () => <div className="text-right">Số lượng</div>,
       cell: ({ row }) => (
-        <div className="text-center">
+        <div className="text-right">
           {row.original.quantity ?? "—"}
         </div>
       ),
@@ -124,9 +124,9 @@ export default function RecipesPage() {
     },
     {
       accessorKey: "unit",
-      header: () => <div className="text-center">Đơn vị</div>,
+      header: () => <div className="text-left">Đơn vị</div>,
       cell: ({ row }) => (
-        <div className="text-center font-medium">
+        <div className="text-left font-medium">
           {row.original.unit ?? row.original.inventory_items?.unit ?? "—"}
         </div>
       ),
@@ -151,9 +151,11 @@ export default function RecipesPage() {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="p-0">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center justify-center">
+                <Button variant="ghost" size="icon" className="p-0">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem>
@@ -188,17 +190,17 @@ export default function RecipesPage() {
     },
     {
       accessorKey: "quantity",
-      header: () => <div className="text-center">Số lượng</div>,
+      header: () => <div className="text-right">Số lượng</div>,
       cell: ({ row }) => (
-        <div className="text-center">{row.original.quantity ?? "—"}</div>
+        <div className="text-right">{row.original.quantity ?? "—"}</div>
       ),
       size: 120,
     },
     {
       accessorKey: "unit",
-      header: () => <div className="text-center">Đơn vị</div>,
+      header: () => <div className="text-left">Đơn vị</div>,
       cell: ({ row }) => (
-        <div className="text-center">{row.original.unit ?? row.original.inventory_items?.unit ?? "—"}</div>
+        <div className="text-left">{row.original.unit ?? row.original.inventory_items?.unit ?? "—"}</div>
       ),
       size: 120,
     },
@@ -354,6 +356,11 @@ export default function RecipesPage() {
               data={ingredientRows}
               search={{ column: "name", placeholder: "Tìm kiếm nguyên liệu..." }}
               max="notes"
+              onCreate={() => toast.info("Tính năng thêm nguyên liệu đang được phát triển")}
+              onReload={() => {
+                refetchMenuItems()
+                if (selectedMenuItemId) refetchRecipe()
+              }}
             />
             <Card className="m-0">
               <CardHeader>

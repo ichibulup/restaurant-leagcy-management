@@ -107,7 +107,7 @@ export function UserMenu({ user }: UserMenuProps) {
           <User className="mr-2 h-4 w-4" />
           <span>Hồ sơ</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/settings")}>
+        <DropdownMenuItem onClick={() => router.push("/setting")}>
           <Settings className="mr-2 h-4 w-4" />
           <span>Cài đặt</span>
         </DropdownMenuItem>

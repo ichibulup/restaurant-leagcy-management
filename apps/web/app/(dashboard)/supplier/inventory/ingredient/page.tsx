@@ -135,13 +135,18 @@ export default function IngredientListPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -149,6 +154,8 @@ export default function IngredientListPage() {
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "name",
@@ -165,10 +172,12 @@ export default function IngredientListPage() {
     {
       accessorKey: "quantity",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Số lượng" />
+        <div className="text-right">
+          <DataTableColumnHeader column={column} title="Số lượng" />
+        </div>
       ),
       cell: ({ row }) => (
-        <div className="font-medium">
+        <div className="text-right font-medium">
           {row.original.quantity} {row.original.unit}
         </div>
       ),
@@ -176,38 +185,72 @@ export default function IngredientListPage() {
     {
       accessorKey: "unitCost",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Đơn giá" />
+        <div className="text-right">
+          <DataTableColumnHeader column={column} title="Đơn giá" />
+        </div>
       ),
       cell: ({ row }) => (
-        <div>
+        <div className="text-right">
           {formatCurrency({ value: row.original.unitCost || 0, currency: "VND" })}
         </div>
       ),
     },
     {
       accessorKey: "supplier",
-      header: "Nhà cung cấp",
-      cell: ({ row }) => row.original.supplier || "N/A",
+      header: ({ column }) => (
+        <DataTableSortButton column={column} title="Nhà cung cấp" />
+      ),
+      cell: ({ row }) => {
+        const supplierName = row.original.supplier || "Chưa có";
+        const initials = supplierName
+          .split(" ")
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0])
+          .join("")
+          .toUpperCase();
+
+        return (
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+              <span className="text-sm font-medium text-primary">
+                {initials || "NA"}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">{supplierName}</div>
+            </div>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "expiryDate",
-      header: "Hạn sử dụng",
+      header: () => <div className="text-right">Hạn sử dụng</div>,
       cell: ({ row }) => {
         if (!row.original.expiryDate) return <span className="text-muted-foreground">N/A</span>
-        return new Date(row.original.expiryDate).toLocaleDateString("vi-VN")
+        return (
+          <div className="text-right">
+            {new Date(row.original.expiryDate).toLocaleDateString("vi-VN")}
+          </div>
+        )
       },
     },
     {
       id: "actions",
+      enableResizing: false,
+      size: 64,
       cell: ({ row }) => {
         const item = row.original
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center justify-center">
+                <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => router.push(`/supplier/inventory/ingredient/update/${item.id}`)}>
@@ -257,6 +300,9 @@ export default function IngredientListPage() {
           column: "name",
           placeholder: "Tìm kiếm nguyên liệu..."
         }}
+        onCreate={() => router.push("/supplier/inventory/ingredient/create")}
+        onReload={refetch}
+        max="name"
         // isLoading={isLoading}
       />
 

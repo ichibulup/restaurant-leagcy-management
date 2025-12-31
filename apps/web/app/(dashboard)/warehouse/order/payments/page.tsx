@@ -240,14 +240,14 @@ export default function OrderPaymentsPage() {
   const filteredPayments = useMemo(() => {
     return payments.filter(payment => {
       const matchesSearch = payment.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           payment.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           payment.customerPhone.includes(searchQuery) ||
-                           payment.receiptNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           payment.transactionId?.toLowerCase().includes(searchQuery.toLowerCase())
+        payment.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        payment.customerPhone.includes(searchQuery) ||
+        payment.receiptNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        payment.transactionId?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || payment.paymentStatus === statusFilter
       const matchesMethod = methodFilter === "all" || payment.paymentMethod === methodFilter
       const matchesOrderType = orderTypeFilter === "all" || payment.orderType === orderTypeFilter
-      
+
       return matchesSearch && matchesStatus && matchesMethod && matchesOrderType
     })
   }, [payments, searchQuery, statusFilter, methodFilter, orderTypeFilter])
@@ -310,20 +310,27 @@ export default function OrderPaymentsPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected()}
+          className="w-[18px] h-[18px] ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Chọn tất cả"
+          aria-label="Select all"
         />
       ),
       cell: ({ row }) => (
         <Checkbox
+          className="w-[18px] h-[18px] ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Chọn hàng"
+          aria-label="Select row"
         />
       ),
       enableSorting: false,
       enableHiding: false,
+      // enableResizing: false,
+      size: 50,
     },
     {
       accessorKey: "orderNumber",
@@ -538,8 +545,8 @@ export default function OrderPaymentsPage() {
             <Download className="mr-2 h-4 w-4" />
             Xuất Excel
           </Button>
-          <Button 
-            variant={autoRefresh ? "default" : "outline"} 
+          <Button
+            variant={autoRefresh ? "default" : "outline"}
             size="sm"
             onClick={() => setAutoRefresh(!autoRefresh)}
           >
@@ -563,7 +570,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Doanh thu</CardTitle>
@@ -582,7 +589,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Chờ thu</CardTitle>
@@ -601,7 +608,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Hoàn tiền</CardTitle>
@@ -708,7 +715,7 @@ export default function OrderPaymentsPage() {
               Thông tin chi tiết về giao dịch thanh toán
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedPayment && (
             <Tabs defaultValue="overview" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
@@ -716,7 +723,7 @@ export default function OrderPaymentsPage() {
                 <TabsTrigger value="items">Món ăn</TabsTrigger>
                 <TabsTrigger value="transactions">Giao dịch</TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="overview" className="space-y-6">
                 {/* Customer & Order Info */}
                 <div className="grid grid-cols-2 gap-6">
@@ -728,7 +735,7 @@ export default function OrderPaymentsPage() {
                       <div><strong>Loại đơn:</strong> {orderTypeConfig[selectedPayment.orderType].label}</div>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-3">
                     <h4 className="font-semibold">Thông tin đơn hàng</h4>
                     <div className="space-y-2 text-sm">
@@ -769,7 +776,7 @@ export default function OrderPaymentsPage() {
                         </div>
                       )}
                     </div>
-                    
+
                     <div>
                       <div className="flex justify-between py-1 font-semibold text-base border-t">
                         <span>Tổng cộng:</span>

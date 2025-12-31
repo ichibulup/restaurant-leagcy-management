@@ -21,6 +21,7 @@ import {
   // Recipe controllers
   createRecipe,
   getRecipeById,
+  getRecipeByMenuItemId,
   updateRecipe,
   deleteRecipe,
 
@@ -82,6 +83,9 @@ router.delete('/item/:id/hard', hardDeleteMenuItem);
 
 // Create a new recipe
 router.post('/recipe', createRecipe);
+
+// Get recipe by menu item ID
+router.get('/recipe/menu-item/:menuItemId', getRecipeByMenuItemId);
 
 // Get recipe by ID
 router.get('/recipe/:id', getRecipeById);

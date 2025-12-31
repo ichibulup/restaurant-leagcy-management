@@ -40,6 +40,12 @@ import { toast } from "sonner"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
 import { Order } from "@/constants/interfaces"
+import { formatCurrency } from "@/lib/utils/formatters"
+import {
+  getOrderStatusLabel,
+  getOrderStatusVariant,
+  normalizeOrderStatus,
+} from "@/lib/utils/renderers"
 
 export default function OrderPage() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -61,6 +67,11 @@ export default function OrderPage() {
 
     return matchesSearch && matchesStatus
   })
+  const totalRevenue =
+    stats?.totalRevenue ??
+    orders.reduce((sum: number, order: Order) => sum + (order.totalAmount || order.total || 0), 0)
+  const averageOrderValue =
+    stats?.averageOrderValue ?? (orders.length > 0 ? totalRevenue / orders.length : 0)
   // Filter orders
   // const filteredOrders = orders.filter((order: Order) => {
   //   const matchesSearch = searchQuery === "" ||
@@ -105,23 +116,10 @@ export default function OrderPage() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return <Badge variant="secondary" className="bg-blue-100 text-blue-800">Chờ xác nhận</Badge>
-      case "preparing":
-      case "confirmed":
-        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Đang chế biến</Badge>
-      case "ready":
-      case "completed":
-        return <Badge variant="secondary" className="bg-green-100 text-green-800">Sẵn sàng</Badge>
-      case "delivered":
-        return <Badge variant="secondary" className="bg-purple-100 text-purple-800">Đã giao</Badge>
-      case "cancelled":
-        return <Badge variant="secondary" className="bg-red-100 text-red-800">Đã hủy</Badge>
-      default:
-        return <Badge variant="secondary">{status}</Badge>
-    }
+  const renderOrderStatusBadge = (status?: string) => {
+    const normalized = normalizeOrderStatus(status)
+    const label = getOrderStatusLabel(normalized, status ? String(status) : "Đang xử lý")
+    return <Badge variant={getOrderStatusVariant(normalized)}>{label}</Badge>
   }
 
   const getPaymentMethodBadge = (method?: string) => {
@@ -211,7 +209,7 @@ export default function OrderPage() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline">
               <Filter className="mr-2 h-4 w-4" />
-              {statusFilter === "all" ? "Tất cả trạng thái" : getStatusBadge(statusFilter)}
+              {statusFilter === "all" ? "Tất cả trạng thái" : renderOrderStatusBadge(statusFilter)}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -276,12 +274,7 @@ export default function OrderPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.totalRevenue
-                ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(stats.totalRevenue)
-                : new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                  orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0)
-                )
-              }
+              {formatCurrency({ value: totalRevenue })}
             </div>
             <p className="text-xs text-muted-foreground">
               Tổng doanh thu
@@ -295,14 +288,7 @@ export default function OrderPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.averageOrderValue
-                ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(stats.averageOrderValue)
-                : orders.length > 0
-                  ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                    orders.reduce((sum: number, o: Order) => sum + (o.totalAmount || o.total || 0), 0) / orders.length
-                  )
-                  : '0₫'
-              }
+              {formatCurrency({ value: averageOrderValue })}
             </div>
             <p className="text-xs text-muted-foreground">
               Giá trị trung bình
@@ -362,7 +348,7 @@ export default function OrderPage() {
                           </p>
                         )}
                         <div className="flex items-center gap-2 mt-1">
-                          {getStatusBadge(order.status)}
+                          {renderOrderStatusBadge(order.status)}
                           {getPaymentMethodBadge(order.paymentMethod)}
                           {notes && (
                             <Badge variant="outline" className="text-xs">
@@ -385,7 +371,7 @@ export default function OrderPage() {
                       <div className="text-center">
                         <p className="text-sm text-muted-foreground">Tổng tiền</p>
                         <p className="font-medium">
-                          {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)}
+                          {formatCurrency({ value: amount })}
                         </p>
                       </div>
                       <div className="flex gap-2">

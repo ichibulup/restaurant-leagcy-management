@@ -391,47 +391,6 @@ export default function CategoriesPage() {
             router.push(`/manager/menu/category/${category.id}`);
           }}
         />
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FolderTree className="h-5 w-5" />
-              Danh sách phân loại
-            </CardTitle>
-            <CardDescription>
-              Quản lý các danh mục và phân loại món ăn trong hệ thống
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-4 mb-6">
-              <div className="relative flex-1">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Tìm kiếm danh mục..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
-            </div>
-
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tên danh mục</TableHead>
-                  <TableHead>Mô tả</TableHead>
-                  <TableHead className="text-center">Thứ tự</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead className="text-center">Danh mục con</TableHead>
-                  <TableHead>Ngày tạo</TableHead>
-                  <TableHead className="text-right">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
       </div>
     </>
   );

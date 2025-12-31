@@ -93,7 +93,7 @@ const RECENT: LinkItem[] = [
 const PAGES: LinkItem[] = [
   { label: "Bảng điều khiển", href: "/dashboard", icon: FileText },
   { label: "Sản phẩm", href: "/products", icon: ShoppingCart },
-  { label: "Cài đặt", href: "/settings", icon: Settings },
+  { label: "Cài đặt", href: "/setting", icon: Settings },
 ];
 
 const USERS: LinkItem[] = [

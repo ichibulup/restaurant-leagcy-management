@@ -82,7 +82,8 @@ export default function OrganizationListPage() {
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 50,
+      // enableResizing: false,
+      size: 50, // Width cho checkbox column
     },
     {
       accessorKey: "name",

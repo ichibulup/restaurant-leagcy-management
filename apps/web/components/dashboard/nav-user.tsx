@@ -45,16 +45,6 @@ import { callback } from "@/services/auth";
 import { getUserName } from "@/lib/utils/formatters";
 
 interface NavUserDropdownProps {
-  // user: {
-  //   id?: string | null
-  //   username?: string | null
-  //   name?: string | null
-  //   email?: string | null
-  //   role?: string | null
-  //   avatar?: string | null
-  //   // fullName?: string
-  //   // imageUrl?: string
-  // } | null | undefined
   user?: User | null
 }
 

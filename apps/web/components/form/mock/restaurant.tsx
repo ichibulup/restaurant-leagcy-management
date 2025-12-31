@@ -542,6 +542,7 @@ export function TableForm({
   isLoading = false
 }: TableFormProps) {
   const schema = mode === "create" ? CreateTableSchema : UpdateTableSchema;
+  const { data: restaurantsData = [] } = useGetAllRestaurantsQuery();
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -604,6 +605,34 @@ export function TableForm({
                 <CardTitle>Thông tin bàn</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
+                <FormField
+                  control={form.control}
+                  name="restaurantId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="">Nhà hàng *</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || ""}
+                        disabled={Boolean(restaurantId)}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn nhà hàng" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {restaurantsData.map((restaurant) => (
+                            <SelectItem key={restaurant.id} value={restaurant.id}>
+                              {restaurant.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <div className="grid grid-cols-2 gap-6">
                   <FormField
                     control={form.control}

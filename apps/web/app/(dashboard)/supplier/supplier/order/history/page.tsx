@@ -375,16 +375,16 @@ export default function PurchaseOrdersPage() {
     },
     {
       accessorKey: 'orderDate',
-      header: 'Ngày đặt',
+      header: () => <div className="text-right">Ngày đặt</div>,
       cell: ({ row }) => {
         const po = row.original;
         return (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
+          <div className="space-y-1 text-right">
+            <div className="flex items-center justify-end gap-1">
               <Calendar className="w-3 h-3 text-muted-foreground" />
               <span className="text-sm">{formatDate(po.orderDate.toISOString())}</span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center justify-end gap-1">
               <Clock className="w-3 h-3 text-muted-foreground" />
               <span className="text-sm font-medium">{formatTime(po.orderDate.toISOString())}</span>
             </div>
@@ -395,13 +395,13 @@ export default function PurchaseOrdersPage() {
     },
     {
       accessorKey: 'expectedDate',
-      header: 'Ngày dự kiến',
+      header: () => <div className="text-right">Ngày dự kiến</div>,
       cell: ({ row }) => {
         const po = row.original;
         return (
-          <div className="space-y-1">
+          <div className="space-y-1 text-right">
             {po.expectedDate ? (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center justify-end gap-1">
                 <Calendar className="w-3 h-3 text-muted-foreground" />
                 <span className="text-sm">{formatDate(po.expectedDate.toISOString())}</span>
               </div>
@@ -415,11 +415,11 @@ export default function PurchaseOrdersPage() {
     },
     {
       accessorKey: 'items',
-      header: 'Mặt hàng',
+      header: () => <div className="text-right">Mặt hàng</div>,
       cell: ({ row }) => {
         const po = row.original;
         return (
-          <div className="space-y-1">
+          <div className="space-y-1 text-right">
             <div className="text-sm">
               {po.items.length} mặt hàng ({po.items.reduce((sum, item) => sum + Number(item.quantity), 0)} {po.items[0]?.unit || 'đơn vị'})
             </div>
@@ -488,7 +488,7 @@ export default function PurchaseOrdersPage() {
         );
       },
       enableResizing: false,
-      size: 50,
+      size: 64,
     },
   ];
 

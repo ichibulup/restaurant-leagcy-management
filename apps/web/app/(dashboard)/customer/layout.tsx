@@ -2,7 +2,7 @@
 
 import React, { useEffect, ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuth } from "@/hooks/use-auth"
+import { useAuthContext } from "@/hooks/use-auth-context"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
@@ -14,28 +14,27 @@ import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 import { formatUserForUI, getUserRole } from "@/lib/auth/get-user-role"
+import { useUser } from "@/hooks/use-user"
 
 export default function CustomerLayout({ children }: { children: ReactNode } ) {
-  const { user, loading } = useAuth()
+  const { isLoading } = useAuthContext()
   const pathname = usePathname()
   const router = useRouter()
-  
-  const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
-  const userRole = getUserRole(user)
+  const { user } = useUser()
   
   // Redirect if not authenticated (using useEffect to prevent hydration mismatch)
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isLoading && !user) {
       router.push('/sign-in')
     }
-  }, [loading, user, router])
+  }, [isLoading, user, router])
   
   return (
     <SidebarProvider>
       <AppSidebar 
         sidebar={customerSidebar} 
         global={appGlobal} 
-        user={formatUserForUI(user)}
+        user={user}
       />
       <SidebarInset>
         <Dashbar>
