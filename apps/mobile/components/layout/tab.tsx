@@ -9,8 +9,8 @@ import { HapticTab } from '@/components/element/haptic-tab';
 import { Icon } from '@/components/ui/icon';
 import {
   Bell,
+  Book,
   Building2,
-  ClockFading,
   Home,
   Info,
   LucideIcon,
@@ -41,9 +41,9 @@ export function TabCustomerContent() {
       headerShown: false,
     },
     {
-      name: 'menu',
-      title: 'Thực đơn',
-      icon: Newspaper,
+      name: 'reservation',
+      title: 'Đặt bàn',
+      icon: Book,
       headerShown: false,
     },
     {
@@ -104,15 +104,15 @@ export function TabDeliveryContent() {
       icon: Home,
       headerShown: false,
     },
-    {
-      name: 'delivering',
-      title: 'Đang giao',
-      icon: ClockFading,
-      headerShown: false,
-    },
+    // {
+    //   name: 'delivery',
+    //   title: 'Trang chủ',
+    //   icon: Home,
+    //   headerShown: false,
+    // },
     {
       name: 'deliver-order',
-      title: 'Nhận đơn',
+      title: 'Đơn hàng',
       icon: ReceiptText,
       headerShown: false,
     },
@@ -287,11 +287,6 @@ export function TabGuestContent() {
 
 export function TabBarStack({ children }: { children: ReactNode }) {
   const { colorScheme } = useColorScheme();
-  const navigation = useNavigation();
-
-  const toggleDrawer = () => {
-    navigation.dispatch(DrawerActions.toggleDrawer());
-  };
 
   return (
     <>
@@ -302,7 +297,7 @@ export function TabBarStack({ children }: { children: ReactNode }) {
           // tabBarShowLabel: false,
           animation: 'shift',
           headerShown: false,
-          tabBarButton: HapticTab,
+          // tabBarButton: HapticTab,
           // tabBarBackground: TabBarBackground,
           tabBarStyle: {
             height: 88,
@@ -702,4 +697,3 @@ function TabsDrawerComponent() {
     </>
   );
 }
-

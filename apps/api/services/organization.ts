@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma, OrganizationRole, RestaurantStaffRole } from '@/prisma/generated/client';
+import { Prisma, OrganizationRole, RestaurantStaffRole } from '@/prisma/generated/client';
 import {
   CreateOrganization,
   UpdateOrganization,
@@ -21,7 +21,15 @@ import {
   TransferOwnership, TransferManagership, TransferRestaurantStaff,
 } from '@/schemas/organization';
 import { z } from "zod";
-import { prisma } from '@/lib/prisma';
+import {
+  Organization,
+  OrganizationMembership,
+  Restaurant,
+  RestaurantChain,
+  RestaurantUserRole,
+  User,
+} from '@/models/organization';
+import { Database } from '@/models/database';
 
 // =========================
 // ORGANIZATION SERVICES
@@ -32,7 +40,7 @@ import { prisma } from '@/lib/prisma';
  */
 export const createOrganization = async (data: CreateOrganization, userId?: string | null) => {
   try {
-    const organization = await prisma.organization.create({
+    const organization = await Organization.create({
       data: {
         name: data.name,
         code: data.code,
@@ -43,7 +51,7 @@ export const createOrganization = async (data: CreateOrganization, userId?: stri
       },
     });
 
-    await prisma.organizationMembership.upsert({
+    await OrganizationMembership.upsert({
       where: {
         organizationId_userId: {
           organizationId: organization.id,
@@ -61,7 +69,7 @@ export const createOrganization = async (data: CreateOrganization, userId?: stri
       },
     });
 
-    const organizationWithDetails = await prisma.organization.findUnique({
+    const organizationWithDetails = await Organization.findUnique({
       where: { id: organization.id },
       include: {
         owner: {
@@ -107,7 +115,7 @@ export const createOrganization = async (data: CreateOrganization, userId?: stri
  */
 export const getOrganizationById = async (id: string) => {
   try {
-    const organization = await prisma.organization.findUnique({
+    const organization = await Organization.findUnique({
       where: { id },
       include: {
         owner: {
@@ -184,7 +192,7 @@ export const getOrganizations = async (query: OrganizationQuery) => {
     }
 
     const [organizations, total] = await Promise.all([
-      prisma.organization.findMany({
+      Organization.findMany({
         where,
         skip,
         take: limit,
@@ -208,7 +216,7 @@ export const getOrganizations = async (query: OrganizationQuery) => {
           },
         },
       }),
-      prisma.organization.count({ where }),
+      Organization.count({ where }),
     ]);
 
     return {
@@ -230,7 +238,7 @@ export const getOrganizations = async (query: OrganizationQuery) => {
  */
 export const updateOrganization = async (id: string, data: UpdateOrganization, userId?: string | null) => {
   try {
-    const organization = await prisma.organization.update({
+    const organization = await Organization.update({
       where: { id },
       data: {
         name: data.name,
@@ -279,7 +287,7 @@ export const updateOrganization = async (id: string, data: UpdateOrganization, u
  */
 export const deleteOrganization = async (id: string, userId?: string | null) => {
   try {
-    const organization = await prisma.organization.update({
+    const organization = await Organization.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -307,7 +315,7 @@ export const transferOwnership = async (data: TransferOwnership) => {
     const { organizationId, newOwnerId } = data;
 
     // Check if new owner exists
-    const newOwner = await prisma.user.findUnique({
+    const newOwner = await User.findUnique({
       where: { id: newOwnerId },
     });
 
@@ -315,7 +323,7 @@ export const transferOwnership = async (data: TransferOwnership) => {
       throw new Error('New owner not found');
     }
 
-    await prisma.organizationMembership.upsert({
+    await OrganizationMembership.upsert({
       where: {
         organizationId_userId: {
           organizationId,
@@ -334,7 +342,7 @@ export const transferOwnership = async (data: TransferOwnership) => {
     });
 
     // Update organization owner
-    const organization = await prisma.organization.update({
+    const organization = await Organization.update({
       where: { id: organizationId },
       data: {
         ownerId: newOwnerId,
@@ -373,7 +381,7 @@ export const transferOwnership = async (data: TransferOwnership) => {
  */
 export const createOrganizationMembership = async (data: CreateOrganizationMembership) => {
   try {
-    const membership = await prisma.organizationMembership.create({
+    const membership = await OrganizationMembership.create({
       data: {
         organizationId: data.organizationId,
         userId: data.userId,
@@ -422,7 +430,7 @@ export const createOrganizationMembership = async (data: CreateOrganizationMembe
  */
 export const getOrganizationMembershipById = async (id: string) => {
   try {
-    const membership = await prisma.organizationMembership.findUnique({
+    const membership = await OrganizationMembership.findUnique({
       where: { id },
       include: {
         organization: {
@@ -478,7 +486,7 @@ export const getOrganizationMemberships = async (query: OrganizationMembershipQu
     }
 
     const [memberships, total] = await Promise.all([
-      prisma.organizationMembership.findMany({
+      OrganizationMembership.findMany({
         where,
         skip,
         take: limit,
@@ -503,7 +511,7 @@ export const getOrganizationMemberships = async (query: OrganizationMembershipQu
           },
         },
       }),
-      prisma.organizationMembership.count({ where }),
+      OrganizationMembership.count({ where }),
     ]);
 
     return {
@@ -525,7 +533,7 @@ export const getOrganizationMemberships = async (query: OrganizationMembershipQu
  */
 export const updateOrganizationMembership = async (id: string, data: UpdateOrganizationMembership) => {
   try {
-    const membership = await prisma.organizationMembership.update({
+    const membership = await OrganizationMembership.update({
       where: { id },
       data: {
         role: data.role,
@@ -570,7 +578,7 @@ export const updateOrganizationMembership = async (id: string, data: UpdateOrgan
  */
 export const deleteOrganizationMembership = async (id: string) => {
   try {
-    await prisma.organizationMembership.delete({
+    await OrganizationMembership.delete({
       where: { id },
     });
 
@@ -594,7 +602,7 @@ export const bulkAddMembers = async (data: BulkAddMembers) => {
     const { organizationId, members } = data;
 
     // Verify organization exists
-    const organization = await prisma.organization.findUnique({
+    const organization = await Organization.findUnique({
       where: { id: organizationId },
     });
 
@@ -603,9 +611,9 @@ export const bulkAddMembers = async (data: BulkAddMembers) => {
     }
 
     // Create memberships
-    const memberships = await prisma.$transaction(
+    const memberships = await Database.$transaction(
       members.map((member) =>
-        prisma.organizationMembership.create({
+        OrganizationMembership.create({
           data: {
             organizationId,
             userId: member.userId,
@@ -651,9 +659,9 @@ export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
   try {
     const { organizationId, updates } = data;
 
-    const updatedMemberships = await prisma.$transaction(
+    const updatedMemberships = await Database.$transaction(
       updates.map((update) =>
-        prisma.organizationMembership.update({
+        OrganizationMembership.update({
           where: {
             organizationId_userId: {
               organizationId,
@@ -702,7 +710,7 @@ export const bulkUpdateMemberRoles = async (data: BulkUpdateMemberRoles) => {
  */
 export const createRestaurant = async (data: CreateRestaurant, userId?: string | null) => {
   try {
-    const restaurant = await prisma.restaurant.create({
+    const restaurant = await Restaurant.create({
       data: {
         organizationId: data.organizationId,
         chainId: data.chainId,
@@ -721,7 +729,7 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
       },
     });
 
-    await prisma.organizationMembership.upsert({
+    await OrganizationMembership.upsert({
       where: {
         organizationId_userId: {
           organizationId: data.organizationId,
@@ -737,7 +745,7 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
       update: {},
     });
 
-    await prisma.restaurantUserRole.upsert({
+    await RestaurantUserRole.upsert({
       where: {
         restaurantId_userId: {
           restaurantId: restaurant.id,
@@ -758,7 +766,7 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
       },
     });
 
-    const restaurantWithDetails = await prisma.restaurant.findUnique({
+    const restaurantWithDetails = await Restaurant.findUnique({
       where: { id: restaurant.id },
       include: {
         manager: {
@@ -797,7 +805,7 @@ export const createRestaurant = async (data: CreateRestaurant, userId?: string |
  */
 export const getRestaurantById = async (id: string) => {
   try {
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id },
       include: {
         manager: {
@@ -872,7 +880,7 @@ export const getRestaurants = async (query: RestaurantQuery) => {
     }
 
     const [restaurants, total] = await Promise.all([
-      prisma.restaurant.findMany({
+      Restaurant.findMany({
         where,
         skip,
         take: limit,
@@ -894,7 +902,7 @@ export const getRestaurants = async (query: RestaurantQuery) => {
           },
         },
       }),
-      prisma.restaurant.count({ where }),
+      Restaurant.count({ where }),
     ]);
 
     return {
@@ -916,7 +924,7 @@ export const getRestaurants = async (query: RestaurantQuery) => {
  */
 export const updateRestaurant = async (id: string, data: UpdateRestaurant, userId?: string | null) => {
   try {
-    const restaurant = await prisma.restaurant.update({
+    const restaurant = await Restaurant.update({
       where: { id },
       data: {
         name: data.name,
@@ -970,7 +978,7 @@ export const updateRestaurant = async (id: string, data: UpdateRestaurant, userI
  */
 export const deleteRestaurant = async (id: string, userId?: string | null) => {
   try {
-    const restaurant = await prisma.restaurant.update({
+    const restaurant = await Restaurant.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -998,7 +1006,7 @@ export const transferManagership = async (data: TransferManagership) => {
     const { restaurantId, newManagerId } = data;
 
     // Check if new owner exists
-    const newManager = await prisma.user.findUnique({
+    const newManager = await User.findUnique({
       where: { id: newManagerId },
     });
 
@@ -1007,7 +1015,7 @@ export const transferManagership = async (data: TransferManagership) => {
     }
 
     // Check if new owner is a member
-    const membership = await prisma.restaurant.findUnique({
+    const membership = await Restaurant.findUnique({
       where: {
         id: restaurantId,
         // restaurantId_userId: {
@@ -1022,7 +1030,7 @@ export const transferManagership = async (data: TransferManagership) => {
     }
 
     // Update organization owner
-    const restaurant = await prisma.restaurant.update({
+    const restaurant = await Restaurant.update({
       where: { id: restaurantId },
       data: {
         managerId: newManagerId,
@@ -1061,7 +1069,7 @@ export const transferManagership = async (data: TransferManagership) => {
  */
 export const createRestaurantChain = async (data: CreateRestaurantChain, userId?: string | null) => {
   try {
-    const chain = await prisma.restaurantChain.create({
+    const chain = await RestaurantChain.create({
       data: {
         name: data.name,
         description: data.description || null,
@@ -1102,7 +1110,7 @@ export const createRestaurantChain = async (data: CreateRestaurantChain, userId?
  */
 export const getRestaurantChainById = async (id: string) => {
   try {
-    const chain = await prisma.restaurantChain.findUnique({
+    const chain = await RestaurantChain.findUnique({
       where: { id },
       include: {
         organization: {
@@ -1162,7 +1170,7 @@ export const getRestaurantChains = async (query: RestaurantChainQuery) => {
     }
 
     const [chains, total] = await Promise.all([
-      prisma.restaurantChain.findMany({
+      RestaurantChain.findMany({
         where,
         skip,
         take: limit,
@@ -1182,7 +1190,7 @@ export const getRestaurantChains = async (query: RestaurantChainQuery) => {
           },
         },
       }),
-      prisma.restaurantChain.count({ where }),
+      RestaurantChain.count({ where }),
     ]);
 
     return {
@@ -1204,7 +1212,7 @@ export const getRestaurantChains = async (query: RestaurantChainQuery) => {
  */
 export const updateRestaurantChain = async (id: string, data: UpdateRestaurantChain, userId?: string | null) => {
   try {
-    const chain = await prisma.restaurantChain.update({
+    const chain = await RestaurantChain.update({
       where: { id },
       data: {
         name: data.name,
@@ -1245,7 +1253,7 @@ export const updateRestaurantChain = async (id: string, data: UpdateRestaurantCh
  */
 export const deleteRestaurantChain = async (id: string, userId?: string | null) => {
   try {
-    const chain = await prisma.restaurantChain.update({
+    const chain = await RestaurantChain.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1274,7 +1282,7 @@ export const deleteRestaurantChain = async (id: string, userId?: string | null) 
  */
 export const createRestaurantUserRole = async (data: CreateRestaurantUserRole) => {
   try {
-    const role = await prisma.restaurantUserRole.create({
+    const role = await RestaurantUserRole.create({
       data: {
         restaurantId: data.restaurantId,
         userId: data.userId,
@@ -1328,7 +1336,7 @@ export const createRestaurantUserRole = async (data: CreateRestaurantUserRole) =
  */
 export const getRestaurantUserRoleById = async (id: string) => {
   try {
-    const role = await prisma.restaurantUserRole.findUnique({
+    const role = await RestaurantUserRole.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -1391,7 +1399,7 @@ export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => 
     }
 
     const [roles, total] = await Promise.all([
-      prisma.restaurantUserRole.findMany({
+      RestaurantUserRole.findMany({
         where,
         skip,
         take: limit,
@@ -1416,7 +1424,7 @@ export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => 
           },
         },
       }),
-      prisma.restaurantUserRole.count({ where }),
+      RestaurantUserRole.count({ where }),
     ]);
 
     return {
@@ -1441,7 +1449,7 @@ export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => 
  */
 export const updateRestaurantUserRole = async (id: string, data: UpdateRestaurantUserRole) => {
   try {
-    const role = await prisma.restaurantUserRole.update({
+    const role = await RestaurantUserRole.update({
       where: { id },
       data: {
         role: data.role,
@@ -1490,7 +1498,7 @@ export const updateRestaurantUserRole = async (id: string, data: UpdateRestauran
  */
 export const deleteRestaurantUserRole = async (id: string) => {
   try {
-    await prisma.restaurantUserRole.delete({
+    await RestaurantUserRole.delete({
       where: { id },
     });
 
@@ -1515,11 +1523,11 @@ export const transferRestaurantStaff = async (data: TransferRestaurantStaff) => 
     const effectiveTransferDate = transferDate || new Date();
 
     const [fromRestaurant, toRestaurant] = await Promise.all([
-      prisma.restaurant.findUnique({
+      Restaurant.findUnique({
         where: { id: fromRestaurantId },
         select: { id: true, organizationId: true },
       }),
-      prisma.restaurant.findUnique({
+      Restaurant.findUnique({
         where: { id: toRestaurantId },
         select: { id: true, organizationId: true },
       }),
@@ -1533,7 +1541,7 @@ export const transferRestaurantStaff = async (data: TransferRestaurantStaff) => 
       throw new Error('Restaurants must belong to the same organization');
     }
 
-    const existingRole = await prisma.restaurantUserRole.findUnique({
+    const existingRole = await RestaurantUserRole.findUnique({
       where: {
         restaurantId_userId: {
           restaurantId: fromRestaurantId,
@@ -1548,7 +1556,7 @@ export const transferRestaurantStaff = async (data: TransferRestaurantStaff) => 
 
     const targetRole = role || existingRole.role;
 
-    const transferResult = await prisma.$transaction(async (tx) => {
+    const transferResult = await Database.$transaction(async (tx) => {
       await tx.restaurantUserRole.update({
         where: { id: existingRole.id },
         data: {
@@ -1622,7 +1630,7 @@ export const bulkAddStaff = async (data: BulkAddStaff) => {
     const { restaurantId, staff } = data;
 
     // Verify restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: restaurantId },
     });
 
@@ -1631,9 +1639,9 @@ export const bulkAddStaff = async (data: BulkAddStaff) => {
     }
 
     // Create staff roles
-    const roles = await prisma.$transaction(
+    const roles = await Database.$transaction(
       staff.map((member) =>
-        prisma.restaurantUserRole.create({
+        RestaurantUserRole.create({
           data: {
             restaurantId,
             userId: member.userId,
@@ -1689,22 +1697,22 @@ export const getOrganizationStatistics = async (organizationId: string) => {
       activeMembers,
       recentMembers,
     ] = await Promise.all([
-      prisma.restaurantChain.count({
+      RestaurantChain.count({
         where: { organizationId },
       }),
-      prisma.restaurant.count({
+      Restaurant.count({
         where: { organizationId },
       }),
-      prisma.organizationMembership.count({
+      OrganizationMembership.count({
         where: { organizationId },
       }),
-      prisma.organizationMembership.count({
+      OrganizationMembership.count({
         where: {
           organizationId,
           joinedAt: { not: null },
         },
       }),
-      prisma.organizationMembership.findMany({
+      OrganizationMembership.findMany({
         where: { organizationId },
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -1746,21 +1754,21 @@ export const getRestaurantStaffStatistics = async (restaurantId: string) => {
       staffByRole,
       recentStaff,
     ] = await Promise.all([
-      prisma.restaurantUserRole.count({
+      RestaurantUserRole.count({
         where: { restaurantId },
       }),
-      prisma.restaurantUserRole.count({
+      RestaurantUserRole.count({
         where: {
           restaurantId,
           status: 'active',
         },
       }),
-      prisma.restaurantUserRole.groupBy({
+      RestaurantUserRole.groupBy({
         by: ['role'],
         where: { restaurantId },
         _count: true,
       }),
-      prisma.restaurantUserRole.findMany({
+      RestaurantUserRole.findMany({
         where: { restaurantId },
         take: 5,
         orderBy: { joinedAt: 'desc' },

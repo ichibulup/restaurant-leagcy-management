@@ -10,7 +10,15 @@ import type {
   CreatePromotionMenuItem,
   BulkAddPromotionMenuItems,
 } from '@/schemas/promotion';
-import { prisma } from '@/lib/prisma';
+import {
+  Promotion,
+  PromotionMenuItem,
+  Voucher,
+  VoucherUsage,
+} from '@/models/promotion';
+import { MenuItem } from '@/models/menu';
+import { Restaurant } from '@/models/organization';
+import { Database } from '@/models/database';
 
 // =========================
 // VOUCHER SERVICES
@@ -22,7 +30,7 @@ import { prisma } from '@/lib/prisma';
 export const createVoucher = async (data: CreateVoucher) => {
   try {
     // Check if code already exists
-    const existingVoucher = await prisma.voucher.findUnique({
+    const existingVoucher = await Voucher.findUnique({
       where: { code: data.code },
     });
 
@@ -32,7 +40,7 @@ export const createVoucher = async (data: CreateVoucher) => {
 
     // Check if restaurant exists if provided
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
       });
 
@@ -41,7 +49,7 @@ export const createVoucher = async (data: CreateVoucher) => {
       }
     }
 
-    const voucher = await prisma.voucher.create({
+    const voucher = await Voucher.create({
       data: {
         code: data.code,
         name: data.name,
@@ -70,7 +78,7 @@ export const createVoucher = async (data: CreateVoucher) => {
  */
 export const getVoucherById = async (id: string) => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -109,7 +117,7 @@ export const getVoucherById = async (id: string) => {
  */
 export const getVoucherByCode = async (code: string) => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { code },
       include: {
         restaurant: {
@@ -173,7 +181,7 @@ export const getVouchers = async (query: VoucherQuery) => {
     }
 
     const [vouchers, total] = await Promise.all([
-      prisma.voucher.findMany({
+      Voucher.findMany({
         where,
         skip,
         take: limit,
@@ -192,7 +200,7 @@ export const getVouchers = async (query: VoucherQuery) => {
           },
         },
       }),
-      prisma.voucher.count({ where }),
+      Voucher.count({ where }),
     ]);
 
     return {
@@ -215,7 +223,7 @@ export const getVouchers = async (query: VoucherQuery) => {
  */
 export const updateVoucher = async (id: string, data: UpdateVoucher) => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { id },
     });
 
@@ -236,7 +244,7 @@ export const updateVoucher = async (id: string, data: UpdateVoucher) => {
     if (data.usageLimit !== undefined) updateData.usageLimit = data.usageLimit;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
-    const updatedVoucher = await prisma.voucher.update({
+    const updatedVoucher = await Voucher.update({
       where: { id },
       data: updateData,
       include: {
@@ -261,7 +269,7 @@ export const updateVoucher = async (id: string, data: UpdateVoucher) => {
  */
 export const deleteVoucher = async (id: string) => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { id },
       include: {
         _count: {
@@ -281,7 +289,7 @@ export const deleteVoucher = async (id: string) => {
       throw new Error('Cannot delete voucher that has been used');
     }
 
-    await prisma.voucher.delete({
+    await Voucher.delete({
       where: { id },
     });
 
@@ -297,7 +305,7 @@ export const deleteVoucher = async (id: string) => {
  */
 export const validateVoucher = async (data: ValidateVoucher) => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { code: data.code },
       include: {
         _count: {
@@ -380,7 +388,7 @@ export const validateVoucher = async (data: ValidateVoucher) => {
 export const createVoucherUsage = async (data: CreateVoucherUsage) => {
   try {
     // Verify voucher exists
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { id: data.voucherId },
     });
 
@@ -389,15 +397,15 @@ export const createVoucherUsage = async (data: CreateVoucherUsage) => {
     }
 
     // Create usage record and increment used count
-    const [usage] = await prisma.$transaction([
-      prisma.voucherUsage.create({
+    const [usage] = await Database.$transaction([
+      VoucherUsage.create({
         data: {
           voucherId: data.voucherId,
           userId: data.userId,
           orderId: data.orderId || null,
         },
       }),
-      prisma.voucher.update({
+      Voucher.update({
         where: { id: data.voucherId },
         data: {
           usedCount: {
@@ -422,7 +430,7 @@ export const getVoucherUsages = async (voucherId: string, page: number = 1, limi
     const skip = (page - 1) * limit;
 
     const [usages, total] = await Promise.all([
-      prisma.voucherUsage.findMany({
+      VoucherUsage.findMany({
         where: { voucherId },
         skip,
         take: limit,
@@ -446,7 +454,7 @@ export const getVoucherUsages = async (voucherId: string, page: number = 1, limi
           },
         },
       }),
-      prisma.voucherUsage.count({ where: { voucherId } }),
+      VoucherUsage.count({ where: { voucherId } }),
     ]);
 
     return {
@@ -474,7 +482,7 @@ export const getVoucherUsages = async (voucherId: string, page: number = 1, limi
 export const createPromotion = async (data: CreatePromotion) => {
   try {
     // Verify restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId },
     });
 
@@ -484,7 +492,7 @@ export const createPromotion = async (data: CreatePromotion) => {
 
     // Verify menu items exist if provided
     if (data.menuItemIds && data.menuItemIds.length > 0) {
-      const menuItems = await prisma.menuItem.findMany({
+      const menuItems = await MenuItem.findMany({
         where: {
           id: { in: data.menuItemIds },
           // MenuItem doesn't have restaurantId, it links through menu
@@ -496,7 +504,7 @@ export const createPromotion = async (data: CreatePromotion) => {
       }
     }
 
-    const promotion = await prisma.promotion.create({
+    const promotion = await Promotion.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -549,7 +557,7 @@ export const createPromotion = async (data: CreatePromotion) => {
  */
 export const getPromotionById = async (id: string) => {
   try {
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -627,7 +635,7 @@ export const getPromotions = async (query: PromotionQuery) => {
     }
 
     const [promotions, total] = await Promise.all([
-      prisma.promotion.findMany({
+      Promotion.findMany({
         where,
         skip,
         take: limit,
@@ -646,7 +654,7 @@ export const getPromotions = async (query: PromotionQuery) => {
           },
         },
       }),
-      prisma.promotion.count({ where }),
+      Promotion.count({ where }),
     ]);
 
     return {
@@ -669,7 +677,7 @@ export const getPromotions = async (query: PromotionQuery) => {
  */
 export const updatePromotion = async (id: string, data: UpdatePromotion) => {
   try {
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id },
     });
 
@@ -680,7 +688,7 @@ export const updatePromotion = async (id: string, data: UpdatePromotion) => {
     // Verify menu items if provided
     if (data.menuItemIds) {
     // MenuItem doesn't have restaurantId, it links through menu
-    const menuItems = await prisma.menuItem.findMany({
+    const menuItems = await MenuItem.findMany({
       where: {
         id: { in: data.menuItemIds },
         menu: {
@@ -715,7 +723,7 @@ export const updatePromotion = async (id: string, data: UpdatePromotion) => {
     // Update menu items if provided
     if (data.menuItemIds) {
       // Delete existing menu items
-      await prisma.promotionMenuItem.deleteMany({
+      await PromotionMenuItem.deleteMany({
         where: { promotionId: id },
       });
 
@@ -727,7 +735,7 @@ export const updatePromotion = async (id: string, data: UpdatePromotion) => {
       };
     }
 
-    const updatedPromotion = await prisma.promotion.update({
+    const updatedPromotion = await Promotion.update({
       where: { id },
       data: updateData,
       include: {
@@ -763,7 +771,7 @@ export const updatePromotion = async (id: string, data: UpdatePromotion) => {
  */
 export const deletePromotion = async (id: string) => {
   try {
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id },
     });
 
@@ -771,7 +779,7 @@ export const deletePromotion = async (id: string) => {
       throw new Error('Promotion not found');
     }
 
-    await prisma.promotion.delete({
+    await Promotion.delete({
       where: { id },
     });
 
@@ -789,7 +797,7 @@ export const getActivePromotions = async (restaurantId: string) => {
   try {
     const now = new Date();
 
-    const promotions = await prisma.promotion.findMany({
+    const promotions = await Promotion.findMany({
       where: {
         restaurantId,
         isActive: true,
@@ -830,7 +838,7 @@ export const getActivePromotions = async (restaurantId: string) => {
 export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
   try {
     // Verify promotion exists
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id: data.promotionId },
     });
 
@@ -840,7 +848,7 @@ export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
 
     // Verify menu item exists and belongs to the same restaurant
     // MenuItem links through menu -> organization -> restaurants
-    const menuItemWithMenu = await prisma.menuItem.findUnique({
+    const menuItemWithMenu = await MenuItem.findUnique({
       where: { id: data.menuItemId },
       include: {
         menu: {
@@ -864,7 +872,7 @@ export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
     }
 
     // Check if already linked
-    const existing = await prisma.promotionMenuItem.findUnique({
+    const existing = await PromotionMenuItem.findUnique({
       where: {
         promotionId_menuItemId: {
           promotionId: data.promotionId,
@@ -877,7 +885,7 @@ export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
       throw new Error('Menu item is already linked to this promotion');
     }
 
-    const promotionMenuItem = await prisma.promotionMenuItem.create({
+    const promotionMenuItem = await PromotionMenuItem.create({
       data: {
         promotionId: data.promotionId,
         menuItemId: data.menuItemId,
@@ -914,7 +922,7 @@ export const addPromotionMenuItem = async (data: CreatePromotionMenuItem) => {
  */
 export const removePromotionMenuItem = async (id: string) => {
   try {
-    const promotionMenuItem = await prisma.promotionMenuItem.findUnique({
+    const promotionMenuItem = await PromotionMenuItem.findUnique({
       where: { id },
     });
 
@@ -922,7 +930,7 @@ export const removePromotionMenuItem = async (id: string) => {
       throw new Error('Promotion menu item link not found');
     }
 
-    await prisma.promotionMenuItem.delete({
+    await PromotionMenuItem.delete({
       where: { id },
     });
 
@@ -939,7 +947,7 @@ export const removePromotionMenuItem = async (id: string) => {
 export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems) => {
   try {
     // Verify promotion exists
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id: data.promotionId },
     });
 
@@ -948,7 +956,7 @@ export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems)
     }
 
     // Verify all menu items exist and belong to the same restaurant
-    const menuItems = await prisma.menuItem.findMany({
+    const menuItems = await MenuItem.findMany({
       where: {
         id: { in: data.menuItemIds },
         menu: {
@@ -968,12 +976,12 @@ export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems)
     }
 
     // Delete existing links
-    await prisma.promotionMenuItem.deleteMany({
+    await PromotionMenuItem.deleteMany({
       where: { promotionId: data.promotionId },
     });
 
     // Create new links
-    const promotionMenuItems = await prisma.promotionMenuItem.createMany({
+    const promotionMenuItems = await PromotionMenuItem.createMany({
       data: data.menuItemIds.map((menuItemId) => ({
         promotionId: data.promotionId,
         menuItemId,
@@ -999,7 +1007,7 @@ export const bulkAddPromotionMenuItems = async (data: BulkAddPromotionMenuItems)
  */
 export const checkVoucherExists = async (voucherId: string): Promise<boolean> => {
   try {
-    const voucher = await prisma.voucher.findUnique({
+    const voucher = await Voucher.findUnique({
       where: { id: voucherId },
       select: { id: true },
     });
@@ -1014,7 +1022,7 @@ export const checkVoucherExists = async (voucherId: string): Promise<boolean> =>
  */
 export const checkPromotionExists = async (promotionId: string): Promise<boolean> => {
   try {
-    const promotion = await prisma.promotion.findUnique({
+    const promotion = await Promotion.findUnique({
       where: { id: promotionId },
       select: { id: true },
     });

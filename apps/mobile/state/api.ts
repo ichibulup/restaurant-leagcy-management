@@ -476,6 +476,33 @@ export const api = createApi({
     }),
 
     // ============= PAYMENTS =============
+    createStripePaymentSheet: build.mutation({
+      query: (data) => ({
+        url: '/wallet/stripe',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Wallet'],
+    }),
+
+    createPaypalOrder: build.mutation({
+      query: (data) => ({
+        url: '/wallet/paypal',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Wallet'],
+    }),
+
+    capturePaypalOrder: build.mutation({
+      query: (data) => ({
+        url: '/wallet/paypal/capture',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Wallet'],
+    }),
+
     createPayment: build.mutation({
       query: (data) => ({
         url: '/payment',
@@ -881,6 +908,9 @@ export const {
   useGetOrderByIdQuery,
   useCreateOrderMutation,
   useCreateOrderItemMutation,
+  useCreateStripePaymentSheetMutation,
+  useCreatePaypalOrderMutation,
+  useCapturePaypalOrderMutation,
   useCreatePaymentMutation,
   useUpdateOrderMutation,
   useUpdateOrderStatusMutation,

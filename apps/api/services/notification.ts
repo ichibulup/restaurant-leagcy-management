@@ -12,7 +12,12 @@ import type {
   UpdateDeviceToken,
   DeviceTokenQuery,
 } from '@/schemas/notification';
-import { prisma } from '@/lib/prisma';
+import {
+  AuditLog,
+  DeviceToken,
+  Notification,
+  SystemConfig,
+} from '@/models/notification';
 import {
   checkUserExists,
 } from '@/services/helper'
@@ -32,7 +37,7 @@ export const createNotification = async (data: CreateNotification) => {
       throw new Error('User not found');
     }
 
-    const notification = await prisma.notification.create({
+    const notification = await Notification.create({
       data: {
         userId: data.userId,
         title: data.title,
@@ -70,7 +75,7 @@ export const createNotification = async (data: CreateNotification) => {
  */
 export const getNotificationById = async (id: string) => {
   try {
-    const notification = await prisma.notification.findUnique({
+    const notification = await Notification.findUnique({
       where: { id },
       include: {
         user: {
@@ -147,7 +152,7 @@ export const getNotifications = async (query: NotificationQuery) => {
 
     // Execute query with pagination
     const [data, total] = await Promise.all([
-      prisma.notification.findMany({
+      Notification.findMany({
         where,
         include: {
           user: {
@@ -162,7 +167,7 @@ export const getNotifications = async (query: NotificationQuery) => {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.notification.count({ where }),
+      Notification.count({ where }),
     ]);
 
     return {
@@ -186,7 +191,7 @@ export const getNotifications = async (query: NotificationQuery) => {
 export const updateNotification = async (id: string, data: UpdateNotification) => {
   try {
     // Check if notification exists
-    const existingNotification = await prisma.notification.findUnique({
+    const existingNotification = await Notification.findUnique({
       where: { id },
     });
 
@@ -194,7 +199,7 @@ export const updateNotification = async (id: string, data: UpdateNotification) =
       throw new Error('Notification not found');
     }
 
-    const notification = await prisma.notification.update({
+    const notification = await Notification.update({
       where: { id },
       data,
       include: {
@@ -221,7 +226,7 @@ export const updateNotification = async (id: string, data: UpdateNotification) =
 export const deleteNotification = async (id: string) => {
   try {
     // Check if notification exists
-    const existingNotification = await prisma.notification.findUnique({
+    const existingNotification = await Notification.findUnique({
       where: { id },
     });
 
@@ -229,7 +234,7 @@ export const deleteNotification = async (id: string) => {
       throw new Error('Notification not found');
     }
 
-    await prisma.notification.delete({
+    await Notification.delete({
       where: { id },
     });
 
@@ -246,7 +251,7 @@ export const deleteNotification = async (id: string) => {
 export const markNotificationAsRead = async (id: string) => {
   try {
     // Check if notification exists
-    const existingNotification = await prisma.notification.findUnique({
+    const existingNotification = await Notification.findUnique({
       where: { id },
     });
 
@@ -254,7 +259,7 @@ export const markNotificationAsRead = async (id: string) => {
       throw new Error('Notification not found');
     }
 
-    const notification = await prisma.notification.update({
+    const notification = await Notification.update({
       where: { id },
       data: {
         status: 'read',
@@ -283,7 +288,7 @@ export const markNotificationAsRead = async (id: string) => {
  */
 export const bulkMarkAsRead = async (data: BulkMarkRead) => {
   try {
-    const result = await prisma.notification.updateMany({
+    const result = await Notification.updateMany({
       where: {
         id: {
           in: data.notificationIds,
@@ -310,7 +315,7 @@ export const bulkMarkAsRead = async (data: BulkMarkRead) => {
  */
 export const getUnreadCount = async (userId: string) => {
   try {
-    const count = await prisma.notification.count({
+    const count = await Notification.count({
       where: {
         userId,
         status: 'unread',
@@ -333,7 +338,7 @@ export const getUnreadCount = async (userId: string) => {
  */
 export const createSystemConfig = async (data: CreateSystemConfig) => {
   try {
-    const systemConfig = await prisma.systemConfig.create({
+    const systemConfig = await SystemConfig.create({
       data: {
         configKey: data.configKey,
         configValue: data.configValue,
@@ -354,7 +359,7 @@ export const createSystemConfig = async (data: CreateSystemConfig) => {
  */
 export const getSystemConfigById = async (id: string) => {
   try {
-    const systemConfig = await prisma.systemConfig.findUnique({
+    const systemConfig = await SystemConfig.findUnique({
       where: { id },
     });
 
@@ -370,7 +375,7 @@ export const getSystemConfigById = async (id: string) => {
  */
 export const getSystemConfigByKey = async (configKey: string) => {
   try {
-    const systemConfig = await prisma.systemConfig.findUnique({
+    const systemConfig = await SystemConfig.findUnique({
       where: { configKey },
     });
 
@@ -429,13 +434,13 @@ export const getSystemConfigs = async (query: SystemConfigQuery) => {
 
     // Execute query with pagination
     const [data, total] = await Promise.all([
-      prisma.systemConfig.findMany({
+      SystemConfig.findMany({
         where,
         orderBy: { [sortBy]: sortOrder },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.systemConfig.count({ where }),
+      SystemConfig.count({ where }),
     ]);
 
     return {
@@ -459,7 +464,7 @@ export const getSystemConfigs = async (query: SystemConfigQuery) => {
 export const updateSystemConfig = async (id: string, data: UpdateSystemConfig) => {
   try {
     // Check if system config exists
-    const existingConfig = await prisma.systemConfig.findUnique({
+    const existingConfig = await SystemConfig.findUnique({
       where: { id },
     });
 
@@ -467,7 +472,7 @@ export const updateSystemConfig = async (id: string, data: UpdateSystemConfig) =
       throw new Error('System config not found');
     }
 
-    const systemConfig = await prisma.systemConfig.update({
+    const systemConfig = await SystemConfig.update({
       where: { id },
       data,
     });
@@ -485,7 +490,7 @@ export const updateSystemConfig = async (id: string, data: UpdateSystemConfig) =
 export const deleteSystemConfig = async (id: string) => {
   try {
     // Check if system config exists
-    const existingConfig = await prisma.systemConfig.findUnique({
+    const existingConfig = await SystemConfig.findUnique({
       where: { id },
     });
 
@@ -493,7 +498,7 @@ export const deleteSystemConfig = async (id: string) => {
       throw new Error('System config not found');
     }
 
-    await prisma.systemConfig.delete({
+    await SystemConfig.delete({
       where: { id },
     });
 
@@ -513,7 +518,7 @@ export const deleteSystemConfig = async (id: string) => {
  */
 export const createAuditLog = async (data: CreateAuditLog) => {
   try {
-    const auditLog = await prisma.auditLog.create({
+    const auditLog = await AuditLog.create({
       data: {
         tableName: data.tableName,
         recordId: data.recordId,
@@ -538,7 +543,7 @@ export const createAuditLog = async (data: CreateAuditLog) => {
  */
 export const getAuditLogById = async (id: string) => {
   try {
-    const auditLog = await prisma.auditLog.findUnique({
+    const auditLog = await AuditLog.findUnique({
       where: { id },
     });
 
@@ -601,13 +606,13 @@ export const getAuditLogs = async (query: AuditLogQuery) => {
 
     // Execute query with pagination
     const [data, total] = await Promise.all([
-      prisma.auditLog.findMany({
+      AuditLog.findMany({
         where,
         orderBy: { [sortBy]: sortOrder },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.auditLog.count({ where }),
+      AuditLog.count({ where }),
     ]);
 
     return {
@@ -631,7 +636,7 @@ export const getAuditLogs = async (query: AuditLogQuery) => {
 export const deleteAuditLog = async (id: string) => {
   try {
     // Check if audit log exists
-    const existingLog = await prisma.auditLog.findUnique({
+    const existingLog = await AuditLog.findUnique({
       where: { id },
     });
 
@@ -639,7 +644,7 @@ export const deleteAuditLog = async (id: string) => {
       throw new Error('Audit log not found');
     }
 
-    await prisma.auditLog.delete({
+    await AuditLog.delete({
       where: { id },
     });
 
@@ -666,13 +671,13 @@ export const createDeviceToken = async (data: CreateDeviceToken) => {
     }
 
     // Check if token already exists
-    const existingToken = await prisma.deviceToken.findUnique({
+    const existingToken = await DeviceToken.findUnique({
       where: { token: data.token },
     });
 
     if (existingToken) {
       // Update existing token
-      return await prisma.deviceToken.update({
+      return await DeviceToken.update({
         where: { token: data.token },
         data: {
           userId: data.userId,
@@ -690,7 +695,7 @@ export const createDeviceToken = async (data: CreateDeviceToken) => {
       });
     }
 
-    const deviceToken = await prisma.deviceToken.create({
+    const deviceToken = await DeviceToken.create({
       data: {
         userId: data.userId,
         token: data.token,
@@ -719,7 +724,7 @@ export const createDeviceToken = async (data: CreateDeviceToken) => {
  */
 export const getDeviceTokenById = async (id: string) => {
   try {
-    const deviceToken = await prisma.deviceToken.findUnique({
+    const deviceToken = await DeviceToken.findUnique({
       where: { id },
       include: {
         user: {
@@ -766,7 +771,7 @@ export const getDeviceTokens = async (query: DeviceTokenQuery) => {
 
     // Execute query with pagination
     const [data, total] = await Promise.all([
-      prisma.deviceToken.findMany({
+      DeviceToken.findMany({
         where,
         include: {
           user: {
@@ -781,7 +786,7 @@ export const getDeviceTokens = async (query: DeviceTokenQuery) => {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.deviceToken.count({ where }),
+      DeviceToken.count({ where }),
     ]);
 
     return {
@@ -805,7 +810,7 @@ export const getDeviceTokens = async (query: DeviceTokenQuery) => {
 export const updateDeviceToken = async (id: string, data: UpdateDeviceToken) => {
   try {
     // Check if device token exists
-    const existingToken = await prisma.deviceToken.findUnique({
+    const existingToken = await DeviceToken.findUnique({
       where: { id },
     });
 
@@ -813,7 +818,7 @@ export const updateDeviceToken = async (id: string, data: UpdateDeviceToken) => 
       throw new Error('Device token not found');
     }
 
-    const deviceToken = await prisma.deviceToken.update({
+    const deviceToken = await DeviceToken.update({
       where: { id },
       data,
       include: {
@@ -840,7 +845,7 @@ export const updateDeviceToken = async (id: string, data: UpdateDeviceToken) => 
 export const deleteDeviceToken = async (id: string) => {
   try {
     // Check if device token exists
-    const existingToken = await prisma.deviceToken.findUnique({
+    const existingToken = await DeviceToken.findUnique({
       where: { id },
     });
 
@@ -848,7 +853,7 @@ export const deleteDeviceToken = async (id: string) => {
       throw new Error('Device token not found');
     }
 
-    await prisma.deviceToken.delete({
+    await DeviceToken.delete({
       where: { id },
     });
 
@@ -864,7 +869,7 @@ export const deleteDeviceToken = async (id: string) => {
  */
 export const deleteDeviceTokenByToken = async (token: string) => {
   try {
-    const existingToken = await prisma.deviceToken.findUnique({
+    const existingToken = await DeviceToken.findUnique({
       where: { token },
     });
 
@@ -872,7 +877,7 @@ export const deleteDeviceTokenByToken = async (token: string) => {
       throw new Error('Device token not found');
     }
 
-    await prisma.deviceToken.delete({
+    await DeviceToken.delete({
       where: { token },
     });
 

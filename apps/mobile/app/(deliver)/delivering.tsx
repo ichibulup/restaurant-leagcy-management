@@ -26,7 +26,7 @@ import {
 } from '@/lib/utils/formatters';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import {
-  getDeliveryStatusLabelStaff,
+  getDeliveryStatusLabel,
   getDeliveryStatusVariant,
   normalizeDeliveryStatus,
 } from '@/lib/utils/renderers';
@@ -128,7 +128,7 @@ export default function Delivering() {
                           <View className="flex-row items-center justify-between">
                             <CardTitle>Đơn #{orderCode}</CardTitle>
                             <Badge variant={getDeliveryStatusVariant(status)}>
-                              <Text className="text-xs">{getDeliveryStatusLabelStaff(status)}</Text>
+                              <Text className="text-xs">{getDeliveryStatusLabel(status)}</Text>
                             </Badge>
                           </View>
                         </CardHeader>

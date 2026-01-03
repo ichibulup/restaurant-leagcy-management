@@ -256,39 +256,15 @@ export const getPaymentMethodLabel = (
   }
 };
 
-export const getDeliveryStatusLabelStaff = (
+export const getDeliveryStatusLabel = (
   status?: DeliveryStatus | null,
   fallback = 'Đang xử lý'
 ) => {
   switch (status) {
     case DeliveryStatus.assigned:
-      return 'Chờ nhận';
+      return 'Chờ nhận'; // 'Đã phân công';
     case DeliveryStatus.accepted:
       return 'Đã nhận';
-    case DeliveryStatus.pickedUp:
-      return 'Đã lấy hàng';
-    case DeliveryStatus.inTransit:
-      return 'Đang giao';
-    case DeliveryStatus.delivered:
-      return 'Đã giao';
-    case DeliveryStatus.failed:
-      return 'Thất bại';
-    case DeliveryStatus.cancelled:
-      return 'Đã hủy';
-    default:
-      return fallback;
-  }
-};
-
-export const getDeliveryStatusLabelCustomer = (
-  status?: DeliveryStatus | null,
-  fallback = 'Đang xử lý'
-) => {
-  switch (status) {
-    case DeliveryStatus.assigned:
-      return 'Đã phân công';
-    case DeliveryStatus.accepted:
-      return 'Đã nhận đơn';
     case DeliveryStatus.pickedUp:
       return 'Đã lấy hàng';
     case DeliveryStatus.inTransit:

@@ -1,5 +1,6 @@
 import type { Session, User as SupaUser } from "@supabase/supabase-js";
-import { Address, UserShortly } from "@/constants/interfaces";
+import type { Address as AddressType } from "@/constants/interfaces";
+import { UserShortly } from "@/constants/interfaces";
 import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole, OrganizationRole } from "@/constants/interfaces";
 import type {
   CreateUser,
@@ -14,7 +15,9 @@ import type {
 } from "@/schemas/user";
 import { Prisma } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
-import { prisma } from '@/lib/prisma';
+import { Address } from '@/models/customer';
+import { User } from '@/models/organization';
+import { Database } from '@/models/database';
 import { createAdministrator } from "@/lib/supabase/admin";
 import {
   buildAppMetadataFromDB,
@@ -57,7 +60,7 @@ function normalizeSupabaseUser(raw: SupaUser | SyncFromSupabaseInput): Normalize
 }
 
 export async function checkLoginAttempts(email: string) {
-  const user = await prisma.user.findUnique({
+  const user = await User.findUnique({
     where: { email },
   });
 
@@ -72,7 +75,7 @@ export async function checkLoginAttempts(email: string) {
       throw httpError(423, "Account is locked. Please try again later.");
     } else {
       // Unlock account
-      await prisma.user.update({
+      await User.update({
         where: { id: user.id },
         data: { locked: false, lockoutExpiresInSeconds: null },
       });
@@ -83,7 +86,7 @@ export async function checkLoginAttempts(email: string) {
 }
 
 export async function recordFailedLogin(email: string) {
-  const user = await prisma.user.findUnique({
+  const user = await User.findUnique({
     where: { email },
   });
 
@@ -96,7 +99,7 @@ export async function recordFailedLogin(email: string) {
 
   if (failedAttempts >= maxAttempts) {
     // Lock account for 30 minutes
-    await prisma.user.update({
+    await User.update({
       where: { id: user.id },
       data: {
         locked: true,
@@ -109,7 +112,7 @@ export async function recordFailedLogin(email: string) {
       },
     });
   } else {
-    await prisma.user.update({
+    await User.update({
       where: { id: user.id },
       data: {
         privateMetadata: {
@@ -123,12 +126,12 @@ export async function recordFailedLogin(email: string) {
 }
 
 export async function resetFailedLogins(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await User.findUnique({ where: { id: userId } });
   if (!user) return;
 
   const metadata = (user.privateMetadata as any) || {};
   if (metadata.failedLoginAttempts) {
-    await prisma.user.update({
+    await User.update({
       where: { id: userId },
       data: {
         privateMetadata: {
@@ -233,7 +236,7 @@ export async function syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
       lastProvider: lastProvider ?? undefined,
     };
 
-    const existingUser = await prisma.user.findFirst({
+    const existingUser = await User.findFirst({
       where: {
         OR: [
           { supabaseUserId: u.id },
@@ -244,13 +247,13 @@ export async function syncFromSupabase(raw: SupaUser | SyncFromSupabaseInput) {
     });
 
     if (existingUser) {
-      return await prisma.user.update({
+      return await User.update({
         where: { id: existingUser.id },
         data: updateData,
       });
     }
 
-    return await prisma.user.create({ data: createData });
+    return await User.create({ data: createData });
   } catch (err) {
     // Để service/controller phía trên bắt
     throw err;
@@ -314,10 +317,10 @@ export async function getUser(query: {
     }
 
     // Get total count
-    const total = await prisma.user.count({ where });
+    const total = await User.count({ where });
 
     // Get users with pagination
-    const users = await prisma.user.findMany({
+    const users = await User.findMany({
       where,
       skip,
       take: limit,
@@ -425,7 +428,7 @@ const userSelect = {
 } as const;
 
 async function getUserByWhere(where: Prisma.UserWhereUniqueInput) {
-  const user = await prisma.user.findUnique({
+  const user = await User.findUnique({
     where,
     select: userSelect,
   });
@@ -485,7 +488,7 @@ export async function createUser(
     }
 
     // Check if user already exists
-    const existingUser = await prisma.user.findFirst({
+    const existingUser = await User.findFirst({
       where: {
         OR: [
           { email: data.email },
@@ -500,7 +503,7 @@ export async function createUser(
 
     // Check username uniqueness if provided
     if (data.username) {
-      const existingUsername = await prisma.user.findUnique({
+      const existingUsername = await User.findUnique({
         where: { username: data.username },
       });
 
@@ -542,10 +545,10 @@ export async function createUser(
     }
 
     const supabaseUserId = authData.user.id;
-    let createdUser: Awaited<ReturnType<typeof prisma.user.create>>;
+    let createdUser: Awaited<ReturnType<typeof User.create>>;
 
     try {
-      const result = await prisma.$transaction(async (tx) => {
+      const result = await Database.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             email: data.email,
@@ -673,7 +676,7 @@ export async function updateUser(id: string, data: {
 }) {
   try {
     // Check if user exists (after potential Supabase sync)
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await User.findUnique({
       where: { id },
     });
 
@@ -683,7 +686,7 @@ export async function updateUser(id: string, data: {
 
     // Check username uniqueness if provided and changed
     if (data.username && data.username !== existingUser.username) {
-      const existingUsername = await prisma.user.findUnique({
+      const existingUsername = await User.findUnique({
         where: { username: data.username },
       });
 
@@ -714,7 +717,7 @@ export async function updateUser(id: string, data: {
     if (data.privateMetadata !== undefined) updateData.privateMetadata = data.privateMetadata;
     if (data.unsafeMetadata !== undefined) updateData.unsafeMetadata = data.unsafeMetadata;
 
-    const user = await prisma.user.update({
+    const user = await User.update({
       where: { id },
       data: updateData,
     });
@@ -741,7 +744,7 @@ export async function updateUserStatus(id: string, data: {
 }) {
   try {
     // Check if user exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await User.findUnique({
       where: { id },
     });
 
@@ -779,7 +782,7 @@ export async function updateUserStatus(id: string, data: {
       updateData.lockoutExpiresInSeconds = null;
     }
 
-    const user = await prisma.user.update({
+    const user = await User.update({
       where: { id },
       data: updateData,
     });
@@ -802,7 +805,7 @@ export async function updateUserActivity(id: string, data: {
 }) {
   try {
     // Check if user exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await User.findUnique({
       where: { id },
     });
 
@@ -835,7 +838,7 @@ export async function updateUserActivity(id: string, data: {
       updateData.lastSeenAt = data.lastSeenAt;
     }
 
-    const user = await prisma.user.update({
+    const user = await User.update({
       where: { id },
       data: updateData,
     });
@@ -853,7 +856,7 @@ export async function updateUserActivity(id: string, data: {
 export async function deleteUser(id: string) {
   try {
     // Check if user exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await User.findUnique({
       where: { id },
     });
 
@@ -862,7 +865,7 @@ export async function deleteUser(id: string) {
     }
 
     // Soft delete: set status to inactive
-    await prisma.user.update({
+    await User.update({
       where: { id },
       data: {
         status: 'inactive',
@@ -871,7 +874,7 @@ export async function deleteUser(id: string) {
     });
 
     // If you want hard delete, uncomment:
-    // await prisma.user.delete({ where: { id } });
+    // await User.delete({ where: { id } });
 
     return { message: 'User deleted successfully' };
   } catch (error) {
@@ -887,7 +890,7 @@ export async function resetUser(id: string) {
   try {
     const admin = createAdministrator();
 
-    const dbUser = await prisma.user.findUnique({
+    const dbUser = await User.findUnique({
       where: { id },
       select: { id: true, supabaseUserId: true },
     });
@@ -899,7 +902,7 @@ export async function resetUser(id: string) {
     } else if (dbUser?.id) {
       supabaseId = dbUser.id;
     } else {
-      const lookupUser = await prisma.user.findFirst({
+      const lookupUser = await User.findFirst({
         where: { supabaseUserId: id },
         select: { id: true, supabaseUserId: true },
       });
@@ -937,8 +940,8 @@ export async function resetUser(id: string) {
 async function syncUserDbToAuthByLookupId(lookupId: string) {
   const admin = createAdministrator();
   const existingDbUser =
-    (await prisma.user.findUnique({ where: { id: lookupId } })) ??
-    (await prisma.user.findFirst({ where: { supabaseUserId: lookupId } }));
+    (await User.findUnique({ where: { id: lookupId } })) ??
+    (await User.findFirst({ where: { supabaseUserId: lookupId } }));
 
   if (!existingDbUser) {
     throw httpError(404, "User not found");
@@ -985,7 +988,7 @@ export async function syncUserDbToAuth(input: unknown) {
 async function syncAuthCoreToDb(raw: SupaUser | SyncFromSupabaseInput) {
   const u = normalizeSupabaseUser(raw);
 
-  const existingById = await prisma.user.findUnique({
+  const existingById = await User.findUnique({
     where: { id: u.id },
     select: {
       id: true,
@@ -1003,7 +1006,7 @@ async function syncAuthCoreToDb(raw: SupaUser | SyncFromSupabaseInput) {
 
   const existingBySupabaseId = existingById
     ? null
-    : await prisma.user.findFirst({
+    : await User.findFirst({
         where: { supabaseUserId: u.id },
         select: {
           id: true,
@@ -1108,7 +1111,7 @@ async function syncAuthCoreToDb(raw: SupaUser | SyncFromSupabaseInput) {
     updateData.externalAccounts = externalAccounts;
   }
 
-  const dbUser = await prisma.user.upsert({
+  const dbUser = await User.upsert({
     where: { id: dbUserId },
     create: createData,
     update: updateData,
@@ -1176,7 +1179,7 @@ export async function syncUser(input: unknown) {
 /**
  * Create a new address
  */
-export const createAddress = async (data: CreateAddress): Promise<Address> => {
+export const createAddress = async (data: CreateAddress): Promise<AddressType> => {
   try {
     // Validate user exists
     const userExists = await checkUserExists(data.userId);
@@ -1186,13 +1189,13 @@ export const createAddress = async (data: CreateAddress): Promise<Address> => {
 
     // If this address is set as default, unset other default addresses for this user
     if (data.isDefault) {
-      await prisma.address.updateMany({
+      await Address.updateMany({
         where: { userId: data.userId, isDefault: true },
         data: { isDefault: false },
       });
     }
 
-    const address = await prisma.address.create({
+    const address = await Address.create({
       data: {
         userId: data.userId,
         recipientName: data.recipientName,
@@ -1210,7 +1213,7 @@ export const createAddress = async (data: CreateAddress): Promise<Address> => {
       },
     });
 
-    return address as Address;
+    return address as AddressType;
   } catch (error) {
     console.error('Error creating address:', error);
     throw error;
@@ -1220,9 +1223,9 @@ export const createAddress = async (data: CreateAddress): Promise<Address> => {
 /**
  * Get address by ID
  */
-export const getAddressById = async (id: string): Promise<Address | null> => {
+export const getAddressById = async (id: string): Promise<AddressType | null> => {
   try {
-    const address = await prisma.address.findUnique({
+    const address = await Address.findUnique({
       where: { id },
       include: {
         user: {
@@ -1231,7 +1234,7 @@ export const getAddressById = async (id: string): Promise<Address | null> => {
       },
     });
 
-    return address as Address | null;
+    return address as AddressType | null;
   } catch (error) {
     console.error('Error getting address by ID:', error);
     throw error;
@@ -1243,7 +1246,7 @@ export const getAddressById = async (id: string): Promise<Address | null> => {
  */
 export const getAddresses = async (
   query: AddressQuery
-): Promise<{ data: Address[]; pagination: any }> => {
+): Promise<{ data: AddressType[]; pagination: any }> => {
   try {
     const { userId, city, district, tag, isDefault, search, page, limit, sortBy, sortOrder } =
       query;
@@ -1286,7 +1289,7 @@ export const getAddresses = async (
 
     // Execute queries in parallel
     const [addresses, total] = await Promise.all([
-      prisma.address.findMany({
+      Address.findMany({
         where,
         skip,
         take: limit,
@@ -1297,11 +1300,11 @@ export const getAddresses = async (
           },
         },
       }),
-      prisma.address.count({ where }),
+      Address.count({ where }),
     ]);
 
     return {
-      data: addresses as Address[],
+      data: addresses as AddressType[],
       pagination: {
         total,
         page,
@@ -1318,10 +1321,10 @@ export const getAddresses = async (
 /**
  * Update address by ID
  */
-export const updateAddress = async (id: string, data: UpdateAddress): Promise<Address> => {
+export const updateAddress = async (id: string, data: UpdateAddress): Promise<AddressType> => {
   try {
     // Check if address exists
-    const existingAddress = await prisma.address.findUnique({
+    const existingAddress = await Address.findUnique({
       where: { id },
     });
 
@@ -1331,7 +1334,7 @@ export const updateAddress = async (id: string, data: UpdateAddress): Promise<Ad
 
     // If setting this address as default, unset other default addresses for this user
     if (data.isDefault === true) {
-      await prisma.address.updateMany({
+      await Address.updateMany({
         where: { userId: existingAddress.userId, isDefault: true, NOT: { id } },
         data: { isDefault: false },
       });
@@ -1355,12 +1358,12 @@ export const updateAddress = async (id: string, data: UpdateAddress): Promise<Ad
     if (data.note !== undefined) updateData.note = data.note;
     if (data.isDefault !== undefined) updateData.isDefault = data.isDefault;
 
-    const address = await prisma.address.update({
+    const address = await Address.update({
       where: { id },
       data: updateData,
     });
 
-    return address as Address;
+    return address as AddressType;
   } catch (error) {
     console.error('Error updating address:', error);
     throw error;
@@ -1372,7 +1375,7 @@ export const updateAddress = async (id: string, data: UpdateAddress): Promise<Ad
  */
 export const deleteAddress = async (id: string): Promise<void> => {
   try {
-    await prisma.address.delete({
+    await Address.delete({
       where: { id },
     });
   } catch (error) {
@@ -1384,10 +1387,10 @@ export const deleteAddress = async (id: string): Promise<void> => {
 /**
  * Set address as default
  */
-export const setDefaultAddress = async (id: string): Promise<Address> => {
+export const setDefaultAddress = async (id: string): Promise<AddressType> => {
   try {
     // Get the address to update
-    const address = await prisma.address.findUnique({
+    const address = await Address.findUnique({
       where: { id },
     });
 
@@ -1396,18 +1399,18 @@ export const setDefaultAddress = async (id: string): Promise<Address> => {
     }
 
     // Unset other default addresses for this user
-    await prisma.address.updateMany({
+    await Address.updateMany({
       where: { userId: address.userId, isDefault: true, NOT: { id } },
       data: { isDefault: false },
     });
 
     // Set this address as default
-    const updatedAddress = await prisma.address.update({
+    const updatedAddress = await Address.update({
       where: { id },
       data: { isDefault: true },
     });
 
-    return updatedAddress as Address;
+    return updatedAddress as AddressType;
   } catch (error) {
     console.error('Error setting default address:', error);
     throw error;
@@ -1417,13 +1420,13 @@ export const setDefaultAddress = async (id: string): Promise<Address> => {
 /**
  * Get user's default address
  */
-export const getDefaultAddress = async (userId: string): Promise<Address | null> => {
+export const getDefaultAddress = async (userId: string): Promise<AddressType | null> => {
   try {
-    const address = await prisma.address.findFirst({
+    const address = await Address.findFirst({
       where: { userId, isDefault: true },
     });
 
-    return address as Address | null;
+    return address as AddressType | null;
   } catch (error) {
     console.error('Error getting default address:', error);
     throw error;

@@ -51,6 +51,9 @@ import { Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import { normalizeOrderStatus, normalizeOrderType } from '@/lib/utils/renderers';
 import { Badge } from '@/components/ui/badge';
+import { ButtonCheckout } from '@/components/element/payment/button-checkout';
+import { ButtonPaypalCheckout } from '@/components/element/payment/button-paypal-checkout';
+import { appGlobal } from '@/constants/constants';
 
 type OrderRecord = Partial<Order> & {
   type?: string | null;
@@ -114,6 +117,7 @@ export default function PaymentScreen() {
   const [discountCode, setDiscountCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.cash);
   const alertDialog = useAlertDialog();
+  console.log(paymentMethod);
 
   const selectedItems = useMemo(() => {
     if (selectedIds.length === 0) return cartItems;
@@ -225,13 +229,13 @@ export default function PaymentScreen() {
       : 'Đặt hàng'
     : 'Thanh toán';
 
-  const handleSubmit = async () => {
+  const validateCheckout = () => {
     if (!userId) {
       alertDialog.showAlert({
         title: 'Lỗi',
         description: 'Vui lòng đăng nhập để tiếp tục',
       });
-      return;
+      return false;
     }
 
     if (!hasCartSelection) {
@@ -240,14 +244,14 @@ export default function PaymentScreen() {
           title: 'Thông báo',
           description: 'Chưa có món để thanh toán',
         });
-        return;
+        return false;
       }
 
       alertDialog.showAlert({
         title: 'Thông báo',
         description: 'Chức năng thanh toán đang phát triển',
       });
-      return;
+      return false;
     }
 
     if (!resolvedRestaurantId) {
@@ -255,7 +259,7 @@ export default function PaymentScreen() {
         title: 'Lỗi',
         description: 'Không tìm thấy nhà hàng cho đơn hàng',
       });
-      return;
+      return false;
     }
 
     if (orderType === OrderType.delivery && !selectedAddressId) {
@@ -270,7 +274,7 @@ export default function PaymentScreen() {
           { label: 'Đóng', isCancel: true },
         ],
       });
-      return;
+      return false;
     }
 
     if (selectedItems.length === 0) {
@@ -278,21 +282,53 @@ export default function PaymentScreen() {
         title: 'Lỗi',
         description: 'Món trong giỏ hàng không hợp lệ',
       });
-      return;
+      return false;
     }
 
+    return true;
+  };
+
+  const buildPaymentParams = (method: PaymentMethod) => ({
+    orderType,
+    selected: selectedIds.join(','),
+    addressId: selectedAddressId ?? '',
+    addressLabel: selectedAddressLabel,
+    notes,
+    discountCode,
+    paymentMethod: method,
+    subtotal: String(baseSubtotal),
+    tax: String(tax),
+    deliveryFee: String(deliveryFee),
+    discount: String(discount),
+    total: String(total),
+    currency: appGlobal.currency,
+  });
+
+  const navigateToSuccess = (method: PaymentMethod) => {
     router.push({
       pathname: '/(protected)/payment/success',
-      params: {
-        orderType,
-        selected: selectedIds.join(','),
-        addressId: selectedAddressId ?? '',
-        addressLabel: selectedAddressLabel,
-        notes,
-        discountCode,
-        paymentMethod,
-      },
+      params: buildPaymentParams(method),
     } as any);
+  };
+
+  const handleSubmit = async () => {
+    if (!validateCheckout()) return;
+    navigateToSuccess(paymentMethod);
+  };
+
+  const isActionDisabled = !hasCartSelection && orderedItems.length === 0;
+  const orderInfo = {
+    orderType,
+    customerId: userId ?? undefined,
+    restaurantId: resolvedRestaurantId ?? undefined,
+    addressId: selectedAddressId ?? undefined,
+    notes: notes || undefined,
+    discountCode: discountCode || undefined,
+    subtotal: baseSubtotal,
+    tax,
+    deliveryFee,
+    discount,
+    total,
   };
 
   if (cartLoading) {
@@ -388,7 +424,7 @@ export default function PaymentScreen() {
 
         <Select
           value={paymentMethod}
-          onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
+          onValueChange={(value) => setPaymentMethod(value?.value as PaymentMethod)}>
           <SelectTrigger className="mb-4">
             <SelectValue placeholder="Chọn phương thức" />
           </SelectTrigger>
@@ -396,6 +432,7 @@ export default function PaymentScreen() {
             <SelectGroup>
               <SelectItem label="COD - Thanh toán khi nhận hàng" value={PaymentMethod.cash} />
               <SelectItem label="PAY - Thanh toán online" value={PaymentMethod.card} />
+              <SelectItem label="PayPal - Thanh toán PayPal" value={PaymentMethod.paypal} />
             </SelectGroup>
           </SelectContent>
         </Select>
@@ -450,12 +487,47 @@ export default function PaymentScreen() {
       </ScrollView>
       <View className="border-t border-border bg-background px-4 pb-8 pt-4">
         <View className="flex-row items-center justify-between gap-3">
-          <Button
-            className="w-full"
-            onPress={handleSubmit}
-            disabled={!hasCartSelection && orderedItems.length === 0}>
-            <Text>{actionLabel}</Text>
-          </Button>
+          {paymentMethod === PaymentMethod.card ? (
+            <ButtonCheckout
+              amount={total}
+              currency={appGlobal.currency}
+              label={actionLabel}
+              processingLabel="Đang xử lý..."
+              className="w-full"
+              disabled={isActionDisabled}
+              orderInfo={orderInfo}
+              onBeforePay={validateCheckout}
+              onSuccess={() => navigateToSuccess(PaymentMethod.card)}
+              onError={(message) =>
+                alertDialog.showAlert({
+                  title: 'Thanh toán thất bại',
+                  description: message,
+                })
+              }
+            />
+          ) : paymentMethod === PaymentMethod.paypal ? (
+            <ButtonPaypalCheckout
+              amount={total}
+              currency={appGlobal.currency}
+              label={actionLabel}
+              processingLabel="Đang xử lý..."
+              className="w-full"
+              disabled={isActionDisabled}
+              orderInfo={orderInfo}
+              onBeforePay={validateCheckout}
+              onSuccess={() => navigateToSuccess(PaymentMethod.paypal)}
+              onError={(message) =>
+                alertDialog.showAlert({
+                  title: 'Thanh toán thất bại',
+                  description: message,
+                })
+              }
+            />
+          ) : (
+            <Button className="w-full" onPress={handleSubmit} disabled={isActionDisabled}>
+              <Text>{actionLabel}</Text>
+            </Button>
+          )}
         </View>
       </View>
     </>

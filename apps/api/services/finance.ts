@@ -9,7 +9,8 @@ import type {
   OrderTaxQuery,
   OrderTax,
 } from '@/schemas/finance';
-import { prisma } from '@/lib/prisma';
+import { OrderTax, TaxRate } from '@/models/finance';
+import { Order } from '@/models/order';
 // =========================
 // HELPER FUNCTIONS
 // =========================
@@ -19,7 +20,7 @@ import { prisma } from '@/lib/prisma';
  */
 const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: orderId },
     });
     return !!order;
@@ -34,7 +35,7 @@ const checkOrderExists = async (orderId: string): Promise<boolean> => {
  */
 const checkTaxRateExists = async (taxRateId: string): Promise<boolean> => {
   try {
-    const taxRate = await prisma.taxRate.findUnique({
+    const taxRate = await TaxRate.findUnique({
       where: { id: taxRateId },
     });
     return !!taxRate;
@@ -59,7 +60,7 @@ export const createTaxRate = async (data: CreateTaxRate): Promise<TaxRate> => {
     //   throw new Error('Restaurant not found');
     // }
 
-    const taxRate = await prisma.taxRate.create({
+    const taxRate = await TaxRate.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -84,7 +85,7 @@ export const createTaxRate = async (data: CreateTaxRate): Promise<TaxRate> => {
  */
 export const getTaxRateById = async (id: string): Promise<TaxRate | null> => {
   try {
-    const taxRate = await prisma.taxRate.findUnique({
+    const taxRate = await TaxRate.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -145,7 +146,7 @@ export const getTaxRates = async (
 
     // Execute queries in parallel
     const [taxRates, total] = await Promise.all([
-      prisma.taxRate.findMany({
+      TaxRate.findMany({
         where,
         skip,
         take: limit,
@@ -160,7 +161,7 @@ export const getTaxRates = async (
           },
         },
       }),
-      prisma.taxRate.count({ where }),
+      TaxRate.count({ where }),
     ]);
 
     return {
@@ -187,7 +188,7 @@ export const getTaxRates = async (
 export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<TaxRate> => {
   try {
     // Check if tax rate exists
-    const existingTaxRate = await prisma.taxRate.findUnique({
+    const existingTaxRate = await TaxRate.findUnique({
       where: { id },
     });
 
@@ -202,7 +203,7 @@ export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<Ta
     if (data.ratePct !== undefined) updateData.ratePct = new Prisma.Decimal(data.ratePct);
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
-    const taxRate = await prisma.taxRate.update({
+    const taxRate = await TaxRate.update({
       where: { id },
       data: updateData,
     });
@@ -222,7 +223,7 @@ export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<Ta
  */
 export const deleteTaxRate = async (id: string): Promise<void> => {
   try {
-    await prisma.taxRate.delete({
+    await TaxRate.delete({
       where: { id },
     });
   } catch (error) {
@@ -236,7 +237,7 @@ export const deleteTaxRate = async (id: string): Promise<void> => {
  */
 export const getActiveTaxRates = async (restaurantId: string): Promise<TaxRate[]> => {
   try {
-    const taxRates = await prisma.taxRate.findMany({
+    const taxRates = await TaxRate.findMany({
       where: {
         restaurantId,
         isActive: true,
@@ -275,7 +276,7 @@ export const createOrderTax = async (data: CreateOrderTax): Promise<OrderTax> =>
       throw new Error('Tax rate not found');
     }
 
-    const orderTax = await prisma.orderTax.create({
+    const orderTax = await OrderTax.create({
       data: {
         orderId: data.orderId,
         taxRateId: data.taxRateId,
@@ -298,7 +299,7 @@ export const createOrderTax = async (data: CreateOrderTax): Promise<OrderTax> =>
  */
 export const getOrderTaxById = async (id: string): Promise<OrderTax | null> => {
   try {
-    const orderTax = await prisma.orderTax.findUnique({
+    const orderTax = await OrderTax.findUnique({
       where: { id },
       include: {
         order: {
@@ -330,7 +331,7 @@ export const getOrderTaxById = async (id: string): Promise<OrderTax | null> => {
  */
 export const getOrderTaxByOrderId = async (orderId: string): Promise<OrderTax | null> => {
   try {
-    const orderTax = await prisma.orderTax.findUnique({
+    const orderTax = await OrderTax.findUnique({
       where: { orderId },
       include: {
         taxRate: {
@@ -386,7 +387,7 @@ export const getOrderTaxes = async (
 
     // Execute queries in parallel
     const [orderTaxes, total] = await Promise.all([
-      prisma.orderTax.findMany({
+      OrderTax.findMany({
         where,
         skip,
         take: limit,
@@ -408,7 +409,7 @@ export const getOrderTaxes = async (
           },
         },
       }),
-      prisma.orderTax.count({ where }),
+      OrderTax.count({ where }),
     ]);
 
     return {
@@ -435,7 +436,7 @@ export const getOrderTaxes = async (
 export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<OrderTax> => {
   try {
     // Check if order tax exists
-    const existingOrderTax = await prisma.orderTax.findUnique({
+    const existingOrderTax = await OrderTax.findUnique({
       where: { id },
     });
 
@@ -461,7 +462,7 @@ export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<
     }
     if (data.amount !== undefined) updateData.amount = new Prisma.Decimal(data.amount);
 
-    const orderTax = await prisma.orderTax.update({
+    const orderTax = await OrderTax.update({
       where: { id },
       data: updateData,
     });
@@ -481,7 +482,7 @@ export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<
  */
 export const deleteOrderTax = async (id: string): Promise<void> => {
   try {
-    await prisma.orderTax.delete({
+    await OrderTax.delete({
       where: { id },
     });
   } catch (error) {
@@ -498,7 +499,7 @@ export const calculateTaxAmount = async (
   baseAmount: number
 ): Promise<number> => {
   try {
-    const taxRate = await prisma.taxRate.findUnique({
+    const taxRate = await TaxRate.findUnique({
       where: { id: taxRateId },
     });
 

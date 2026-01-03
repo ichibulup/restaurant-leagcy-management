@@ -28,7 +28,7 @@ import {
 } from '@/lib/utils/formatters';
 import { DeliveryStatus, Order, OrderStatus, OrderType } from '@/constants/interfaces';
 import {
-  getDeliveryStatusLabelCustomer,
+  getDeliveryStatusLabel,
   getDeliveryStatusVariant,
   getOrderStatusLabel,
   getOrderStatusVariant,
@@ -175,7 +175,7 @@ export default function OrderHistoryScreen() {
                   ? normalizeDeliveryStatus(order.delivery?.status ?? order.deliveryStatus)
                   : null;
               const statusLabel = deliveryStatus
-                ? getDeliveryStatusLabelCustomer(deliveryStatus)
+                ? getDeliveryStatusLabel(deliveryStatus)
                 : getOrderStatusLabel(statusKey);
               const statusVariant = deliveryStatus
                 ? getDeliveryStatusVariant(deliveryStatus)

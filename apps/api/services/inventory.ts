@@ -34,7 +34,21 @@ import {
   InventoryValuationQuery,
   InventoryMovementQuery,
 } from '@/schemas/inventory';
-import { prisma } from '@/lib/prisma';
+import {
+  InventoryBalance,
+  InventoryItem,
+  InventoryTransaction,
+  Warehouse,
+  WarehouseIssue,
+  WarehouseIssueItem,
+  WarehouseReceipt,
+  WarehouseReceiptItem,
+  WarehouseTransfer,
+  WarehouseTransferItem,
+} from '@/models/inventory';
+import { Restaurant, User } from '@/models/organization';
+import { Supplier } from '@/models/supply';
+import { Database } from '@/models/database';
 import { OrganizationShortly } from "@/constants/interfaces";
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
@@ -290,7 +304,7 @@ const applyIssueItemsToInventory = async (
 export const createWarehouse = async (data: CreateWarehouse, userId?: string | null) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -298,7 +312,7 @@ export const createWarehouse = async (data: CreateWarehouse, userId?: string | n
       throw new Error('Restaurant not found');
     }
 
-    const warehouse = await prisma.warehouse.create({
+    const warehouse = await Warehouse.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -330,7 +344,7 @@ export const createWarehouse = async (data: CreateWarehouse, userId?: string | n
  */
 export const getWarehouseById = async (id: string) => {
   try {
-    const warehouse = await prisma.warehouse.findUnique({
+    const warehouse = await Warehouse.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -443,7 +457,7 @@ export const getWarehouses = async (query: WarehouseQuery) => {
     }
 
     const [warehouses, total] = await Promise.all([
-      prisma.warehouse.findMany({
+      Warehouse.findMany({
         where,
         include: {
           restaurant: true,
@@ -460,7 +474,7 @@ export const getWarehouses = async (query: WarehouseQuery) => {
         skip,
         take: limit,
       }),
-      prisma.warehouse.count({ where }),
+      Warehouse.count({ where }),
     ]);
 
     return {
@@ -481,7 +495,7 @@ export const getWarehouses = async (query: WarehouseQuery) => {
  */
 export const updateWarehouse = async (id: string, data: UpdateWarehouse, userId?: string | null) => {
   try {
-    const warehouse = await prisma.warehouse.update({
+    const warehouse = await Warehouse.update({
       where: { id },
       data: {
         ...data,
@@ -511,7 +525,7 @@ export const updateWarehouse = async (id: string, data: UpdateWarehouse, userId?
 export const deleteWarehouse = async (id: string, userId?: string | null) => {
   try {
     // Check if warehouse has balances
-    const balances = await prisma.inventoryBalance.count({
+    const balances = await InventoryBalance.count({
       where: { warehouseId: id }
     });
 
@@ -520,7 +534,7 @@ export const deleteWarehouse = async (id: string, userId?: string | null) => {
     }
 
     // Check if warehouse has receipts
-    const receipts = await prisma.warehouseReceipt.count({
+    const receipts = await WarehouseReceipt.count({
       where: { warehouseId: id }
     });
 
@@ -529,7 +543,7 @@ export const deleteWarehouse = async (id: string, userId?: string | null) => {
     }
 
     // Check if warehouse has issues
-    const issues = await prisma.warehouseIssue.count({
+    const issues = await WarehouseIssue.count({
       where: { warehouseId: id }
     });
 
@@ -537,7 +551,7 @@ export const deleteWarehouse = async (id: string, userId?: string | null) => {
       throw new Error('Cannot delete warehouse with existing issues');
     }
 
-    const warehouse = await prisma.warehouse.update({
+    const warehouse = await Warehouse.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -563,7 +577,7 @@ export const createInventoryItem = async (data: CreateInventoryItem, userId?: st
   try {
     // Check if SKU is unique (if provided)
     if (data.sku) {
-      const existingItem = await prisma.inventoryItem.findUnique({
+      const existingItem = await InventoryItem.findUnique({
         where: { sku: data.sku }
       });
 
@@ -572,7 +586,7 @@ export const createInventoryItem = async (data: CreateInventoryItem, userId?: st
       }
     }
 
-    const inventoryItem = await prisma.inventoryItem.create({
+    const inventoryItem = await InventoryItem.create({
       data: {
         organizationId: data.organizationId,
         name: data.name,
@@ -615,7 +629,7 @@ export const createInventoryItem = async (data: CreateInventoryItem, userId?: st
  */
 export const getInventoryItemById = async (id: string) => {
   try {
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id },
       include: {
         organization: true,
@@ -719,7 +733,7 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
     }
 
     const [inventoryItems, total] = await Promise.all([
-      prisma.inventoryItem.findMany({
+      InventoryItem.findMany({
         where,
         include: {
           // restaurant: true,
@@ -736,7 +750,7 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
         skip,
         take: limit,
       }),
-      prisma.inventoryItem.count({ where }),
+      InventoryItem.count({ where }),
     ]);
 
     return {
@@ -757,7 +771,7 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
  */
 export const getAllInventoryItems = async () => {
   try {
-    const inventoryItems = await prisma.inventoryItem.findMany({
+    const inventoryItems = await InventoryItem.findMany({
       // where,
       include: {
         organization: {
@@ -803,7 +817,7 @@ export const updateInventoryItem = async (id: string, data: UpdateInventoryItem,
   try {
     // Check if SKU is unique (if provided)
     if (data.sku) {
-      const existingItem = await prisma.inventoryItem.findFirst({
+      const existingItem = await InventoryItem.findFirst({
         where: {
           sku: data.sku,
           id: { not: id },
@@ -815,7 +829,7 @@ export const updateInventoryItem = async (id: string, data: UpdateInventoryItem,
       }
     }
 
-    const inventoryItem = await prisma.inventoryItem.update({
+    const inventoryItem = await InventoryItem.update({
       where: { id },
       data: {
         ...data,
@@ -853,7 +867,7 @@ export const updateInventoryItem = async (id: string, data: UpdateInventoryItem,
 export const deleteInventoryItem = async (id: string, userId?: string | null) => {
   try {
     // Check if item has transactions
-    const transactions = await prisma.inventoryTransaction.count({
+    const transactions = await InventoryTransaction.count({
       where: { inventoryItemId: id }
     });
 
@@ -862,7 +876,7 @@ export const deleteInventoryItem = async (id: string, userId?: string | null) =>
     }
 
     // Check if item has balances
-    const balances = await prisma.inventoryBalance.count({
+    const balances = await InventoryBalance.count({
       where: { inventoryItemId: id }
     });
 
@@ -871,7 +885,7 @@ export const deleteInventoryItem = async (id: string, userId?: string | null) =>
     }
 
     // Soft delete
-    const inventoryItem = await prisma.inventoryItem.update({
+    const inventoryItem = await InventoryItem.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -897,7 +911,7 @@ export const deleteInventoryItem = async (id: string, userId?: string | null) =>
 export const createInventoryTransaction = async (data: CreateInventoryTransaction) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -906,7 +920,7 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -918,7 +932,7 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
       throw new Error('Inventory item is not approved yet');
     }
 
-    const inventoryTransaction = await prisma.inventoryTransaction.create({
+    const inventoryTransaction = await InventoryTransaction.create({
       data: {
         restaurantId: data.restaurantId,
         inventoryItemId: data.inventoryItemId,
@@ -936,7 +950,7 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
       },
     });
 
-    await prisma.inventoryItem.update({
+    await InventoryItem.update({
       where: { id: data.inventoryItemId },
       data: {
         updatedAt: new Date(),
@@ -955,7 +969,7 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
  */
 export const getInventoryTransactionById = async (id: string) => {
   try {
-    const inventoryTransaction = await prisma.inventoryTransaction.findUnique({
+    const inventoryTransaction = await InventoryTransaction.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -1028,7 +1042,7 @@ export const getInventoryTransactions = async (query: InventoryTransactionQuery)
     }
 
     const [inventoryTransactions, total] = await Promise.all([
-      prisma.inventoryTransaction.findMany({
+      InventoryTransaction.findMany({
         where,
         include: {
           restaurant: true,
@@ -1040,7 +1054,7 @@ export const getInventoryTransactions = async (query: InventoryTransactionQuery)
         skip,
         take: limit,
       }),
-      prisma.inventoryTransaction.count({ where }),
+      InventoryTransaction.count({ where }),
     ]);
 
     return {
@@ -1061,7 +1075,7 @@ export const getInventoryTransactions = async (query: InventoryTransactionQuery)
  */
 export const updateInventoryTransaction = async (id: string, data: UpdateInventoryTransaction, userId?: string | null) => {
   try {
-    const inventoryTransaction = await prisma.inventoryTransaction.update({
+    const inventoryTransaction = await InventoryTransaction.update({
       where: { id },
       data: {
         ...data,
@@ -1085,7 +1099,7 @@ export const updateInventoryTransaction = async (id: string, data: UpdateInvento
  */
 export const deleteInventoryTransaction = async (id: string, userId?: string | null) => {
   try {
-    const inventoryTransaction = await prisma.inventoryTransaction.update({
+    const inventoryTransaction = await InventoryTransaction.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1110,7 +1124,7 @@ export const deleteInventoryTransaction = async (id: string, userId?: string | n
 export const createInventoryBalance = async (data: CreateInventoryBalance) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -1119,7 +1133,7 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
     }
 
     // Check if warehouse exists
-    const warehouse = await prisma.warehouse.findUnique({
+    const warehouse = await Warehouse.findUnique({
       where: { id: data.warehouseId }
     });
 
@@ -1128,7 +1142,7 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -1137,7 +1151,7 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
     }
 
     // Check if balance already exists for this date
-    const existingBalance = await prisma.inventoryBalance.findUnique({
+    const existingBalance = await InventoryBalance.findUnique({
       where: {
         restaurantId_warehouseId_inventoryItemId_balanceDate: {
           restaurantId: data.restaurantId,
@@ -1152,7 +1166,7 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
       throw new Error('Inventory balance already exists for this date');
     }
 
-    const inventoryBalance = await prisma.inventoryBalance.create({
+    const inventoryBalance = await InventoryBalance.create({
       data: {
         restaurantId: data.restaurantId,
         warehouseId: data.warehouseId,
@@ -1183,7 +1197,7 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
  */
 export const getInventoryBalanceById = async (id: string) => {
   try {
-    const inventoryBalance = await prisma.inventoryBalance.findUnique({
+    const inventoryBalance = await InventoryBalance.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -1243,7 +1257,7 @@ export const getInventoryBalances = async (query: InventoryBalanceQuery) => {
     }
 
     const [inventoryBalances, total] = await Promise.all([
-      prisma.inventoryBalance.findMany({
+      InventoryBalance.findMany({
         where,
         include: {
           restaurant: true,
@@ -1256,7 +1270,7 @@ export const getInventoryBalances = async (query: InventoryBalanceQuery) => {
         skip,
         take: limit,
       }),
-      prisma.inventoryBalance.count({ where }),
+      InventoryBalance.count({ where }),
     ]);
 
     return {
@@ -1277,7 +1291,7 @@ export const getInventoryBalances = async (query: InventoryBalanceQuery) => {
  */
 export const updateInventoryBalance = async (id: string, data: UpdateInventoryBalance, userId?: string | null) => {
   try {
-    const inventoryBalance = await prisma.inventoryBalance.update({
+    const inventoryBalance = await InventoryBalance.update({
       where: { id },
       data: {
         ...data,
@@ -1303,7 +1317,7 @@ export const updateInventoryBalance = async (id: string, data: UpdateInventoryBa
  */
 export const deleteInventoryBalance = async (id: string, userId?: string | null) => {
   try {
-    const inventoryBalance = await prisma.inventoryBalance.update({
+    const inventoryBalance = await InventoryBalance.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1328,7 +1342,7 @@ export const deleteInventoryBalance = async (id: string, userId?: string | null)
 export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -1337,7 +1351,7 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
     }
 
     // Check if from warehouse exists
-    const fromWarehouse = await prisma.warehouse.findUnique({
+    const fromWarehouse = await Warehouse.findUnique({
       where: { id: data.fromWarehouseId }
     });
 
@@ -1346,7 +1360,7 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
     }
 
     // Check if to warehouse exists
-    const toWarehouse = await prisma.warehouse.findUnique({
+    const toWarehouse = await Warehouse.findUnique({
       where: { id: data.toWarehouseId }
     });
 
@@ -1355,7 +1369,7 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
     }
 
     // Check if transfer number is unique
-    const existingTransfer = await prisma.warehouseTransfer.findUnique({
+    const existingTransfer = await WarehouseTransfer.findUnique({
       where: { transferNumber: data.transferNumber }
     });
 
@@ -1363,7 +1377,7 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
       throw new Error('Transfer number already exists');
     }
 
-    const warehouseTransfer = await prisma.warehouseTransfer.create({
+    const warehouseTransfer = await WarehouseTransfer.create({
       data: {
         restaurantId: data.restaurantId,
         fromWarehouseId: data.fromWarehouseId,
@@ -1397,7 +1411,7 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
  */
 export const getWarehouseTransferById = async (id: string) => {
   try {
-    const warehouseTransfer = await prisma.warehouseTransfer.findUnique({
+    const warehouseTransfer = await WarehouseTransfer.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -1475,7 +1489,7 @@ export const getWarehouseTransfers = async (query: WarehouseTransferQuery) => {
     }
 
     const [warehouseTransfers, total] = await Promise.all([
-      prisma.warehouseTransfer.findMany({
+      WarehouseTransfer.findMany({
         where,
         include: {
           restaurant: true,
@@ -1493,7 +1507,7 @@ export const getWarehouseTransfers = async (query: WarehouseTransferQuery) => {
         skip,
         take: limit,
       }),
-      prisma.warehouseTransfer.count({ where }),
+      WarehouseTransfer.count({ where }),
     ]);
 
     return {
@@ -1514,7 +1528,7 @@ export const getWarehouseTransfers = async (query: WarehouseTransferQuery) => {
  */
 export const updateWarehouseTransfer = async (id: string, data: UpdateWarehouseTransfer) => {
   try {
-    const warehouseTransfer = await prisma.warehouseTransfer.update({
+    const warehouseTransfer = await WarehouseTransfer.update({
       where: { id },
       data: {
         ...data,
@@ -1544,7 +1558,7 @@ export const updateWarehouseTransfer = async (id: string, data: UpdateWarehouseT
  */
 export const deleteWarehouseTransfer = async (id: string) => {
   try {
-    await prisma.warehouseTransfer.delete({
+    await WarehouseTransfer.delete({
       where: { id },
     });
 
@@ -1565,7 +1579,7 @@ export const deleteWarehouseTransfer = async (id: string) => {
 export const createWarehouseTransferItem = async (data: CreateWarehouseTransferItem) => {
   try {
     // Check if transfer exists
-    const transfer = await prisma.warehouseTransfer.findUnique({
+    const transfer = await WarehouseTransfer.findUnique({
       where: { id: data.transferId }
     });
 
@@ -1574,7 +1588,7 @@ export const createWarehouseTransferItem = async (data: CreateWarehouseTransferI
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -1582,7 +1596,7 @@ export const createWarehouseTransferItem = async (data: CreateWarehouseTransferI
       throw new Error('Inventory item not found');
     }
 
-    const warehouseTransferItem = await prisma.warehouseTransferItem.create({
+    const warehouseTransferItem = await WarehouseTransferItem.create({
       data: {
         transferId: data.transferId,
         inventoryItemId: data.inventoryItemId,
@@ -1607,7 +1621,7 @@ export const createWarehouseTransferItem = async (data: CreateWarehouseTransferI
  */
 export const updateWarehouseTransferItem = async (id: string, data: UpdateWarehouseTransferItem) => {
   try {
-    const warehouseTransferItem = await prisma.warehouseTransferItem.update({
+    const warehouseTransferItem = await WarehouseTransferItem.update({
       where: { id },
       data: {
         ...data,
@@ -1630,7 +1644,7 @@ export const updateWarehouseTransferItem = async (id: string, data: UpdateWareho
  */
 export const deleteWarehouseTransferItem = async (id: string) => {
   try {
-    await prisma.warehouseTransferItem.delete({
+    await WarehouseTransferItem.delete({
       where: { id },
     });
 
@@ -1651,7 +1665,7 @@ export const deleteWarehouseTransferItem = async (id: string) => {
 export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -1660,7 +1674,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
     }
 
     // Check if warehouse exists
-    const warehouse = await prisma.warehouse.findUnique({
+    const warehouse = await Warehouse.findUnique({
       where: { id: data.warehouseId }
     });
 
@@ -1670,7 +1684,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
 
     // Check if supplier exists (if provided)
     if (data.supplierId) {
-      const supplier = await prisma.supplier.findUnique({
+      const supplier = await Supplier.findUnique({
         where: { id: data.supplierId }
       });
 
@@ -1684,7 +1698,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
     }
 
     // Check if user exists
-    const user = await prisma.user.findUnique({
+    const user = await User.findUnique({
       where: { id: data.createdById }
     });
 
@@ -1707,7 +1721,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
 
     if (normalizedItems.length > 0) {
       const uniqueItemIds = Array.from(new Set(normalizedItems.map((item) => item.inventoryItemId)));
-      const existingItems = await prisma.inventoryItem.findMany({
+      const existingItems = await InventoryItem.findMany({
         where: { id: { in: uniqueItemIds } },
         select: { id: true, isActive: true },
       });
@@ -1724,7 +1738,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
 
     const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
-    const warehouseReceipt = await prisma.$transaction(async (tx) => {
+    const warehouseReceipt = await Database.$transaction(async (tx) => {
       const receiptNumber = data.receiptNumber || await generateUniqueReceiptNumber(tx);
 
       if (data.receiptNumber) {
@@ -1792,7 +1806,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
  */
 export const getWarehouseReceiptById = async (id: string) => {
   try {
-    const warehouseReceipt = await prisma.warehouseReceipt.findUnique({
+    const warehouseReceipt = await WarehouseReceipt.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -1872,7 +1886,7 @@ export const getWarehouseReceipts = async (query: WarehouseReceiptQuery) => {
     }
 
     const [warehouseReceipts, total] = await Promise.all([
-      prisma.warehouseReceipt.findMany({
+      WarehouseReceipt.findMany({
         where,
         include: {
           restaurant: true,
@@ -1892,7 +1906,7 @@ export const getWarehouseReceipts = async (query: WarehouseReceiptQuery) => {
         skip,
         take: limit,
       }),
-      prisma.warehouseReceipt.count({ where }),
+      WarehouseReceipt.count({ where }),
     ]);
 
     return {
@@ -1913,7 +1927,7 @@ export const getWarehouseReceipts = async (query: WarehouseReceiptQuery) => {
  */
 export const updateWarehouseReceipt = async (id: string, data: UpdateWarehouseReceipt) => {
   try {
-    const warehouseReceipt = await prisma.$transaction(async (tx) => {
+    const warehouseReceipt = await Database.$transaction(async (tx) => {
       const existingReceipt = await tx.warehouseReceipt.findUnique({
         where: { id },
         include: {
@@ -1986,7 +2000,7 @@ export const updateWarehouseReceipt = async (id: string, data: UpdateWarehouseRe
  */
 export const deleteWarehouseReceipt = async (id: string) => {
   try {
-    await prisma.warehouseReceipt.delete({
+    await WarehouseReceipt.delete({
       where: { id },
     });
 
@@ -2007,7 +2021,7 @@ export const deleteWarehouseReceipt = async (id: string) => {
 export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptItem) => {
   try {
     // Check if receipt exists
-    const receipt = await prisma.warehouseReceipt.findUnique({
+    const receipt = await WarehouseReceipt.findUnique({
       where: { id: data.receiptId }
     });
 
@@ -2020,7 +2034,7 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -2033,7 +2047,7 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
     }
 
     const pricing = computeItemPricing(data.quantity, data.unitPrice, data.totalPrice);
-    const warehouseReceiptItem = await prisma.warehouseReceiptItem.create({
+    const warehouseReceiptItem = await WarehouseReceiptItem.create({
       data: {
         receiptId: data.receiptId,
         inventoryItemId: data.inventoryItemId,
@@ -2062,7 +2076,7 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
  */
 export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehouseReceiptItem) => {
   try {
-    const existingItem = await prisma.warehouseReceiptItem.findUnique({
+    const existingItem = await WarehouseReceiptItem.findUnique({
       where: { id },
       include: {
         receipt: true,
@@ -2081,7 +2095,7 @@ export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehou
     const nextUnitPrice = data.unitPrice ?? Number(existingItem.unitPrice);
     const nextTotalPrice = data.totalPrice ?? nextQuantity * nextUnitPrice;
 
-    const warehouseReceiptItem = await prisma.warehouseReceiptItem.update({
+    const warehouseReceiptItem = await WarehouseReceiptItem.update({
       where: { id },
       data: {
         ...data,
@@ -2105,7 +2119,7 @@ export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehou
  */
 export const deleteWarehouseReceiptItem = async (id: string) => {
   try {
-    const existingItem = await prisma.warehouseReceiptItem.findUnique({
+    const existingItem = await WarehouseReceiptItem.findUnique({
       where: { id },
       include: {
         receipt: true,
@@ -2120,7 +2134,7 @@ export const deleteWarehouseReceiptItem = async (id: string) => {
       throw new Error('Cannot delete items from a received receipt');
     }
 
-    await prisma.warehouseReceiptItem.delete({
+    await WarehouseReceiptItem.delete({
       where: { id },
     });
 
@@ -2141,7 +2155,7 @@ export const deleteWarehouseReceiptItem = async (id: string) => {
 export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -2150,7 +2164,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
     }
 
     // Check if warehouse exists
-    const warehouse = await prisma.warehouse.findUnique({
+    const warehouse = await Warehouse.findUnique({
       where: { id: data.warehouseId }
     });
 
@@ -2163,7 +2177,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
     }
 
     // Check if user exists
-    const user = await prisma.user.findUnique({
+    const user = await User.findUnique({
       where: { id: data.createdById }
     });
 
@@ -2185,7 +2199,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
 
     if (normalizedItems.length > 0) {
       const uniqueItemIds = Array.from(new Set(normalizedItems.map((item) => item.inventoryItemId)));
-      const existingItems = await prisma.inventoryItem.findMany({
+      const existingItems = await InventoryItem.findMany({
         where: { id: { in: uniqueItemIds } },
         select: { id: true, isActive: true },
       });
@@ -2202,7 +2216,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
 
     const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
-    const warehouseIssue = await prisma.$transaction(async (tx) => {
+    const warehouseIssue = await Database.$transaction(async (tx) => {
       const issueNumber = data.issueNumber || await generateUniqueIssueNumber(tx);
 
       if (data.issueNumber) {
@@ -2269,7 +2283,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
  */
 export const getWarehouseIssueById = async (id: string) => {
   try {
-    const warehouseIssue = await prisma.warehouseIssue.findUnique({
+    const warehouseIssue = await WarehouseIssue.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -2348,7 +2362,7 @@ export const getWarehouseIssues = async (query: WarehouseIssueQuery) => {
     }
 
     const [warehouseIssues, total] = await Promise.all([
-      prisma.warehouseIssue.findMany({
+      WarehouseIssue.findMany({
         where,
         include: {
           restaurant: true,
@@ -2367,7 +2381,7 @@ export const getWarehouseIssues = async (query: WarehouseIssueQuery) => {
         skip,
         take: limit,
       }),
-      prisma.warehouseIssue.count({ where }),
+      WarehouseIssue.count({ where }),
     ]);
 
     return {
@@ -2388,7 +2402,7 @@ export const getWarehouseIssues = async (query: WarehouseIssueQuery) => {
  */
 export const updateWarehouseIssue = async (id: string, data: UpdateWarehouseIssue) => {
   try {
-    const warehouseIssue = await prisma.$transaction(async (tx) => {
+    const warehouseIssue = await Database.$transaction(async (tx) => {
       const existingIssue = await tx.warehouseIssue.findUnique({
         where: { id },
         include: {
@@ -2459,7 +2473,7 @@ export const updateWarehouseIssue = async (id: string, data: UpdateWarehouseIssu
  */
 export const deleteWarehouseIssue = async (id: string) => {
   try {
-    await prisma.warehouseIssue.delete({
+    await WarehouseIssue.delete({
       where: { id },
     });
 
@@ -2480,7 +2494,7 @@ export const deleteWarehouseIssue = async (id: string) => {
 export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) => {
   try {
     // Check if issue exists
-    const issue = await prisma.warehouseIssue.findUnique({
+    const issue = await WarehouseIssue.findUnique({
       where: { id: data.issueId }
     });
 
@@ -2493,7 +2507,7 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -2506,7 +2520,7 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
     }
 
     const pricing = computeItemPricing(data.quantity, data.unitPrice, data.totalPrice);
-    const warehouseIssueItem = await prisma.warehouseIssueItem.create({
+    const warehouseIssueItem = await WarehouseIssueItem.create({
       data: {
         issueId: data.issueId,
         inventoryItemId: data.inventoryItemId,
@@ -2534,7 +2548,7 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
  */
 export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouseIssueItem) => {
   try {
-    const existingItem = await prisma.warehouseIssueItem.findUnique({
+    const existingItem = await WarehouseIssueItem.findUnique({
       where: { id },
       include: {
         issue: true,
@@ -2553,7 +2567,7 @@ export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouse
     const nextUnitPrice = data.unitPrice ?? Number(existingItem.unitPrice);
     const nextTotalPrice = data.totalPrice ?? nextQuantity * nextUnitPrice;
 
-    const warehouseIssueItem = await prisma.warehouseIssueItem.update({
+    const warehouseIssueItem = await WarehouseIssueItem.update({
       where: { id },
       data: {
         ...data,
@@ -2577,7 +2591,7 @@ export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouse
  */
 export const deleteWarehouseIssueItem = async (id: string) => {
   try {
-    const existingItem = await prisma.warehouseIssueItem.findUnique({
+    const existingItem = await WarehouseIssueItem.findUnique({
       where: { id },
       include: {
         issue: true,
@@ -2592,7 +2606,7 @@ export const deleteWarehouseIssueItem = async (id: string) => {
       throw new Error('Cannot delete items from an issued warehouse issue');
     }
 
-    await prisma.warehouseIssueItem.delete({
+    await WarehouseIssueItem.delete({
       where: { id },
     });
 
@@ -2615,7 +2629,7 @@ export const bulkUpdateInventoryQuantities = async (data: BulkUpdateInventoryQua
     const { itemIds, quantity, type, notes } = data;
 
     // Validate all items exist
-    const items = await prisma.inventoryItem.findMany({
+    const items = await InventoryItem.findMany({
       where: { id: { in: itemIds } },
       select: { id: true },
     });
@@ -2627,7 +2641,7 @@ export const bulkUpdateInventoryQuantities = async (data: BulkUpdateInventoryQua
     // Update quantities in InventoryBalance
     for (const item of items) {
       // Get current balance for the item (assuming single warehouse for simplicity)
-      const balance = await prisma.inventoryBalance.findFirst({
+      const balance = await InventoryBalance.findFirst({
         where: { inventoryItemId: item.id },
         orderBy: { updatedAt: 'desc' },
       });
@@ -2664,7 +2678,7 @@ export const bulkUpdateWarehouseStatus = async (data: BulkUpdateWarehouseStatus)
     const { warehouseIds, isActive } = data;
 
     // Validate all warehouses exist
-    const warehouses = await prisma.warehouse.findMany({
+    const warehouses = await Warehouse.findMany({
       where: { id: { in: warehouseIds } },
       select: { id: true },
     });
@@ -2673,7 +2687,7 @@ export const bulkUpdateWarehouseStatus = async (data: BulkUpdateWarehouseStatus)
       throw new Error('One or more warehouses not found');
     }
 
-    await prisma.warehouse.updateMany({
+    await Warehouse.updateMany({
       where: { id: { in: warehouseIds } },
       data: {
         isActive,
@@ -2713,7 +2727,7 @@ export const getInventoryLowStock = async (query: InventoryLowStockQuery) => {
       };
     }
 
-    const lowStockItems = await prisma.inventoryItem.findMany({
+    const lowStockItems = await InventoryItem.findMany({
       where: {
         ...where,
         quantity: {
@@ -2769,7 +2783,7 @@ export const getInventoryExpiry = async (query: InventoryExpiryQuery) => {
 
     // Note: InventoryItem doesn't have expiryDate field
     // This function should be refactored to track expiry through InventoryBalance or separate expiry tracking
-    const expiringItems = await prisma.inventoryItem.findMany({
+    const expiringItems = await InventoryItem.findMany({
       where: {
         organizationId: organizationId || undefined,
         deletedAt: null,
@@ -2819,7 +2833,7 @@ export const getInventoryValuation = async (query: InventoryValuationQuery) => {
       };
     }
 
-    const items = await prisma.inventoryItem.findMany({
+    const items = await InventoryItem.findMany({
       where,
       include: {
         balances: {
@@ -2882,7 +2896,7 @@ export const getInventoryMovement = async (query: InventoryMovementQuery) => {
       where.type = type;
     }
 
-    const transactions = await prisma.inventoryTransaction.findMany({
+    const transactions = await InventoryTransaction.findMany({
       where,
       include: {
         inventoryItem: true,

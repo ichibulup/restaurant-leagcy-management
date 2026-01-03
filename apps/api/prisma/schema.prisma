@@ -823,8 +823,7 @@ model Restaurant {
   deletedBy    User?            @relation("restaurants_deleted_by", fields: [deletedById], references: [id])
 
   // Relations
-  // menus                 Menu[]
-  // menuItems             MenuItem[]
+  addesses              Address[]
   tables                Table[]
   reservations          Reservation[]
   tableOrders           TableOrder[]
@@ -888,6 +887,7 @@ model RestaurantUserRole {
 model Address {
   id             String   @id @default(uuid())
   userId         String
+  restaurantId   String?
   recipientName  String
   recipientPhone String
   streetAddress  String
@@ -903,8 +903,9 @@ model Address {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orders Order[]
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders     Order[]
 }
 
 model Conversation {

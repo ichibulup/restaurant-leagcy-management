@@ -20,7 +20,15 @@ import {
   TableAvailabilityQuery,
   StaffScheduleConflict,
 } from '@/schemas/restaurant';
-import { prisma } from '@/lib/prisma';
+import {
+  Reservation,
+  StaffAttendance,
+  StaffSchedule,
+  Table,
+  TableOrder,
+} from '@/models/restaurant';
+import { Order } from '@/models/order';
+import { Restaurant, User } from '@/models/organization';
 
 // =========================
 // TABLE SERVICES
@@ -32,7 +40,7 @@ import { prisma } from '@/lib/prisma';
 export const createTable = async (data: CreateTable, userId?: string | null) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -41,7 +49,7 @@ export const createTable = async (data: CreateTable, userId?: string | null) => 
     }
 
     // Check if table number already exists in restaurant
-    const existingTable = await prisma.table.findFirst({
+    const existingTable = await Table.findFirst({
       where: {
         restaurantId: data.restaurantId,
         tableNumber: data.tableNumber
@@ -52,7 +60,7 @@ export const createTable = async (data: CreateTable, userId?: string | null) => 
       throw new Error('Table number already exists in this restaurant');
     }
 
-    const table = await prisma.table.create({
+    const table = await Table.create({
       data: {
         restaurantId: data.restaurantId,
         tableNumber: data.tableNumber,
@@ -81,7 +89,7 @@ export const createTable = async (data: CreateTable, userId?: string | null) => 
  */
 export const getTableById = async (id: string) => {
   try {
-    const table = await prisma.table.findUnique({
+    const table = await Table.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -157,7 +165,7 @@ export const getTables = async (query: TableQuery) => {
     }
 
     const [tables, total] = await Promise.all([
-      prisma.table.findMany({
+      Table.findMany({
         where,
         include: {
           restaurant: true,
@@ -184,7 +192,7 @@ export const getTables = async (query: TableQuery) => {
         skip,
         take: limit,
       }),
-      prisma.table.count({ where }),
+      Table.count({ where }),
     ]);
 
     return {
@@ -205,7 +213,7 @@ export const getTables = async (query: TableQuery) => {
  */
 export const updateTable = async (id: string, data: UpdateTable, userId?: string | null) => {
   try {
-    const table = await prisma.table.update({
+    const table = await Table.update({
       where: { id },
       data: {
         ...data,
@@ -232,7 +240,7 @@ export const updateTable = async (id: string, data: UpdateTable, userId?: string
 export const deleteTable = async (id: string, userId?: string | null) => {
   try {
     // Check if table has active reservations
-    const activeReservations = await prisma.reservation.count({
+    const activeReservations = await Reservation.count({
       where: {
         tableId: id,
         status: { in: ['pending', 'confirmed', 'seated'] },
@@ -244,7 +252,7 @@ export const deleteTable = async (id: string, userId?: string | null) => {
     }
 
     // Check if table has active orders
-    const activeOrders = await prisma.tableOrder.count({
+    const activeOrders = await TableOrder.count({
       where: {
         tableId: id,
         status: 'active',
@@ -255,7 +263,7 @@ export const deleteTable = async (id: string, userId?: string | null) => {
       throw new Error('Cannot delete table with active orders');
     }
 
-    const table = await prisma.table.update({
+    const table = await Table.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -281,7 +289,7 @@ export const createReservation = async (data: CreateReservation, userId?: string
   try {
     const demoTableId = "ff06b1f3-52f0-4635-90b1-c082529919e4"
     // Check if table exists
-    const table = await prisma.table.findUnique({
+    const table = await Table.findUnique({
       where: { id: demoTableId }
     });
 
@@ -291,7 +299,7 @@ export const createReservation = async (data: CreateReservation, userId?: string
 
     // Check if customer exists (if provided)
     if (data.customerId) {
-      const customer = await prisma.user.findUnique({
+      const customer = await User.findUnique({
         where: { id: data.customerId }
       });
 
@@ -301,7 +309,7 @@ export const createReservation = async (data: CreateReservation, userId?: string
     }
 
     // Check for conflicting reservations
-    const conflictingReservation = await prisma.reservation.findFirst({
+    const conflictingReservation = await Reservation.findFirst({
       where: {
         tableId: data.tableId,
         status: { in: ['pending', 'confirmed', 'seated'] },
@@ -316,7 +324,7 @@ export const createReservation = async (data: CreateReservation, userId?: string
       throw new Error('Table is already reserved for this time slot');
     }
 
-    const reservation = await prisma.reservation.create({
+    const reservation = await Reservation.create({
       data: {
         tableId: demoTableId,
         customerId: data.customerId,
@@ -350,7 +358,7 @@ export const createReservation = async (data: CreateReservation, userId?: string
  */
 export const getReservationById = async (id: string) => {
   try {
-    const reservation = await prisma.reservation.findUnique({
+    const reservation = await Reservation.findUnique({
       where: { id },
       include: {
         table: true,
@@ -441,7 +449,7 @@ export const getReservations = async (query: ReservationQuery) => {
     }
 
     const [reservations, total] = await Promise.all([
-      prisma.reservation.findMany({
+      Reservation.findMany({
         where,
         include: {
           table: true,
@@ -454,7 +462,7 @@ export const getReservations = async (query: ReservationQuery) => {
         skip,
         take: limit,
       }),
-      prisma.reservation.count({ where }),
+      Reservation.count({ where }),
     ]);
 
     return {
@@ -475,7 +483,7 @@ export const getReservations = async (query: ReservationQuery) => {
  */
 export const updateReservation = async (id: string, data: UpdateReservation, userId?: string | null) => {
   try {
-    const reservation = await prisma.reservation.update({
+    const reservation = await Reservation.update({
       where: { id },
       data: {
         ...data,
@@ -500,7 +508,7 @@ export const updateReservation = async (id: string, data: UpdateReservation, use
  */
 export const deleteReservation = async (id: string, userId?: string | null) => {
   try {
-    const reservation = await prisma.reservation.update({
+    const reservation = await Reservation.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -525,7 +533,7 @@ export const deleteReservation = async (id: string, userId?: string | null) => {
 export const createTableOrder = async (data: CreateTableOrder, userId?: string | null) => {
   try {
     // Check if table exists
-    const table = await prisma.table.findUnique({
+    const table = await Table.findUnique({
       where: { id: data.tableId }
     });
 
@@ -535,7 +543,7 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
 
     // Check if staff exists (if provided)
     if (data.staffId) {
-      const staff = await prisma.user.findUnique({
+      const staff = await User.findUnique({
         where: { id: data.staffId }
       });
 
@@ -546,7 +554,7 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
 
     // Check if order exists (if provided)
     if (data.orderId) {
-      const order = await prisma.order.findUnique({
+      const order = await Order.findUnique({
         where: { id: data.orderId }
       });
 
@@ -555,7 +563,7 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
       }
     }
 
-    const tableOrder = await prisma.tableOrder.create({
+    const tableOrder = await TableOrder.create({
       data: {
         tableId: data.tableId,
         orderId: data.orderId,
@@ -585,7 +593,7 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
  */
 export const getTableOrderById = async (id: string) => {
   try {
-    const tableOrder = await prisma.tableOrder.findUnique({
+    const tableOrder = await TableOrder.findUnique({
       where: { id },
       include: {
         table: true,
@@ -664,7 +672,7 @@ export const getTableOrders = async (query: TableOrderQuery) => {
     }
 
     const [tableOrders, total] = await Promise.all([
-      prisma.tableOrder.findMany({
+      TableOrder.findMany({
         where,
         include: {
           table: true,
@@ -686,7 +694,7 @@ export const getTableOrders = async (query: TableOrderQuery) => {
         skip,
         take: limit,
       }),
-      prisma.tableOrder.count({ where }),
+      TableOrder.count({ where }),
     ]);
 
     return {
@@ -707,7 +715,7 @@ export const getTableOrders = async (query: TableOrderQuery) => {
  */
 export const updateTableOrder = async (id: string, data: UpdateTableOrder, userId?: string | null) => {
   try {
-    const tableOrder = await prisma.tableOrder.update({
+    const tableOrder = await TableOrder.update({
       where: { id },
       data: {
         ...data,
@@ -733,7 +741,7 @@ export const updateTableOrder = async (id: string, data: UpdateTableOrder, userI
  */
 export const deleteTableOrder = async (id: string, userId?: string | null) => {
   try {
-    const tableOrder = await prisma.tableOrder.update({
+    const tableOrder = await TableOrder.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -758,7 +766,7 @@ export const deleteTableOrder = async (id: string, userId?: string | null) => {
 export const createStaffSchedule = async (data: CreateStaffSchedule, userId?: string | null) => {
   try {
     // Check if staff exists
-    const staff = await prisma.user.findUnique({
+    const staff = await User.findUnique({
       where: { id: data.staffId }
     });
 
@@ -767,7 +775,7 @@ export const createStaffSchedule = async (data: CreateStaffSchedule, userId?: st
     }
 
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -776,7 +784,7 @@ export const createStaffSchedule = async (data: CreateStaffSchedule, userId?: st
     }
 
     // Check for schedule conflicts
-    const conflictingSchedule = await prisma.staffSchedule.findFirst({
+    const conflictingSchedule = await StaffSchedule.findFirst({
       where: {
         staffId: data.staffId,
         shiftDate: data.shiftDate,
@@ -789,7 +797,7 @@ export const createStaffSchedule = async (data: CreateStaffSchedule, userId?: st
       throw new Error('Staff already has a schedule for this date and shift type');
     }
 
-    const staffSchedule = await prisma.staffSchedule.create({
+    const staffSchedule = await StaffSchedule.create({
       data: {
         staffId: data.staffId,
         restaurantId: data.restaurantId,
@@ -820,7 +828,7 @@ export const createStaffSchedule = async (data: CreateStaffSchedule, userId?: st
  */
 export const getStaffScheduleById = async (id: string) => {
   try {
-    const staffSchedule = await prisma.staffSchedule.findUnique({
+    const staffSchedule = await StaffSchedule.findUnique({
       where: { id },
       include: {
         staff: true,
@@ -885,7 +893,7 @@ export const getStaffSchedules = async (query: StaffScheduleQuery) => {
     }
 
     const [staffSchedules, total] = await Promise.all([
-      prisma.staffSchedule.findMany({
+      StaffSchedule.findMany({
         where,
         include: {
           staff: true,
@@ -898,7 +906,7 @@ export const getStaffSchedules = async (query: StaffScheduleQuery) => {
         skip,
         take: limit,
       }),
-      prisma.staffSchedule.count({ where }),
+      StaffSchedule.count({ where }),
     ]);
 
     return {
@@ -919,7 +927,7 @@ export const getStaffSchedules = async (query: StaffScheduleQuery) => {
  */
 export const updateStaffSchedule = async (id: string, data: UpdateStaffSchedule, userId?: string | null) => {
   try {
-    const staffSchedule = await prisma.staffSchedule.update({
+    const staffSchedule = await StaffSchedule.update({
       where: { id },
       data: {
         ...data,
@@ -945,7 +953,7 @@ export const updateStaffSchedule = async (id: string, data: UpdateStaffSchedule,
  */
 export const deleteStaffSchedule = async (id: string, userId?: string | null) => {
   try {
-    const staffSchedule = await prisma.staffSchedule.update({
+    const staffSchedule = await StaffSchedule.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -970,7 +978,7 @@ export const deleteStaffSchedule = async (id: string, userId?: string | null) =>
 export const createStaffAttendance = async (data: CreateStaffAttendance, userId?: string | null) => {
   try {
     // Check if staff exists
-    const staff = await prisma.user.findUnique({
+    const staff = await User.findUnique({
       where: { id: data.staffId }
     });
 
@@ -979,7 +987,7 @@ export const createStaffAttendance = async (data: CreateStaffAttendance, userId?
     }
 
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -989,7 +997,7 @@ export const createStaffAttendance = async (data: CreateStaffAttendance, userId?
 
     // Check if schedule exists (if provided)
     if (data.scheduleId) {
-      const schedule = await prisma.staffSchedule.findUnique({
+      const schedule = await StaffSchedule.findUnique({
         where: { id: data.scheduleId }
       });
 
@@ -999,7 +1007,7 @@ export const createStaffAttendance = async (data: CreateStaffAttendance, userId?
     }
 
     // Check if attendance already exists for this date
-    const existingAttendance = await prisma.staffAttendance.findFirst({
+    const existingAttendance = await StaffAttendance.findFirst({
       where: {
         staffId: data.staffId,
         workDate: data.workDate,
@@ -1010,7 +1018,7 @@ export const createStaffAttendance = async (data: CreateStaffAttendance, userId?
       throw new Error('Attendance already exists for this date');
     }
 
-    const staffAttendance = await prisma.staffAttendance.create({
+    const staffAttendance = await StaffAttendance.create({
       data: {
         staffId: data.staffId,
         restaurantId: data.restaurantId,
@@ -1043,7 +1051,7 @@ export const createStaffAttendance = async (data: CreateStaffAttendance, userId?
  */
 export const getStaffAttendanceById = async (id: string) => {
   try {
-    const staffAttendance = await prisma.staffAttendance.findUnique({
+    const staffAttendance = await StaffAttendance.findUnique({
       where: { id },
       include: {
         staff: true,
@@ -1103,7 +1111,7 @@ export const getStaffAttendance = async (query: StaffAttendanceQuery) => {
     }
 
     const [staffAttendance, total] = await Promise.all([
-      prisma.staffAttendance.findMany({
+      StaffAttendance.findMany({
         where,
         include: {
           staff: true,
@@ -1116,7 +1124,7 @@ export const getStaffAttendance = async (query: StaffAttendanceQuery) => {
         skip,
         take: limit,
       }),
-      prisma.staffAttendance.count({ where }),
+      StaffAttendance.count({ where }),
     ]);
 
     return {
@@ -1137,7 +1145,7 @@ export const getStaffAttendance = async (query: StaffAttendanceQuery) => {
  */
 export const updateStaffAttendance = async (id: string, data: UpdateStaffAttendance, userId?: string | null) => {
   try {
-    const staffAttendance = await prisma.staffAttendance.update({
+    const staffAttendance = await StaffAttendance.update({
       where: { id },
       data: {
         ...data,
@@ -1163,7 +1171,7 @@ export const updateStaffAttendance = async (id: string, data: UpdateStaffAttenda
  */
 export const deleteStaffAttendance = async (id: string, userId?: string | null) => {
   try {
-    const staffAttendance = await prisma.staffAttendance.update({
+    const staffAttendance = await StaffAttendance.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1189,7 +1197,7 @@ export const bulkUpdateTableStatus = async (data: BulkUpdateTableStatus) => {
   try {
     const { tableIds, status } = data;
 
-    await prisma.table.updateMany({
+    await Table.updateMany({
       where: {
         id: { in: tableIds },
       },
@@ -1213,7 +1221,7 @@ export const bulkUpdateReservationStatus = async (data: BulkUpdateReservationSta
   try {
     const { reservationIds, status } = data;
 
-    await prisma.reservation.updateMany({
+    await Reservation.updateMany({
       where: {
         id: { in: reservationIds },
       },
@@ -1237,7 +1245,7 @@ export const bulkUpdateStaffScheduleStatus = async (data: BulkUpdateStaffSchedul
   try {
     const { scheduleIds, status } = data;
 
-    await prisma.staffSchedule.updateMany({
+    await StaffSchedule.updateMany({
       where: {
         id: { in: scheduleIds },
       },
@@ -1266,7 +1274,7 @@ export const getTableAvailability = async (query: TableAvailabilityQuery) => {
     const { restaurantId, date, partySize, durationHours } = query;
 
     // Get all tables in restaurant with sufficient capacity
-    const availableTables = await prisma.table.findMany({
+    const availableTables = await Table.findMany({
       where: {
         restaurantId,
         capacity: { gte: partySize },
@@ -1313,7 +1321,7 @@ export const checkStaffScheduleConflict = async (data: StaffScheduleConflict) =>
   try {
     const { staffId, shiftDate, startTime, endTime, excludeScheduleId } = data;
 
-    const conflictingSchedule = await prisma.staffSchedule.findFirst({
+    const conflictingSchedule = await StaffSchedule.findFirst({
       where: {
         staffId,
         shiftDate,
@@ -1358,7 +1366,7 @@ export const checkStaffScheduleConflict = async (data: StaffScheduleConflict) =>
  */
 export const checkTableExists = async (tableId: string): Promise<boolean> => {
   try {
-    const table = await prisma.table.findUnique({
+    const table = await Table.findUnique({
       where: { id: tableId },
       select: { id: true },
     });
@@ -1374,7 +1382,7 @@ export const checkTableExists = async (tableId: string): Promise<boolean> => {
  */
 export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: orderId },
       select: { id: true },
     });
@@ -1390,7 +1398,7 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
  */
 export const checkStaffScheduleExists = async (scheduleId: string): Promise<boolean> => {
   try {
-    const schedule = await prisma.staffSchedule.findUnique({
+    const schedule = await StaffSchedule.findUnique({
       where: { id: scheduleId },
       select: { id: true },
     });
@@ -1406,7 +1414,7 @@ export const checkStaffScheduleExists = async (scheduleId: string): Promise<bool
  */
 export const checkStaffAttendanceExists = async (attendanceId: string): Promise<boolean> => {
   try {
-    const attendance = await prisma.staffAttendance.findUnique({
+    const attendance = await StaffAttendance.findUnique({
       where: { id: attendanceId },
       select: { id: true },
     });

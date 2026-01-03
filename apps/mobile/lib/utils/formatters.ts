@@ -27,6 +27,7 @@ import type {
   RestaurantShortly,
   User,
 } from '@/constants/interfaces';
+import { format } from 'date-fns';
 
 export interface FormatUtils {
   formatCurrency(value: number, currency: string): string;
@@ -69,15 +70,17 @@ export function formatCurrency({
 }
 
 export function formatDateTime({ date, locales = appGlobal.locales }: FormatDateTimeProps) {
-  const object = typeof date === 'string' ? new Date(date) : date;
-  return new Intl.DateTimeFormat(locales, {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).format(object);
+  return format(date, 'HH:mm dd/MM/yyyy');
+
+  // const object = typeof date === 'string' ? new Date(date) : date;
+  // return new Intl.DateTimeFormat(locales, {
+  //   year: 'numeric',
+  //   month: 'numeric',
+  //   day: 'numeric',
+  //   hour: 'numeric',
+  //   minute: 'numeric',
+  //   second: 'numeric',
+  // }).format(object);
 
   // return new Intl.DateTimeFormat("vi-VN", {
   //   year: "numeric",
@@ -556,7 +559,7 @@ export const formatAddress = (address?: Address | null) => {
     address.ward,
     address.district,
     address.city,
-    address.country,
+    // address.country,
   ].filter(Boolean);
   return parts.join(', ');
 };
