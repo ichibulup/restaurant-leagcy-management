@@ -1,4 +1,3 @@
-import { PrismaClient } from '@/prisma/generated/client';
 import {
   CreateDeliveryStaff,
   UpdateDeliveryStaff,
@@ -20,7 +19,14 @@ import {
   DeliveryStatisticsQuery,
   DeliveryPerformanceQuery,
 } from '@/schemas/delivery';
-import { prisma } from '@/lib/prisma';
+import {
+  Delivery,
+  DeliveryLocation,
+  DeliveryStaff,
+  DeliveryZone,
+} from '@/models/delivery';
+import { Order } from '@/models/order';
+import { Restaurant, User } from '@/models/organization';
 
 // =========================
 // DELIVERY STAFF SERVICES
@@ -32,7 +38,7 @@ import { prisma } from '@/lib/prisma';
 export const createDeliveryStaff = async (data: CreateDeliveryStaff) => {
   try {
     // Check if user exists
-    const user = await prisma.user.findUnique({
+    const user = await User.findUnique({
       where: { id: data.userId }
     });
 
@@ -41,7 +47,7 @@ export const createDeliveryStaff = async (data: CreateDeliveryStaff) => {
     }
 
     // Check if delivery staff already exists for this user
-    const existingStaff = await prisma.deliveryStaff.findUnique({
+    const existingStaff = await DeliveryStaff.findUnique({
       where: { userId: data.userId }
     });
 
@@ -49,7 +55,7 @@ export const createDeliveryStaff = async (data: CreateDeliveryStaff) => {
       throw new Error('Delivery staff already exists for this user');
     }
 
-    const deliveryStaff = await prisma.deliveryStaff.create({
+    const deliveryStaff = await DeliveryStaff.create({
       data: {
         userId: data.userId,
         vehicleType: data.vehicleType,
@@ -84,7 +90,7 @@ export const createDeliveryStaff = async (data: CreateDeliveryStaff) => {
  */
 export const getDeliveryStaffById = async (id: string) => {
   try {
-    const deliveryStaff = await prisma.deliveryStaff.findUnique({
+    const deliveryStaff = await DeliveryStaff.findUnique({
       where: { id },
       include: {
         user: true,
@@ -165,7 +171,7 @@ export const getDeliveryStaff = async (query: DeliveryStaffQuery) => {
     }
 
     const [deliveryStaff, total] = await Promise.all([
-      prisma.deliveryStaff.findMany({
+      DeliveryStaff.findMany({
         where,
         include: {
           user: true,
@@ -184,7 +190,7 @@ export const getDeliveryStaff = async (query: DeliveryStaffQuery) => {
         skip,
         take: limit,
       }),
-      prisma.deliveryStaff.count({ where }),
+      DeliveryStaff.count({ where }),
     ]);
 
     return {
@@ -205,7 +211,7 @@ export const getDeliveryStaff = async (query: DeliveryStaffQuery) => {
  */
 export const updateDeliveryStaff = async (id: string, data: UpdateDeliveryStaff) => {
   try {
-    const deliveryStaff = await prisma.deliveryStaff.update({
+    const deliveryStaff = await DeliveryStaff.update({
       where: { id },
       data: {
         ...data,
@@ -234,7 +240,7 @@ export const updateDeliveryStaff = async (id: string, data: UpdateDeliveryStaff)
 export const deleteDeliveryStaff = async (id: string) => {
   try {
     // Check if delivery staff has active deliveries
-    const activeDeliveries = await prisma.delivery.count({
+    const activeDeliveries = await Delivery.count({
       where: {
         deliveryStaffId: id,
         status: { in: ['assigned', 'accepted', 'pickedUp', 'inTransit'] },
@@ -245,7 +251,7 @@ export const deleteDeliveryStaff = async (id: string) => {
       throw new Error('Cannot delete delivery staff with active deliveries');
     }
 
-    await prisma.deliveryStaff.delete({
+    await DeliveryStaff.delete({
       where: { id },
     });
 
@@ -266,7 +272,7 @@ export const deleteDeliveryStaff = async (id: string) => {
 export const createDelivery = async (data: CreateDelivery) => {
   try {
     // Check if order exists
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: data.orderId }
     });
 
@@ -275,7 +281,7 @@ export const createDelivery = async (data: CreateDelivery) => {
     }
 
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -285,7 +291,7 @@ export const createDelivery = async (data: CreateDelivery) => {
 
     // Check if delivery staff exists (if provided)
     if (data.deliveryStaffId) {
-      const deliveryStaff = await prisma.deliveryStaff.findUnique({
+      const deliveryStaff = await DeliveryStaff.findUnique({
         where: { id: data.deliveryStaffId }
       });
 
@@ -295,7 +301,7 @@ export const createDelivery = async (data: CreateDelivery) => {
     }
 
     // Check if delivery already exists for this order
-    const existingDelivery = await prisma.delivery.findUnique({
+    const existingDelivery = await Delivery.findUnique({
       where: { orderId: data.orderId }
     });
 
@@ -306,7 +312,7 @@ export const createDelivery = async (data: CreateDelivery) => {
     // Generate tracking code if not provided
     const trackingCode = data.trackingCode || `TRK-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
-    const delivery = await prisma.delivery.create({
+    const delivery = await Delivery.create({
       data: {
         orderId: data.orderId,
         restaurantId: data.restaurantId,
@@ -355,7 +361,7 @@ export const createDelivery = async (data: CreateDelivery) => {
  */
 export const getDeliveryById = async (id: string) => {
   try {
-    const delivery = await prisma.delivery.findUnique({
+    const delivery = await Delivery.findUnique({
       where: { id },
       include: {
         order: {
@@ -465,7 +471,7 @@ export const getDeliveries = async (query: DeliveryQuery) => {
     }
 
     const [deliveries, total] = await Promise.all([
-      prisma.delivery.findMany({
+      Delivery.findMany({
         where,
         include: {
           order: {
@@ -493,7 +499,7 @@ export const getDeliveries = async (query: DeliveryQuery) => {
         skip,
         take: limit,
       }),
-      prisma.delivery.count({ where }),
+      Delivery.count({ where }),
     ]);
 
     return {
@@ -514,7 +520,7 @@ export const getDeliveries = async (query: DeliveryQuery) => {
  */
 export const updateDelivery = async (id: string, data: UpdateDelivery) => {
   try {
-    const existing = await prisma.delivery.findUnique({
+    const existing = await Delivery.findUnique({
       where: { id },
     });
 
@@ -548,7 +554,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
       }
     }
 
-    const delivery = await prisma.delivery.update({
+    const delivery = await Delivery.update({
       where: { id },
       data: updateData,
       include: {
@@ -573,7 +579,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
     });
 
     if (data.status === 'delivered') {
-      await prisma.order.update({
+      await Order.update({
         where: { id: existing.orderId },
         data: {
           status: 'completed',
@@ -585,7 +591,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
     const staffId = data.deliveryStaffId ?? existing.deliveryStaffId;
     if (staffId && data.status) {
       if (['assigned', 'accepted', 'pickedUp', 'inTransit'].includes(data.status)) {
-        await prisma.deliveryStaff.update({
+        await DeliveryStaff.update({
           where: { id: staffId },
           data: {
             status: 'busy',
@@ -596,7 +602,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
 
       if (['delivered', 'failed', 'cancelled'].includes(data.status)) {
         if (data.status === 'delivered') {
-          await prisma.deliveryStaff.update({
+          await DeliveryStaff.update({
             where: { id: staffId },
             data: {
               totalDeliveries: { increment: 1 },
@@ -606,7 +612,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
           });
         }
 
-        const activeCount = await prisma.delivery.count({
+        const activeCount = await Delivery.count({
           where: {
             deliveryStaffId: staffId,
             status: { in: ['assigned', 'accepted', 'pickedUp', 'inTransit'] },
@@ -614,7 +620,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
         });
 
         if (activeCount === 0) {
-          await prisma.deliveryStaff.update({
+          await DeliveryStaff.update({
             where: { id: staffId },
             data: {
               status: 'available',
@@ -637,7 +643,7 @@ export const updateDelivery = async (id: string, data: UpdateDelivery) => {
  */
 export const deleteDelivery = async (id: string) => {
   try {
-    await prisma.delivery.delete({
+    await Delivery.delete({
       where: { id },
     });
 
@@ -658,7 +664,7 @@ export const deleteDelivery = async (id: string) => {
 export const createDeliveryLocation = async (data: CreateDeliveryLocation, socketId?: string) => {
   try {
     // Check if delivery exists
-    const delivery = await prisma.delivery.findUnique({
+    const delivery = await Delivery.findUnique({
       where: { id: data.deliveryId }
     });
 
@@ -666,7 +672,7 @@ export const createDeliveryLocation = async (data: CreateDeliveryLocation, socke
       throw new Error('Delivery not found');
     }
 
-    const deliveryLocation = await prisma.deliveryLocation.create({
+    const deliveryLocation = await DeliveryLocation.create({
       data: {
         deliveryId: data.deliveryId,
         latitude: data.latitude,
@@ -682,7 +688,7 @@ export const createDeliveryLocation = async (data: CreateDeliveryLocation, socke
     });
 
     // Update delivery current location and trackingCode
-    await prisma.delivery.update({
+    await Delivery.update({
       where: { id: data.deliveryId },
       data: {
         currentLatitude: data.latitude,
@@ -704,7 +710,7 @@ export const createDeliveryLocation = async (data: CreateDeliveryLocation, socke
  */
 export const getDeliveryLocationById = async (id: string) => {
   try {
-    const deliveryLocation = await prisma.deliveryLocation.findUnique({
+    const deliveryLocation = await DeliveryLocation.findUnique({
       where: { id },
       include: {
         delivery: true,
@@ -752,7 +758,7 @@ export const getDeliveryLocations = async (query: DeliveryLocationQuery) => {
     }
 
     const [deliveryLocations, total] = await Promise.all([
-      prisma.deliveryLocation.findMany({
+      DeliveryLocation.findMany({
         where,
         include: {
           delivery: true,
@@ -763,7 +769,7 @@ export const getDeliveryLocations = async (query: DeliveryLocationQuery) => {
         skip,
         take: limit,
       }),
-      prisma.deliveryLocation.count({ where }),
+      DeliveryLocation.count({ where }),
     ]);
 
     return {
@@ -784,7 +790,7 @@ export const getDeliveryLocations = async (query: DeliveryLocationQuery) => {
  */
 export const updateDeliveryLocation = async (id: string, data: UpdateDeliveryLocation) => {
   try {
-    const deliveryLocation = await prisma.deliveryLocation.update({
+    const deliveryLocation = await DeliveryLocation.update({
       where: { id },
       data: {
         ...data,
@@ -806,7 +812,7 @@ export const updateDeliveryLocation = async (id: string, data: UpdateDeliveryLoc
  */
 export const deleteDeliveryLocation = async (id: string) => {
   try {
-    await prisma.deliveryLocation.delete({
+    await DeliveryLocation.delete({
       where: { id },
     });
 
@@ -827,7 +833,7 @@ export const deleteDeliveryLocation = async (id: string) => {
 export const createDeliveryZone = async (data: CreateDeliveryZone) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -835,7 +841,7 @@ export const createDeliveryZone = async (data: CreateDeliveryZone) => {
       throw new Error('Restaurant not found');
     }
 
-    const deliveryZone = await prisma.deliveryZone.create({
+    const deliveryZone = await DeliveryZone.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -863,7 +869,7 @@ export const createDeliveryZone = async (data: CreateDeliveryZone) => {
  */
 export const getDeliveryZoneById = async (id: string) => {
   try {
-    const deliveryZone = await prisma.deliveryZone.findUnique({
+    const deliveryZone = await DeliveryZone.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -917,7 +923,7 @@ export const getDeliveryZones = async (query: DeliveryZoneQuery) => {
     }
 
     const [deliveryZones, total] = await Promise.all([
-      prisma.deliveryZone.findMany({
+      DeliveryZone.findMany({
         where,
         include: {
           restaurant: true,
@@ -938,7 +944,7 @@ export const getDeliveryZones = async (query: DeliveryZoneQuery) => {
         skip,
         take: limit,
       }),
-      prisma.deliveryZone.count({ where }),
+      DeliveryZone.count({ where }),
     ]);
 
     return {
@@ -959,7 +965,7 @@ export const getDeliveryZones = async (query: DeliveryZoneQuery) => {
  */
 export const updateDeliveryZone = async (id: string, data: UpdateDeliveryZone) => {
   try {
-    const deliveryZone = await prisma.deliveryZone.update({
+    const deliveryZone = await DeliveryZone.update({
       where: { id },
       data: {
         ...data,
@@ -984,7 +990,7 @@ export const updateDeliveryZone = async (id: string, data: UpdateDeliveryZone) =
 export const deleteDeliveryZone = async (id: string) => {
   try {
     // Check if delivery zone has orders
-    const orders = await prisma.order.count({
+    const orders = await Order.count({
       where: { deliveryZoneId: id }
     });
 
@@ -992,7 +998,7 @@ export const deleteDeliveryZone = async (id: string) => {
       throw new Error('Cannot delete delivery zone with existing orders');
     }
 
-    await prisma.deliveryZone.delete({
+    await DeliveryZone.delete({
       where: { id },
     });
 
@@ -1015,7 +1021,7 @@ export const bulkUpdateDeliveryStaffStatus = async (data: BulkUpdateDeliveryStaf
     const { staffIds, status } = data;
 
     // Validate all staff exist
-    const staff = await prisma.deliveryStaff.findMany({
+    const staff = await DeliveryStaff.findMany({
       where: { id: { in: staffIds } },
       select: { id: true },
     });
@@ -1024,7 +1030,7 @@ export const bulkUpdateDeliveryStaffStatus = async (data: BulkUpdateDeliveryStaf
       throw new Error('One or more delivery staff not found');
     }
 
-    await prisma.deliveryStaff.updateMany({
+    await DeliveryStaff.updateMany({
       where: { id: { in: staffIds } },
       data: {
         status,
@@ -1047,7 +1053,7 @@ export const bulkUpdateDeliveryStatus = async (data: BulkUpdateDeliveryStatus) =
     const { deliveryIds, status, notes } = data;
 
     // Validate all deliveries exist
-    const deliveries = await prisma.delivery.findMany({
+    const deliveries = await Delivery.findMany({
       where: { id: { in: deliveryIds } },
       select: { id: true },
     });
@@ -1056,7 +1062,7 @@ export const bulkUpdateDeliveryStatus = async (data: BulkUpdateDeliveryStatus) =
       throw new Error('One or more deliveries not found');
     }
 
-    await prisma.delivery.updateMany({
+    await Delivery.updateMany({
       where: { id: { in: deliveryIds } },
       data: {
         status,
@@ -1099,7 +1105,7 @@ export const getDeliveryStaffAvailability = async (query: DeliveryStaffAvailabil
       where.rating = { gte: minRating };
     }
 
-    const availableStaff = await prisma.deliveryStaff.findMany({
+    const availableStaff = await DeliveryStaff.findMany({
       where,
       include: {
         user: true,
@@ -1134,7 +1140,7 @@ export const getDeliveryByTrackingCode = async (query: DeliveryTrackingQuery) =>
   try {
     const { trackingCode } = query;
 
-    const delivery = await prisma.delivery.findUnique({
+    const delivery = await Delivery.findUnique({
       where: { trackingCode },
       include: {
         order: {
@@ -1176,7 +1182,7 @@ export const checkDeliveryZoneCoverage = async (query: DeliveryZoneCoverageQuery
   try {
     const { restaurantId, lat, lng } = query;
 
-    const deliveryZones = await prisma.deliveryZone.findMany({
+    const deliveryZones = await DeliveryZone.findMany({
       where: {
         restaurantId,
         isActive: true,
@@ -1227,7 +1233,7 @@ export const getDeliveryStatistics = async (query: DeliveryStatisticsQuery) => {
       where.deliveryStaffId = deliveryStaffId;
     }
 
-    const deliveries = await prisma.delivery.findMany({
+    const deliveries = await Delivery.findMany({
       where,
       select: {
         id: true,
@@ -1324,7 +1330,7 @@ export const getDeliveryPerformance = async (query: DeliveryPerformanceQuery) =>
       where.deliveryStaffId = deliveryStaffId;
     }
 
-    const deliveries = await prisma.delivery.findMany({
+    const deliveries = await Delivery.findMany({
       where,
       include: {
         deliveryStaff: {
@@ -1405,7 +1411,7 @@ export const getDeliveryPerformance = async (query: DeliveryPerformanceQuery) =>
  */
 export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: orderId },
       select: { id: true },
     });
@@ -1421,7 +1427,7 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
  */
 export const resolveDeliveryId = async (deliveryIdOrOrderId: string): Promise<string | null> => {
   try {
-    const delivery = await prisma.delivery.findFirst({
+    const delivery = await Delivery.findFirst({
       where: {
         OR: [
           { id: deliveryIdOrOrderId },
@@ -1442,7 +1448,7 @@ export const resolveDeliveryId = async (deliveryIdOrOrderId: string): Promise<st
  */
 export const checkDeliveryStaffExists = async (staffId: string): Promise<boolean> => {
   try {
-    const staff = await prisma.deliveryStaff.findUnique({
+    const staff = await DeliveryStaff.findUnique({
       where: { id: staffId },
       select: { id: true },
     });
@@ -1458,7 +1464,7 @@ export const checkDeliveryStaffExists = async (staffId: string): Promise<boolean
  */
 export const checkDeliveryExists = async (deliveryId: string): Promise<boolean> => {
   try {
-    const delivery = await prisma.delivery.findUnique({
+    const delivery = await Delivery.findUnique({
       where: { id: deliveryId },
       select: { id: true },
     });
@@ -1474,7 +1480,7 @@ export const checkDeliveryExists = async (deliveryId: string): Promise<boolean> 
  */
 export const checkDeliveryZoneExists = async (zoneId: string): Promise<boolean> => {
   try {
-    const zone = await prisma.deliveryZone.findUnique({
+    const zone = await DeliveryZone.findUnique({
       where: { id: zoneId },
       select: { id: true },
     });

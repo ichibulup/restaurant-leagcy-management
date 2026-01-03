@@ -39,7 +39,7 @@ import {
   getOrderId,
 } from '@/lib/utils/formatters';
 import {
-  getDeliveryStatusLabelStaff,
+  getDeliveryStatusLabel,
   getDeliveryStatusPriority,
   getDeliveryStatusVariant,
   normalizeDeliveryStatus,
@@ -253,7 +253,7 @@ export default function DeliveryDashboardScreen() {
                               </Text>
                             </View>
                             <Badge variant={getDeliveryStatusVariant(status)}>
-                              <Text>{getDeliveryStatusLabelStaff(status)}</Text>
+                              <Text>{getDeliveryStatusLabel(status)}</Text>
                             </Badge>
                           </View>
 

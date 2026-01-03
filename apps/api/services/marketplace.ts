@@ -13,7 +13,15 @@ import {
   UpdateCartItemOption,
   CartItemOptionQuery,
 } from '@/schemas/marketplace';
-import { prisma } from '@/lib/prisma';
+import {
+  Cart,
+  CartItem,
+  CartItemOption,
+  RetailProduct,
+} from '@/models/marketplace';
+import { InventoryItem } from '@/models/inventory';
+import { MenuItem, Option } from '@/models/menu';
+import { Restaurant } from '@/models/organization';
 import { checkUserExists } from '@/services/helper'
 
 /**
@@ -21,7 +29,7 @@ import { checkUserExists } from '@/services/helper'
  */
 const recalculateCartTotals = async (cartId: string): Promise<void> => {
   try {
-    const items = await prisma.cartItem.findMany({
+    const items = await CartItem.findMany({
       where: { cartId },
       include: { options: true },
     });
@@ -39,7 +47,7 @@ const recalculateCartTotals = async (cartId: string): Promise<void> => {
     const deliveryFee = subtotal > 50 ? 0 : 5; // Free delivery over $50
     const totalAmount = subtotal + taxAmount + deliveryFee;
 
-    await prisma.cart.update({
+    await Cart.update({
       where: { id: cartId },
       data: {
         subtotal: new Prisma.Decimal(subtotal),
@@ -67,7 +75,7 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
   try {
     // Verify references if provided
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
         select: { id: true },
       });
@@ -77,7 +85,7 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
     }
 
     if (data.inventoryItemId) {
-      const inventoryItem = await prisma.inventoryItem.findUnique({
+      const inventoryItem = await InventoryItem.findUnique({
         where: { id: data.inventoryItemId },
         select: { id: true },
       });
@@ -87,7 +95,7 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
     }
 
     if (data.menuItemId) {
-      const menuItem = await prisma.menuItem.findUnique({
+      const menuItem = await MenuItem.findUnique({
         where: { id: data.menuItemId },
         select: { id: true },
       });
@@ -96,7 +104,7 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
       }
     }
 
-    const product = await prisma.retailProduct.create({
+    const product = await RetailProduct.create({
       data: {
         ...data,
         price: new Prisma.Decimal(data.price),
@@ -127,7 +135,7 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
  */
 export const getRetailProductById = async (id: string) => {
   try {
-    const product = await prisma.retailProduct.findUnique({
+    const product = await RetailProduct.findUnique({
       where: { id },
       include: {
         restaurant: true,
@@ -211,7 +219,7 @@ export const getRetailProducts = async (query: RetailProductQuery) => {
     };
 
     const [products, total] = await Promise.all([
-      prisma.retailProduct.findMany({
+      RetailProduct.findMany({
         where,
         include: {
           restaurant: true,
@@ -222,7 +230,7 @@ export const getRetailProducts = async (query: RetailProductQuery) => {
         skip,
         take: limit,
       }),
-      prisma.retailProduct.count({ where }),
+      RetailProduct.count({ where }),
     ]);
 
     return {
@@ -245,7 +253,7 @@ export const getRetailProducts = async (query: RetailProductQuery) => {
  */
 export const updateRetailProduct = async (id: string, data: UpdateRetailProduct) => {
   try {
-    const existing = await prisma.retailProduct.findUnique({
+    const existing = await RetailProduct.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -256,7 +264,7 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
 
     // Verify references if provided
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
         select: { id: true },
       });
@@ -266,7 +274,7 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
     }
 
     if (data.inventoryItemId) {
-      const inventoryItem = await prisma.inventoryItem.findUnique({
+      const inventoryItem = await InventoryItem.findUnique({
         where: { id: data.inventoryItemId },
         select: { id: true },
       });
@@ -276,7 +284,7 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
     }
 
     if (data.menuItemId) {
-      const menuItem = await prisma.menuItem.findUnique({
+      const menuItem = await MenuItem.findUnique({
         where: { id: data.menuItemId },
         select: { id: true },
       });
@@ -295,7 +303,7 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
     if (data.minOrderQty !== undefined) updateData.minOrderQty = data.minOrderQty ? new Prisma.Decimal(data.minOrderQty) : null;
     if (data.maxOrderQty !== undefined) updateData.maxOrderQty = data.maxOrderQty ? new Prisma.Decimal(data.maxOrderQty) : null;
 
-    const product = await prisma.retailProduct.update({
+    const product = await RetailProduct.update({
       where: { id },
       data: updateData,
       include: {
@@ -317,7 +325,7 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
  */
 export const deleteRetailProduct = async (id: string) => {
   try {
-    const existing = await prisma.retailProduct.findUnique({
+    const existing = await RetailProduct.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -326,7 +334,7 @@ export const deleteRetailProduct = async (id: string) => {
       throw new Error('Retail product not found');
     }
 
-    await prisma.retailProduct.delete({
+    await RetailProduct.delete({
       where: { id },
     });
 
@@ -352,7 +360,7 @@ export const createCart = async (data: CreateCart) => {
     // }
 
     // if (data.restaurantId) {
-    //   const restaurant = await prisma.restaurant.findUnique({
+    //   const restaurant = await Restaurant.findUnique({
     //     where: { id: data.restaurantId },
     //     select: { id: true },
     //   });
@@ -361,7 +369,7 @@ export const createCart = async (data: CreateCart) => {
     //   }
     // }
 
-    const cart = await prisma.cart.create({
+    const cart = await Cart.create({
       data: {
         ...data,
         subtotal: new Prisma.Decimal(data.subtotal || 0),
@@ -388,7 +396,7 @@ export const createCart = async (data: CreateCart) => {
  */
 export const getCartById = async (id: string) => {
   try {
-    const cart = await prisma.cart.findUnique({
+    const cart = await Cart.findUnique({
       where: { id },
       include: {
         user: true,
@@ -465,7 +473,7 @@ export const getCarts = async (query: CartQuery) => {
     };
 
     const [carts, total] = await Promise.all([
-      prisma.cart.findMany({
+      Cart.findMany({
         where,
         include: {
           user: true,
@@ -476,7 +484,7 @@ export const getCarts = async (query: CartQuery) => {
         skip,
         take: limit,
       }),
-      prisma.cart.count({ where }),
+      Cart.count({ where }),
     ]);
 
     return {
@@ -499,7 +507,7 @@ export const getCarts = async (query: CartQuery) => {
  */
 export const updateCart = async (id: string, data: UpdateCart) => {
   try {
-    const existing = await prisma.cart.findUnique({
+    const existing = await Cart.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -509,7 +517,7 @@ export const updateCart = async (id: string, data: UpdateCart) => {
     }
 
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
         select: { id: true },
       });
@@ -524,7 +532,7 @@ export const updateCart = async (id: string, data: UpdateCart) => {
     if (data.deliveryFee !== undefined) updateData.deliveryFee = new Prisma.Decimal(data.deliveryFee);
     if (data.totalAmount !== undefined) updateData.totalAmount = new Prisma.Decimal(data.totalAmount);
 
-    const cart = await prisma.cart.update({
+    const cart = await Cart.update({
       where: { id },
       data: updateData,
       include: {
@@ -546,7 +554,7 @@ export const updateCart = async (id: string, data: UpdateCart) => {
  */
 export const deleteCart = async (id: string) => {
   try {
-    const existing = await prisma.cart.findUnique({
+    const existing = await Cart.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -555,7 +563,7 @@ export const deleteCart = async (id: string) => {
       throw new Error('Cart not found');
     }
 
-    await prisma.cart.delete({
+    await Cart.delete({
       where: { id },
     });
 
@@ -571,7 +579,7 @@ export const deleteCart = async (id: string) => {
  */
 export const clearCart = async (cartId: string) => {
   try {
-    const existing = await prisma.cart.findUnique({
+    const existing = await Cart.findUnique({
       where: { id: cartId },
       select: { id: true },
     });
@@ -580,11 +588,11 @@ export const clearCart = async (cartId: string) => {
       throw new Error('Cart not found');
     }
 
-    await prisma.cartItem.deleteMany({
+    await CartItem.deleteMany({
       where: { cartId },
     });
 
-    await prisma.cart.update({
+    await Cart.update({
       where: { id: cartId },
       data: {
         itemCount: 0,
@@ -612,7 +620,7 @@ export const clearCart = async (cartId: string) => {
  */
 export const createCartItem = async (data: CreateCartItem) => {
   try {
-    const cart = await prisma.cart.findUnique({
+    const cart = await Cart.findUnique({
       where: { id: data.cartId },
       select: { id: true },
     });
@@ -623,7 +631,7 @@ export const createCartItem = async (data: CreateCartItem) => {
 
     // Verify product exists
     if (data.menuItemId) {
-      const menuItem = await prisma.menuItem.findUnique({
+      const menuItem = await MenuItem.findUnique({
         where: { id: data.menuItemId },
         select: { id: true, price: true, name: true, imageUrl: true },
       });
@@ -633,7 +641,7 @@ export const createCartItem = async (data: CreateCartItem) => {
     }
 
     if (data.retailProductId) {
-      const retailProduct = await prisma.retailProduct.findUnique({
+      const retailProduct = await RetailProduct.findUnique({
         where: { id: data.retailProductId },
         select: { id: true, price: true, name: true, imageUrls: true },
       });
@@ -642,7 +650,7 @@ export const createCartItem = async (data: CreateCartItem) => {
       }
     }
 
-    const cartItem = await prisma.cartItem.create({
+    const cartItem = await CartItem.create({
       data: {
         ...data,
         unitPrice: new Prisma.Decimal(data.unitPrice),
@@ -671,7 +679,7 @@ export const createCartItem = async (data: CreateCartItem) => {
  */
 export const getCartItemById = async (id: string) => {
   try {
-    const cartItem = await prisma.cartItem.findUnique({
+    const cartItem = await CartItem.findUnique({
       where: { id },
       include: {
         cart: true,
@@ -734,7 +742,7 @@ export const getCartItems = async (query: CartItemQuery) => {
     }
 
     const [cartItems, total] = await Promise.all([
-      prisma.cartItem.findMany({
+      CartItem.findMany({
         where,
         include: {
           cart: true,
@@ -750,7 +758,7 @@ export const getCartItems = async (query: CartItemQuery) => {
         skip,
         take: limit,
       }),
-      prisma.cartItem.count({ where }),
+      CartItem.count({ where }),
     ]);
 
     return {
@@ -773,7 +781,7 @@ export const getCartItems = async (query: CartItemQuery) => {
  */
 export const updateCartItem = async (id: string, data: UpdateCartItem) => {
   try {
-    const existing = await prisma.cartItem.findUnique({
+    const existing = await CartItem.findUnique({
       where: { id },
       select: { id: true, cartId: true },
     });
@@ -786,7 +794,7 @@ export const updateCartItem = async (id: string, data: UpdateCartItem) => {
     if (data.unitPrice !== undefined) updateData.unitPrice = new Prisma.Decimal(data.unitPrice);
     if (data.totalPrice !== undefined) updateData.totalPrice = new Prisma.Decimal(data.totalPrice);
 
-    const cartItem = await prisma.cartItem.update({
+    const cartItem = await CartItem.update({
       where: { id },
       data: updateData,
       include: {
@@ -812,7 +820,7 @@ export const updateCartItem = async (id: string, data: UpdateCartItem) => {
  */
 export const deleteCartItem = async (id: string) => {
   try {
-    const existing = await prisma.cartItem.findUnique({
+    const existing = await CartItem.findUnique({
       where: { id },
       select: { id: true, cartId: true },
     });
@@ -821,7 +829,7 @@ export const deleteCartItem = async (id: string) => {
       throw new Error('Cart item not found');
     }
 
-    await prisma.cartItem.delete({
+    await CartItem.delete({
       where: { id },
     });
 
@@ -844,7 +852,7 @@ export const deleteCartItem = async (id: string) => {
 export const addToCart = async (data: CreateCartItem, userId?: string, restaurantId?: string) => {
   try {
     // Auto-create cart if it doesn't exist
-    let cart = await prisma.cart.findUnique({
+    let cart = await Cart.findUnique({
       where: { id: data.cartId },
       select: { id: true },
     });
@@ -852,7 +860,7 @@ export const addToCart = async (data: CreateCartItem, userId?: string, restauran
     if (!cart && userId) {
       // Create new cart automatically
       console.log(`Auto-creating cart with ID: ${data.cartId} for user: ${userId}`);
-      cart = await prisma.cart.create({
+      cart = await Cart.create({
         data: {
           id: data.cartId,
           userId,
@@ -871,7 +879,7 @@ export const addToCart = async (data: CreateCartItem, userId?: string, restauran
     }
 
     // Check for existing cart item with same menuItemId or retailProductId
-    const existingItem = await prisma.cartItem.findFirst({
+    const existingItem = await CartItem.findFirst({
       where: {
         cartId: data.cartId,
         menuItemId: data.menuItemId || null,
@@ -902,7 +910,7 @@ export const addToCart = async (data: CreateCartItem, userId?: string, restauran
  */
 export const createCartItemOption = async (data: CreateCartItemOption) => {
   try {
-    const cartItem = await prisma.cartItem.findUnique({
+    const cartItem = await CartItem.findUnique({
       where: { id: data.cartItemId },
       select: { id: true, cartId: true },
     });
@@ -911,7 +919,7 @@ export const createCartItemOption = async (data: CreateCartItemOption) => {
       throw new Error('Cart item not found');
     }
 
-    const option = await prisma.option.findUnique({
+    const option = await Option.findUnique({
       where: { id: data.optionId },
       select: { id: true },
     });
@@ -920,7 +928,7 @@ export const createCartItemOption = async (data: CreateCartItemOption) => {
       throw new Error('Option not found');
     }
 
-    const cartItemOption = await prisma.cartItemOption.create({
+    const cartItemOption = await CartItemOption.create({
       data: {
         ...data,
         priceDelta: new Prisma.Decimal(data.priceDelta || 0),
@@ -946,7 +954,7 @@ export const createCartItemOption = async (data: CreateCartItemOption) => {
  */
 export const getCartItemOptionById = async (id: string) => {
   try {
-    const cartItemOption = await prisma.cartItemOption.findUnique({
+    const cartItemOption = await CartItemOption.findUnique({
       where: { id },
       include: {
         cartItem: true,
@@ -982,7 +990,7 @@ export const getCartItemOptions = async (query: CartItemOptionQuery) => {
     if (optionId) where.optionId = optionId;
 
     const [cartItemOptions, total] = await Promise.all([
-      prisma.cartItemOption.findMany({
+      CartItemOption.findMany({
         where,
         include: {
           cartItem: true,
@@ -991,7 +999,7 @@ export const getCartItemOptions = async (query: CartItemOptionQuery) => {
         skip,
         take: limit,
       }),
-      prisma.cartItemOption.count({ where }),
+      CartItemOption.count({ where }),
     ]);
 
     return {
@@ -1014,7 +1022,7 @@ export const getCartItemOptions = async (query: CartItemOptionQuery) => {
  */
 export const updateCartItemOption = async (id: string, data: UpdateCartItemOption) => {
   try {
-    const existing = await prisma.cartItemOption.findUnique({
+    const existing = await CartItemOption.findUnique({
       where: { id },
       include: {
         cartItem: { select: { cartId: true } },
@@ -1026,7 +1034,7 @@ export const updateCartItemOption = async (id: string, data: UpdateCartItemOptio
     }
 
     if (data.optionId) {
-      const option = await prisma.option.findUnique({
+      const option = await Option.findUnique({
         where: { id: data.optionId },
         select: { id: true },
       });
@@ -1038,7 +1046,7 @@ export const updateCartItemOption = async (id: string, data: UpdateCartItemOptio
     const updateData: any = { ...data };
     if (data.priceDelta !== undefined) updateData.priceDelta = new Prisma.Decimal(data.priceDelta);
 
-    const cartItemOption = await prisma.cartItemOption.update({
+    const cartItemOption = await CartItemOption.update({
       where: { id },
       data: updateData,
       include: {
@@ -1062,7 +1070,7 @@ export const updateCartItemOption = async (id: string, data: UpdateCartItemOptio
  */
 export const deleteCartItemOption = async (id: string) => {
   try {
-    const existing = await prisma.cartItemOption.findUnique({
+    const existing = await CartItemOption.findUnique({
       where: { id },
       include: {
         cartItem: { select: { cartId: true } },
@@ -1073,7 +1081,7 @@ export const deleteCartItemOption = async (id: string) => {
       throw new Error('Cart item option not found');
     }
 
-    await prisma.cartItemOption.delete({
+    await CartItemOption.delete({
       where: { id },
     });
 

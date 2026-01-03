@@ -10,6 +10,8 @@ import {
   zalopayCheckStatus,
   vnpayPayment,
   vnpayCallback,
+  paypalCreateOrder,
+  paypalCaptureOrder,
 } from "@/controllers/wallet";
 
 const router = Router();
@@ -29,8 +31,7 @@ router.post("/vnpay", vnpayPayment);
 router.post("/vnpay/callback", vnpayCallback);
 router.post("/vnpay/status", vnpayCallback); //
 
-router.post("/paypal", vnpayPayment);
-router.post("/paypal/callback", vnpayCallback);
-router.post("/paypal/status", vnpayCallback); //
+router.post("/paypal", paypalCreateOrder);
+router.post("/paypal/capture", paypalCaptureOrder);
 
 export default router;

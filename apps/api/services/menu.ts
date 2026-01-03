@@ -1,4 +1,15 @@
-import { prisma } from '@/lib/prisma';
+import {
+  Category,
+  Menu,
+  MenuItem,
+  MenuItemOptionGroup,
+  Option,
+  OptionGroup,
+  Recipe,
+  RecipeIngredient,
+} from '@/models/menu';
+import { InventoryItem } from '@/models/inventory';
+import { Organization, Restaurant } from '@/models/organization';
 import {
   // Menu types
   CreateMenu,
@@ -36,7 +47,7 @@ import { CategoryShortly, MenuShortly, OrganizationShortly } from "@/constants/i
 
 export const getAllMenus = async () => {
   try {
-    const categories = await prisma.menu.findMany({
+    const categories = await Menu.findMany({
       // where,
       include: {
         organization: {
@@ -73,7 +84,7 @@ export const createMenu = async (data: CreateMenu, userId?: string | null) => {
   try {
     // Check if organization exists
     // const organization = await checkOrganizationExists(data.organizationId)
-    // const organization = await prisma.organization.findUnique({
+    // const organization = await Organization.findUnique({
     //   where: { id: data.organizationId }
     // });
     //
@@ -81,7 +92,7 @@ export const createMenu = async (data: CreateMenu, userId?: string | null) => {
     //   throw new Error('Organization not found');
     // }
 
-    const menu = await prisma.menu.create({
+    const menu = await Menu.create({
       data: {
         organizationId: data.organizationId,
         name: data.name,
@@ -113,7 +124,7 @@ export const createMenu = async (data: CreateMenu, userId?: string | null) => {
  */
 export const getMenuById = async (id: string) => {
   try {
-    const menu = await prisma.menu.findUnique({
+    const menu = await Menu.findUnique({
       where: { id },
       include: {
         organization: true,
@@ -179,7 +190,7 @@ export const getMenus = async (query: MenuQuery) => {
     }
 
     const [menus, total] = await Promise.all([
-      prisma.menu.findMany({
+      Menu.findMany({
         where,
         include: {
           organization: {
@@ -197,7 +208,7 @@ export const getMenus = async (query: MenuQuery) => {
         skip,
         take: limit,
       }),
-      prisma.menu.count({ where }),
+      Menu.count({ where }),
     ]);
 
     return {
@@ -218,7 +229,7 @@ export const getMenus = async (query: MenuQuery) => {
  */
 export const updateMenu = async (id: string, data: UpdateMenu, userId?: string | null) => {
   try {
-    const menu = await prisma.menu.update({
+    const menu = await Menu.update({
       where: { id },
       data: {
         ...data,
@@ -248,7 +259,7 @@ export const updateMenu = async (id: string, data: UpdateMenu, userId?: string |
 export const deleteMenu = async (id: string, userId?: string | null) => {
   try {
     // Check if menu has items
-    const menuItemsCount = await prisma.menuItem.count({
+    const menuItemsCount = await MenuItem.count({
       where: { menuId: id },
     });
 
@@ -256,7 +267,7 @@ export const deleteMenu = async (id: string, userId?: string | null) => {
       throw new Error('Cannot delete menu with items');
     }
 
-    const menu = await prisma.menu.update({
+    const menu = await Menu.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -277,7 +288,7 @@ export const deleteMenu = async (id: string, userId?: string | null) => {
 
 export const getAllMenuItems = async () => {
   try {
-    const menuItems = await prisma.menuItem.findMany({
+    const menuItems = await MenuItem.findMany({
       // where,
       include: {
         menu: {
@@ -311,7 +322,7 @@ export const getAllMenuItems = async () => {
 export const createMenuItem = async (data: CreateMenuItem, userId?: string | null) => {
   try {
     // Check if menu exists
-    const menu = await prisma.menu.findUnique({
+    const menu = await Menu.findUnique({
       where: { id: data.menuId }
     });
 
@@ -321,7 +332,7 @@ export const createMenuItem = async (data: CreateMenuItem, userId?: string | nul
 
     // Check if category exists (if provided)
     if (data.categoryId) {
-      const category = await prisma.category.findUnique({
+      const category = await Category.findUnique({
         where: { id: data.categoryId }
       });
 
@@ -330,7 +341,7 @@ export const createMenuItem = async (data: CreateMenuItem, userId?: string | nul
       }
     }
 
-    const menuItem = await prisma.menuItem.create({
+    const menuItem = await MenuItem.create({
       data: {
         menuId: data.menuId,
         categoryId: data.categoryId,
@@ -379,7 +390,7 @@ export const createMenuItem = async (data: CreateMenuItem, userId?: string | nul
  */
 export const getMenuItemById = async (id: string) => {
   try {
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id },
       include: {
         menu: {
@@ -473,7 +484,7 @@ export const getMenuItems = async (query: MenuItemQuery) => {
     }
 
     const [menuItems, total] = await Promise.all([
-      prisma.menuItem.findMany({
+      MenuItem.findMany({
         where,
         include: {
           menu: {
@@ -498,7 +509,7 @@ export const getMenuItems = async (query: MenuItemQuery) => {
         skip,
         take: limit,
       }),
-      prisma.menuItem.count({ where }),
+      MenuItem.count({ where }),
     ]);
 
     return {
@@ -519,7 +530,7 @@ export const getMenuItems = async (query: MenuItemQuery) => {
  */
 export const updateMenuItem = async (id: string, data: UpdateMenuItem, userId?: string | null) => {
   try {
-    const menuItem = await prisma.menuItem.update({
+    const menuItem = await MenuItem.update({
       where: { id },
       data: {
         ...data,
@@ -557,7 +568,7 @@ export const updateMenuItem = async (id: string, data: UpdateMenuItem, userId?: 
  */
 export const deleteMenuItem = async (id: string, userId?: string | null) => {
   try {
-    const menuItem = await prisma.menuItem.update({
+    const menuItem = await MenuItem.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -577,7 +588,7 @@ export const deleteMenuItem = async (id: string, userId?: string | null) => {
  */
 export const hardDeleteMenuItem = async (id: string) => {
   try {
-    await prisma.menuItem.delete({
+    await MenuItem.delete({
       where: { id },
     });
 
@@ -598,7 +609,7 @@ export const hardDeleteMenuItem = async (id: string) => {
 export const createRecipe = async (data: CreateRecipe, userId?: string | null) => {
   try {
     // Check if menu item exists
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id: data.menuItemId }
     });
 
@@ -606,7 +617,7 @@ export const createRecipe = async (data: CreateRecipe, userId?: string | null) =
       throw new Error('Menu item not found');
     }
 
-    const recipe = await prisma.recipe.create({
+    const recipe = await Recipe.create({
       data: {
         menuItemId: data.menuItemId,
         name: data.name,
@@ -639,7 +650,7 @@ export const createRecipe = async (data: CreateRecipe, userId?: string | null) =
  */
 export const getRecipeById = async (id: string) => {
   try {
-    const recipe = await prisma.recipe.findUnique({
+    const recipe = await Recipe.findUnique({
       where: { id },
       include: {
         menuItem: true,
@@ -663,7 +674,7 @@ export const getRecipeById = async (id: string) => {
  */
 export const getRecipeByMenuItemId = async (menuItemId: string) => {
   try {
-    const recipe = await prisma.recipe.findFirst({
+    const recipe = await Recipe.findFirst({
       where: { menuItemId },
       include: {
         menuItem: true,
@@ -687,7 +698,7 @@ export const getRecipeByMenuItemId = async (menuItemId: string) => {
  */
 export const updateRecipe = async (id: string, data: UpdateRecipe, userId?: string | null) => {
   try {
-    const recipe = await prisma.recipe.update({
+    const recipe = await Recipe.update({
       where: { id },
       data: {
         ...data,
@@ -716,7 +727,7 @@ export const updateRecipe = async (id: string, data: UpdateRecipe, userId?: stri
  */
 export const deleteRecipe = async (id: string, userId?: string | null) => {
   try {
-    const recipe = await prisma.recipe.update({
+    const recipe = await Recipe.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -741,7 +752,7 @@ export const deleteRecipe = async (id: string, userId?: string | null) => {
 export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
   try {
     // Check if recipe exists
-    const recipe = await prisma.recipe.findUnique({
+    const recipe = await Recipe.findUnique({
       where: { id: data.recipeId }
     });
 
@@ -750,7 +761,7 @@ export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
     }
 
     // Check if inventory item exists
-    const inventoryItem = await prisma.inventoryItem.findUnique({
+    const inventoryItem = await InventoryItem.findUnique({
       where: { id: data.inventoryItemId }
     });
 
@@ -758,7 +769,7 @@ export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
       throw new Error('Inventory item not found');
     }
 
-    const recipeIngredient = await prisma.recipeIngredient.create({
+    const recipeIngredient = await RecipeIngredient.create({
       data: {
         recipeId: data.recipeId,
         inventoryItemId: data.inventoryItemId,
@@ -784,7 +795,7 @@ export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
  */
 export const updateRecipeIngredient = async (id: string, data: UpdateRecipeIngredient) => {
   try {
-    const recipeIngredient = await prisma.recipeIngredient.update({
+    const recipeIngredient = await RecipeIngredient.update({
       where: { id },
       data: {
         ...data,
@@ -807,7 +818,7 @@ export const updateRecipeIngredient = async (id: string, data: UpdateRecipeIngre
  */
 export const deleteRecipeIngredient = async (id: string) => {
   try {
-    await prisma.recipeIngredient.delete({
+    await RecipeIngredient.delete({
       where: { id },
     });
 
@@ -828,7 +839,7 @@ export const deleteRecipeIngredient = async (id: string) => {
 export const createOptionGroup = async (data: CreateOptionGroup, userId?: string | null) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -836,7 +847,7 @@ export const createOptionGroup = async (data: CreateOptionGroup, userId?: string
       throw new Error('Restaurant not found');
     }
 
-    const optionGroup = await prisma.optionGroup.create({
+    const optionGroup = await OptionGroup.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -865,7 +876,7 @@ export const createOptionGroup = async (data: CreateOptionGroup, userId?: string
  */
 export const getOptionGroupById = async (id: string) => {
   try {
-    const optionGroup = await prisma.optionGroup.findUnique({
+    const optionGroup = await OptionGroup.findUnique({
       where: { id },
       include: {
         restaurant: true, // OptionGroup still uses restaurantId
@@ -890,7 +901,7 @@ export const getOptionGroupById = async (id: string) => {
  */
 export const updateOptionGroup = async (id: string, data: UpdateOptionGroup, userId?: string | null) => {
   try {
-    const optionGroup = await prisma.optionGroup.update({
+    const optionGroup = await OptionGroup.update({
       where: { id },
       data: {
         ...data,
@@ -920,7 +931,7 @@ export const updateOptionGroup = async (id: string, data: UpdateOptionGroup, use
  */
 export const deleteOptionGroup = async (id: string, userId?: string | null) => {
   try {
-    const optionGroup = await prisma.optionGroup.update({
+    const optionGroup = await OptionGroup.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -945,7 +956,7 @@ export const deleteOptionGroup = async (id: string, userId?: string | null) => {
 export const createOption = async (data: CreateOption, userId?: string | null) => {
   try {
     // Check if option group exists
-    const optionGroup = await prisma.optionGroup.findUnique({
+    const optionGroup = await OptionGroup.findUnique({
       where: { id: data.groupId }
     });
 
@@ -953,7 +964,7 @@ export const createOption = async (data: CreateOption, userId?: string | null) =
       throw new Error('Option group not found');
     }
 
-    const option = await prisma.option.create({
+    const option = await Option.create({
       data: {
         groupId: data.groupId,
         name: data.name,
@@ -979,7 +990,7 @@ export const createOption = async (data: CreateOption, userId?: string | null) =
  */
 export const updateOption = async (id: string, data: UpdateOption, userId?: string | null) => {
   try {
-    const option = await prisma.option.update({
+    const option = await Option.update({
       where: { id },
       data: {
         ...data,
@@ -1003,7 +1014,7 @@ export const updateOption = async (id: string, data: UpdateOption, userId?: stri
  */
 export const deleteOption = async (id: string, userId?: string | null) => {
   try {
-    const option = await prisma.option.update({
+    const option = await Option.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1028,7 +1039,7 @@ export const deleteOption = async (id: string, userId?: string | null) => {
 export const createMenuItemOptionGroup = async (data: CreateMenuItemOptionGroup) => {
   try {
     // Check if menu item exists
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id: data.menuItemId }
     });
 
@@ -1037,7 +1048,7 @@ export const createMenuItemOptionGroup = async (data: CreateMenuItemOptionGroup)
     }
 
     // Check if option group exists
-    const optionGroup = await prisma.optionGroup.findUnique({
+    const optionGroup = await OptionGroup.findUnique({
       where: { id: data.groupId }
     });
 
@@ -1045,7 +1056,7 @@ export const createMenuItemOptionGroup = async (data: CreateMenuItemOptionGroup)
       throw new Error('Option group not found');
     }
 
-    const menuItemOptionGroup = await prisma.menuItemOptionGroup.create({
+    const menuItemOptionGroup = await MenuItemOptionGroup.create({
       data: {
         menuItemId: data.menuItemId,
         groupId: data.groupId,
@@ -1073,7 +1084,7 @@ export const createMenuItemOptionGroup = async (data: CreateMenuItemOptionGroup)
  */
 export const updateMenuItemOptionGroup = async (id: string, data: UpdateMenuItemOptionGroup) => {
   try {
-    const menuItemOptionGroup = await prisma.menuItemOptionGroup.update({
+    const menuItemOptionGroup = await MenuItemOptionGroup.update({
       where: { id },
       data: {
         ...data,
@@ -1100,7 +1111,7 @@ export const updateMenuItemOptionGroup = async (id: string, data: UpdateMenuItem
  */
 export const deleteMenuItemOptionGroup = async (id: string) => {
   try {
-    await prisma.menuItemOptionGroup.delete({
+    await MenuItemOptionGroup.delete({
       where: { id },
     });
 
@@ -1122,7 +1133,7 @@ export const bulkUpdateMenuItems = async (data: BulkUpdateMenuItems) => {
   try {
     const { menuItemIds, updates } = data;
 
-    await prisma.menuItem.updateMany({
+    await MenuItem.updateMany({
       where: {
         id: { in: menuItemIds },
       },
@@ -1146,7 +1157,7 @@ export const bulkToggleAvailability = async (data: BulkToggleAvailability) => {
   try {
     const { menuItemIds, isAvailable } = data;
 
-    await prisma.menuItem.updateMany({
+    await MenuItem.updateMany({
       where: {
         id: { in: menuItemIds },
       },
@@ -1179,7 +1190,7 @@ export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
       where.menuId = menuId;
     }
 
-    const featuredItems = await prisma.menuItem.findMany({
+    const featuredItems = await MenuItem.findMany({
       where,
       include: {
         menu: {
@@ -1220,7 +1231,7 @@ export const getFeaturedItems = async (query: FeaturedItemsQuery) => {
  */
 export const checkOptionGroupExists = async (optionGroupId: string): Promise<boolean> => {
   try {
-    const optionGroup = await prisma.optionGroup.findUnique({
+    const optionGroup = await OptionGroup.findUnique({
       where: { id: optionGroupId },
       select: { id: true },
     });
@@ -1236,7 +1247,7 @@ export const checkOptionGroupExists = async (optionGroupId: string): Promise<boo
  */
 export const checkOptionExists = async (optionId: string): Promise<boolean> => {
   try {
-    const option = await prisma.option.findUnique({
+    const option = await Option.findUnique({
       where: { id: optionId },
       select: { id: true },
     });
@@ -1252,7 +1263,7 @@ export const checkOptionExists = async (optionId: string): Promise<boolean> => {
  */
 export const checkRecipeExists = async (recipeId: string): Promise<boolean> => {
   try {
-    const recipe = await prisma.recipe.findUnique({
+    const recipe = await Recipe.findUnique({
       where: { id: recipeId },
       select: { id: true },
     });

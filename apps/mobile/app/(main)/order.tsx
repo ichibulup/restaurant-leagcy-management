@@ -48,6 +48,7 @@ import {
   formatCurrency,
   formatDateTime,
   getArrayData,
+  getOrderCode,
   getOrderDate,
   getOrderId,
   getOrderItemCount,
@@ -72,7 +73,7 @@ import { useUser } from '@/hooks/use-user';
 import { useRestaurant } from '@/hooks/use-organization';
 import { HeaderDrawer } from '@/components/layout/header';
 import {
-  getDeliveryStatusLabelCustomer,
+  getDeliveryStatusLabel,
   getDeliveryStatusVariant,
   getOrderStatusLabel,
   getOrderStatusVariant,
@@ -89,7 +90,7 @@ import {
   normalizePurchaseStatus,
   normalizeReservationStatus,
 } from '@/lib/utils/renderers';
-import { OrderCard } from '@/components/element/order';
+import { OrderDelivery } from '@/components/element/order';
 
 type OrderTab = 'delivery' | 'reservation' | 'grocery';
 
@@ -108,15 +109,11 @@ type PurchaseOrderRecord = Partial<PurchaseOrder> & Record<string, unknown>;
 
 export default function OrderScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
   const { user } = useUser();
   const { restaurantId } = useRestaurant();
   const userId = user?.id;
   const [activeTab, setActiveTab] = useState<OrderTab>('delivery');
-
-  const toggleDrawer = () => {
-    navigation.dispatch(DrawerActions.toggleDrawer());
-  };
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const {
     data: ordersData,
@@ -205,6 +202,13 @@ export default function OrderScreen() {
     [purchaseOrders]
   );
 
+  const onRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    await refetchOrders();
+    setIsRefreshing(false);
+  };
+
   return (
     <>
       <HeaderDrawer
@@ -245,11 +249,8 @@ export default function OrderScreen() {
             className="flex-1 bg-background"
             refreshControl={
               <RefreshControl
-                refreshing={ordersFetching}
-                onRefresh={() => {
-                  if (!userId) return;
-                  refetchOrders();
-                }}
+                refreshing={isRefreshing && ordersFetching}
+                onRefresh={onRefresh}
               />
             }>
             <View className="p-4">
@@ -271,12 +272,13 @@ export default function OrderScreen() {
                 <View className="gap-4">
                   {deliveryOrders.map((order, index) => {
                     const orderId = getOrderId(order);
+                    const orderCode = getOrderCode(order);
                     const statusKey = normalizeOrderStatus(getOrderStatusValue(order));
                     const deliveryStatus = normalizeDeliveryStatus(
                       order.delivery?.status ?? order.deliveryStatus
                     );
                     const statusLabel = deliveryStatus
-                      ? getDeliveryStatusLabelCustomer(deliveryStatus)
+                      ? getDeliveryStatusLabel(deliveryStatus)
                       : getOrderStatusLabel(statusKey);
                     const statusVariant = deliveryStatus
                       ? getDeliveryStatusVariant(deliveryStatus)
@@ -289,9 +291,10 @@ export default function OrderScreen() {
                       : 'Không rõ thời gian';
 
                     return (
-                      <OrderCard
+                      <OrderDelivery
                         key={orderId || `delivery-${index}`}
                         id={orderId}
+                        code={orderCode}
                         variant={statusVariant}
                         label={statusLabel}
                         date={formattedDate}

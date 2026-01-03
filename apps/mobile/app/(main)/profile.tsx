@@ -179,7 +179,7 @@ export default function ProfileScreen() {
       {/*>*/}
       {/*  <View className="flex-row items-center justify-between gap-3">*/}
       {/*    <Button*/}
-      {/*      onPress={toggleDrawer}*/}`
+      {/*      onPress={toggleDrawer}*/}
       {/*      size="icon"*/}
       {/*      variant="ghost"*/}
       {/*      className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"*/}

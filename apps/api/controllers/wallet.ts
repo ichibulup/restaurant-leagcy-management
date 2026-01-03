@@ -4,6 +4,14 @@ import crypto from "crypto"
 // import qs from "qs";
 import axios from "axios";
 import Stripe from "stripe";
+import {
+  CheckoutPaymentIntent,
+  Client as PayPalClient,
+  Environment,
+  OrdersController,
+  PaypalExperienceUserAction,
+  PaypalWalletContextShippingPreference,
+} from "@paypal/paypal-server-sdk";
 // import dotenv from "dotenv";
 import { formatDate, stringifyQuery } from "@/lib/utils/formatters";
 
@@ -13,6 +21,40 @@ const stripe = new Stripe(process.env.EXPRESS_PUBLIC_STRIPE_SECRET_KEY!, {
     name: "Gorth Inc."
   }
 });
+
+const resolvePayPalClient = () => {
+  const clientId = process.env.EXPRESS_PAYPAL_CLIENT_ID;
+  const clientSecret = process.env.EXPRESS_PAYPAL_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error("Missing PayPal client credentials");
+  }
+
+  const envValue = (process.env.EXPRESS_PAYPAL_ENVIRONMENT || "sandbox")
+    .toLowerCase();
+  const environment =
+    envValue === "production" ? Environment.Production : Environment.Sandbox;
+
+  return new PayPalClient({
+    environment,
+    clientCredentialsAuthCredentials: {
+      oAuthClientId: clientId,
+      oAuthClientSecret: clientSecret,
+    },
+  });
+};
+
+const formatPayPalAmount = (amount: number, currencyCode: string) => {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Invalid PayPal amount");
+  }
+
+  if (currencyCode === "VND") {
+    return Math.round(amount).toString();
+  }
+
+  return amount.toFixed(2);
+};
 // const stripe = require('stripe')('sk_test_51SiRi9C1NslJy0Y1FFvYXtCOUmvLvPoRNxp3MSJzLUJIIRVXbi1cJbA00l0DvTIiUG7mSP5QjKSXSXcFHU2z7Iui0054eRB8kI');
 
 export async function stripePayment(
@@ -109,6 +151,128 @@ export async function stripeSelection(
     // {
     //   headers: { "Content-Type": "application/json" },
     // }
+  }
+}
+
+export async function paypalCreateOrder(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const {
+      amount,
+      total,
+      currency,
+      orderType,
+      returnUrl,
+      cancelUrl,
+    } = req.body ?? {};
+
+    // const currencyCode = typeof currency === "string" && currency
+    //   ? currency.toUpperCase()
+    //   : "USD";
+    const currencyCode = "USD"
+    const numericAmount = Number(amount ?? total);
+    const value = formatPayPalAmount(numericAmount, currencyCode);
+
+    const resolvedReturnUrl = typeof returnUrl === "string" && returnUrl
+      ? returnUrl
+      : "mobile://paypal-redirect";
+    const resolvedCancelUrl = typeof cancelUrl === "string" && cancelUrl
+      ? cancelUrl
+      : `${resolvedReturnUrl}?cancel=1`;
+
+    const client = resolvePayPalClient();
+    const ordersController = new OrdersController(client);
+
+    const response = await ordersController.createOrder({
+      body: {
+        intent: CheckoutPaymentIntent.Capture,
+        purchaseUnits: [
+          {
+            amount: {
+              currencyCode,
+              value,
+            },
+            description: typeof orderType === "string" ? orderType : undefined,
+          },
+        ],
+        paymentSource: {
+          paypal: {
+            experienceContext: {
+              brandName: "Gorth Inc.",
+              returnUrl: resolvedReturnUrl,
+              cancelUrl: resolvedCancelUrl,
+              userAction: PaypalExperienceUserAction.PayNow,
+              shippingPreference: PaypalWalletContextShippingPreference.NoShipping,
+            },
+          },
+        },
+      },
+      prefer: "return=representation",
+    });
+
+    const order = response?.result;
+    const approvalLink = order?.links?.find((link: any) =>
+      link?.rel === "approve" || link?.rel === "payer-action"
+    )?.href;
+
+    if (!order?.id || !approvalLink) {
+      return res.status(500).json({
+        success: false,
+        message: "Không thể tạo phiên thanh toán PayPal",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      orderId: order.id,
+      status: order.status,
+      approvalUrl: approvalLink,
+    });
+  } catch (error: any) {
+    console.error("PayPal create order error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi tạo thanh toán PayPal",
+      error: error?.message ?? "Unknown error",
+    });
+  }
+}
+
+export async function paypalCaptureOrder(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const { orderId } = req.body ?? {};
+    if (!orderId || typeof orderId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Thiếu orderId PayPal",
+      });
+    }
+
+    const client = resolvePayPalClient();
+    const ordersController = new OrdersController(client);
+    const response = await ordersController.captureOrder({
+      id: orderId,
+      prefer: "return=representation",
+    });
+
+    return res.status(200).json({
+      success: true,
+      orderId: response?.result?.id ?? orderId,
+      status: response?.result?.status,
+      details: response?.result,
+    });
+  } catch (error: any) {
+    console.error("PayPal capture error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Lỗi xác nhận thanh toán PayPal",
+      error: error?.message ?? "Unknown error",
+    });
   }
 }
 

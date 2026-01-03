@@ -11,7 +11,12 @@ import type {
   UpdateUserStatistics,
   UserStatisticsQuery,
 } from '@/schemas/analytics';
-import { prisma } from '@/lib/prisma';
+import {
+  RevenueReport,
+  KpiMetric,
+  AnalyticsEventLog,
+  UserStatistics,
+} from "@/models/analytics"
 import {
   checkUserExists,
   checkRestaurantExists
@@ -32,7 +37,7 @@ export const createRevenueReport = async (data: CreateRevenueReport) => {
       throw new Error('Restaurant not found');
     }
 
-    const report = await prisma.revenueReport.create({
+    const report = await RevenueReport.create({
       data: {
         restaurantId: data.restaurantId,
         reportDate: data.reportDate,
@@ -71,7 +76,7 @@ export const createRevenueReport = async (data: CreateRevenueReport) => {
  */
 export const getRevenueReportById = async (id: string) => {
   try {
-    const report = await prisma.revenueReport.findUnique({
+    const report = await RevenueReport.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -132,7 +137,7 @@ export const getRevenueReports = async (query: RevenueReportQuery) => {
 
     // Execute query
     const [reports, total] = await Promise.all([
-      prisma.revenueReport.findMany({
+      RevenueReport.findMany({
         where,
         include: {
           restaurant: {
@@ -147,7 +152,7 @@ export const getRevenueReports = async (query: RevenueReportQuery) => {
         skip,
         take: limit,
       }),
-      prisma.revenueReport.count({ where }),
+      RevenueReport.count({ where }),
     ]);
 
     return {
@@ -171,7 +176,7 @@ export const getRevenueReports = async (query: RevenueReportQuery) => {
 export const updateRevenueReport = async (id: string, data: UpdateRevenueReport) => {
   try {
     // Check if report exists
-    const exists = await prisma.revenueReport.findUnique({
+    const exists = await RevenueReport.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -180,7 +185,7 @@ export const updateRevenueReport = async (id: string, data: UpdateRevenueReport)
       throw new Error('Revenue report not found');
     }
 
-    const report = await prisma.revenueReport.update({
+    const report = await RevenueReport.update({
       where: { id },
       data,
       include: {
@@ -207,7 +212,7 @@ export const updateRevenueReport = async (id: string, data: UpdateRevenueReport)
 export const deleteRevenueReport = async (id: string) => {
   try {
     // Check if report exists
-    const exists = await prisma.revenueReport.findUnique({
+    const exists = await RevenueReport.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -216,7 +221,7 @@ export const deleteRevenueReport = async (id: string) => {
       throw new Error('Revenue report not found');
     }
 
-    await prisma.revenueReport.delete({
+    await RevenueReport.delete({
       where: { id },
     });
 
@@ -242,7 +247,7 @@ export const createKpiMetric = async (data: CreateKpiMetric) => {
       throw new Error('Restaurant not found');
     }
 
-    const metric = await prisma.kpiMetric.create({
+    const metric = await KpiMetric.create({
       data: {
         restaurantId: data.restaurantId,
         metricName: data.metricName,
@@ -273,7 +278,7 @@ export const createKpiMetric = async (data: CreateKpiMetric) => {
  */
 export const getKpiMetricById = async (id: string) => {
   try {
-    const metric = await prisma.kpiMetric.findUnique({
+    const metric = await KpiMetric.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -339,7 +344,7 @@ export const getKpiMetrics = async (query: KpiMetricQuery) => {
 
     // Execute query
     const [metrics, total] = await Promise.all([
-      prisma.kpiMetric.findMany({
+      KpiMetric.findMany({
         where,
         include: {
           restaurant: {
@@ -354,7 +359,7 @@ export const getKpiMetrics = async (query: KpiMetricQuery) => {
         skip,
         take: limit,
       }),
-      prisma.kpiMetric.count({ where }),
+      KpiMetric.count({ where }),
     ]);
 
     return {
@@ -378,7 +383,7 @@ export const getKpiMetrics = async (query: KpiMetricQuery) => {
 export const updateKpiMetric = async (id: string, data: UpdateKpiMetric) => {
   try {
     // Check if metric exists
-    const exists = await prisma.kpiMetric.findUnique({
+    const exists = await KpiMetric.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -387,7 +392,7 @@ export const updateKpiMetric = async (id: string, data: UpdateKpiMetric) => {
       throw new Error('KPI metric not found');
     }
 
-    const metric = await prisma.kpiMetric.update({
+    const metric = await KpiMetric.update({
       where: { id },
       data,
       include: {
@@ -414,7 +419,7 @@ export const updateKpiMetric = async (id: string, data: UpdateKpiMetric) => {
 export const deleteKpiMetric = async (id: string) => {
   try {
     // Check if metric exists
-    const exists = await prisma.kpiMetric.findUnique({
+    const exists = await KpiMetric.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -423,7 +428,7 @@ export const deleteKpiMetric = async (id: string) => {
       throw new Error('KPI metric not found');
     }
 
-    await prisma.kpiMetric.delete({
+    await KpiMetric.delete({
       where: { id },
     });
 
@@ -459,7 +464,7 @@ export const createAnalyticsEventLog = async (data: CreateAnalyticsEventLog) => 
       }
     }
 
-    const log = await prisma.analyticsEventLog.create({
+    const log = await AnalyticsEventLog.create({
       data: {
         eventType: data.eventType,
         entityType: data.entityType,
@@ -482,7 +487,7 @@ export const createAnalyticsEventLog = async (data: CreateAnalyticsEventLog) => 
  */
 export const getAnalyticsEventLogById = async (id: string) => {
   try {
-    const log = await prisma.analyticsEventLog.findUnique({
+    const log = await AnalyticsEventLog.findUnique({
       where: { id },
     });
 
@@ -549,13 +554,13 @@ export const getAnalyticsEventLogs = async (query: AnalyticsEventLogQuery) => {
 
     // Execute query
     const [logs, total] = await Promise.all([
-      prisma.analyticsEventLog.findMany({
+      AnalyticsEventLog.findMany({
         where,
         orderBy: { [sortBy]: sortOrder },
         skip,
         take: limit,
       }),
-      prisma.analyticsEventLog.count({ where }),
+      AnalyticsEventLog.count({ where }),
     ]);
 
     return {
@@ -579,7 +584,7 @@ export const getAnalyticsEventLogs = async (query: AnalyticsEventLogQuery) => {
 export const deleteAnalyticsEventLog = async (id: string) => {
   try {
     // Check if log exists
-    const exists = await prisma.analyticsEventLog.findUnique({
+    const exists = await AnalyticsEventLog.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -588,7 +593,7 @@ export const deleteAnalyticsEventLog = async (id: string) => {
       throw new Error('Analytics event log not found');
     }
 
-    await prisma.analyticsEventLog.delete({
+    await AnalyticsEventLog.delete({
       where: { id },
     });
 
@@ -622,7 +627,7 @@ export const createUserStatistics = async (data: CreateUserStatistics) => {
       }
     }
 
-    const stats = await prisma.userStatistics.create({
+    const stats = await UserStatistics.create({
       data: {
         userId: data.userId,
         totalReservations: data.totalReservations,
@@ -662,7 +667,7 @@ export const createUserStatistics = async (data: CreateUserStatistics) => {
  */
 export const getUserStatisticsById = async (id: string) => {
   try {
-    const stats = await prisma.userStatistics.findUnique({
+    const stats = await UserStatistics.findUnique({
       where: { id },
       include: {
         user: {
@@ -688,7 +693,7 @@ export const getUserStatisticsById = async (id: string) => {
  */
 export const getUserStatisticsByUserId = async (userId: string) => {
   try {
-    const stats = await prisma.userStatistics.findUnique({
+    const stats = await UserStatistics.findUnique({
       where: { userId },
       include: {
         user: {
@@ -755,7 +760,7 @@ export const getUserStatistics = async (query: UserStatisticsQuery) => {
 
     // Execute query
     const [statistics, total] = await Promise.all([
-      prisma.userStatistics.findMany({
+      UserStatistics.findMany({
         where,
         include: {
           user: {
@@ -771,7 +776,7 @@ export const getUserStatistics = async (query: UserStatisticsQuery) => {
         skip,
         take: limit,
       }),
-      prisma.userStatistics.count({ where }),
+      UserStatistics.count({ where }),
     ]);
 
     return {
@@ -795,7 +800,7 @@ export const getUserStatistics = async (query: UserStatisticsQuery) => {
 export const updateUserStatistics = async (id: string, data: UpdateUserStatistics) => {
   try {
     // Check if statistics exist
-    const exists = await prisma.userStatistics.findUnique({
+    const exists = await UserStatistics.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -812,7 +817,7 @@ export const updateUserStatistics = async (id: string, data: UpdateUserStatistic
       }
     }
 
-    const stats = await prisma.userStatistics.update({
+    const stats = await UserStatistics.update({
       where: { id },
       data,
       include: {
@@ -840,7 +845,7 @@ export const updateUserStatistics = async (id: string, data: UpdateUserStatistic
 export const deleteUserStatistics = async (id: string) => {
   try {
     // Check if statistics exist
-    const exists = await prisma.userStatistics.findUnique({
+    const exists = await UserStatistics.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -849,7 +854,7 @@ export const deleteUserStatistics = async (id: string) => {
       throw new Error('User statistics not found');
     }
 
-    await prisma.userStatistics.delete({
+    await UserStatistics.delete({
       where: { id },
     });
 

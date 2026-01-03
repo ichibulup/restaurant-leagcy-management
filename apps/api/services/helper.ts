@@ -2,7 +2,10 @@
 // HELPER FUNCTIONS
 // =========================
 
-import { prisma } from "@/lib/prisma";
+import { Category, Menu, MenuItem } from "@/models/menu";
+import { InventoryItem, Warehouse } from "@/models/inventory";
+import { Organization, Restaurant, User } from "@/models/organization";
+import { Supplier } from "@/models/supply";
 import { httpError } from "@/middlewares/error";
 
 /**
@@ -10,12 +13,12 @@ import { httpError } from "@/middlewares/error";
  */
 export const checkUserExists = async (id: string): Promise<boolean> => {
   try {
-    const user = await prisma.user.findUnique({
+    const user = await User.findUnique({
       where: { id, },
       select: { id: true }
     });
 
-    const supabaseUser = await prisma.user.findUnique({
+    const supabaseUser = await User.findUnique({
       where: { supabaseUserId: id, },
       select: { supabaseUserId: true }
     });
@@ -32,7 +35,7 @@ export const checkUserExists = async (id: string): Promise<boolean> => {
  */
 export const checkOrganizationExists = async (id: string) => {
   try {
-    const organization = await prisma.organization.findUnique({
+    const organization = await Organization.findUnique({
       where: { id },
       // select: { id: true },
     });
@@ -48,7 +51,7 @@ export const checkOrganizationExists = async (id: string) => {
  */
 export const checkRestaurantExists = async (id: string): Promise<boolean> => {
   try {
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -63,7 +66,7 @@ export const checkRestaurantExists = async (id: string): Promise<boolean> => {
  */
 export const checkSupplierExists = async (id: string): Promise<boolean> => {
   try {
-    const supplier = await prisma.supplier.findUnique({
+    const supplier = await Supplier.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -79,7 +82,7 @@ export const checkSupplierExists = async (id: string): Promise<boolean> => {
  */
 export const checkWarehouseExists = async (id: string): Promise<boolean> => {
   try {
-    const warehouse = await prisma.warehouse.findUnique({
+    const warehouse = await Warehouse.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -95,7 +98,7 @@ export const checkWarehouseExists = async (id: string): Promise<boolean> => {
  */
 export const checkInventoryItemExists = async (id: string): Promise<boolean> => {
   try {
-    const item = await prisma.inventoryItem.findUnique({
+    const item = await InventoryItem.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -111,7 +114,7 @@ export const checkInventoryItemExists = async (id: string): Promise<boolean> => 
  */
 export const checkMenuItemExists = async (id: string): Promise<boolean> => {
   try {
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -127,7 +130,7 @@ export const checkMenuItemExists = async (id: string): Promise<boolean> => {
  */
 export const checkMenuExists = async (id: string): Promise<boolean> => {
   try {
-    const menu = await prisma.menu.findUnique({
+    const menu = await Menu.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -143,7 +146,7 @@ export const checkMenuExists = async (id: string): Promise<boolean> => {
  */
 export const checkCategoryExists = async (id: string): Promise<boolean> => {
   try {
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { id },
       select: { id: true },
     });

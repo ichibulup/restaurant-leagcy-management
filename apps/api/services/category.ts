@@ -4,12 +4,13 @@ import {
   CategoryQuery,
   CategoryTreeNode
 } from '@/schemas/category';
-import { prisma } from '@/lib/prisma';
+import { Database } from '@/models/database';
+import { Category } from '@/models/menu';
 import { CategoryShortly } from "@/constants/interfaces";
 
 export const getAllCategories = async () => {
   try {
-    const categories = await prisma.category.findMany({
+    const categories = await Category.findMany({
       include: {
         parent: {
           select: CategoryShortly
@@ -50,7 +51,7 @@ export const getAllCategories = async () => {
 export const createCategory = async (data: CreateCategory, userId?: string | null) => {
   try {
     // Check if slug already exists
-    const existingCategory = await prisma.category.findUnique({
+    const existingCategory = await Category.findUnique({
       where: { slug: data.slug }
     });
 
@@ -60,7 +61,7 @@ export const createCategory = async (data: CreateCategory, userId?: string | nul
 
     // Validate parent category exists if parentId is provided
     if (data.parentId) {
-      const parentCategory = await prisma.category.findUnique({
+      const parentCategory = await Category.findUnique({
         where: { id: data.parentId }
       });
 
@@ -72,14 +73,14 @@ export const createCategory = async (data: CreateCategory, userId?: string | nul
     // If displayOrder not provided, set it as the next order in the same level
     let displayOrder = data.displayOrder ?? 0;
     // if (displayOrder === 0) {
-    //   const maxOrder = await prisma.category.aggregate({
+    //   const maxOrder = await Category.aggregate({
     //     where: { parentId: data.parentId },
     //     _max: { displayOrder: true }
     //   });
     //   displayOrder = (maxOrder._max.displayOrder ?? 0) + 1;
     // }
 
-    const category = await prisma.category.create({
+    const category = await Category.create({
       data: {
         name: data.name,
         slug: data.slug,
@@ -115,7 +116,7 @@ export const createCategory = async (data: CreateCategory, userId?: string | nul
  */
 export const getCategoryById = async (id: string) => {
   try {
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { id },
       include: {
         parent: true,
@@ -148,7 +149,7 @@ export const getCategoryById = async (id: string) => {
  */
 export const getCategoryBySlug = async (slug: string) => {
   try {
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { slug },
       include: {
         parent: true,
@@ -216,9 +217,9 @@ export const getCategories = async (query: CategoryQuery) => {
       };
     }
 
-    const total = await prisma.category.count({ where });
+    const total = await Category.count({ where });
 
-    const categories = await prisma.category.findMany({
+    const categories = await Category.findMany({
       where,
       include: {
         parent: true,
@@ -263,7 +264,7 @@ export const getCategories = async (query: CategoryQuery) => {
  */
 // export const getCategoryTree = async (parent_id: string | null = null): Promise<CategoryTreeNode[]> => {
 //   try {
-//     const categories = await prisma.category.findMany({
+//     const categories = await Category.findMany({
 //       where: {
 //         parent_id: parent_id,
 //         is_active: true
@@ -313,7 +314,7 @@ export const getCategories = async (query: CategoryQuery) => {
 export const updateCategory = async (id: string, data: UpdateCategory, userId?: string | null) => {
   try {
     // Check if category exists
-    const existingCategory = await prisma.category.findUnique({
+    const existingCategory = await Category.findUnique({
       where: { id }
     });
 
@@ -323,7 +324,7 @@ export const updateCategory = async (id: string, data: UpdateCategory, userId?: 
 
     // Check if new slug already exists (if slug is being updated)
     if (data.slug && data.slug !== existingCategory.slug) {
-      const slugExists = await prisma.category.findUnique({
+      const slugExists = await Category.findUnique({
         where: { slug: data.slug }
       });
 
@@ -334,7 +335,7 @@ export const updateCategory = async (id: string, data: UpdateCategory, userId?: 
 
     // Validate parent category exists if parentId is provided
     if (data.parentId !== undefined && data.parentId) {
-      const parentCategory = await prisma.category.findUnique({
+      const parentCategory = await Category.findUnique({
         where: { id: data.parentId }
       });
 
@@ -348,7 +349,7 @@ export const updateCategory = async (id: string, data: UpdateCategory, userId?: 
       }
     }
 
-    const category = await prisma.category.update({
+    const category = await Category.update({
       where: { id },
       data: {
         name: data.name,
@@ -384,7 +385,7 @@ export const updateCategory = async (id: string, data: UpdateCategory, userId?: 
 export async function updateStatusCategory(id: string, data: { isActive: boolean }) {
   try {
     // Check if category exists
-    const existingCategory = await prisma.category.findUnique({
+    const existingCategory = await Category.findUnique({
       where: { id }
     });
 
@@ -392,7 +393,7 @@ export async function updateStatusCategory(id: string, data: { isActive: boolean
       throw new Error('Category not found');
     }
 
-    const category = await prisma.category.update({
+    const category = await Category.update({
       where: { id },
       data: {
         isActive: data.isActive,
@@ -423,7 +424,7 @@ export async function updateStatusCategory(id: string, data: { isActive: boolean
  */
 export const deleteCategory = async (id: string, userId?: string | null): Promise<void> => {
   try {
-    const existingCategory = await prisma.category.findUnique({
+    const existingCategory = await Category.findUnique({
       where: { id },
       include: {
         children: true,
@@ -450,7 +451,7 @@ export const deleteCategory = async (id: string, userId?: string | null): Promis
       throw new Error('Cannot delete category with menu items. Please move or delete menu items first.');
     }
 
-    await prisma.category.update({
+    await Category.update({
       where: { id },
       data: {
         isActive: false,
@@ -472,7 +473,7 @@ export const deleteCategory = async (id: string, userId?: string | null): Promis
  */
 export const hardDeleteCategory = async (id: string): Promise<void> => {
   try {
-    const existingCategory = await prisma.category.findUnique({
+    const existingCategory = await Category.findUnique({
       where: { id },
       include: {
         children: true,
@@ -498,7 +499,7 @@ export const hardDeleteCategory = async (id: string): Promise<void> => {
       throw new Error('Cannot delete category with menu items. Please delete menu items first.');
     }
 
-    await prisma.category.delete({
+    await Category.delete({
       where: { id }
     });
   } catch (error) {
@@ -514,7 +515,7 @@ export const hardDeleteCategory = async (id: string): Promise<void> => {
  */
 export const reorderCategories = async (categories: { id: string; displayOrder: number }[]): Promise<void> => {
   try {
-    await prisma.$transaction(async (tx) => {
+    await Database.$transaction(async (tx) => {
       for (const item of categories) {
         await tx.category.update({
           where: { id: item.id },
@@ -539,7 +540,7 @@ export const reorderCategories = async (categories: { id: string; displayOrder: 
 export const moveCategory = async (categoryId: string, newParentId: string | null, newDisplayOrder?: number) => {
   try {
     // Check if category exists
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { id: categoryId }
     });
 
@@ -549,7 +550,7 @@ export const moveCategory = async (categoryId: string, newParentId: string | nul
 
     // Check if new parent exists (if not null)
     if (newParentId) {
-      const newParent = await prisma.category.findUnique({
+      const newParent = await Category.findUnique({
         where: { id: newParentId }
       });
 
@@ -566,14 +567,14 @@ export const moveCategory = async (categoryId: string, newParentId: string | nul
     // Calculate new display order if not provided
     let displayOrder = newDisplayOrder;
     if (displayOrder === undefined) {
-      const maxOrder = await prisma.category.aggregate({
+      const maxOrder = await Category.aggregate({
         where: { parentId: newParentId },
         _max: { displayOrder: true }
       });
       displayOrder = (maxOrder._max.displayOrder ?? 0) + 1;
     }
 
-    const updatedCategory = await prisma.category.update({
+    const updatedCategory = await Category.update({
       where: { id: categoryId },
       data: {
         parentId: newParentId,
@@ -609,7 +610,7 @@ export const getCategoryBreadcrumbs = async (id: string) => {
     let currentId: string | null = id;
 
     while (currentId) {
-      const category: { id: string; name: string; slug: string; parentId: string | null } | null = await prisma.category.findUnique({
+      const category: { id: string; name: string; slug: string; parentId: string | null } | null = await Category.findUnique({
         where: { id: currentId },
         select: {
           id: true,
@@ -651,7 +652,7 @@ export const checkCategorySlugExists = async (slug: string, excludeId?: string):
       where.id = { not: excludeId };
     }
     
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where,
       select: { id: true }
     });
@@ -664,7 +665,7 @@ export const checkCategorySlugExists = async (slug: string, excludeId?: string):
 // Kiểm tra category có children không
 export const checkCategoryHasChildren = async (categoryId: string): Promise<boolean> => {
   try {
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { id: categoryId },
       include: {
         children: {
@@ -681,7 +682,7 @@ export const checkCategoryHasChildren = async (categoryId: string): Promise<bool
 // Kiểm tra category có menu items không
 export const checkCategoryHasMenuItems = async (categoryId: string): Promise<boolean> => {
   try {
-    const category = await prisma.category.findUnique({
+    const category = await Category.findUnique({
       where: { id: categoryId },
       include: {
         _count: {
@@ -718,7 +719,7 @@ export const checkCircularReference = async (categoryId: string, newParentId: st
 
       visited.add(currentId);
 
-      const category: { parentId: string | null } | null = await prisma.category.findUnique({
+      const category: { parentId: string | null } | null = await Category.findUnique({
         where: { id: currentId },
         select: { parentId: true }
       });
@@ -735,7 +736,7 @@ export const checkCircularReference = async (categoryId: string, newParentId: st
 // Kiểm tra tất cả categories có tồn tại không
 export const checkAllCategoriesExist = async (categoryIds: string[]): Promise<{ allExist: boolean; missingIds: string[] }> => {
   try {
-    const existingCategories = await prisma.category.findMany({
+    const existingCategories = await Category.findMany({
       where: { id: { in: categoryIds } },
       select: { id: true }
     });

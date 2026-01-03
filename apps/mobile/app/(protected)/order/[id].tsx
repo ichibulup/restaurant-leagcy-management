@@ -1,26 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
-import {
-  ScrollView,
-  View,
-} from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  AlertCircle,
-  Clock,
-  DollarSign,
-  FileText,
-  MapPin,
-  Package,
-  Phone,
-  RefreshCcw,
-  Truck,
-  User as UserIcon,
-} from 'lucide-react-native';
+import { AlertCircle, RefreshCcw, } from 'lucide-react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { HeaderBack } from '@/components/layout/header';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
@@ -35,6 +20,7 @@ import {
   OrderStatus,
   OrderType,
   Payment,
+  PaymentMethod,
   User,
   UserRole,
 } from '@/constants/interfaces';
@@ -51,9 +37,9 @@ import {
   getOrderId,
   getOrderItemName,
   getOrderItemQuantity,
+  getOrderItems,
   getOrderItemTotal,
   getOrderItemUnitPrice,
-  getOrderItems,
   getPrimaryPayment,
   toStringValue,
   unwrapApiData,
@@ -64,8 +50,7 @@ import { Indicator } from '@/components/layout/indicator';
 import {
   getDeliveryActionLabel,
   getDeliveryNextStatus,
-  getDeliveryStatusLabelCustomer,
-  getDeliveryStatusLabelStaff,
+  getDeliveryStatusLabel,
   getOrderStatusLabel,
   getOrderStatusVariant,
   getOrderTypeDetailLabel,
@@ -78,8 +63,7 @@ import {
   normalizePaymentStatus,
 } from '@/lib/utils/renderers';
 import { MenuItemOrder } from '@/components/element/menu';
-import { AvatarOrder, AvatarUser } from '@/components/element/avatar';
-import { Icon } from '@/components/ui/icon';
+import { AvatarOrder } from '@/components/element/avatar';
 
 type OrderItemRecord = OrderItem & {
   menuItem?: { name?: string | null } | null;
@@ -105,9 +89,10 @@ type OrderRecord = Partial<Order> & {
 
 export default function OrderDetailScreen() {
   const router = useRouter();
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const orderId = Array.isArray(id) ? id[0] : id;
-  const { data, isLoading, error, refetch } = useGetOrderByIdQuery(orderId ?? '', {
+  const { data, isLoading, isFetching, error, refetch } = useGetOrderByIdQuery(orderId ?? '', {
     skip: !orderId,
   });
   const order = useMemo(() => unwrapApiData<OrderRecord>(data), [data]);
@@ -119,7 +104,7 @@ export default function OrderDetailScreen() {
   const alertDialog = useAlertDialog();
   const [updateDelivery, { isLoading: updatingDelivery }] = useUpdateDeliveryMutation();
 
-  const deliveryStatus = normalizeDeliveryStatus(order?.delivery?.status ?? order?.deliveryStatus);
+  const deliveryStatus = normalizeDeliveryStatus(order?.delivery?.status); // ? order?.deliveryStatus
 
   useEffect(() => {
     if (!order) return;
@@ -127,11 +112,9 @@ export default function OrderDetailScreen() {
     const isActiveDelivery =
       type === OrderType.delivery &&
       deliveryStatus != null &&
-      ![
-        DeliveryStatus.delivered,
-        DeliveryStatus.failed,
-        DeliveryStatus.cancelled,
-      ].includes(deliveryStatus);
+      ![DeliveryStatus.delivered, DeliveryStatus.failed, DeliveryStatus.cancelled].includes(
+        deliveryStatus
+      );
 
     if (!isActiveDelivery) {
       setTrackingTarget(null);
@@ -163,10 +146,8 @@ export default function OrderDetailScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center p-6">
-          <AlertCircle size={64} className="text-destructive mb-4" />
-          <Text className="text-destructive text-center mb-4">
-            Không thể tải chi tiết đơn hàng
-          </Text>
+          <AlertCircle size={64} className="mb-4 text-destructive" />
+          <Text className="mb-4 text-center text-destructive">Không thể tải chi tiết đơn hàng</Text>
           <Button onPress={() => refetch()}>
             <RefreshCcw size={16} className="mr-2" />
             <Text>Thử lại</Text>
@@ -196,7 +177,9 @@ export default function OrderDetailScreen() {
   const paymentMethod = payment?.method ?? null;
   const paymentMethodLabel = getPaymentMethodLabel(paymentMethod);
 
-  const subtotal = coerceNumber(order.totalAmount ?? items.reduce((sum, item) => sum + getOrderItemTotal(item), 0));
+  const subtotal = coerceNumber(
+    order.totalAmount ?? items.reduce((sum, item) => sum + getOrderItemTotal(item), 0)
+  );
   const taxAmount = coerceNumber(order.taxAmount);
   const discountAmount = coerceNumber(order.discountAmount);
   const serviceCharge = coerceNumber(order.serviceCharge);
@@ -215,16 +198,16 @@ export default function OrderDetailScreen() {
     ? getCustomerPhone(order, address)
     : getDeliveryStaffPhone(order.delivery ?? null);
   const deliveryStatusLabel = deliveryStatus
-    ? isDeliveryRole
-      ? getDeliveryStatusLabelStaff(deliveryStatus)
-      : getDeliveryStatusLabelCustomer(deliveryStatus)
+    ? getDeliveryStatusLabel(deliveryStatus)
     : null;
   const deliveryId = toStringValue(order?.delivery?.id ?? order?.deliveryId) || null;
   const nextDeliveryStatus = deliveryStatus ? getDeliveryNextStatus(deliveryStatus) : null;
   const canTrack =
     orderType === OrderType.delivery &&
     deliveryStatus &&
-    ![DeliveryStatus.delivered, DeliveryStatus.failed, DeliveryStatus.cancelled].includes(deliveryStatus);
+    ![DeliveryStatus.delivered, DeliveryStatus.failed, DeliveryStatus.cancelled].includes(
+      deliveryStatus
+    );
 
   const handleUpdateDeliveryStatus = async () => {
     if (!deliveryId || !deliveryStatus || !nextDeliveryStatus) return;
@@ -269,7 +252,19 @@ export default function OrderDetailScreen() {
         icon={RefreshCcw}
         action={refetch}
       />
-      <ScrollView className="flex-1 p-4">
+      <ScrollView
+        className="flex-1 p-4"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing && isFetching}
+            onRefresh={async () => {
+              if (isRefreshing) return;
+              setIsRefreshing(true);
+              await refetch();
+              setIsRefreshing(false);
+            }}
+          />
+        }>
         <Card className="mb-4 gap-4 p-0">
           <CardHeader className="p-4 pb-0">
             <View className="flex-row items-center justify-between">
@@ -286,19 +281,19 @@ export default function OrderDetailScreen() {
             </View>
           </CardHeader>
           <CardContent className="gap-2 px-4">
-            <AvatarOrder className="p-0" type="edit" outline="border-muted" user={customer} />
-            <View className="flex-row justify-between">
-              <Text className="text-muted-foreground">Mã đơn</Text>
-              <Text className="font-medium">{displayId || 'Không rõ'}</Text>
+            <AvatarOrder className="p-0 pb-2" type="edit" outline="border-muted" user={customer} />
+            <View className="flex-row items-center justify-between">
+              <Text className="text-sm text-muted-foreground">Mã đơn</Text>
+              <Text className="text-sm font-medium">{displayId || 'Không rõ'}</Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-muted-foreground">Loại đơn hàng</Text>
-              <Text className="font-medium">{orderTypeLabel}</Text>
+              <Text className="text-sm text-muted-foreground">Loại đơn hàng</Text>
+              <Text className="text-sm font-medium">{orderTypeLabel}</Text>
             </View>
             {order.restaurant?.name && (
               <View className="flex-row justify-between">
-                <Text className="text-muted-foreground">Nhà hàng</Text>
-                <Text className="font-medium">{order.restaurant.name}</Text>
+                <Text className="text-sm text-muted-foreground">Nhà hàng</Text>
+                <Text className="text-sm font-medium">{order.restaurant.name}</Text>
               </View>
             )}
             {/*{order.notes && (*/}
@@ -314,26 +309,42 @@ export default function OrderDetailScreen() {
             {/*)}*/}
           </CardContent>
           <CardFooter className="flex-row items-center justify-between border-t border-border p-4">
-            {(order.promisedAt || order.deliveredAt) && (
+            {order.promisedAt ? (
               <>
-                {order.promisedAt && (
-                  <>
-                    <Text className="text-muted-foreground">Hẹn giao</Text>
-                    <Text className="font-medium">
-                      {formatDateTime({ date: order.promisedAt })}
-                    </Text>
-                  </>
-                )}
-                {order.deliveredAt && (
-                  <>
-                    <Text className="text-muted-foreground">Đã giao lúc</Text>
-                    <Text className="font-medium">
-                      {formatDateTime({ date: order.deliveredAt })}
-                    </Text>
-                  </>
-                )}
+                <Text className="text-sm text-muted-foreground">Hẹn giao</Text>
+                <Text className="text-sm font-medium">
+                  {formatDateTime({ date: order.promisedAt })}
+                </Text>
               </>
-            )}
+            ) : order.deliveredAt || order.delivery?.deliveredAt ? (
+              <>
+                <Text className="text-sm text-muted-foreground">Đã giao lúc</Text>
+                <Text className="text-sm font-medium">
+                  {formatDateTime({ date: order.deliveredAt! || order.delivery?.deliveredAt })}
+                </Text>
+              </>
+            ) : order.delivery?.pickedUpAt ? (
+              <>
+                <Text className="text-sm text-muted-foreground">Đã lấy đơn lúc</Text>
+                <Text className="text-sm font-medium">
+                  {formatDateTime({ date: order.delivery.pickedUpAt })}
+                </Text>
+              </>
+            ) : order.delivery?.assignedAt ? (
+              <>
+                <Text className="text-sm text-muted-foreground">Đã nhận đơn lúc</Text>
+                <Text className="text-sm font-medium">
+                  {formatDateTime({ date: order.delivery.assignedAt })}
+                </Text>
+              </>
+            ) : order.delivery?.createdAt ? (
+              <>
+                <Text className="text-sm text-muted-foreground">Đã đặt lúc</Text>
+                <Text className="text-sm font-medium">
+                  {formatDateTime({ date: order.delivery.createdAt })}
+                </Text>
+              </>
+            ) : null}
           </CardFooter>
         </Card>
 
@@ -359,14 +370,29 @@ export default function OrderDetailScreen() {
               </View>
             </CardHeader>
             <CardContent className="gap-2 px-4">
-              <AvatarOrder className="p-0" type="edit" outline="border-muted" user={delivery} />
+              <AvatarOrder
+                className="p-0 pb-2"
+                type="edit"
+                outline="border-muted"
+                user={delivery}
+              />
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-muted-foreground">Từ</Text>
+                <Text className="text-sm font-medium">
+                  {/*order.restaurant?.address? || */ 'Nhà hàng'}
+                </Text>
+              </View>
               {addressLabel && (
-                <View className="flex-row items-start">
-                  {/*<MapPin size={16} className="mr-2 mt-1 text-muted-foreground" />*/}
-                  <View className="flex-1">
-                    <Text className="mb-1 text-sm font-medium">Địa chỉ giao hàng</Text>
-                    <Text className="text-sm text-muted-foreground">{addressLabel}</Text>
-                  </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-muted-foreground">Đến</Text>
+                  <Text className="text-sm font-medium">{addressLabel}</Text>
+                  {/*<View className="flex-row items-start">*/}
+                  {/*  /!*<MapPin size={16} className="mr-2 mt-1 text-muted-foreground" />*!/*/}
+                  {/*  <View className="flex-1">*/}
+                  {/*    <Text className="mb-1 text-sm font-medium">Địa chỉ giao hàng</Text>*/}
+                  {/*    <Text className="text-sm text-muted-foreground">{addressLabel}</Text>*/}
+                  {/*  </View>*/}
+                  {/*</View>*/}
                 </View>
               )}
               {order.deliveryNotes && (
@@ -411,8 +437,8 @@ export default function OrderDetailScreen() {
               {/*    </View>*/}
               {/*  )}*/}
               {/*</View>*/}
-              <Text className="text-muted-foreground">Liên hệ</Text>
-              <Text className="font-medium">{contactPhone ?? '0869692098'}</Text>
+              <Text className="text-sm text-muted-foreground">Liên hệ</Text>
+              <Text className="text-sm font-medium">{contactPhone ?? '0869692098'}</Text>
             </CardFooter>
           </Card>
         )}
@@ -455,40 +481,42 @@ export default function OrderDetailScreen() {
           </CardHeader>
           <CardContent className="gap-2 px-4">
             <View className="flex-row justify-between">
-              <Text className="text-muted-foreground">Tạm tính</Text>
+              <Text className="text-sm text-muted-foreground">Tạm tính</Text>
               <Text>{formatCurrency({ value: subtotal })}</Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-muted-foreground">Thuế</Text>
+              <Text className="text-sm text-muted-foreground">Thuế</Text>
               <Text>{formatCurrency({ value: taxAmount })}</Text>
             </View>
             {serviceCharge > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-muted-foreground">Phí dịch vụ</Text>
+                <Text className="text-sm text-muted-foreground">Phí dịch vụ</Text>
                 <Text>{formatCurrency({ value: serviceCharge })}</Text>
               </View>
             )}
             {tipAmount > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-muted-foreground">Tip</Text>
+                <Text className="text-sm text-muted-foreground">Tip</Text>
                 <Text>{formatCurrency({ value: tipAmount })}</Text>
               </View>
             )}
             {deliveryFee > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-muted-foreground">Phí giao hàng</Text>
+                <Text className="text-sm text-muted-foreground">Phí giao hàng</Text>
                 <Text>{formatCurrency({ value: deliveryFee })}</Text>
               </View>
             )}
             {discountAmount > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-green-600">Giảm giá</Text>
-                <Text className="text-green-600">-{formatCurrency({ value: discountAmount })}</Text>
+                <Text className="text-sm text-green-600">Giảm giá</Text>
+                <Text className="text-sm text-green-600">
+                  -{formatCurrency({ value: discountAmount })}
+                </Text>
               </View>
             )}
             {paymentMethodLabel && (
               <View className="flex-row justify-between">
-                <Text className="text-muted-foreground">Phương thức</Text>
+                <Text className="text-sm text-muted-foreground">Phương thức</Text>
                 <Text className="font-medium">{paymentMethodLabel}</Text>
               </View>
             )}
@@ -496,7 +524,11 @@ export default function OrderDetailScreen() {
           <CardFooter className="flex-row items-center justify-between border-t border-border p-4">
             {/*<Text className="text-lg font-semibold">Tổng cộng</Text>*/}
             <Badge className="rounded-md" variant={paymentVariant}>
-              <Text className="">{paymentLabel}</Text>
+              <Text className="">
+                {orderStatus !== OrderStatus.completed && paymentMethod === PaymentMethod.cash
+                  ? 'Chưa thanh toán'
+                  : paymentLabel}
+              </Text>
             </Badge>
             {/*<View className="flex-row justify-between">*/}
             {/*  <Text className="text-muted-foreground">Trạng thái thanh toán</Text>*/}
@@ -516,10 +548,7 @@ export default function OrderDetailScreen() {
         <View className="border-t border-border bg-background px-4 pb-8 pt-4">
           <View className="flex-row items-center justify-between gap-3">
             {isDeliveryRole ? (
-              <Button
-                className="w-full"
-                disabled
-              >
+              <Button className="w-full" disabled>
                 <Text>Hoàn thành</Text>
               </Button>
             ) : (
@@ -562,6 +591,7 @@ export default function OrderDetailScreen() {
 
             {canTrack && (
               <Button
+                disabled={deliveryStatus === DeliveryStatus.assigned}
                 className="flex-1"
                 onPress={() => router.push('/(protected)/tracking' as any)}>
                 {/*<Truck size={16} className="mr-2" />*/}

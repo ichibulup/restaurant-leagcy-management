@@ -106,6 +106,7 @@ export const DeliveryFully = {
   actualArrival: true,
   customerNotifiedAt: true,
   staffNotifiedAt: true,
+  createdAt: true,
 }
 
 export const DeliveryShortly = {

@@ -1,4 +1,5 @@
-import { PrismaClient, Prisma } from '@/prisma/generated/client';
+import { randomBytes } from 'crypto';
+import { Prisma } from '@/prisma/generated/client';
 import {
   CreateOrder,
   UpdateOrder,
@@ -26,7 +27,20 @@ import {
   PaymentSummaryQuery,
   OrderRevenueQuery,
 } from '@/schemas/order';
-import { prisma } from '@/lib/prisma';
+import {
+  Order,
+  OrderItem,
+  OrderItemOption,
+  OrderStatusHistory,
+  Payment,
+  PaymentIntent,
+  Refund,
+} from '@/models/order';
+import { Address } from '@/models/customer';
+import { DeliveryZone } from '@/models/delivery';
+import { MenuItem, Option } from '@/models/menu';
+import { Restaurant, User } from '@/models/organization';
+import { Database } from '@/models/database';
 import {
   AddressShortly,
   DeliveryFully,
@@ -43,13 +57,42 @@ import {
 // ORDER SERVICES
 // =========================
 
+const ORDER_CODE_PREFIX = 'GORTH';
+const ORDER_CODE_RANDOM_LENGTH = 8;
+const ORDER_TYPE_SUFFIX: Record<string, string> = {
+  dineIn: 'T',
+  takeaway: 'A',
+  delivery: 'D',
+};
+
+const formatOrderCodeDate = (date: Date) => {
+  const year = date.getFullYear().toString().slice(-2);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}${month}${day}`;
+};
+
+const generateOrderCode = (orderType: string) => {
+  const suffix = ORDER_TYPE_SUFFIX[orderType];
+  if (!suffix) {
+    throw new Error(`Unsupported order type: ${orderType}`);
+  }
+
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const random = Array.from(randomBytes(ORDER_CODE_RANDOM_LENGTH), (byte) => {
+    return alphabet[byte % alphabet.length];
+  }).join('');
+
+  return `${ORDER_CODE_PREFIX}${formatOrderCodeDate(new Date())}${random}${suffix}`;
+};
+
 /**
  * Create a new order
  */
 export const createOrder = async (data: CreateOrder, userId?: string | null) => {
   try {
     // Check if restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
+    const restaurant = await Restaurant.findUnique({
       where: { id: data.restaurantId }
     });
 
@@ -58,7 +101,7 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
     }
 
     // Check if customer exists
-    const customer = await prisma.user.findUnique({
+    const customer = await User.findUnique({
       where: { id: data.customerId }
     });
 
@@ -68,7 +111,7 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
 
     // Check if address exists (if provided)
     if (data.addressId) {
-      const address = await prisma.address.findUnique({
+      const address = await Address.findUnique({
         where: { id: data.addressId }
       });
 
@@ -79,7 +122,7 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
 
     // Check if delivery zone exists (if provided)
     if (data.deliveryZoneId) {
-      const deliveryZone = await prisma.deliveryZone.findUnique({
+      const deliveryZone = await DeliveryZone.findUnique({
         where: { id: data.deliveryZoneId }
       });
 
@@ -89,9 +132,25 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
     }
 
     // Generate unique order code
-    const orderCode = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+    let orderCode = '';
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const candidate = generateOrderCode(data.orderType);
+      const existing = await Order.findUnique({
+        where: { orderCode: candidate },
+        select: { id: true },
+      });
 
-    const order = await prisma.order.create({
+      if (!existing) {
+        orderCode = candidate;
+        break;
+      }
+    }
+
+    if (!orderCode) {
+      throw new Error('Failed to generate unique order code');
+    }
+
+    const order = await Order.create({
       data: {
         orderCode,
         restaurantId: data.restaurantId,
@@ -140,7 +199,7 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
     });
 
     // Create initial status history
-    await prisma.orderStatusHistory.create({
+    await OrderStatusHistory.create({
       data: {
         orderId: order.id,
         status: 'pending',
@@ -160,7 +219,7 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
  */
 export const getOrderById = async (id: string) => {
   try {
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -305,7 +364,7 @@ export const getOrders = async (query: OrderQuery) => {
     }
 
     const [orders, total] = await Promise.all([
-      prisma.order.findMany({
+      Order.findMany({
         where,
         include: {
           restaurant: {
@@ -330,7 +389,7 @@ export const getOrders = async (query: OrderQuery) => {
         skip,
         take: limit,
       }),
-      prisma.order.count({ where }),
+      Order.count({ where }),
     ]);
 
     return {
@@ -351,7 +410,7 @@ export const getOrders = async (query: OrderQuery) => {
  */
 export const updateOrder = async (id: string, data: UpdateOrder, userId?: string | null) => {
   try {
-    const order = await prisma.order.update({
+    const order = await Order.update({
       where: { id },
       data: {
         ...data,
@@ -396,7 +455,7 @@ export const updateOrder = async (id: string, data: UpdateOrder, userId?: string
 export const deleteOrder = async (id: string, userId?: string | null) => {
   try {
     // Check if order has payments
-    const payments = await prisma.payment.count({
+    const payments = await Payment.count({
       where: { orderId: id }
     });
 
@@ -405,7 +464,7 @@ export const deleteOrder = async (id: string, userId?: string | null) => {
     }
 
     // Soft delete by setting deletedAt and deletedById
-    const order = await prisma.order.update({
+    const order = await Order.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -430,7 +489,7 @@ export const deleteOrder = async (id: string, userId?: string | null) => {
 export const createOrderItem = async (data: CreateOrderItem, userId?: string | null) => {
   try {
     // Check if order exists
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: data.orderId }
     });
 
@@ -439,7 +498,7 @@ export const createOrderItem = async (data: CreateOrderItem, userId?: string | n
     }
 
     // Check if menu item exists
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id: data.menuItemId }
     });
 
@@ -447,7 +506,7 @@ export const createOrderItem = async (data: CreateOrderItem, userId?: string | n
       throw new Error('Menu item not found');
     }
 
-    const orderItem = await prisma.orderItem.create({
+    const orderItem = await OrderItem.create({
       data: {
         orderId: data.orderId,
         menuItemId: data.menuItemId,
@@ -481,7 +540,7 @@ export const createOrderItem = async (data: CreateOrderItem, userId?: string | n
  */
 export const getOrderItemById = async (id: string) => {
   try {
-    const orderItem = await prisma.orderItem.findUnique({
+    const orderItem = await OrderItem.findUnique({
       where: { id },
       include: {
         order: true,
@@ -545,7 +604,7 @@ export const getOrderItems = async (query: OrderItemQuery) => {
     }
 
     const [orderItems, total] = await Promise.all([
-      prisma.orderItem.findMany({
+      OrderItem.findMany({
         where,
         include: {
           order: true,
@@ -562,7 +621,7 @@ export const getOrderItems = async (query: OrderItemQuery) => {
         skip,
         take: limit,
       }),
-      prisma.orderItem.count({ where }),
+      OrderItem.count({ where }),
     ]);
 
     return {
@@ -583,7 +642,7 @@ export const getOrderItems = async (query: OrderItemQuery) => {
  */
 export const updateOrderItem = async (id: string, data: UpdateOrderItem, userId?: string | null) => {
   try {
-    const orderItem = await prisma.orderItem.update({
+    const orderItem = await OrderItem.update({
       where: { id },
       data: {
         ...data,
@@ -612,7 +671,7 @@ export const updateOrderItem = async (id: string, data: UpdateOrderItem, userId?
  */
 export const deleteOrderItem = async (id: string, userId?: string | null) => {
   try {
-    const orderItem = await prisma.orderItem.update({
+    const orderItem = await OrderItem.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -637,7 +696,7 @@ export const deleteOrderItem = async (id: string, userId?: string | null) => {
 export const createOrderItemOption = async (data: CreateOrderItemOption) => {
   try {
     // Check if order item exists
-    const orderItem = await prisma.orderItem.findUnique({
+    const orderItem = await OrderItem.findUnique({
       where: { id: data.orderItemId }
     });
 
@@ -646,7 +705,7 @@ export const createOrderItemOption = async (data: CreateOrderItemOption) => {
     }
 
     // Check if option exists
-    const option = await prisma.option.findUnique({
+    const option = await Option.findUnique({
       where: { id: data.optionId }
     });
 
@@ -654,7 +713,7 @@ export const createOrderItemOption = async (data: CreateOrderItemOption) => {
       throw new Error('Option not found');
     }
 
-    const orderItemOption = await prisma.orderItemOption.create({
+    const orderItemOption = await OrderItemOption.create({
       data: {
         orderItemId: data.orderItemId,
         optionId: data.optionId,
@@ -678,7 +737,7 @@ export const createOrderItemOption = async (data: CreateOrderItemOption) => {
  */
 export const updateOrderItemOption = async (id: string, data: UpdateOrderItemOption) => {
   try {
-    const orderItemOption = await prisma.orderItemOption.update({
+    const orderItemOption = await OrderItemOption.update({
       where: { id },
       data: {
         ...data,
@@ -701,7 +760,7 @@ export const updateOrderItemOption = async (id: string, data: UpdateOrderItemOpt
  */
 export const deleteOrderItemOption = async (id: string) => {
   try {
-    await prisma.orderItemOption.delete({
+    await OrderItemOption.delete({
       where: { id },
     });
 
@@ -722,7 +781,7 @@ export const deleteOrderItemOption = async (id: string) => {
 export const createOrderStatusHistory = async (data: CreateOrderStatusHistory) => {
   try {
     // Check if order exists
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: data.orderId }
     });
 
@@ -732,7 +791,7 @@ export const createOrderStatusHistory = async (data: CreateOrderStatusHistory) =
 
     // Check if user exists (if provided)
     if (data.changedByUserId) {
-      const user = await prisma.user.findUnique({
+      const user = await User.findUnique({
         where: { id: data.changedByUserId }
       });
 
@@ -741,7 +800,7 @@ export const createOrderStatusHistory = async (data: CreateOrderStatusHistory) =
       }
     }
 
-    const orderStatusHistory = await prisma.orderStatusHistory.create({
+    const orderStatusHistory = await OrderStatusHistory.create({
       data: {
         orderId: data.orderId,
         status: data.status,
@@ -805,7 +864,7 @@ export const getOrderStatusHistory = async (query: OrderStatusHistoryQuery) => {
     }
 
     const [orderStatusHistory, total] = await Promise.all([
-      prisma.orderStatusHistory.findMany({
+      OrderStatusHistory.findMany({
         where,
         include: {
           order: true,
@@ -817,7 +876,7 @@ export const getOrderStatusHistory = async (query: OrderStatusHistoryQuery) => {
         skip,
         take: limit,
       }),
-      prisma.orderStatusHistory.count({ where }),
+      OrderStatusHistory.count({ where }),
     ]);
 
     return {
@@ -843,7 +902,7 @@ export const getOrderStatusHistory = async (query: OrderStatusHistoryQuery) => {
 export const createPayment = async (data: CreatePayment, userId?: string | null) => {
   try {
     // Check if order exists
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: data.orderId }
     });
 
@@ -853,7 +912,7 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
 
     // Check if processed by user exists (if provided)
     if (data.processedById) {
-      const user = await prisma.user.findUnique({
+      const user = await User.findUnique({
         where: { id: data.processedById }
       });
 
@@ -867,7 +926,7 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
         ? new Date()
         : undefined;
 
-    const payment = await prisma.$transaction(async (tx) => {
+    const payment = await Database.$transaction(async (tx) => {
       const created = await tx.payment.create({
         data: {
           orderId: data.orderId,
@@ -913,7 +972,7 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
  */
 export const getPaymentById = async (id: string) => {
   try {
-    const payment = await prisma.payment.findUnique({
+    const payment = await Payment.findUnique({
       where: { id },
       include: {
         order: true,
@@ -999,7 +1058,7 @@ export const getPayments = async (query: PaymentQuery) => {
     }
 
     const [payments, total] = await Promise.all([
-      prisma.payment.findMany({
+      Payment.findMany({
         where,
         include: {
           order: true,
@@ -1013,7 +1072,7 @@ export const getPayments = async (query: PaymentQuery) => {
         skip,
         take: limit,
       }),
-      prisma.payment.count({ where }),
+      Payment.count({ where }),
     ]);
 
     return {
@@ -1039,7 +1098,7 @@ export const updatePayment = async (id: string, data: UpdatePayment, userId?: st
         ? new Date()
         : data.processedAt;
 
-    const payment = await prisma.$transaction(async (tx) => {
+    const payment = await Database.$transaction(async (tx) => {
       const updated = await tx.payment.update({
         where: { id },
         data: {
@@ -1081,7 +1140,7 @@ export const updatePayment = async (id: string, data: UpdatePayment, userId?: st
 export const deletePayment = async (id: string, userId?: string | null) => {
   try {
     // Check if payment has refunds
-    const refunds = await prisma.refund.count({
+    const refunds = await Refund.count({
       where: { paymentId: id }
     });
 
@@ -1089,7 +1148,7 @@ export const deletePayment = async (id: string, userId?: string | null) => {
       throw new Error('Cannot delete payment with existing refunds');
     }
 
-    const payment = await prisma.payment.update({
+    const payment = await Payment.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1114,7 +1173,7 @@ export const deletePayment = async (id: string, userId?: string | null) => {
 export const createRefund = async (data: CreateRefund, userId?: string | null) => {
   try {
     // Check if payment exists
-    const payment = await prisma.payment.findUnique({
+    const payment = await Payment.findUnique({
       where: { id: data.paymentId }
     });
 
@@ -1127,7 +1186,7 @@ export const createRefund = async (data: CreateRefund, userId?: string | null) =
       throw new Error('Refund amount cannot exceed payment amount');
     }
 
-    const refund = await prisma.refund.create({
+    const refund = await Refund.create({
       data: {
         paymentId: data.paymentId,
         amount: data.amount,
@@ -1153,7 +1212,7 @@ export const createRefund = async (data: CreateRefund, userId?: string | null) =
  */
 export const getRefundById = async (id: string) => {
   try {
-    const refund = await prisma.refund.findUnique({
+    const refund = await Refund.findUnique({
       where: { id },
       include: {
         payment: true,
@@ -1206,7 +1265,7 @@ export const getRefunds = async (query: RefundQuery) => {
     }
 
     const [refunds, total] = await Promise.all([
-      prisma.refund.findMany({
+      Refund.findMany({
         where,
         include: {
           payment: true,
@@ -1217,7 +1276,7 @@ export const getRefunds = async (query: RefundQuery) => {
         skip,
         take: limit,
       }),
-      prisma.refund.count({ where }),
+      Refund.count({ where }),
     ]);
 
     return {
@@ -1238,7 +1297,7 @@ export const getRefunds = async (query: RefundQuery) => {
  */
 export const updateRefund = async (id: string, data: UpdateRefund, userId?: string | null) => {
   try {
-    const refund = await prisma.refund.update({
+    const refund = await Refund.update({
       where: { id },
       data: {
         ...data,
@@ -1261,7 +1320,7 @@ export const updateRefund = async (id: string, data: UpdateRefund, userId?: stri
  */
 export const deleteRefund = async (id: string, userId?: string | null) => {
   try {
-    const refund = await prisma.refund.update({
+    const refund = await Refund.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1286,7 +1345,7 @@ export const deleteRefund = async (id: string, userId?: string | null) => {
 export const createPaymentIntent = async (data: CreatePaymentIntent, userId?: string | null) => {
   try {
     // Check if order exists
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: data.orderId }
     });
 
@@ -1295,7 +1354,7 @@ export const createPaymentIntent = async (data: CreatePaymentIntent, userId?: st
     }
 
     // Check if payment intent already exists for this order
-    const existingPaymentIntent = await prisma.paymentIntent.findUnique({
+    const existingPaymentIntent = await PaymentIntent.findUnique({
       where: { orderId: data.orderId }
     });
 
@@ -1303,7 +1362,7 @@ export const createPaymentIntent = async (data: CreatePaymentIntent, userId?: st
       throw new Error('Payment intent already exists for this order');
     }
 
-    const paymentIntent = await prisma.paymentIntent.create({
+    const paymentIntent = await PaymentIntent.create({
       data: {
         orderId: data.orderId,
         provider: data.provider,
@@ -1330,7 +1389,7 @@ export const createPaymentIntent = async (data: CreatePaymentIntent, userId?: st
  */
 export const getPaymentIntentById = async (id: string) => {
   try {
-    const paymentIntent = await prisma.paymentIntent.findUnique({
+    const paymentIntent = await PaymentIntent.findUnique({
       where: { id },
       include: {
         order: true,
@@ -1388,7 +1447,7 @@ export const getPaymentIntents = async (query: PaymentIntentQuery) => {
     }
 
     const [paymentIntents, total] = await Promise.all([
-      prisma.paymentIntent.findMany({
+      PaymentIntent.findMany({
         where,
         include: {
           order: true,
@@ -1399,7 +1458,7 @@ export const getPaymentIntents = async (query: PaymentIntentQuery) => {
         skip,
         take: limit,
       }),
-      prisma.paymentIntent.count({ where }),
+      PaymentIntent.count({ where }),
     ]);
 
     return {
@@ -1420,7 +1479,7 @@ export const getPaymentIntents = async (query: PaymentIntentQuery) => {
  */
 export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent, userId?: string | null) => {
   try {
-    const paymentIntent = await prisma.paymentIntent.update({
+    const paymentIntent = await PaymentIntent.update({
       where: { id },
       data: {
         ...data,
@@ -1444,7 +1503,7 @@ export const updatePaymentIntent = async (id: string, data: UpdatePaymentIntent,
  */
 export const deletePaymentIntent = async (id: string, userId?: string | null) => {
   try {
-    const paymentIntent = await prisma.paymentIntent.update({
+    const paymentIntent = await PaymentIntent.update({
       where: { id },
       data: {
         deletedAt: new Date(),
@@ -1471,7 +1530,7 @@ export const bulkUpdateOrderStatus = async (data: BulkUpdateOrderStatus) => {
     const { orderIds, status, notes, changedByUserId } = data;
 
     // Validate all orders exist
-    const orders = await prisma.order.findMany({
+    const orders = await Order.findMany({
       where: { id: { in: orderIds } },
       select: { id: true },
     });
@@ -1481,7 +1540,7 @@ export const bulkUpdateOrderStatus = async (data: BulkUpdateOrderStatus) => {
     }
 
     // Update orders
-    await prisma.order.updateMany({
+    await Order.updateMany({
       where: { id: { in: orderIds } },
       data: {
         status,
@@ -1497,7 +1556,7 @@ export const bulkUpdateOrderStatus = async (data: BulkUpdateOrderStatus) => {
       notes,
     }));
 
-    await prisma.orderStatusHistory.createMany({
+    await OrderStatusHistory.createMany({
       data: historyData,
     });
 
@@ -1516,7 +1575,7 @@ export const bulkUpdateOrderItemCookingStatus = async (data: BulkUpdateOrderItem
     const { orderItemIds, cookingStatus, notes } = data;
 
     // Validate all order items exist
-    const orderItems = await prisma.orderItem.findMany({
+    const orderItems = await OrderItem.findMany({
       where: { id: { in: orderItemIds } },
       select: { id: true },
     });
@@ -1526,7 +1585,7 @@ export const bulkUpdateOrderItemCookingStatus = async (data: BulkUpdateOrderItem
     }
 
     // Update order items
-    await prisma.orderItem.updateMany({
+    await OrderItem.updateMany({
       where: { id: { in: orderItemIds } },
       data: {
         cookingStatus,
@@ -1550,7 +1609,7 @@ export const bulkUpdatePaymentStatus = async (data: BulkUpdatePaymentStatus) => 
     const { paymentIds, status, processedById } = data;
 
     // Validate all payments exist
-    const payments = await prisma.payment.findMany({
+    const payments = await Payment.findMany({
       where: { id: { in: paymentIds } },
       select: { id: true },
     });
@@ -1560,7 +1619,7 @@ export const bulkUpdatePaymentStatus = async (data: BulkUpdatePaymentStatus) => 
     }
 
     // Update payments
-    await prisma.payment.updateMany({
+    await Payment.updateMany({
       where: { id: { in: paymentIds } },
       data: {
         status,
@@ -1599,7 +1658,7 @@ export const getOrderStatistics = async (query: OrderStatisticsQuery) => {
       where.restaurantId = restaurantId;
     }
 
-    const orders = await prisma.order.findMany({
+    const orders = await Order.findMany({
       where,
       select: {
         id: true,
@@ -1690,7 +1749,7 @@ export const getPaymentSummary = async (query: PaymentSummaryQuery) => {
       where.method = method;
     }
 
-    const payments = await prisma.payment.findMany({
+    const payments = await Payment.findMany({
       where,
       select: {
         id: true,
@@ -1755,7 +1814,7 @@ export const getOrderRevenue = async (query: OrderRevenueQuery) => {
       where.orderType = orderType;
     }
 
-    const orders = await prisma.order.findMany({
+    const orders = await Order.findMany({
       where,
       select: {
         id: true,
@@ -1807,7 +1866,7 @@ export const getOrderRevenue = async (query: OrderRevenueQuery) => {
  */
 export const checkAddressExists = async (addressId: string): Promise<boolean> => {
   try {
-    const address = await prisma.address.findUnique({
+    const address = await Address.findUnique({
       where: { id: addressId },
       select: { id: true },
     });
@@ -1823,7 +1882,7 @@ export const checkAddressExists = async (addressId: string): Promise<boolean> =>
  */
 export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> => {
   try {
-    const menuItem = await prisma.menuItem.findUnique({
+    const menuItem = await MenuItem.findUnique({
       where: { id: menuItemId },
       select: { id: true },
     });
@@ -1839,7 +1898,7 @@ export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> 
  */
 export const checkOptionExists = async (optionId: string): Promise<boolean> => {
   try {
-    const option = await prisma.option.findUnique({
+    const option = await Option.findUnique({
       where: { id: optionId },
       select: { id: true },
     });
@@ -1855,7 +1914,7 @@ export const checkOptionExists = async (optionId: string): Promise<boolean> => {
  */
 export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
-    const order = await prisma.order.findUnique({
+    const order = await Order.findUnique({
       where: { id: orderId },
       select: { id: true },
     });
@@ -1871,7 +1930,7 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
  */
 export const checkOrderItemExists = async (orderItemId: string): Promise<boolean> => {
   try {
-    const orderItem = await prisma.orderItem.findUnique({
+    const orderItem = await OrderItem.findUnique({
       where: { id: orderItemId },
       select: { id: true },
     });
@@ -1887,7 +1946,7 @@ export const checkOrderItemExists = async (orderItemId: string): Promise<boolean
  */
 export const checkPaymentExists = async (paymentId: string): Promise<boolean> => {
   try {
-    const payment = await prisma.payment.findUnique({
+    const payment = await Payment.findUnique({
       where: { id: paymentId },
       select: { id: true },
     });
@@ -1903,7 +1962,7 @@ export const checkPaymentExists = async (paymentId: string): Promise<boolean> =>
  */
 export const checkPaymentIntentExists = async (paymentIntentId: string): Promise<boolean> => {
   try {
-    const paymentIntent = await prisma.paymentIntent.findUnique({
+    const paymentIntent = await PaymentIntent.findUnique({
       where: { id: paymentIntentId },
       select: { id: true },
     });

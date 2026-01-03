@@ -12,7 +12,14 @@ import type {
   MarkMessagesAsRead,
 } from '@/schemas/feedback';
 import { Prisma } from '@/prisma/generated/client';
-import { prisma } from '@/lib/prisma';
+import {
+  Conversation,
+  Message,
+  Review,
+} from '@/models/feedback';
+import { MenuItem } from '@/models/menu';
+import { Order } from '@/models/order';
+import { Restaurant, User } from '@/models/organization';
 
 // =========================
 // REVIEW SERVICES
@@ -24,7 +31,7 @@ import { prisma } from '@/lib/prisma';
 export const createReview = async (data: CreateReview) => {
   try {
     // Verify customer exists
-    const customer = await prisma.user.findUnique({
+    const customer = await User.findUnique({
       where: { id: data.customerId },
     });
 
@@ -34,7 +41,7 @@ export const createReview = async (data: CreateReview) => {
 
     // Verify restaurant exists if provided
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
       });
 
@@ -45,7 +52,7 @@ export const createReview = async (data: CreateReview) => {
 
     // Verify order exists if provided
     if (data.orderId) {
-      const order = await prisma.order.findUnique({
+      const order = await Order.findUnique({
         where: { id: data.orderId },
       });
 
@@ -56,7 +63,7 @@ export const createReview = async (data: CreateReview) => {
 
     // Verify menu item exists if provided
     if (data.menuItemId) {
-      const menuItem = await prisma.menuItem.findUnique({
+      const menuItem = await MenuItem.findUnique({
         where: { id: data.menuItemId },
       });
 
@@ -65,7 +72,7 @@ export const createReview = async (data: CreateReview) => {
       }
     }
 
-    const review = await prisma.review.create({
+    const review = await Review.create({
       data: {
         customerId: data.customerId,
         restaurantId: data.restaurantId || null,
@@ -120,7 +127,7 @@ export const createReview = async (data: CreateReview) => {
  */
 export const getReviewById = async (id: string) => {
   try {
-    const review = await prisma.review.findUnique({
+    const review = await Review.findUnique({
       where: { id },
       include: {
         customer: {
@@ -221,7 +228,7 @@ export const getReviews = async (query: ReviewQuery) => {
     }
 
     const [reviews, total] = await Promise.all([
-      prisma.review.findMany({
+      Review.findMany({
         where,
         include: {
           customer: {
@@ -256,7 +263,7 @@ export const getReviews = async (query: ReviewQuery) => {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.review.count({ where }),
+      Review.count({ where }),
     ]);
 
     return {
@@ -279,7 +286,7 @@ export const getReviews = async (query: ReviewQuery) => {
  */
 export const updateReview = async (id: string, data: UpdateReview) => {
   try {
-    const existing = await prisma.review.findUnique({
+    const existing = await Review.findUnique({
       where: { id },
     });
 
@@ -287,7 +294,7 @@ export const updateReview = async (id: string, data: UpdateReview) => {
       throw new Error('Review not found');
     }
 
-    const review = await prisma.review.update({
+    const review = await Review.update({
       where: { id },
       data: {
         title: data.title,
@@ -340,7 +347,7 @@ export const updateReview = async (id: string, data: UpdateReview) => {
  */
 export const deleteReview = async (id: string) => {
   try {
-    const existing = await prisma.review.findUnique({
+    const existing = await Review.findUnique({
       where: { id },
     });
 
@@ -348,7 +355,7 @@ export const deleteReview = async (id: string) => {
       throw new Error('Review not found');
     }
 
-    await prisma.review.delete({
+    await Review.delete({
       where: { id },
     });
 
@@ -364,7 +371,7 @@ export const deleteReview = async (id: string) => {
  */
 export const respondToReview = async (id: string, data: ReviewResponse) => {
   try {
-    const existing = await prisma.review.findUnique({
+    const existing = await Review.findUnique({
       where: { id },
     });
 
@@ -372,7 +379,7 @@ export const respondToReview = async (id: string, data: ReviewResponse) => {
       throw new Error('Review not found');
     }
 
-    const review = await prisma.review.update({
+    const review = await Review.update({
       where: { id },
       data: {
         response: data.response,
@@ -409,7 +416,7 @@ export const respondToReview = async (id: string, data: ReviewResponse) => {
  */
 export const getReviewStats = async (restaurantId: string) => {
   try {
-    const reviews = await prisma.review.findMany({
+    const reviews = await Review.findMany({
       where: {
         restaurantId,
         status: 'active',
@@ -454,7 +461,7 @@ export const createConversation = async (data: CreateConversation) => {
   try {
     // Verify customer exists if provided
     if (data.customerId) {
-      const customer = await prisma.user.findUnique({
+      const customer = await User.findUnique({
         where: { id: data.customerId },
       });
 
@@ -465,7 +472,7 @@ export const createConversation = async (data: CreateConversation) => {
 
     // Verify restaurant exists if provided
     if (data.restaurantId) {
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await Restaurant.findUnique({
         where: { id: data.restaurantId },
       });
 
@@ -476,7 +483,7 @@ export const createConversation = async (data: CreateConversation) => {
 
     // Verify staff exists if provided
     if (data.staffId) {
-      const staff = await prisma.user.findUnique({
+      const staff = await User.findUnique({
         where: { id: data.staffId },
       });
 
@@ -485,7 +492,7 @@ export const createConversation = async (data: CreateConversation) => {
       }
     }
 
-    const conversation = await prisma.conversation.create({
+    const conversation = await Conversation.create({
       data: {
         type: data.type,
         customerId: data.customerId || null,
@@ -538,7 +545,7 @@ export const createConversation = async (data: CreateConversation) => {
  */
 export const getConversationById = async (id: string) => {
   try {
-    const conversation = await prisma.conversation.findUnique({
+    const conversation = await Conversation.findUnique({
       where: { id },
       include: {
         customer: {
@@ -636,7 +643,7 @@ export const getConversations = async (query: ConversationQuery) => {
     }
 
     const [conversations, total] = await Promise.all([
-      prisma.conversation.findMany({
+      Conversation.findMany({
         where,
         include: {
           customer: {
@@ -672,7 +679,7 @@ export const getConversations = async (query: ConversationQuery) => {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.conversation.count({ where }),
+      Conversation.count({ where }),
     ]);
 
     return {
@@ -695,7 +702,7 @@ export const getConversations = async (query: ConversationQuery) => {
  */
 export const updateConversation = async (id: string, data: UpdateConversation) => {
   try {
-    const existing = await prisma.conversation.findUnique({
+    const existing = await Conversation.findUnique({
       where: { id },
     });
 
@@ -705,7 +712,7 @@ export const updateConversation = async (id: string, data: UpdateConversation) =
 
     // Verify staff exists if provided
     if (data.staffId) {
-      const staff = await prisma.user.findUnique({
+      const staff = await User.findUnique({
         where: { id: data.staffId },
       });
 
@@ -714,7 +721,7 @@ export const updateConversation = async (id: string, data: UpdateConversation) =
       }
     }
 
-    const conversation = await prisma.conversation.update({
+    const conversation = await Conversation.update({
       where: { id },
       data: {
         title: data.title,
@@ -761,7 +768,7 @@ export const updateConversation = async (id: string, data: UpdateConversation) =
  */
 export const deleteConversation = async (id: string) => {
   try {
-    const existing = await prisma.conversation.findUnique({
+    const existing = await Conversation.findUnique({
       where: { id },
     });
 
@@ -769,7 +776,7 @@ export const deleteConversation = async (id: string) => {
       throw new Error('Conversation not found');
     }
 
-    await prisma.conversation.delete({
+    await Conversation.delete({
       where: { id },
     });
 
@@ -790,7 +797,7 @@ export const deleteConversation = async (id: string) => {
 export const createMessage = async (data: CreateMessage) => {
   try {
     // Verify conversation exists
-    const conversation = await prisma.conversation.findUnique({
+    const conversation = await Conversation.findUnique({
       where: { id: data.conversationId },
     });
 
@@ -799,7 +806,7 @@ export const createMessage = async (data: CreateMessage) => {
     }
 
     // Verify sender exists
-    const sender = await prisma.user.findUnique({
+    const sender = await User.findUnique({
       where: { id: data.senderId },
     });
 
@@ -807,7 +814,7 @@ export const createMessage = async (data: CreateMessage) => {
       throw new Error('Sender not found');
     }
 
-    const message = await prisma.message.create({
+    const message = await Message.create({
       data: {
         conversationId: data.conversationId,
         senderId: data.senderId,
@@ -830,7 +837,7 @@ export const createMessage = async (data: CreateMessage) => {
     });
 
     // Update conversation's lastMessageAt
-    await prisma.conversation.update({
+    await Conversation.update({
       where: { id: data.conversationId },
       data: { lastMessageAt: new Date() },
     });
@@ -847,7 +854,7 @@ export const createMessage = async (data: CreateMessage) => {
  */
 export const getMessageById = async (id: string) => {
   try {
-    const message = await prisma.message.findUnique({
+    const message = await Message.findUnique({
       where: { id },
       include: {
         sender: {
@@ -917,7 +924,7 @@ export const getMessages = async (query: MessageQuery) => {
     }
 
     const [messages, total] = await Promise.all([
-      prisma.message.findMany({
+      Message.findMany({
         where,
         include: {
           sender: {
@@ -934,7 +941,7 @@ export const getMessages = async (query: MessageQuery) => {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.message.count({ where }),
+      Message.count({ where }),
     ]);
 
     return {
@@ -957,7 +964,7 @@ export const getMessages = async (query: MessageQuery) => {
  */
 export const updateMessage = async (id: string, data: UpdateMessage) => {
   try {
-    const existing = await prisma.message.findUnique({
+    const existing = await Message.findUnique({
       where: { id },
     });
 
@@ -965,7 +972,7 @@ export const updateMessage = async (id: string, data: UpdateMessage) => {
       throw new Error('Message not found');
     }
 
-    const message = await prisma.message.update({
+    const message = await Message.update({
       where: { id },
       data: {
         content: data.content,
@@ -997,7 +1004,7 @@ export const updateMessage = async (id: string, data: UpdateMessage) => {
  */
 export const deleteMessage = async (id: string) => {
   try {
-    const existing = await prisma.message.findUnique({
+    const existing = await Message.findUnique({
       where: { id },
     });
 
@@ -1005,7 +1012,7 @@ export const deleteMessage = async (id: string) => {
       throw new Error('Message not found');
     }
 
-    await prisma.message.delete({
+    await Message.delete({
       where: { id },
     });
 
@@ -1030,7 +1037,7 @@ export const markMessagesAsRead = async (data: MarkMessagesAsRead) => {
       where.id = { in: data.messageIds };
     }
 
-    const result = await prisma.message.updateMany({
+    const result = await Message.updateMany({
       where,
       data: {
         isRead: true,
@@ -1049,7 +1056,7 @@ export const markMessagesAsRead = async (data: MarkMessagesAsRead) => {
  */
 export const getUnreadCount = async (conversationId: string, userId: string) => {
   try {
-    const count = await prisma.message.count({
+    const count = await Message.count({
       where: {
         conversationId,
         senderId: { not: userId },
@@ -1070,7 +1077,7 @@ export const getUnreadCount = async (conversationId: string, userId: string) => 
 
 export const checkOrderExists = async (orderId: string): Promise<boolean> => {
   try {
-    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    const order = await Order.findUnique({ where: { id: orderId } });
     return !!order;
   } catch (error) {
     console.error('[checkOrderExists] Error:', error);
@@ -1080,7 +1087,7 @@ export const checkOrderExists = async (orderId: string): Promise<boolean> => {
 
 export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> => {
   try {
-    const menuItem = await prisma.menuItem.findUnique({ where: { id: menuItemId } });
+    const menuItem = await MenuItem.findUnique({ where: { id: menuItemId } });
     return !!menuItem;
   } catch (error) {
     console.error('[checkMenuItemExists] Error:', error);
@@ -1090,7 +1097,7 @@ export const checkMenuItemExists = async (menuItemId: string): Promise<boolean> 
 
 export const checkConversationExists = async (conversationId: string): Promise<boolean> => {
   try {
-    const conversation = await prisma.conversation.findUnique({ where: { id: conversationId } });
+    const conversation = await Conversation.findUnique({ where: { id: conversationId } });
     return !!conversation;
   } catch (error) {
     console.error('[checkConversationExists] Error:', error);

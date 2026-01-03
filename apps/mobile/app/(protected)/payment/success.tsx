@@ -31,7 +31,7 @@ import {
   isCheckedInReservation,
   unwrapApiData,
 } from '@/lib/utils/formatters';
-import { normalizeOrderType } from '@/lib/utils/renderers';
+import { getPaymentMethodLabel, normalizeOrderType } from '@/lib/utils/renderers';
 
 type ReservationRecord = Partial<Reservation> & {
   restaurant?: { id?: string | null } | null;
@@ -85,6 +85,22 @@ export default function PaymentSuccessScreen() {
     ? params.discountCode[0]
     : params.discountCode;
   const discountCode = typeof discountCodeParam === 'string' ? discountCodeParam : '';
+
+  const currencyParam = Array.isArray(params.currency) ? params.currency[0] : params.currency;
+  const currency = typeof currencyParam === 'string' && currencyParam ? currencyParam : 'VND';
+
+  const parseNumberParam = (value: unknown) => {
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (typeof raw !== 'string' || raw.trim() === '') return null;
+    const numeric = Number(raw);
+    return Number.isFinite(numeric) ? numeric : null;
+  };
+
+  const subtotalOverride = parseNumberParam(params.subtotal);
+  const taxOverride = parseNumberParam(params.tax);
+  const deliveryFeeOverride = parseNumberParam(params.deliveryFee);
+  const discountOverride = parseNumberParam(params.discount);
+  const totalOverride = parseNumberParam(params.total);
 
   const { cartId, items: cartItems, isLoading: cartLoading, removeItem } = useCart(userId);
   const { data: cartData } = useGetCartByIdQuery(cartId ?? '', { skip: !cartId });
@@ -151,20 +167,26 @@ export default function PaymentSuccessScreen() {
     );
   }, [selectedItems]);
 
-  const baseSubtotal = cartSubtotal;
   const taxRate = 0.08;
-  const tax = baseSubtotal * taxRate;
-  const deliveryFee = orderType === OrderType.delivery && selectedItems.length > 0 ? 25000 : 0;
-  const discount = selectedItems.length > 0 && discountCode ? baseSubtotal * 0.1 : 0;
-  const total = baseSubtotal + tax + deliveryFee - discount;
+  const resolvedSubtotal = subtotalOverride ?? cartSubtotal;
+  const resolvedTax = taxOverride ?? resolvedSubtotal * taxRate;
+  const resolvedDeliveryFee =
+    deliveryFeeOverride ??
+    (orderType === OrderType.delivery && selectedItems.length > 0 ? 25000 : 0);
+  const resolvedDiscount =
+    discountOverride ?? (selectedItems.length > 0 && discountCode ? resolvedSubtotal * 0.1 : 0);
+  const resolvedTotal =
+    totalOverride ?? resolvedSubtotal + resolvedTax + resolvedDeliveryFee - resolvedDiscount;
+
   useEffect(() => {
     if (createdOnce.current) return;
     if (selectedItems.length === 0) return;
-    totalSnapshot.current = total;
-  }, [selectedItems.length, total]);
+    totalSnapshot.current = resolvedTotal;
+  }, [resolvedTotal, selectedItems.length]);
   const displayTotal = order
-    ? coerceNumber(order.finalAmount ?? order.totalAmount ?? totalSnapshot.current ?? total)
-    : totalSnapshot.current ?? total;
+    ? coerceNumber(order.finalAmount ?? order.totalAmount ?? totalSnapshot.current ?? resolvedTotal)
+    : totalSnapshot.current ?? resolvedTotal;
+  const paymentMethodLabel = getPaymentMethodLabel(resolvedPaymentMethod, 'PAY');
 
   useEffect(() => {
     if (createdOnce.current) return;
@@ -201,11 +223,11 @@ export default function PaymentSuccessScreen() {
           orderType,
           notes: notes || undefined,
           deliveryNotes: orderType === OrderType.delivery ? notes || undefined : undefined,
-          taxAmount: tax,
-          deliveryFee,
-          discountAmount: discount,
-          totalAmount: total,
-          finalAmount: total,
+          taxAmount: resolvedTax,
+          deliveryFee: resolvedDeliveryFee,
+          discountAmount: resolvedDiscount,
+          totalAmount: resolvedTotal,
+          finalAmount: resolvedTotal,
           serviceCharge: 0,
           tipAmount: 0,
         };
@@ -234,8 +256,8 @@ export default function PaymentSuccessScreen() {
 
         await createPayment({
           orderId: createdOrder.id,
-          amount: total,
-          currency: 'VND',
+          amount: resolvedTotal,
+          currency,
           method: resolvedPaymentMethod,
           status: PaymentStatus.completed,
           restaurantId: resolvedRestaurantId,
@@ -245,7 +267,7 @@ export default function PaymentSuccessScreen() {
           await createDelivery({
             orderId: createdOrder.id,
             restaurantId: resolvedRestaurantId,
-            deliveryFee,
+            deliveryFee: resolvedDeliveryFee,
             notes: notes || undefined,
           }).unwrap();
         }
@@ -268,19 +290,20 @@ export default function PaymentSuccessScreen() {
     void submitOrder();
   }, [
     addressId,
+    currency,
     createDelivery,
     createOrder,
     createOrderItem,
     createPayment,
-    deliveryFee,
-    discount,
+    resolvedDeliveryFee,
+    resolvedDiscount,
     notes,
     orderType,
     removeItem,
     resolvedRestaurantId,
     selectedItems,
-    tax,
-    total,
+    resolvedTax,
+    resolvedTotal,
     userId,
   ]);
 
@@ -328,13 +351,13 @@ export default function PaymentSuccessScreen() {
           <CardContent className="space-y-2">
             <View className="flex-row justify-between">
               <Text className="text-muted-foreground">Tổng cộng</Text>
-              <Text className="font-semibold">{formatCurrency({ value: displayTotal })}</Text>
+              <Text className="font-semibold">
+                {formatCurrency({ value: displayTotal, currency })}
+              </Text>
             </View>
             <View className="flex-row justify-between">
               <Text className="text-muted-foreground">Phương thức</Text>
-              <Text className="font-semibold">
-                {resolvedPaymentMethod === PaymentMethod.cash ? 'COD' : 'PAY'}
-              </Text>
+              <Text className="font-semibold">{paymentMethodLabel}</Text>
             </View>
             {orderType === OrderType.delivery && (addressLabel || addressId) ? (
               <View className="flex-row justify-between">

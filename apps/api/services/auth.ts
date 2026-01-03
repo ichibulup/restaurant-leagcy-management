@@ -7,8 +7,6 @@ import {
   AuthProvider
 } from "@/prisma/generated/client";
 import { httpError } from "@/middlewares/error";
-import { prisma } from "@/lib/prisma";
-
 // const prisma = new PrismaClient();
 // const supabase = createClient()
 

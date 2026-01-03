@@ -26,7 +26,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleLocalizations": ["vi"]
+        "CFBundleLocalizations": [
+          "vi"
+        ]
       }
     },
     "android": {
@@ -75,10 +77,10 @@
       ],
       [
         "@stripe/stripe-react-native",
-        {
-
-        }
-      ]
+        {}
+      ],
+      "@react-native-google-signin/google-signin",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true

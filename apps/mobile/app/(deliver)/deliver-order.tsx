@@ -1,73 +1,120 @@
 import React, { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { HeaderDrawer } from '@/components/layout/header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { Map, MapPin, Package, RefreshCcw, Store } from 'lucide-react-native';
-import { useGetDeliveriesQuery, useGetDeliveryStaffQuery, useUpdateDeliveryMutation } from '@/state/api';
+import { Map, Package, RefreshCcw, Truck } from 'lucide-react-native';
+import {
+  useGetDeliveriesQuery,
+  useGetDeliveryStaffQuery,
+  useUpdateDeliveryMutation,
+} from '@/state/api';
 import { useUser } from '@/hooks/use-user';
-import {
-  Address,
-  Delivery,
-  DeliveryStatus,
-  Order,
-} from '@/constants/interfaces';
-import {
-  coerceNumber,
-  formatAddress,
-  formatCurrency,
-  getOrderCode,
-  getOrderId,
-} from '@/lib/utils/formatters';
+import { Address, Delivery, DeliveryStatus, Order } from '@/constants/interfaces';
+import { getArrayData } from '@/lib/utils/formatters';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import {
-  getDeliveryStatusLabelStaff,
-  getDeliveryStatusVariant,
+  getDeliveryStatusPriority,
   normalizeDeliveryStatus,
 } from '@/lib/utils/renderers';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/tabs';
+import { DeliveryOrderCard } from '@/components/element/order';
 
 type DeliveryRecord = Partial<Delivery> & {
   order?: Partial<Order> & { address?: Address | null } | null;
   restaurant?: { name?: string | null; address?: string | null } | null;
 };
 
+type DeliveryTab = 'waiting' | 'delivering' | 'completed';
+
+const ACTIVE_STATUSES = [
+  DeliveryStatus.accepted,
+  DeliveryStatus.pickedUp,
+  DeliveryStatus.inTransit,
+];
+
+const COMPLETED_STATUSES = [
+  DeliveryStatus.delivered,
+  DeliveryStatus.failed,
+  DeliveryStatus.cancelled,
+];
+
 export default function DeliverOrder() {
+  const router = useRouter();
   const { user } = useUser();
   const userId = user?.id;
-  const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<DeliveryTab>('waiting');
   const alertDialog = useAlertDialog();
 
   const { data: staffData } = useGetDeliveryStaffQuery(userId ? { userId } : undefined, {
     skip: !userId,
   });
-  const { data: deliveriesData, isLoading, error, refetch } = useGetDeliveriesQuery(
-    { status: DeliveryStatus.assigned },
-    { skip: !userId }
-  );
-  const [updateDelivery, { isLoading: updating }] = useUpdateDeliveryMutation();
-
   const staffList = useMemo(() => {
     const payload = staffData as { data?: any[] } | null;
     return Array.isArray(payload?.data) ? payload?.data : [];
   }, [staffData]);
   const staffId = staffList[0]?.id ?? null;
 
-  const deliveries = useMemo<DeliveryRecord[]>(() => {
-    const payload = deliveriesData as { data?: DeliveryRecord[] } | null;
-    const list = Array.isArray(payload?.data) ? payload?.data : [];
-    return list.filter((delivery) => !delivery.deliveryStaffId || delivery.deliveryStaffId === staffId);
-  }, [deliveriesData, staffId]);
+  const {
+    data: availableData,
+    isLoading: loadingAvailable,
+    isFetching: fetchingAvailable,
+    error: availableError,
+    refetch: refetchAvailable,
+  } = useGetDeliveriesQuery(
+    { status: DeliveryStatus.assigned },
+    { skip: !userId }
+  );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  };
+  const {
+    data: staffDeliveriesData,
+    isLoading: loadingStaff,
+    isFetching: fetchingStaff,
+    error: staffError,
+    refetch: refetchStaff,
+  } = useGetDeliveriesQuery(
+    staffId ? { deliveryStaffId: staffId } : undefined,
+    { skip: !staffId }
+  );
+
+  const [updateDelivery, { isLoading: updating }] = useUpdateDeliveryMutation();
+
+  const availableDeliveries = useMemo(() => {
+    const list = getArrayData<DeliveryRecord>(availableData);
+    return list.filter((delivery) => {
+      const status = normalizeDeliveryStatus(delivery.status);
+      if (status !== DeliveryStatus.assigned) return false;
+      if (!delivery.deliveryStaffId) return true;
+      return delivery.deliveryStaffId === staffId;
+    });
+  }, [availableData, staffId]);
+
+  const staffDeliveries = useMemo(
+    () => getArrayData<DeliveryRecord>(staffDeliveriesData),
+    [staffDeliveriesData]
+  );
+
+  const deliveringDeliveries = useMemo(() => {
+    return staffDeliveries
+      .filter((delivery) => {
+        const status = normalizeDeliveryStatus(delivery.status);
+        return status ? ACTIVE_STATUSES.includes(status) : false;
+      })
+      .sort((a, b) => {
+        const aStatus = normalizeDeliveryStatus(a.status) ?? DeliveryStatus.assigned;
+        const bStatus = normalizeDeliveryStatus(b.status) ?? DeliveryStatus.assigned;
+        return getDeliveryStatusPriority(aStatus) - getDeliveryStatusPriority(bStatus);
+      });
+  }, [staffDeliveries]);
+
+  const completedDeliveries = useMemo(() => {
+    return staffDeliveries.filter((delivery) => {
+      const status = normalizeDeliveryStatus(delivery.status);
+      return status ? COMPLETED_STATUSES.includes(status) : false;
+    });
+  }, [staffDeliveries]);
 
   const handleAccept = async (deliveryId: string) => {
     if (!staffId) {
@@ -88,7 +135,8 @@ export default function DeliverOrder() {
         title: 'Thành công',
         description: 'Bạn đã nhận đơn hàng.',
       });
-      await refetch();
+      await refetchAvailable();
+      await refetchStaff();
     } catch (err: any) {
       alertDialog.showAlert({
         title: 'Lỗi',
@@ -97,6 +145,18 @@ export default function DeliverOrder() {
     }
   };
 
+  const renderError = (message: string, onRetry?: () => void) => (
+    <View className="flex-1 items-center justify-center gap-3 p-6">
+      <Text className="text-center text-muted-foreground">{message}</Text>
+      {onRetry ? (
+        <Button onPress={onRetry}>
+          <RefreshCcw size={16} className="mr-2" />
+          <Text>Thử lại</Text>
+        </Button>
+      ) : null}
+    </View>
+  );
+
   return (
     <>
       <AlertDialogModal
@@ -104,92 +164,195 @@ export default function DeliverOrder() {
         setIsOpen={alertDialog.setIsOpen}
         alert={alertDialog.alert}
       />
-      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Nhận đơn giao" />
-      <SafeAreaView className="flex-1 bg-background">
-        {isLoading ? (
-          <Indicator text="Đang tải đơn giao..." />
-        ) : error ? (
-          <View className="flex-1 items-center justify-center gap-3 p-6">
-            <Text className="text-center text-muted-foreground">
-              Không thể tải danh sách đơn giao.
-            </Text>
-            <Button onPress={() => refetch()}>
-              <RefreshCcw size={16} className="mr-2" />
-              <Text>Thử lại</Text>
-            </Button>
+      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Đơn hàng" />
+      <View className="flex-1 bg-background">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as DeliveryTab)}
+          className="flex-1 gap-0"
+        >
+          <View className="border-b border-border bg-background p-4">
+            <TabsList className="flex-row gap-2">
+              <TabsTrigger value="waiting" className="h-full flex-1 items-center justify-center">
+                <Text numberOfLines={1} className="text-center text-sm font-medium">
+                  Nhận đơn
+                </Text>
+              </TabsTrigger>
+              <TabsTrigger value="delivering" className="h-full flex-1 items-center justify-center">
+                <Text numberOfLines={1} className="text-center text-sm font-medium">
+                  Đang giao
+                </Text>
+              </TabsTrigger>
+              <TabsTrigger value="completed" className="h-full flex-1 items-center justify-center">
+                <Text numberOfLines={1} className="text-center text-sm font-medium">
+                  Hoàn thành
+                </Text>
+              </TabsTrigger>
+            </TabsList>
           </View>
-        ) : (
-          <ScrollView
-            className="flex-1"
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          >
-            <View className="p-4">
-              {deliveries.length === 0 ? (
-                <Blank
-                  icon={Package}
-                  title="Chưa có đơn cần nhận"
-                  description="Các đơn mới sẽ hiển thị tại đây."
-                  className="py-12"
-                />
-              ) : (
-                deliveries.map((delivery, index) => {
-                  const status = normalizeDeliveryStatus(delivery.status) ?? DeliveryStatus.assigned;
-                  const order = delivery.order ?? null;
-                  const orderCode = getOrderCode(order ?? {}) || getOrderId(order ?? {}) || delivery.orderId;
-                  const address = formatAddress(order?.address ?? null);
-                  const fee = formatCurrency({ value: coerceNumber(delivery.deliveryFee) });
 
-                  return (
-                    <Card key={delivery.id ?? `${orderCode}-${index}`} className="mb-4">
-                      <CardHeader>
-                        <View className="flex-row items-center justify-between">
-                          <CardTitle>Đơn #{orderCode}</CardTitle>
-                          <Badge variant={getDeliveryStatusVariant(status)}>
-                          <Text className="text-xs">{getDeliveryStatusLabelStaff(status)}</Text>
-                          </Badge>
-                        </View>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <View className="flex-row items-start">
-                          <Store size={16} className="mr-2 mt-0.5 text-muted-foreground" />
-                          <View className="flex-1">
-                            <Text className="text-sm font-medium">
-                              {delivery.restaurant?.name || 'Nhà hàng'}
-                            </Text>
-                            <Text className="text-xs text-muted-foreground">
-                              {delivery.restaurant?.address || 'Chưa có địa chỉ'}
-                            </Text>
-                          </View>
-                        </View>
-                        <View className="flex-row items-start">
-                          <MapPin size={16} className="mr-2 mt-0.5 text-muted-foreground" />
-                          <View className="flex-1">
-                            <Text className="text-sm font-medium">Giao đến</Text>
-                            <Text className="text-xs text-muted-foreground">
-                              {address || 'Chưa có địa chỉ giao hàng'}
-                            </Text>
-                          </View>
-                        </View>
-                        <Separator />
-                        <View className="flex-row items-center justify-between">
-                          <Text className="text-sm text-muted-foreground">Phí giao hàng</Text>
-                          <Text className="font-semibold text-primary">{fee}</Text>
-                        </View>
-                        <Button
-                          onPress={() => delivery.id && handleAccept(delivery.id)}
-                          disabled={updating || !delivery.id}
-                        >
-                          <Text>Nhận đơn</Text>
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })
-              )}
-            </View>
-          </ScrollView>
-        )}
-      </SafeAreaView>
+          <TabsContent value="waiting" className="flex-1">
+            {loadingAvailable ? (
+              <Indicator text="Đang tải đơn giao..." />
+            ) : availableError ? (
+              renderError('Không thể tải danh sách đơn giao.', () => refetchAvailable())
+            ) : (
+              <ScrollView
+                className="flex-1"
+                refreshControl={
+                  <RefreshControl
+                    refreshing={fetchingAvailable}
+                    onRefresh={() => {
+                      if (userId) {
+                        refetchAvailable();
+                      }
+                    }}
+                  />
+                }
+              >
+                <View className="p-4">
+                  {availableDeliveries.length === 0 ? (
+                    <Blank
+                      icon={Package}
+                      title="Chưa có đơn cần nhận"
+                      description="Các đơn mới sẽ hiển thị tại đây."
+                      className="py-12"
+                    />
+                  ) : (
+                    availableDeliveries.map((delivery, index) => {
+                      const actionDisabled = updating || !delivery.id;
+                      return (
+                        <React.Fragment key={delivery.id ?? `waiting-${index}`}>
+                          <DeliveryOrderCard
+                            delivery={delivery}
+                            status={normalizeDeliveryStatus(delivery.status)}
+                            actionLabel="Nhận đơn"
+                            onAction={() => {
+                              if (!delivery.id) return;
+                              handleAccept(delivery.id);
+                            }}
+                            actionDisabled={actionDisabled}
+                          />
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </View>
+              </ScrollView>
+            )}
+          </TabsContent>
+
+          <TabsContent value="delivering" className="flex-1">
+            {!staffId ? (
+              <Blank
+                icon={Truck}
+                title="Chưa có thông tin tài xế"
+                description="Vui lòng đăng nhập lại để đồng bộ tài khoản giao hàng."
+                className="py-12"
+              />
+            ) : loadingStaff ? (
+              <Indicator text="Đang tải đơn giao..." />
+            ) : staffError ? (
+              renderError('Không thể tải danh sách đơn giao.', () => refetchStaff())
+            ) : (
+              <ScrollView
+                className="flex-1"
+                refreshControl={
+                  <RefreshControl
+                    refreshing={fetchingStaff}
+                    onRefresh={() => refetchStaff()}
+                  />
+                }
+              >
+                <View className="p-4">
+                  {deliveringDeliveries.length === 0 ? (
+                    <Blank
+                      icon={Truck}
+                      title="Chưa có đơn đang giao"
+                      description="Nhận đơn mới để bắt đầu giao hàng."
+                      className="py-12"
+                    />
+                  ) : (
+                    deliveringDeliveries.map((delivery, index) => {
+                      const orderId = delivery.order?.id ?? delivery.orderId ?? null;
+                      return (
+                        <React.Fragment key={delivery.id ?? `delivering-${index}`}>
+                          <DeliveryOrderCard
+                            delivery={delivery}
+                            status={normalizeDeliveryStatus(delivery.status)}
+                            onPress={
+                              orderId
+                                ? () => {
+                                    router.push(`/(protected)/order/${orderId}` as any);
+                                  }
+                                : undefined
+                            }
+                          />
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </View>
+              </ScrollView>
+            )}
+          </TabsContent>
+
+          <TabsContent value="completed" className="flex-1">
+            {!staffId ? (
+              <Blank
+                icon={Package}
+                title="Chưa có thông tin tài xế"
+                description="Vui lòng đăng nhập lại để đồng bộ tài khoản giao hàng."
+                className="py-12"
+              />
+            ) : loadingStaff ? (
+              <Indicator text="Đang tải đơn giao..." />
+            ) : staffError ? (
+              renderError('Không thể tải danh sách đơn giao.', () => refetchStaff())
+            ) : (
+              <ScrollView
+                className="flex-1"
+                refreshControl={
+                  <RefreshControl
+                    refreshing={fetchingStaff}
+                    onRefresh={() => refetchStaff()}
+                  />
+                }
+              >
+                <View className="p-4">
+                  {completedDeliveries.length === 0 ? (
+                    <Blank
+                      icon={Package}
+                      title="Chưa có đơn hoàn thành"
+                      description="Các đơn đã giao sẽ hiển thị tại đây."
+                      className="py-12"
+                    />
+                  ) : (
+                    completedDeliveries.map((delivery, index) => {
+                      const orderId = delivery.order?.id ?? delivery.orderId ?? null;
+                      return (
+                        <React.Fragment key={delivery.id ?? `completed-${index}`}>
+                          <DeliveryOrderCard
+                            delivery={delivery}
+                            status={normalizeDeliveryStatus(delivery.status)}
+                            onPress={
+                              orderId
+                                ? () => {
+                                    router.push(`/(protected)/order/${orderId}` as any);
+                                  }
+                                : undefined
+                            }
+                          />
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </View>
+              </ScrollView>
+            )}
+          </TabsContent>
+        </Tabs>
+      </View>
     </>
   );
 }
