@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { Pressable, ScrollView, View } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,15 +15,25 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  type Option,
 } from '@/components/ui/select';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   useCreateReservationMutation,
   useGetAllRestaurantsQuery,
+  useGetMyReservationsQuery,
   useUpdateReservationMutation,
 } from '@/state/api';
 import {
@@ -32,9 +42,9 @@ import {
   UpdateReservationSchema,
   UpdateTableSchema,
 } from '@/schemas/restaurant';
-import type { Reservation, Table } from '@/constants/interfaces';
-import { Calendar } from 'lucide-react-native';
+import  { OrderType, Reservation, Table } from '@/constants/interfaces';
 import { getArrayData, getRecordValue } from '@/lib/utils/formatters';
+import { useUser } from '@/hooks/use-user';
 
 export interface ReservationFormProps {
   mode?: 'create' | 'update';
@@ -44,6 +54,8 @@ export interface ReservationFormProps {
   onCancel?: () => void;
   submitText?: string;
   isLoading?: boolean;
+  minHoursAhead?: number;
+  maxDaysAhead?: number;
 }
 
 export interface TableFormProps {
@@ -56,11 +68,12 @@ export interface TableFormProps {
   isLoading?: boolean;
 }
 
-const timeSlots = [
-  '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-  '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-  '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30',
-  '20:00', '20:30', '21:00', '21:30',
+const TABLE_STATUS_OPTIONS: Option[] = [
+  { value: 'available', label: 'Có sẵn' },
+  { value: 'occupied', label: 'Đang sử dụng' },
+  { value: 'reserved', label: 'Đã đặt' },
+  { value: 'maintenance', label: 'Bảo trì' },
+  { value: 'outOfOrder', label: 'Hỏng' },
 ];
 
 const formatTimeFromDate = (value?: Date | string | null) => {
@@ -72,6 +85,12 @@ const formatTimeFromDate = (value?: Date | string | null) => {
   return `${hours}:${minutes}`;
 };
 
+const clampDateTime = (value: Date, min: Date, max: Date) => {
+  if (value < min) return min;
+  if (value > max) return max;
+  return value;
+};
+
 export function ReservationForm({
   mode = 'create',
   restaurantId: propRestaurantId,
@@ -80,13 +99,25 @@ export function ReservationForm({
   onCancel,
   submitText,
   isLoading = false,
+  minHoursAhead = 0,
+  maxDaysAhead = 0,
 }: ReservationFormProps) {
-  const { user } = useAuthContext();
-
-  const { data: restaurantsData, isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery();
+  const { user } = useUser();
+  const { data: restaurantsData, isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery({});
   const restaurants = useMemo(
     () => getArrayData<Record<string, unknown>>(restaurantsData),
     [restaurantsData]
+  );
+  const restaurantOptions = useMemo<Option[]>(
+    () =>
+      restaurants.reduce<Option[]>((acc, restaurant) => {
+        const restaurantId = getRecordValue(restaurant, 'id', 'restaurantId');
+        const restaurantName = getRecordValue(restaurant, 'name');
+        if (!restaurantId || !restaurantName) return acc;
+        acc.push({ value: String(restaurantId), label: String(restaurantName) });
+        return acc;
+      }, []),
+    [restaurants]
   );
 
   const [createReservation, { isLoading: isCreatingReservation }] = useCreateReservationMutation();
@@ -96,7 +127,20 @@ export function ReservationForm({
   const [selectedTime, setSelectedTime] = useState(
     formatTimeFromDate(initialValues?.reservationDate)
   );
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [dateDialogOpen, setDateDialogOpen] = useState(false);
+  const [timeDialogOpen, setTimeDialogOpen] = useState(false);
+  const [pendingDate, setPendingDate] = useState<Date | null>(null);
+  const [pendingTime, setPendingTime] = useState<Date | null>(null);
+  const now = new Date();
+  const minDateTime =
+    minHoursAhead > 0 ? new Date(now.getTime() + minHoursAhead * 60 * 60 * 1000) : null;
+  const maxDateTime =
+    maxDaysAhead > 0 ? new Date(now.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000) : null;
+  const resolvedRestaurantId = propRestaurantId || initialValues?.restaurantId;
+  const resolvedTableId = initialValues?.tableId || "ff06b1f3-52f0-4635-90b1-c082529919e4";
+  const defaultCustomerName = initialValues?.customerName || user?.fullName || '';
+  const defaultCustomerPhone = initialValues?.customerPhone || user?.phoneNumber || '';
+  const defaultCustomerEmail = initialValues?.customerEmail || user?.email || undefined;
 
   type CreateReservationFormValues = z.infer<typeof CreateReservationSchema>;
   type UpdateReservationFormValues = z.infer<typeof UpdateReservationSchema>;
@@ -110,22 +154,15 @@ export function ReservationForm({
     watch,
     formState: { errors },
   } = useForm<ReservationFormValues>({
-    resolver: zodResolver(schema as z.ZodTypeAny),
+    resolver: zodResolver(schema as any),
     defaultValues: (mode === 'create'
       ? {
-          restaurantId: propRestaurantId || initialValues?.restaurantId || '',
-          tableId: initialValues?.tableId ?? undefined,
-          customerId: initialValues?.customerId ?? undefined,
-          customerName:
-            initialValues?.customerName ||
-            user?.user_metadata?.full_name ||
-            user?.user_metadata?.name ||
-            (user?.user_metadata?.first_name && user?.user_metadata?.last_name
-              ? `${user.user_metadata.first_name} ${user.user_metadata.last_name}`
-              : '') ||
-            '',
-          customerPhone: initialValues?.customerPhone || '',
-          customerEmail: initialValues?.customerEmail || undefined,
+          restaurantId: resolvedRestaurantId,
+          tableId: resolvedTableId,
+          customerId: initialValues?.customerId ?? user?.id,
+          customerName: defaultCustomerName,
+          customerPhone: defaultCustomerPhone,
+          customerEmail: defaultCustomerEmail,
           partySize: initialValues?.partySize || 2,
           reservationDate: initialValues?.reservationDate
             ? new Date(initialValues.reservationDate)
@@ -138,7 +175,7 @@ export function ReservationForm({
         }
       : {
           tableId: initialValues?.tableId ?? undefined,
-          customerId: initialValues?.customerId ?? undefined,
+          customerId: initialValues?.customerId ?? user?.id,
           customerName: initialValues?.customerName || '',
           customerPhone: initialValues?.customerPhone || '',
           customerEmail: initialValues?.customerEmail || undefined,
@@ -156,19 +193,53 @@ export function ReservationForm({
   });
 
   const reservationDate = watch('reservationDate');
+  const watchedRestaurantId = watch('restaurantId');
+  const selectedRestaurantId =
+    typeof watchedRestaurantId === 'string' ? watchedRestaurantId : undefined;
   const isSubmitting = isLoading || isCreatingReservation || isUpdatingReservation;
   const restaurantError =
     mode === 'create'
       ? (errors as Partial<Record<string, { message?: string }>>).restaurantId?.message
       : undefined;
 
-  const handleDateChange = (_event: unknown, date?: Date) => {
-    setShowDatePicker(false);
+  const handleDateChange = (_event: DateTimePickerEvent, date?: Date) => {
     if (date) {
-      setValue('reservationDate', date as ReservationFormValues['reservationDate'], {
+      setPendingDate(date);
+    }
+  };
+
+  const confirmDate = () => {
+    if (pendingDate) {
+      setValue('reservationDate', pendingDate as ReservationFormValues['reservationDate'], {
         shouldValidate: true,
       });
     }
+    setDateDialogOpen(false);
+    setPendingDate(null);
+  };
+
+  const cancelDate = () => {
+    setDateDialogOpen(false);
+    setPendingDate(null);
+  };
+
+  const handleTimeChange = (_event: DateTimePickerEvent, date?: Date) => {
+    if (date) {
+      setPendingTime(date);
+    }
+  };
+
+  const confirmTime = () => {
+    if (pendingTime) {
+      setSelectedTime(formatTimeFromDate(pendingTime));
+    }
+    setTimeDialogOpen(false);
+    setPendingTime(null);
+  };
+
+  const cancelTime = () => {
+    setTimeDialogOpen(false);
+    setPendingTime(null);
   };
 
   const onSubmit = async (data: ReservationFormValues) => {
@@ -176,7 +247,13 @@ export function ReservationForm({
       const isCreateMode = mode === 'create';
       const createData = data as CreateReservationFormValues;
 
-      if (isCreateMode && !propRestaurantId && !createData.restaurantId) {
+      const createRestaurantId =
+        typeof createData.restaurantId === 'string' ? createData.restaurantId : undefined;
+
+      const effectiveRestaurantId =
+        propRestaurantId || createRestaurantId || selectedRestaurantId;
+
+      if (isCreateMode && !effectiveRestaurantId) {
         alertDialog.showAlert({
           title: 'Thiếu thông tin',
           description: 'Vui lòng chọn nhà hàng',
@@ -203,11 +280,37 @@ export function ReservationForm({
       const [hours, minutes] = selectedTime.split(':');
       const reservationDateTime = new Date(reservationDate);
       reservationDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+      const submitNow = new Date();
+      const submitMinDateTime =
+        minHoursAhead > 0
+          ? new Date(submitNow.getTime() + minHoursAhead * 60 * 60 * 1000)
+          : null;
+      const submitMaxDateTime =
+        maxDaysAhead > 0
+          ? new Date(submitNow.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000)
+          : null;
+
+      if (submitMinDateTime && reservationDateTime < submitMinDateTime) {
+        alertDialog.showAlert({
+          title: 'Thời gian không hợp lệ',
+          description: `Vui lòng chọn thời gian trước ít nhất ${minHoursAhead} tiếng.`,
+        });
+        return;
+      }
+
+      if (submitMaxDateTime && reservationDateTime > submitMaxDateTime) {
+        alertDialog.showAlert({
+          title: 'Thời gian không hợp lệ',
+          description: `Bạn chỉ có thể đặt trước tối đa ${maxDaysAhead} ngày.`,
+        });
+        return;
+      }
 
       if (isCreateMode) {
         const reservationPayload = {
-          restaurantId: propRestaurantId || createData.restaurantId,
-          customerId: createData.customerId || undefined,
+          restaurantId: effectiveRestaurantId,
+          tableId: createData.tableId || 'ff06b1f3-52f0-4635-90b1-c082529919e4',
+          customerId: createData.customerId || user?.id,
           customerName: createData.customerName,
           customerPhone: createData.customerPhone,
           customerEmail: createData.customerEmail || undefined,
@@ -249,26 +352,109 @@ export function ReservationForm({
 
   const dateLabel = reservationDate
     ? new Date(reservationDate).toLocaleDateString('vi-VN', {
-        weekday: 'short',
+        weekday: 'long',
         year: 'numeric',
-        month: 'short',
+        month: 'long',
         day: 'numeric',
       })
     : 'Chọn ngày';
+  const timeLabel = selectedTime || 'Chọn giờ';
+  const { minTime, maxTime } = useMemo(() => {
+    const dateValue = reservationDate ? new Date(reservationDate) : new Date();
+    const minTimeValue = new Date(dateValue);
+    minTimeValue.setHours(8, 0, 0, 0);
+    const maxTimeValue = new Date(dateValue);
+    maxTimeValue.setHours(21, 0, 0, 0);
+    return { minTime: minTimeValue, maxTime: maxTimeValue };
+  }, [reservationDate]);
+  const timePickerValue = useMemo(() => {
+    const baseDate = reservationDate ? new Date(reservationDate) : new Date();
+    if (selectedTime) {
+      const [hours, minutes] = selectedTime.split(':');
+      baseDate.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+      return baseDate;
+    }
+    const now = new Date();
+    baseDate.setHours(now.getHours(), now.getMinutes(), 0, 0);
+    return clampDateTime(baseDate, minTime, maxTime);
+  }, [reservationDate, selectedTime, minTime, maxTime]);
 
   return (
-    <View className="gap-4">
-      <AlertDialogModal
-        isOpen={alertDialog.isOpen}
-        setIsOpen={alertDialog.setIsOpen}
-        alert={alertDialog.alert}
-      />
-      <Card>
-        <CardHeader>
-          <CardTitle>Thông tin đặt bàn</CardTitle>
-          <CardDescription>Vui lòng điền đầy đủ thông tin để đặt bàn</CardDescription>
-        </CardHeader>
-        <CardContent className="gap-4">
+    <>
+      <ScrollView className="gap-4">
+        <AlertDialogModal
+          isOpen={alertDialog.isOpen}
+          setIsOpen={alertDialog.setIsOpen}
+          alert={alertDialog.alert}
+        />
+        <AlertDialog
+          open={dateDialogOpen}
+          onOpenChange={(open) => {
+            setDateDialogOpen(open);
+            if (!open) setPendingDate(null);
+          }}>
+          <AlertDialogContent className="min-w-full">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Chọn ngày đặt bàn</AlertDialogTitle>
+            </AlertDialogHeader>
+            <View className="items-center">
+              <DateTimePicker
+                value={pendingDate ?? (reservationDate ? new Date(reservationDate) : new Date())}
+                mode="date"
+                display="spinner"
+                locale="vi-VN"
+                onChange={handleDateChange}
+                minimumDate={minDateTime ?? new Date()}
+                maximumDate={maxDateTime ?? undefined}
+              />
+            </View>
+            <AlertDialogFooter className="flex-row gap-2">
+              <AlertDialogCancel className="flex-1" onPress={cancelDate}>
+                <Text>Hủy</Text>
+              </AlertDialogCancel>
+              <AlertDialogAction className="flex-1" onPress={confirmDate}>
+                <Text>Đồng ý</Text>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog
+          open={timeDialogOpen}
+          onOpenChange={(open) => {
+            setTimeDialogOpen(open);
+            if (!open) setPendingTime(null);
+          }}>
+          <AlertDialogContent className="min-w-full">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Chọn giờ đặt bàn</AlertDialogTitle>
+            </AlertDialogHeader>
+            <View className="items-center">
+              <DateTimePicker
+                value={pendingTime ?? timePickerValue}
+                mode="time"
+                display="spinner"
+                locale="vi-VN"
+                onChange={handleTimeChange}
+                minimumDate={minTime}
+                maximumDate={maxTime}
+              />
+            </View>
+            <AlertDialogFooter className="flex-row gap-2">
+              <AlertDialogCancel className="flex-1 justify-center" onPress={cancelTime}>
+                <Text>Hủy</Text>
+              </AlertDialogCancel>
+              <AlertDialogAction className="flex-1" onPress={confirmTime}>
+                <Text>Đồng ý</Text>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <View className="gap-4 p-4">
+          {/*<CardHeader>*/}
+          {/*  <CardTitle>Thông tin đặt bàn</CardTitle>*/}
+          {/*  <CardDescription>Vui lòng điền đầy đủ thông tin để đặt bàn</CardDescription>*/}
+          {/*</CardHeader>*/}
           <View className="gap-1.5">
             <Label>Họ và tên *</Label>
             <Controller
@@ -284,7 +470,7 @@ export function ReservationForm({
               )}
             />
             {errors.customerName?.message && (
-              <Text className="text-destructive text-sm">{errors.customerName.message}</Text>
+              <Text className="text-sm text-destructive">{errors.customerName.message}</Text>
             )}
           </View>
 
@@ -304,7 +490,7 @@ export function ReservationForm({
               )}
             />
             {errors.customerPhone?.message && (
-              <Text className="text-destructive text-sm">{errors.customerPhone.message}</Text>
+              <Text className="text-sm text-destructive">{errors.customerPhone.message}</Text>
             )}
           </View>
 
@@ -325,7 +511,7 @@ export function ReservationForm({
               )}
             />
             {errors.customerEmail?.message && (
-              <Text className="text-destructive text-sm">{errors.customerEmail.message}</Text>
+              <Text className="text-sm text-destructive">{errors.customerEmail.message}</Text>
             )}
           </View>
 
@@ -336,7 +522,14 @@ export function ReservationForm({
                 control={control}
                 name="restaurantId"
                 render={({ field: { onChange, value } }) => (
-                  <Select value={value} onValueChange={onChange} disabled={isLoadingRestaurants}>
+                  <Select
+                    value={
+                      value
+                        ? restaurantOptions.find((option) => option.value === String(value))
+                        : undefined
+                    }
+                    onValueChange={(option) => onChange(option?.value)}
+                    disabled={isLoadingRestaurants}>
                     <SelectTrigger>
                       <SelectValue placeholder="Chọn nhà hàng" />
                     </SelectTrigger>
@@ -344,21 +537,16 @@ export function ReservationForm({
                       <SelectGroup>
                         {isLoadingRestaurants ? (
                           <SelectItem value="loading" label="Đang tải..." disabled />
-                        ) : restaurants.length === 0 ? (
+                        ) : restaurantOptions.length === 0 ? (
                           <SelectItem value="empty" label="Không có nhà hàng" disabled />
                         ) : (
-                          restaurants.map((restaurant) => {
-                            const restaurantId = getRecordValue(restaurant, 'id', 'restaurantId');
-                            const restaurantName = getRecordValue(restaurant, 'name');
-                            if (!restaurantId || !restaurantName) return null;
-                            return (
-                              <SelectItem
-                                key={String(restaurantId)}
-                                value={String(restaurantId)}
-                                label={String(restaurantName)}
-                              />
-                            );
-                          })
+                          restaurantOptions.map((option) => (
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                              label={option.label}
+                            />
+                          ))
                         )}
                       </SelectGroup>
                     </SelectContent>
@@ -366,93 +554,94 @@ export function ReservationForm({
                 )}
               />
               {restaurantError && (
-                <Text className="text-destructive text-sm">{restaurantError}</Text>
+                <Text className="text-sm text-destructive">{restaurantError}</Text>
               )}
             </View>
           )}
 
           <View className="gap-1.5">
-            <Label>Số người *</Label>
-            <Controller
-              control={control}
-              name="partySize"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  placeholder="2"
-                  keyboardType="number-pad"
-                  value={value ? String(value) : ''}
-                  onChangeText={(text) => {
-                    const parsed = parseInt(text, 10);
-                    onChange(Number.isNaN(parsed) ? 0 : parsed);
-                  }}
-                  onBlur={onBlur}
-                />
-              )}
-            />
-            {errors.partySize?.message && (
-              <Text className="text-destructive text-sm">{errors.partySize.message}</Text>
-            )}
-          </View>
-
-          <View className="gap-1.5">
             <Label>Ngày đặt bàn *</Label>
-            <Pressable onPress={() => setShowDatePicker(true)}>
-              <View className="flex-row items-center border border-input rounded-md px-3 py-2">
-                <Calendar size={16} className="text-muted-foreground mr-2" />
+            <Pressable
+              onPress={() => {
+                setPendingDate(reservationDate ? new Date(reservationDate) : new Date());
+                setDateDialogOpen(true);
+              }}>
+              <View className="flex-row items-center rounded-md border border-input px-3 py-2">
+                {/*<Calendar size={16} className="mr-2 text-muted-foreground" />*/}
                 <Text className={reservationDate ? '' : 'text-muted-foreground'}>{dateLabel}</Text>
               </View>
             </Pressable>
-            {showDatePicker && (
-              <DateTimePicker
-                value={reservationDate ? new Date(reservationDate) : new Date()}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={handleDateChange}
-                minimumDate={new Date()}
-              />
-            )}
             {errors.reservationDate?.message && (
-              <Text className="text-destructive text-sm">{errors.reservationDate.message}</Text>
+              <Text className="text-sm text-destructive">{errors.reservationDate.message}</Text>
             )}
           </View>
 
           <View className="gap-1.5">
             <Label>Giờ đặt bàn *</Label>
-            <Select value={selectedTime} onValueChange={setSelectedTime}>
-              <SelectTrigger>
-                <SelectValue placeholder="Chọn giờ" />
-              </SelectTrigger>
-              <SelectContent className="max-h-60">
-                <SelectGroup>
-                  {timeSlots.map((time) => (
-                    <SelectItem key={time} value={time} label={time} />
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <Pressable
+              onPress={() => {
+                if (selectedTime) {
+                  setPendingTime(timePickerValue);
+                } else {
+                  const baseDate = reservationDate ? new Date(reservationDate) : new Date();
+                  const now = new Date();
+                  baseDate.setHours(now.getHours(), now.getMinutes(), 0, 0);
+                  setPendingTime(clampDateTime(baseDate, minTime, maxTime));
+                }
+                setTimeDialogOpen(true);
+              }}>
+              <View className="flex-row items-center rounded-md border border-input px-3 py-2">
+                {/*<Clock size={16} className="mr-2 text-muted-foreground" />*/}
+                <Text className={selectedTime ? '' : 'text-muted-foreground'}>{timeLabel}</Text>
+              </View>
+            </Pressable>
           </View>
 
-          <View className="gap-1.5">
-            <Label>Thời gian (giờ)</Label>
-            <Controller
-              control={control}
-              name="durationHours"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  placeholder="2"
-                  keyboardType="decimal-pad"
-                  value={value ? String(value) : ''}
-                  onChangeText={(text) => {
-                    const parsed = parseFloat(text);
-                    onChange(Number.isNaN(parsed) ? 0 : parsed);
-                  }}
-                  onBlur={onBlur}
-                />
+          <View className="flex-row gap-4">
+            <View className="flex-1 gap-1.5">
+              <Label>Thời gian (giờ)</Label>
+              <Controller
+                control={control}
+                name="durationHours"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    placeholder="2"
+                    keyboardType="decimal-pad"
+                    value={value ? String(value) : ''}
+                    onChangeText={(text) => {
+                      const parsed = parseFloat(text);
+                      onChange(Number.isNaN(parsed) ? 0 : parsed);
+                    }}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
+              {errors.durationHours?.message && (
+                <Text className="text-sm text-destructive">{errors.durationHours.message}</Text>
               )}
-            />
-            {errors.durationHours?.message && (
-              <Text className="text-destructive text-sm">{errors.durationHours.message}</Text>
-            )}
+            </View>
+            <View className="flex-1 gap-1.5">
+              <Label>Số người *</Label>
+              <Controller
+                control={control}
+                name="partySize"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    placeholder="2"
+                    keyboardType="number-pad"
+                    value={value ? String(value) : ''}
+                    onChangeText={(text) => {
+                      const parsed = parseInt(text, 10);
+                      onChange(Number.isNaN(parsed) ? 0 : parsed > 24 ? 24 : parsed);
+                    }}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
+              {errors.partySize?.message && (
+                <Text className="text-sm text-destructive">{errors.partySize.message}</Text>
+              )}
+            </View>
           </View>
 
           <View className="gap-1.5">
@@ -470,7 +659,7 @@ export function ReservationForm({
               )}
             />
             {errors.specialRequests?.message && (
-              <Text className="text-destructive text-sm">{errors.specialRequests.message}</Text>
+              <Text className="text-sm text-destructive">{errors.specialRequests.message}</Text>
             )}
           </View>
 
@@ -489,36 +678,28 @@ export function ReservationForm({
               )}
             />
             {errors.notes?.message && (
-              <Text className="text-destructive text-sm">{errors.notes.message}</Text>
+              <Text className="text-sm text-destructive">{errors.notes.message}</Text>
             )}
           </View>
-
-          <View className="flex-row gap-3">
-            {onCancel && (
-              <Button
-                variant="outline"
-                className="flex-1"
-                onPress={onCancel}
-                disabled={isSubmitting}
-              >
-                <Text>Hủy</Text>
-              </Button>
-            )}
-            <Button
-              className="flex-1"
-              onPress={handleSubmit(onSubmit)}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <Indicator size="small" color="white" inline />
-              ) : (
-                <Text>{submitText || 'Xác nhận đặt bàn'}</Text>
-              )}
+        </View>
+      </ScrollView>
+      <View className="border-t border-border bg-background px-4 pb-8 pt-4">
+        <View className="flex-row items-center justify-between gap-4">
+          {onCancel && (
+            <Button variant="outline" className="flex-1" onPress={onCancel} disabled={isSubmitting}>
+              <Text>Hủy</Text>
             </Button>
-          </View>
-        </CardContent>
-      </Card>
-    </View>
+          )}
+          <Button className="flex-1" onPress={handleSubmit(onSubmit)} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <Indicator size="small" color="white" inline />
+            ) : (
+              <Text>{submitText || 'Xác nhận đặt bàn'}</Text>
+            )}
+          </Button>
+        </View>
+      </View>
+    </>
   );
 }
 
@@ -540,7 +721,7 @@ export function TableForm({
     handleSubmit,
     formState: { errors },
   } = useForm<TableFormValues>({
-    resolver: zodResolver(schema as z.ZodTypeAny),
+    resolver: zodResolver(schema as any),
     defaultValues: {
       restaurantId: restaurantId || initialValues?.restaurantId || '',
       tableNumber: initialValues?.tableNumber || '',
@@ -642,17 +823,26 @@ export function TableForm({
               control={control}
               name="status"
               render={({ field: { onChange, value } }) => (
-                <Select value={value as string} onValueChange={onChange}>
+                <Select
+                  value={
+                    value
+                      ? TABLE_STATUS_OPTIONS.find((option) => option.value === String(value))
+                      : undefined
+                  }
+                  onValueChange={(option) => onChange(option?.value)}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn trạng thái" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="available" label="Có sẵn" />
-                      <SelectItem value="occupied" label="Đang sử dụng" />
-                      <SelectItem value="reserved" label="Đã đặt" />
-                      <SelectItem value="maintenance" label="Bảo trì" />
-                      <SelectItem value="outOfOrder" label="Hỏng" />
+                      {TABLE_STATUS_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          value={option.value}
+                          label={option.label}
+                        />
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>

@@ -44,7 +44,7 @@ export default function Notifications() {
 
   return (
     <>
-      <HeaderDrawer title="Thông báo" position="right" icon={CheckCheck} action={markAllAsRead} />
+      <HeaderDrawer title="Thông báo" icon={CheckCheck} action={markAllAsRead} />
       {/*<Button*/}
       {/*  variant="ghost"*/}
       {/*  size="icon"*/}

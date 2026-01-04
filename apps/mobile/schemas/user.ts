@@ -494,6 +494,7 @@ export const UpdateDeviceTokenSchema = z.object({
 export const AddressSchema = z.object({
   id: z.string().uuid(),
   userId: z.string().uuid(),
+  restaurantId: z.string().uuid().nullable(),
   recipientName: z.string(),
   recipientPhone: z.string(),
   streetAddress: z.string(),
@@ -501,8 +502,8 @@ export const AddressSchema = z.object({
   district: z.string(),
   city: z.string(),
   country: z.string(),
-  lat: z.number().nullable(),
-  lng: z.number().nullable(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
   tag: z.string().nullable(),
   note: z.string().nullable(),
   isDefault: z.boolean(),
@@ -517,6 +518,7 @@ export type Address = z.infer<typeof AddressSchema>;
  */
 export const CreateAddressSchema = z.object({
   userId: z.string().uuid('Invalid user ID'),
+  restaurantId: z.string().uuid('Invalid restaurant ID').optional(),
   recipientName: z
     .string()
     .min(1, 'Recipient name is required')
@@ -537,12 +539,12 @@ export const CreateAddressSchema = z.object({
     .max(100, 'District name too long'),
   city: z.string().min(1, 'City is required').max(100, 'City name too long'),
   country: z.string().max(100, 'Country name too long').default('Vietnam'),
-  lat: z
+  latitude: z
     .number()
     .min(-90, 'Latitude must be between -90 and 90')
     .max(90, 'Latitude must be between -90 and 90')
     .optional(),
-  lng: z
+  longitude: z
     .number()
     .min(-180, 'Longitude must be between -180 and 180')
     .max(180, 'Longitude must be between -180 and 180')
@@ -586,12 +588,13 @@ export const UpdateAddressSchema = z.object({
     .optional(),
   city: z.string().min(1, 'City is required').max(100, 'City name too long').optional(),
   country: z.string().max(100, 'Country name too long').optional(),
-  lat: z
+  restaurantId: z.string().uuid('Invalid restaurant ID').nullable().optional(),
+  latitude: z
     .number()
     .min(-90, 'Latitude must be between -90 and 90')
     .max(90, 'Latitude must be between -90 and 90')
     .optional(),
-  lng: z
+  longitude: z
     .number()
     .min(-180, 'Longitude must be between -180 and 180')
     .max(180, 'Longitude must be between -180 and 180')
@@ -612,6 +615,7 @@ export type UpdateAddress = z.infer<typeof UpdateAddressSchema>;
  */
 export const AddressQuerySchema = z.object({
   userId: z.string().uuid('Invalid user ID').optional(),
+  restaurantId: z.string().uuid('Invalid restaurant ID').optional(),
   city: z.string().optional(),
   district: z.string().optional(),
   tag: z.string().optional(),

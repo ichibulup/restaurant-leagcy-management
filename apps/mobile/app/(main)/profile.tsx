@@ -166,7 +166,6 @@ export default function ProfileScreen() {
     <>
       <HeaderDrawer
         title={getUserName(user)}
-        position="right"
         icon={Settings}
         action={() => router.push("/(settings)/general-setting")}
       />

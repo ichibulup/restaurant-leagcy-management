@@ -48,7 +48,6 @@ export default function DeliverProfile() {
   return (
     <>
       <HeaderDrawer
-        position="right"
         title={user?.user_metadata.name}
         icon={Settings}
         action={() => router.push('/(settings)/general-setting')}

@@ -5,7 +5,7 @@ import { DrawerActions, useNavigation } from '@react-navigation/native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { ArrowLeft, LucideIcon, Menu, Search } from "lucide-react-native";
+import { ArrowLeft, LucideIcon, Menu } from "lucide-react-native";
 import { cn } from '@/lib/utils';
 
 interface HeaderDrawerProps {
@@ -31,6 +31,27 @@ interface HeaderStackProps {
   children?: ReactNode;
 }
 
+interface HeaderCenterProps {
+  title?: string;
+  children?: ReactNode;
+}
+
+function HeaderCenter({ title, children }: HeaderCenterProps) {
+  if (children) {
+    return <View className="flex-1">{children}</View>;
+  }
+
+  if (title) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <Text className="text-xl font-semibold text-foreground">{title}</Text>
+      </View>
+    );
+  }
+
+  return <View className="flex-1" />;
+}
+
 export function HeaderDrawer({
   title,
   position = 'left',
@@ -47,23 +68,18 @@ export function HeaderDrawer({
     navigation.dispatch(DrawerActions.toggleDrawer());
   }
 
-  const shouldShowLeftButton = (position === 'left');
-  const shouldShowRightButton = (position === 'right');
+  const shouldShowLeftButton = (position === 'right');
+  const shouldShowRightButton = (position === 'left');
 
   return (
     <>
-      <View className={cn("pt-16 pb-4 px-4 border-b border-border", backgroundColor)}>
+      <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
         {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
         <View className="flex-row items-center gap-3">
           {shouldShowLeftButton && (
             <>
               {icon ? (
-                <Button
-                  onPress={action}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
+                <Button onPress={action} size="icon" variant="ghost" className="rounded-full p-4">
                   <Icon
                     as={icon!}
                     size={24}
@@ -71,12 +87,7 @@ export function HeaderDrawer({
                   />
                 </Button>
               ) : (
-                <Button
-                  disabled
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
+                <Button disabled size="icon" variant="ghost" className="rounded-full p-4">
                   {/* <Icon
                     as={icon!}
                     size={24}
@@ -85,19 +96,7 @@ export function HeaderDrawer({
                 </Button>
               )}
 
-              {children ? (
-                <View className="flex-1">
-                  {children}
-                </View>
-              ) : title ? (
-                <View className="flex-1 justify-center items-center">
-                  <Text className="text-xl font-semibold text-foreground">
-                    {title}
-                  </Text>
-                </View>
-              ) : (
-                <View className="flex-1" />
-              )}
+              <HeaderCenter title={title}>{children}</HeaderCenter>
 
               {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
               {/*{children}*/}
@@ -107,8 +106,7 @@ export function HeaderDrawer({
                 onPress={toggleDrawer}
                 size="icon"
                 variant="ghost"
-                className="rounded-full p-4"
-              >
+                className="rounded-full p-4">
                 <Icon
                   as={iconToggle}
                   size={24}
@@ -123,8 +121,7 @@ export function HeaderDrawer({
                 onPress={toggleDrawer}
                 size="icon"
                 variant="ghost"
-                className="rounded-full p-4"
-              >
+                className="rounded-full p-4">
                 <Icon
                   as={iconToggle}
                   size={24}
@@ -132,26 +129,9 @@ export function HeaderDrawer({
                 />
               </Button>
 
-              {children ? (
-                <View className="flex-1">
-                  {children}
-                </View>
-              ) : title ? (
-                <View className="flex-1 justify-start items-center">
-                  <Text className="text-xl font-semibold text-foreground">
-                    {title}
-                  </Text>
-                </View>
-              ) : (
-                <View className="flex-1" />
-              )}
+              <HeaderCenter title={title}>{children}</HeaderCenter>
               {icon ? (
-                <Button
-                  onPress={action}
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
+                <Button onPress={action} size="icon" variant="ghost" className="rounded-full p-4">
                   <Icon
                     as={icon!}
                     size={24}
@@ -159,12 +139,7 @@ export function HeaderDrawer({
                   />
                 </Button>
               ) : (
-                <Button
-                  disabled
-                  size="icon"
-                  variant="ghost"
-                  className="rounded-full p-4"
-                >
+                <Button disabled size="icon" variant="ghost" className="rounded-full p-4">
                   {/* <Icon
                     as={icon!}
                     size={24}
@@ -188,7 +163,7 @@ export function HeaderDrawer({
         </View>
       </View>
     </>
-  )
+  );
 }
 
 export function HeaderStack({
@@ -210,10 +185,9 @@ export function HeaderStack({
       options={{
         headerShown: true,
         header: () => (
-          <View className={cn("pt-16 pb-4 px-4 border-b border-border", backgroundColor)}>
-          {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
+          <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
+            {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
             <View className="flex-row items-center gap-3">
-
               {/* <View className="flex-1">
                 <Icon
                   as={Search}
@@ -232,8 +206,7 @@ export function HeaderStack({
                   onPress={actionLeft}
                   size="icon"
                   variant="ghost"
-                  className="rounded-full p-4"
-                >
+                  className="rounded-full p-4">
                   <Icon
                     as={iconLeft!}
                     size={24}
@@ -242,30 +215,17 @@ export function HeaderStack({
                 </Button>
               )}
 
-              {children ? (
-                <View className="flex-1">
-                  {children}
-                </View>
-              ) : title ? (
-                <View className="flex-1 justify-center items-center">
-                  <Text className="text-xl font-semibold text-foreground">
-                    {title}
-                  </Text>
-                </View>
-              ) : (
-                <View className="flex-1" />
-              )}
+              <HeaderCenter title={title}>{children}</HeaderCenter>
               {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
               {/*{children}*/}
               {/*</View>*/}
-              
+
               {shouldShowRightButton && (
                 <Button
                   onPress={actionRight}
                   size="icon"
                   variant="ghost"
-                  className="rounded-full p-4"
-                >
+                  className="rounded-full p-4">
                   <Icon
                     as={iconRight!}
                     size={24}
@@ -287,6 +247,7 @@ interface HeaderBackProps {
   backgroundColor?: string;
   icon?: LucideIcon;
   action?: () => void;
+  children?: ReactNode;
 }
 
 export function HeaderBack({
@@ -297,7 +258,7 @@ export function HeaderBack({
   // iconToggle = Menu,
   icon,
   action,
-  // children,
+  children,
 }: HeaderBackProps) {
   const router = useRouter();
 
@@ -320,16 +281,7 @@ export function HeaderBack({
                 />
               </Button>
 
-              {title ? (
-                <View className="flex-1 items-center justify-center">
-                  <Text className="text-xl font-semibold text-foreground">{title}</Text>
-                </View>
-              ) : (
-                <View className="flex-1" />
-              )}
-              {/*<View className={position === 'center' ? 'flex-1' : position === 'sides' ? 'flex-1' : ''}>*/}
-              {/*{children}*/}
-              {/*</View>*/}
+              <HeaderCenter title={title}>{children}</HeaderCenter>
 
               {icon && action ? (
                 <Button
@@ -337,9 +289,8 @@ export function HeaderBack({
                   variant="ghost"
                   // disabled
                   onPress={action}
-                  className="rounded-full p-4"
-                >
-                  <Icon as={icon} size={24}/>
+                  className="rounded-full p-4">
+                  <Icon as={icon} size={24} />
                 </Button>
               ) : (
                 <Button size="icon" variant="ghost" disabled className="rounded-full p-4"></Button>

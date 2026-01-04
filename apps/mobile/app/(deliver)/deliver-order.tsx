@@ -164,7 +164,7 @@ export default function DeliverOrder() {
         setIsOpen={alertDialog.setIsOpen}
         alert={alertDialog.alert}
       />
-      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Đơn hàng" />
+      <HeaderDrawer icon={Map} action={() => {}} title="Đơn hàng" />
       <View className="flex-1 bg-background">
         <Tabs
           value={activeTab}

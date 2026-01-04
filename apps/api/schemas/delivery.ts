@@ -316,8 +316,8 @@ export const DeliveryTrackingQuerySchema = z.object({
 // Delivery zone coverage query schema
 export const DeliveryZoneCoverageQuerySchema = z.object({
   restaurantId: z.string().uuid(),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
 });
 
 // Delivery statistics query schema

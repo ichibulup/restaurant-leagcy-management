@@ -14,7 +14,6 @@ export default function Notifications() {
     <>
       <HeaderDrawer
         title="Thông báo"
-        position="right"
       />
       <View>
         <Text>Japtor</Text>

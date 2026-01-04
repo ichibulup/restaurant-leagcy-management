@@ -17,7 +17,6 @@ import {
   RefreshCcw,
   ShoppingBag,
   ShoppingCart,
-  Users,
 } from 'lucide-react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -90,7 +89,7 @@ import {
   normalizePurchaseStatus,
   normalizeReservationStatus,
 } from '@/lib/utils/renderers';
-import { OrderDelivery } from '@/components/element/order';
+import { OrderDelivery, ReservationCard } from '@/components/element/order';
 
 type OrderTab = 'delivery' | 'reservation' | 'grocery';
 
@@ -213,7 +212,6 @@ export default function OrderScreen() {
     <>
       <HeaderDrawer
         title="Đơn hàng"
-        position="right"
         icon={ShoppingCart}
         action={() => router.push('/(customer)/cart')}
       />
@@ -347,57 +345,47 @@ export default function OrderScreen() {
                     const statusLabel = getReservationStatusLabelOrder(statusKey);
                     const statusVariant = getReservationStatusVariant(statusKey);
                     const reservationDate = getReservationDate(reservation);
-                    const formattedDate = reservationDate
-                      ? formatDateTime({ date: reservationDate as Date | string })
-                      : 'Không rõ thời gian';
+                    const reservationDateValue = reservationDate
+                      ? new Date(reservationDate as Date | string)
+                      : null;
+                    const dateLabel = reservationDateValue
+                      ? reservationDateValue.toLocaleDateString('vi-VN', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })
+                      : 'Không rõ ngày';
+                    const timeLabel = reservationDateValue
+                      ? reservationDateValue.toLocaleTimeString('vi-VN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '--:--';
                     const partySize = getReservationPartySize(reservation);
                     const tableNumber = getReservationTableNumber(reservation);
 
                     return (
-                      <Pressable
+                      <ReservationCard
                         key={reservationId || `reservation-${index}`}
+                        title="Đặt bàn"
+                        subtitle={
+                          reservationId
+                            ? `#${reservationId.slice(-6).toUpperCase()}`
+                            : '#---'
+                        }
+                        statusLabel={statusLabel}
+                        statusVariant={statusVariant}
+                        dateLabel={dateLabel}
+                        timeLabel={timeLabel}
+                        partySize={partySize || 0}
+                        partyLabel="khách"
+                        tableNumber={tableNumber ? String(tableNumber) : undefined}
                         onPress={() => {
                           if (!reservationId) return;
                           router.push(`/(customer)/reservation/${reservationId}` as any);
-                        }}>
-                        <Card className="mb-4">
-                          <CardHeader>
-                            <View className="flex-row items-start justify-between">
-                              <View className="mr-3 flex-1">
-                                <CardTitle className="text-base">
-                                  {reservationId
-                                    ? `Đặt bàn #${reservationId.slice(-6).toUpperCase()}`
-                                    : 'Đặt bàn'}
-                                </CardTitle>
-                                <CardDescription className="mt-1 flex-row items-center">
-                                  <Clock size={14} className="mr-1 text-muted-foreground" />
-                                  <Text className="text-sm text-muted-foreground">
-                                    {formattedDate}
-                                  </Text>
-                                </CardDescription>
-                              </View>
-                              <Badge variant={statusVariant}>
-                                <Text className="text-xs">{statusLabel}</Text>
-                              </Badge>
-                            </View>
-                          </CardHeader>
-                          <CardContent className="space-y-2">
-                            <View className="flex-row items-center justify-between">
-                              <View className="flex-row items-center">
-                                <Users size={14} className="mr-2 text-muted-foreground" />
-                                <Text className="text-sm text-muted-foreground">
-                                  {partySize || 0} khách
-                                </Text>
-                              </View>
-                              {tableNumber ? (
-                                <Text className="text-sm font-medium">
-                                  Bàn {String(tableNumber)}
-                                </Text>
-                              ) : null}
-                            </View>
-                          </CardContent>
-                        </Card>
-                      </Pressable>
+                        }}
+                      />
                     );
                   })}
                 </View>

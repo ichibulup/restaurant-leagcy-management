@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -23,7 +24,7 @@ import { HeaderStack } from '@/components/layout/header';
 import { useCart } from '@/hooks/use-cart';
 import { useUser } from '@/hooks/use-user';
 import { Order, OrderItem, OrderStatus, OrderType, Reservation } from '@/constants/interfaces';
-import { CartItemCard } from '@/components/element/menu';
+import { CartItemCard, MenuItemOrder } from '@/components/element/menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/tabs';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
@@ -200,7 +201,7 @@ export default function CartScreen() {
               <Button
                 onPress={() => router.push('/(shared)/search' as any)}
                 className="self-center">
-                <ShoppingBag size={18} className="mr-2" />
+                <Icon as={ShoppingBag} size={18} className="mr-2" />
                 <Text>Khám phá thực đơn</Text>
               </Button>
             </View>
@@ -233,7 +234,7 @@ export default function CartScreen() {
           )}
         </CardContent>
         <CardFooter className="flex-row items-center justify-between border-t border-border p-4">
-          <Text className="text-lg font-semibold">Tổng cộng</Text>
+          <Text className="font-semibold">Tổng cộng</Text>
           <Text className="text-xl font-bold text-primary">
             {/*{formatCurrency({ value: finalAmount })}*/}X
           </Text>
@@ -241,47 +242,79 @@ export default function CartScreen() {
       </Card>
 
       {orderType === OrderType.dineIn && (
-        <Card className="mb-4">
-          <CardHeader>
-            <CardTitle>Món đã gọi</CardTitle>
-            <CardDescription>{orderedItems.length} món</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {orderedItems.length === 0 ? (
-              <Text className="text-sm text-muted-foreground">
-                Chưa có món đã gọi tại nhà hàng.
-              </Text>
-            ) : (
-              orderedItems.map((item, index) => (
-                <React.Fragment key={item?.id ?? String(index)}>
-                  {index > 0 && <Separator />}
-                  <View className="flex-row items-start justify-between">
-                    <View className="flex-1 pr-4">
-                      <Text className="mb-1 font-medium">{getOrderItemName(item)}</Text>
-                      <Text className="text-sm text-muted-foreground">
-                        Số lượng: {getOrderItemQuantity(item)}
-                      </Text>
-                      {item?.specialInstructions && (
-                        <Text className="mt-1 text-xs text-muted-foreground">
-                          Ghi chú: {String(item.specialInstructions)}
-                        </Text>
-                      )}
-                    </View>
-                    <View className="items-end">
-                      <Text className="text-sm text-muted-foreground">
-                        {getOrderItemUnitPrice(item).toLocaleString('vi-VN')}₫ x{' '}
-                        {getOrderItemQuantity(item)}
-                      </Text>
-                      <Text className="font-semibold">
-                        {getOrderItemTotal(item).toLocaleString('vi-VN')}₫
-                      </Text>
-                    </View>
-                  </View>
-                </React.Fragment>
-              ))
-            )}
-          </CardContent>
-        </Card>
+        <>
+          <Card className="mb-4 p-4">
+            <CardHeader className="p-0">
+              <View className="flex-col items-start justify-center gap-2">
+                <View className="flex-1 pr-3">
+                  <CardTitle>Món ăn đã đặt</CardTitle>
+                </View>
+                <View>
+                  <CardDescription>{orderedItems.length} món</CardDescription>
+                </View>
+              </View>
+            </CardHeader>
+            <CardContent className="gap-4 p-0">
+              {orderedItems.length === 0 ? (
+                <Text className="text-sm text-muted-foreground">
+                  Chưa có món đã gọi tại nhà hàng.
+                </Text>
+              ) : (
+                orderedItems.map((item, index) => (
+                  <MenuItemOrder
+                    key={item.id ?? String(index)}
+                    name={getOrderItemName(item)}
+                    price={formatCurrency({ value: getOrderItemUnitPrice(item) })}
+                    quantity={getOrderItemQuantity(item)}
+                    note={item.specialInstructions}
+                    total={formatCurrency({ value: getOrderItemTotal(item) })}
+                  />
+                ))
+              )}
+            </CardContent>
+          </Card>
+          {/*<Card className="mb-4">*/}
+          {/*  <CardHeader>*/}
+          {/*    <CardTitle>Món đã gọi</CardTitle>*/}
+          {/*    <CardDescription>{orderedItems.length} món</CardDescription>*/}
+          {/*  </CardHeader>*/}
+          {/*  <CardContent className="space-y-3">*/}
+          {/*    {orderedItems.length === 0 ? (*/}
+          {/*      <Text className="text-sm text-muted-foreground">*/}
+          {/*        Chưa có món đã gọi tại nhà hàng.*/}
+          {/*      </Text>*/}
+          {/*    ) : (*/}
+          {/*      orderedItems.map((item, index) => (*/}
+          {/*        <React.Fragment key={item?.id ?? String(index)}>*/}
+          {/*          {index > 0 && <Separator />}*/}
+          {/*          <View className="flex-row items-start justify-between">*/}
+          {/*            <View className="flex-1 pr-4">*/}
+          {/*              <Text className="mb-1 font-medium">{getOrderItemName(item)}</Text>*/}
+          {/*              <Text className="text-sm text-muted-foreground">*/}
+          {/*                Số lượng: {getOrderItemQuantity(item)}*/}
+          {/*              </Text>*/}
+          {/*              {item?.specialInstructions && (*/}
+          {/*                <Text className="mt-1 text-xs text-muted-foreground">*/}
+          {/*                  Ghi chú: {String(item.specialInstructions)}*/}
+          {/*                </Text>*/}
+          {/*              )}*/}
+          {/*            </View>*/}
+          {/*            <View className="items-end">*/}
+          {/*              <Text className="text-sm text-muted-foreground">*/}
+          {/*                {getOrderItemUnitPrice(item).toLocaleString('vi-VN')}₫ x{' '}*/}
+          {/*                {getOrderItemQuantity(item)}*/}
+          {/*              </Text>*/}
+          {/*              <Text className="font-semibold">*/}
+          {/*                {getOrderItemTotal(item).toLocaleString('vi-VN')}₫*/}
+          {/*              </Text>*/}
+          {/*            </View>*/}
+          {/*          </View>*/}
+          {/*        </React.Fragment>*/}
+          {/*      ))*/}
+          {/*    )}*/}
+          {/*  </CardContent>*/}
+          {/*</Card>*/}
+        </>
       )}
     </ScrollView>
   );
@@ -347,7 +380,7 @@ export default function CartScreen() {
             </TabsContent>
           </Tabs>
           <View className="border-t border-border bg-background px-4 pb-8 pt-4">
-            <View className="flex-row items-center justify-between gap-3">
+            <View className="flex-row items-center justify-between gap-4">
               <Button
                 className="w-full"
                 onPress={handleProceed}

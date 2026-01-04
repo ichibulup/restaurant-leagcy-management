@@ -15,6 +15,7 @@ import {
   useCreateOrderMutation,
   useCreatePaymentMutation,
   useGetCartByIdQuery,
+  useGetOrderByIdQuery,
   useGetMyReservationsQuery,
 } from '@/state/api';
 import {
@@ -51,6 +52,11 @@ export default function PaymentSuccessScreen() {
 
   const orderTypeParam = Array.isArray(params.orderType) ? params.orderType[0] : params.orderType;
   const orderType = normalizeOrderType(orderTypeParam) ?? OrderType.delivery;
+
+  const orderIdParam = Array.isArray(params.orderId) ? params.orderId[0] : params.orderId;
+  const existingOrderId =
+    typeof orderIdParam === 'string' && orderIdParam ? orderIdParam : null;
+  const isExistingOrderFlow = Boolean(existingOrderId);
 
   const selectedParam = Array.isArray(params.selected) ? params.selected.join(',') : params.selected;
   const selectedIds = useMemo(() => {
@@ -109,6 +115,10 @@ export default function PaymentSuccessScreen() {
   const [createOrderItem] = useCreateOrderItemMutation();
   const [createDelivery] = useCreateDeliveryMutation();
   const [createPayment] = useCreatePaymentMutation();
+  const { data: orderData, isLoading: orderLoading } = useGetOrderByIdQuery(
+    existingOrderId ?? '',
+    { skip: !existingOrderId }
+  );
 
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [order, setOrder] = useState<Order | null>(null);
@@ -119,6 +129,12 @@ export default function PaymentSuccessScreen() {
     const selectedSet = new Set(selectedIds);
     return cartItems.filter((item) => selectedSet.has(item.id));
   }, [cartItems, selectedIds]);
+
+  const existingOrder = useMemo(() => {
+    if (!orderData) return null;
+    const unwrapped = unwrapApiData<Order>(orderData);
+    return (unwrapped ?? (orderData as Order)) ?? null;
+  }, [orderData]);
 
   const reservations = useMemo<ReservationRecord[]>(() => {
     if (Array.isArray(reservationsData)) return reservationsData as ReservationRecord[];
@@ -186,10 +202,35 @@ export default function PaymentSuccessScreen() {
   const displayTotal = order
     ? coerceNumber(order.finalAmount ?? order.totalAmount ?? totalSnapshot.current ?? resolvedTotal)
     : totalSnapshot.current ?? resolvedTotal;
-  const paymentMethodLabel = getPaymentMethodLabel(resolvedPaymentMethod, 'PAY');
+  const paymentMethodLabel =
+    orderType === OrderType.dineIn && resolvedPaymentMethod === PaymentMethod.cash
+      ? 'Chuyển khoản ngân hàng - tiền mặt'
+      : getPaymentMethodLabel(resolvedPaymentMethod, 'PAY');
+  const successTitle = isExistingOrderFlow ? 'Thanh toán thành công' : 'Đặt hàng thành công';
+  const errorTitle = isExistingOrderFlow ? 'Không thể thanh toán' : 'Không thể đặt hàng';
+  const loadingTitle = isExistingOrderFlow ? 'Đang xử lý thanh toán...' : 'Đang đặt hàng...';
+
+  useEffect(() => {
+    if (!existingOrderId) return;
+    if (!userId) {
+      setErrorMessage('Vui lòng đăng nhập để tiếp tục');
+      setStatus('error');
+      return;
+    }
+    if (orderLoading) return;
+    if (!existingOrder) {
+      setErrorMessage('Không tìm thấy đơn hàng');
+      setStatus('error');
+      return;
+    }
+    createdOnce.current = true;
+    setOrder(existingOrder);
+    setStatus('success');
+  }, [existingOrder, existingOrderId, orderLoading, userId]);
 
   useEffect(() => {
     if (createdOnce.current) return;
+    if (existingOrderId) return;
     if (!userId) {
       setErrorMessage('Vui lòng đăng nhập để tiếp tục');
       setStatus('error');
@@ -295,6 +336,7 @@ export default function PaymentSuccessScreen() {
     createOrder,
     createOrderItem,
     createPayment,
+    existingOrderId,
     resolvedDeliveryFee,
     resolvedDiscount,
     notes,
@@ -307,10 +349,10 @@ export default function PaymentSuccessScreen() {
     userId,
   ]);
 
-  if (cartLoading || status === 'loading') {
+  if ((cartLoading && !isExistingOrderFlow) || status === 'loading' || (isExistingOrderFlow && orderLoading)) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <Indicator text="Đang đặt hàng..." />
+        <Indicator text={loadingTitle} />
       </SafeAreaView>
     );
   }
@@ -320,7 +362,7 @@ export default function PaymentSuccessScreen() {
       <SafeAreaView className="flex-1 bg-background p-6">
         <View className="flex-1 items-center justify-center gap-3">
           <XCircle size={56} className="text-destructive" />
-          <Text className="text-lg font-semibold text-center">Không thể đặt hàng</Text>
+          <Text className="text-lg font-semibold text-center">{errorTitle}</Text>
           <Text className="text-center text-muted-foreground">
             {errorMessage || 'Vui lòng thử lại sau.'}
           </Text>
@@ -338,7 +380,7 @@ export default function PaymentSuccessScreen() {
     <SafeAreaView className="flex-1 bg-background p-6">
       <View className="flex-1 items-center justify-center gap-4">
         <CheckCircle size={64} className="text-primary" />
-        <Text className="text-2xl font-bold text-center">Đặt hàng thành công</Text>
+        <Text className="text-2xl font-bold text-center">{successTitle}</Text>
         {order?.orderCode ? (
           <Text className="text-sm text-muted-foreground">
             Mã đơn hàng: {order.orderCode}

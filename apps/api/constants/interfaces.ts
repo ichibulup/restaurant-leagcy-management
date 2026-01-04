@@ -73,6 +73,15 @@ export const AddressShortly = {
   tag: true,
 }
 
+export const TableShortly = {
+  id: true,
+  tableNumber: true,
+  capacity: true,
+  location: true,
+  status: true,
+  qrCode: true,
+}
+
 export const OrderItemShortly = {
   id: true,
   quantity: true,
@@ -110,7 +119,23 @@ export const DeliveryFully = {
 }
 
 export const DeliveryShortly = {
-
+  id: true,
+  orderId: true,
+  restaurantId: true,
+  deliveryStaffId: true,
+  status: true,
+  assignedAt: true,
+  pickedUpAt: true,
+  deliveredAt: true,
+  deliveryFee: true,
+  distanceKm: true,
+  destinationLatitude: true,
+  destinationLongitude: true,
+  trackingCode: true,
+  isTrackingActive: true,
+  estimatedArrival: true,
+  actualArrival: true,
+  createdAt: true,
 }
 
 export const DeliveryStaffShortly = {
@@ -749,6 +774,7 @@ export interface RestaurantUserRole {
 export interface Address {
   id: string;
   userId: string;
+  restaurantId?: string | null;
   recipientName: string;
   recipientPhone: string;
   streetAddress: string;
@@ -756,8 +782,8 @@ export interface Address {
   district: string;
   city: string;
   country: string;
-  lat?: DecimalString | null;
-  lng?: DecimalString | null;
+  latitude?: DecimalString | null;
+  longitude?: DecimalString | null;
   tag?: string | null;
   note?: string | null;
   isDefault: boolean;

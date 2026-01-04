@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import { Link, Stack, router, useRouter } from 'expo-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { ShoppingCartButton } from '@/components/element/shopping-cart';
 import { SearchBar, SearchBarHolder } from '@/components/element/search-bar';
-import { Link, Stack, router } from 'expo-router';
 import {
   Search,
   MapPin,
@@ -177,6 +177,7 @@ const promotions = [
 ];
 
 export default function HomeScreen() {
+  const router = useRouter();
   // const { colorScheme } = useColorScheme();
 
   const renderRestaurantCard = ({ item }: { item: any }) => (
@@ -242,7 +243,6 @@ export default function HomeScreen() {
   return (
     <>
       <HeaderDrawer
-        position="right"
         icon={ShoppingCart}
         action={() => router.push('/(customer)/cart')}
       >
@@ -252,6 +252,9 @@ export default function HomeScreen() {
         />
       </HeaderDrawer>
       <ScrollView className="flex-1 bg-background">
+        <Button onPress={() => router.push('/(shared)/menu')}>
+          <Text>Menu</Text>
+        </Button>
         <View className="">
           <Text className="text-xs font-medium text-muted-foreground uppercase tracking-wider p-4">
             🎉 Ưu đãi đặc biệt

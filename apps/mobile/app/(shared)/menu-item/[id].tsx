@@ -26,6 +26,7 @@ import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { isLoaded } from 'expo-font';
 
 export default function MenuItemScreen() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function MenuItemScreen() {
   });
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [isAddLoading, setIsAddLoading] = useState(false);
   const { user } = useUser();
   const { addItem } = useCart(user?.id);
 
@@ -71,6 +73,7 @@ export default function MenuItemScreen() {
   const safePriceValue = coerceNumber(item.price);
 
   const handleAddToCart = async () => {
+    setIsAddLoading(true);
     if (!user?.id) {
       setIsOpen(true)
       setAlert({
@@ -110,6 +113,7 @@ export default function MenuItemScreen() {
     //     onPress: () => router.push('/(customer)/cart' as any),
     //   },
     // ]);
+    setIsAddLoading(false)
   };
 
   return (
@@ -341,6 +345,7 @@ export default function MenuItemScreen() {
         <View className="flex-1 items-center justify-between gap-3">
           <Button
             className="w-full"
+            disabled={isAddLoading}
             // onPress={onSubmit}
             onPress={handleAddToCart}>
             <Text>Thêm vào giỏ</Text>

@@ -334,7 +334,6 @@ export default function DeliverMessageScreen() {
       {/*/>*/}
       <HeaderDrawer
         title="Tin nhắn"
-        position="right"
         icon={SquarePen}
         action={() => {}}
       />
