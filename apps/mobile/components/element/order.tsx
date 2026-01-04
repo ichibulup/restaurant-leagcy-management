@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -11,16 +11,17 @@ import {
   formatAddress,
   formatCurrency,
   getOrderCode,
-  getOrderId, getUserName,
+  getOrderId,
 } from '@/lib/utils/formatters';
+import { cn } from '@/lib/utils';
 import { DeliveryStatus, type Address, type Order, type Delivery } from '@/constants/interfaces';
 import {
   getDeliveryStatusLabel,
   getDeliveryStatusVariant,
   normalizeDeliveryStatus,
 } from '@/lib/utils/renderers';
-import { MapPin, Store } from 'lucide-react-native';
-import { AvatarOrder } from '@/components/element/avatar';
+import { Calendar, Clock, Users } from 'lucide-react-native';
+import { Icon } from '@/components/ui/icon';
 
 interface OrderDeliveryProps {
   id: string;
@@ -122,6 +123,110 @@ export function OrderDelivery({
       {/*</Pressable>*/}
     </>
   );
+}
+
+interface ReservationCardProps {
+  title: string;
+  subtitle?: string;
+  statusLabel?: string;
+  statusVariant?: BadgeProps['variant'];
+  dateLabel?: string;
+  timeLabel?: string;
+  partySize?: number | string;
+  partyLabel?: string;
+  tableNumber?: string | number | null;
+  notes?: string | null;
+  onPress?: () => void;
+  className?: string;
+}
+
+export function ReservationCard({
+  title,
+  subtitle,
+  statusLabel,
+  statusVariant,
+  dateLabel,
+  timeLabel,
+  partySize,
+  partyLabel = 'người',
+  tableNumber,
+  notes,
+  onPress,
+  className,
+}: ReservationCardProps) {
+  const content = (
+    <Card className={cn('mb-4 gap-4 p-0', className)}>
+      <CardHeader className="p-4 pb-0">
+        <View className="flex-row items-start justify-between">
+          <View className="mr-3 flex-1">
+            <CardTitle className="text-base">{title}</CardTitle>
+            {subtitle ? (
+              <CardDescription className="mt-1 text-xs text-professional-main">
+                {subtitle}
+              </CardDescription>
+            ) : null}
+          </View>
+          {statusLabel ? (
+            <Badge variant={statusVariant} className="rounded-md">
+              <Text className="text-xs">{statusLabel}</Text>
+            </Badge>
+          ) : null}
+        </View>
+      </CardHeader>
+      <CardContent className="gap-2 px-4 pb-0">
+        <View className="flex-row justify-between">
+          <Text className="text-sm text-muted-foreground">Nhà hàng</Text>
+          <Text className="text-sm font-medium">{}</Text>
+        </View>
+        {dateLabel || timeLabel ? (
+          <View className="flex-row items-center justify-between">
+            {dateLabel ? (
+              <View className="flex-row items-center">
+                <Icon as={Calendar} size={16} className="mr-2 text-muted-foreground" />
+                <Text className="text-sm text-muted-foreground">{dateLabel}</Text>
+              </View>
+            ) : (
+              <View />
+            )}
+            {timeLabel ? (
+              <View className="flex-row items-center">
+                <Icon as={Clock} size={16} className="mr-2 text-muted-foreground" />
+                <Text className="text-sm text-muted-foreground">{timeLabel}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        {partySize !== undefined || tableNumber ? (
+          <View className="flex-row items-center justify-between">
+            {partySize !== undefined ? (
+              <View className="flex-row items-center">
+                <Icon as={Users} size={16} className="mr-2 text-muted-foreground" />
+                <Text className="text-sm text-muted-foreground">
+                  {partySize} {partyLabel}
+                </Text>
+              </View>
+            ) : (
+              <View />
+            )}
+            {tableNumber ? (
+              <Text className="text-sm font-medium">Bàn {String(tableNumber)}</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </CardContent>
+      <CardFooter className="justify-between border-t border-border p-4">
+        <Text className="text-sm italic text-muted-foreground" numberOfLines={2}>
+          {notes ? notes : "Không có ghi chú"}
+        </Text>
+      </CardFooter>
+    </Card>
+  );
+
+  if (onPress) {
+    return <Pressable onPress={onPress}>{content}</Pressable>;
+  }
+
+  return content;
 }
 
 type DeliveryCardData = Partial<Delivery> & {

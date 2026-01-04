@@ -107,7 +107,6 @@ export default function ProfileScreen() {
       />
       <HeaderDrawer
         title="Tài khoản"
-        position="right"
         icon={Settings}
         action={() => router.push('/(protected)/setting')}
       />

@@ -93,7 +93,7 @@ export default function MenuTabScreen() {
 
   return (
     <>
-      <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
+      <HeaderDrawer icon={ListFilter} action={() => refetchMenuItems}>
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
           onPress={() => router.push("/(shared)/search")}
@@ -178,7 +178,7 @@ export function MenuTabScreenX() {
 
   return (
     <>
-      <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
+      <HeaderDrawer icon={ListFilter} action={() => refetchMenuItems}>
         <SearchBarHolder
           placeholder="Tìm nhà hàng, món ăn..."
           onPress={() => router.push('/(shared)/search')}
@@ -304,7 +304,6 @@ export function MenuTabScreenx() {
   return (
     <>
       <HeaderDrawer
-        position="right"
         icon={ListFilter}
         action={() => refetchMenuItems}>
         <SearchBarHolder

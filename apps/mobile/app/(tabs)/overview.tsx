@@ -19,7 +19,6 @@ export default function MessageScreen() {
     <>
       <HeaderDrawer
         title="Giới thiệu"
-        position="right"
       />
       {/*<SafeAreaView className="flex-1 bg-background">*/}
       <ScrollView className="flex-1">

@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { ArrowLeft, ListFilter, Search, ShoppingCart, Utensils } from 'lucide-react-native';
 import { MenuItemCard } from '@/components/element/menu';
 import { SearchBarHolder } from '@/components/element/search-bar';
-import { HeaderDrawer } from '@/components/layout/header';
+import { HeaderBack, HeaderDrawer } from '@/components/layout/header';
 import { MenuItemDataColumn } from '@/constants/interfaces';
 import { useGetAllMenuItemsQuery } from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
@@ -14,8 +14,12 @@ import { useCart } from '@/hooks/use-cart';
 import { useUser } from '@/hooks/use-user';
 import { coerceNumber } from '@/lib/utils/formatters';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/tabs';
+
+type MenuTab = 'food' | 'drink' | 'dessert' | 'grocery' | 'all';
 
 export default function MenuTabScreen() {
+  const [activeTab, setActiveTab] = useState<MenuTab>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('popular');
@@ -112,45 +116,74 @@ export default function MenuTabScreen() {
         setIsOpen={alertDialog.setIsOpen}
         alert={alertDialog.alert}
       />
-      <HeaderDrawer position="right" icon={ListFilter} action={() => refetchMenuItems}>
+      <HeaderBack icon={ShoppingCart} action={() => router.push('/(customer)/cart')}>
         <SearchBarHolder
-          placeholder="Tìm nhà hàng, món ăn..."
+          placeholder="Tìm món ăn..."
           onPress={() => router.push('/(shared)/search')}
         />
-      </HeaderDrawer>
-      <View className="flex-1">
-        {isLoading ? (
-          <Indicator />
-        ) : (
-          <FlatList
-            data={displayData}
-            keyExtractor={(item) => item.id}
-            numColumns={2}
-            columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
-            contentContainerStyle={{ gap: 12, paddingVertical: 16, paddingBottom: 100 }}
-            showsVerticalScrollIndicator={false}
-            onRefresh={refetchMenuItems}
-            refreshing={isFetching}
-            renderItem={({ item }) => (
-              <View style={{ flex: 1 }}>
-                <MenuItemCard
-                  item={item}
-                  onSelectItem={handleAddToCart}
-                  selectedItem={selectedItem}
+      </HeaderBack>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as MenuTab)}
+        className="flex-1 gap-0">
+        <View className="border-b border-border bg-background p-4">
+          <TabsList className="flex-row gap-2">
+            <TabsTrigger value="all" className="h-full flex-1 items-center justify-center">
+              <Text numberOfLines={1} className="text-center text-sm font-medium">
+                Tất cả
+              </Text>
+            </TabsTrigger>
+            <TabsTrigger value="food" className="h-full flex-1 items-center justify-center">
+              <Text numberOfLines={1} className="text-center text-sm font-medium">
+                Món chính
+              </Text>
+            </TabsTrigger>
+            <TabsTrigger value="drink" className="h-full flex-1 items-center justify-center">
+              <Text numberOfLines={1} className="text-center text-sm font-medium">
+                Đồ uống
+              </Text>
+            </TabsTrigger>
+            <TabsTrigger value="dessert" className="h-full flex-1 items-center justify-center">
+              <Text numberOfLines={1} className="text-center text-sm font-medium">
+                Tráng miệng
+              </Text>
+            </TabsTrigger>
+          </TabsList>
+        </View>
+        <TabsContent value="all" className="flex-1">
+          {isLoading ? (
+            <Indicator />
+          ) : (
+            <FlatList
+              data={displayData}
+              keyExtractor={(item) => item.id}
+              numColumns={2}
+              columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
+              contentContainerStyle={{ gap: 12, paddingVertical: 16, paddingBottom: 100 }}
+              showsVerticalScrollIndicator={false}
+              onRefresh={refetchMenuItems}
+              refreshing={isFetching}
+              renderItem={({ item }) => (
+                <View className="flex-1">
+                  <MenuItemCard
+                    item={item}
+                    onSelectItem={handleAddToCart}
+                    selectedItem={selectedItem}
+                  />
+                </View>
+              )}
+              ListEmptyComponent={
+                <Blank
+                  icon={Utensils}
+                  title="Không tìm thấy món ăn"
+                  description="Thử thay đổi bộ lọc hoặc tìm kiếm khác."
+                  className="py-12"
                 />
-              </View>
-            )}
-            ListEmptyComponent={
-              <Blank
-                icon={Utensils}
-                title="Không tìm thấy món ăn"
-                description="Thử thay đổi bộ lọc hoặc tìm kiếm khác."
-                className="py-12"
-              />
-            }
-          />
-        )}
-      </View>
+              }
+            />
+          )}
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

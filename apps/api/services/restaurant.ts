@@ -29,6 +29,7 @@ import {
 } from '@/models/restaurant';
 import { Order } from '@/models/order';
 import { Restaurant, User } from '@/models/organization';
+import { RestaurantShortly, UserShortly, TableShortly } from "@/constants/interfaces";
 
 // =========================
 // TABLE SERVICES
@@ -340,9 +341,15 @@ export const createReservation = async (data: CreateReservation, userId?: string
         // createdById: userId || null,
       },
       include: {
-        table: true,
-        customer: true,
-        Restaurant: true,
+        table: {
+          select: TableShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        restaurant: {
+          select: RestaurantShortly
+        },
       },
     });
 
@@ -361,9 +368,15 @@ export const getReservationById = async (id: string) => {
     const reservation = await Reservation.findUnique({
       where: { id },
       include: {
-        table: true,
-        customer: true,
-        Restaurant: true,
+        table: {
+          select: TableShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        restaurant: {
+          select: RestaurantShortly
+        },
       },
     });
 
@@ -452,9 +465,15 @@ export const getReservations = async (query: ReservationQuery) => {
       Reservation.findMany({
         where,
         include: {
-          table: true,
-          customer: true,
-          Restaurant: true,
+          table: {
+            select: TableShortly
+          },
+          customer: {
+            select: UserShortly
+          },
+          restaurant: {
+            select: RestaurantShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -490,9 +509,15 @@ export const updateReservation = async (id: string, data: UpdateReservation, use
         updatedById: userId || undefined,
       },
       include: {
-        table: true,
-        customer: true,
-        Restaurant: true,
+        table: {
+          select: TableShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        restaurant: {
+          select: RestaurantShortly
+        },
       },
     });
 
@@ -574,7 +599,9 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
         createdById: userId || null,
       },
       include: {
-        table: true,
+        table: {
+          select: TableShortly
+        },
         order: true,
         staff: true,
         Restaurant: true,
@@ -596,7 +623,9 @@ export const getTableOrderById = async (id: string) => {
     const tableOrder = await TableOrder.findUnique({
       where: { id },
       include: {
-        table: true,
+        table: {
+          select: TableShortly
+        },
         order: {
           include: {
             items: {
@@ -675,7 +704,9 @@ export const getTableOrders = async (query: TableOrderQuery) => {
       TableOrder.findMany({
         where,
         include: {
-          table: true,
+          table: {
+            select: TableShortly
+          },
           order: {
             include: {
               items: {
@@ -722,7 +753,9 @@ export const updateTableOrder = async (id: string, data: UpdateTableOrder, userI
         updatedById: userId || undefined,
       },
       include: {
-        table: true,
+        table: {
+          select: TableShortly
+        },
         order: true,
         staff: true,
         Restaurant: true,

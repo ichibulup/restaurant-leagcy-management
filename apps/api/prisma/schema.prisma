@@ -845,14 +845,14 @@ model Restaurant {
   purchaseOrders        PurchaseOrder[]
   warehouseReceipts     WarehouseReceipt[]
   warehouseIssues       WarehouseIssue[]
+  warehouseTransfers    WarehouseTransfer[]
   inventoryBalances     InventoryBalance[]
   deliveries            Delivery[]
   deliveryZones         DeliveryZone[]
   taxRates              TaxRate[]
   carts                 Cart[]
   retailProducts        RetailProduct[]
-  OptionGroup           OptionGroup[]
-  WarehouseTransfer     WarehouseTransfer[]
+  optionGroups          OptionGroup[]
 
   @@unique([organizationId, code])
 }
@@ -1019,19 +1019,18 @@ model MenuItem {
   deletedById     String?
 
   // restaurant        Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  menu              Menu                  @relation(fields: [menuId], references: [id], onDelete: Cascade)
-  category          Category?             @relation(fields: [categoryId], references: [id])
-  createdBy         User?                 @relation("menu_items_created_by", fields: [createdById], references: [id])
-  updatedBy         User?                 @relation("menu_items_updated_by", fields: [updatedById], references: [id])
-  deletedBy         User?                 @relation("menu_items_deleted_by", fields: [deletedById], references: [id])
-  recipes           Recipe[]
-  orderItems        OrderItem[]
-  reviews           Review[]
-  optionLinks       MenuItemOptionGroup[]
-  PromotionMenuItem PromotionMenuItem[]
-  CartItem          CartItem[]
-  retailProducts    RetailProduct[]
-
+  menu               Menu                  @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  category           Category?             @relation(fields: [categoryId], references: [id])
+  createdBy          User?                 @relation("menu_items_created_by", fields: [createdById], references: [id])
+  updatedBy          User?                 @relation("menu_items_updated_by", fields: [updatedById], references: [id])
+  deletedBy          User?                 @relation("menu_items_deleted_by", fields: [deletedById], references: [id])
+  recipes            Recipe[]
+  orderItems         OrderItem[]
+  reviews            Review[]
+  optionLinks        MenuItemOptionGroup[]
+  promotionMenuItems PromotionMenuItem[]
+  cartItems          CartItem[]
+  retailProducts     RetailProduct[]
   // @@unique([restaurantId, slug])
   // @@index([restaurantId])
   @@index([menuId])
@@ -1119,12 +1118,12 @@ model Option {
   deletedById  String?
   deletedAt    DateTime?
 
-  group           OptionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  createdBy       User?             @relation("options_created_by", fields: [createdById], references: [id])
-  updatedBy       User?             @relation("options_updated_by", fields: [updatedById], references: [id])
-  deletedBy       User?             @relation("options_deleted_by", fields: [deletedById], references: [id])
-  OrderItemOption OrderItemOption[]
-  CartItemOption  CartItemOption[]
+  group            OptionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy        User?             @relation("options_created_by", fields: [createdById], references: [id])
+  updatedBy        User?             @relation("options_updated_by", fields: [updatedById], references: [id])
+  deletedBy        User?             @relation("options_deleted_by", fields: [deletedById], references: [id])
+  orderItemOptions OrderItemOption[]
+  cartItemOptions  CartItemOption[]
 }
 
 model MenuItemOptionGroup {
@@ -1197,9 +1196,7 @@ model Reservation {
   createdBy    User?       @relation("reservations_created_by", fields: [createdById], references: [id])
   updatedBy    User?       @relation("reservations_updated_by", fields: [updatedById], references: [id])
   deletedBy    User?       @relation("reservations_deleted_by", fields: [deletedById], references: [id])
-  // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
-  // restaurantId String?
-  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
   @@index([reservationDate])
@@ -1208,7 +1205,7 @@ model Reservation {
 
 model TableOrder {
   id          String           @id @default(uuid())
-  tableId     String
+  tableId     String?
   orderId     String?
   sessionCode String           @unique
   status      TableOrderStatus @default(active)
@@ -1221,15 +1218,13 @@ model TableOrder {
   deletedById String?
   deletedAt   DateTime?
 
-  table        Table       @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  table        Table?      @relation(fields: [tableId], references: [id], onDelete: Cascade)
   order        Order?      @relation(fields: [orderId], references: [id])
   staff        User?       @relation("table_orders_staff", fields: [staffId], references: [id])
   createdBy    User?       @relation("table_orders_created_by", fields: [createdById], references: [id])
   updatedBy    User?       @relation("table_orders_updated_by", fields: [updatedById], references: [id])
   deletedBy    User?       @relation("table_orders_deleted_by", fields: [deletedById], references: [id])
-  // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
-  // restaurantId String?
-  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
   @@index([tableId])
@@ -1383,7 +1378,7 @@ model Payment {
 
   // Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   // restaurantId String?
-  Restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   restaurantId String?
 
   @@index([orderId])
@@ -1582,7 +1577,7 @@ model TaxRate {
   createdBy  User?      @relation("tax_rates_created_by", fields: [createdById], references: [id])
   updatedBy  User?      @relation("tax_rates_updated_by", fields: [updatedById], references: [id])
   deletedBy  User?      @relation("tax_rates_deleted_by", fields: [deletedById], references: [id])
-  OrderTax   OrderTax[]
+  orderTaxes OrderTax[]
 
   @@index([restaurantId])
   @@index([isActive])
@@ -1786,19 +1781,19 @@ model InventoryItem {
   updatedById    String?
   deletedById    String?
 
-  organization          Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy             User?                   @relation("inventory_items_created_by", fields: [createdById], references: [id])
-  updatedBy             User?                   @relation("inventory_items_updated_by", fields: [updatedById], references: [id])
-  deletedBy             User?                   @relation("inventory_items_deleted_by", fields: [deletedById], references: [id])
-  transactions          InventoryTransaction[]
-  recipeIngredients     RecipeIngredient[]
-  supplierItems         SupplierItem[]
-  purchaseOrderItems    PurchaseOrderItem[]
-  receiptItems          WarehouseReceiptItem[]
-  issueItems            WarehouseIssueItem[]
-  balances              InventoryBalance[]
-  retailProducts        RetailProduct[]
-  WarehouseTransferItem WarehouseTransferItem[]
+  organization           Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy              User?                   @relation("inventory_items_created_by", fields: [createdById], references: [id])
+  updatedBy              User?                   @relation("inventory_items_updated_by", fields: [updatedById], references: [id])
+  deletedBy              User?                   @relation("inventory_items_deleted_by", fields: [deletedById], references: [id])
+  transactions           InventoryTransaction[]
+  recipeIngredients      RecipeIngredient[]
+  supplierItems          SupplierItem[]
+  purchaseOrderItems     PurchaseOrderItem[]
+  receiptItems           WarehouseReceiptItem[]
+  issueItems             WarehouseIssueItem[]
+  balances               InventoryBalance[]
+  retailProducts         RetailProduct[]
+  warehouseTransferItems WarehouseTransferItem[]
 
   @@index([organizationId])
   @@index([unit])

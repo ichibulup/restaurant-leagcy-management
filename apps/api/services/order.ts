@@ -926,6 +926,9 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
         ? new Date()
         : undefined;
 
+    const shouldFinalizeDineIn =
+      data.status === 'completed' && order.orderType === 'dineIn';
+
     const payment = await Database.$transaction(async (tx) => {
       const created = await tx.payment.create({
         data: {
@@ -946,16 +949,37 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
           order: true,
           processedBy: true,
           refunds: true,
-          Restaurant: true,
+          restaurant: true,
         },
       });
 
+      const orderUpdateData: Prisma.OrderUpdateInput = {
+        paymentStatus: data.status,
+        ...(shouldFinalizeDineIn && { status: 'completed' }),
+      };
+
       await tx.order.update({
         where: { id: data.orderId },
-        data: {
-          paymentStatus: data.status,
-        },
+        data: orderUpdateData,
       });
+
+      if (shouldFinalizeDineIn) {
+        const reservation = await tx.reservation.findFirst({
+          where: {
+            customerId: order.customerId,
+            restaurantId: order.restaurantId,
+            status: { in: ['seated', 'confirmed'] },
+          },
+          orderBy: { reservationDate: 'desc' },
+        });
+
+        if (reservation) {
+          await tx.reservation.update({
+            where: { id: reservation.id },
+            data: { status: 'completed' },
+          });
+        }
+      }
 
       return created;
     });
@@ -978,7 +1002,7 @@ export const getPaymentById = async (id: string) => {
         order: true,
         processedBy: true,
         refunds: true,
-        Restaurant: true,
+        restaurant: true,
       },
     });
 
@@ -1064,7 +1088,7 @@ export const getPayments = async (query: PaymentQuery) => {
           order: true,
           processedBy: true,
           refunds: true,
-          Restaurant: true,
+          restaurant: true,
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -1111,17 +1135,40 @@ export const updatePayment = async (id: string, data: UpdatePayment, userId?: st
           order: true,
           processedBy: true,
           refunds: true,
-          Restaurant: true,
+          restaurant: true,
         },
       });
 
       if (data.status) {
+        const shouldFinalizeDineIn =
+          data.status === 'completed' && updated.order?.orderType === 'dineIn';
+        const orderUpdateData: Prisma.OrderUpdateInput = {
+          paymentStatus: data.status,
+          ...(shouldFinalizeDineIn && { status: 'completed' }),
+        };
+
         await tx.order.update({
           where: { id: updated.orderId },
-          data: {
-            paymentStatus: data.status,
-          },
+          data: orderUpdateData,
         });
+
+        if (shouldFinalizeDineIn && updated.order?.customerId && updated.order?.restaurantId) {
+          const reservation = await tx.reservation.findFirst({
+            where: {
+              customerId: updated.order.customerId,
+              restaurantId: updated.order.restaurantId,
+              status: { in: ['seated', 'confirmed'] },
+            },
+            orderBy: { reservationDate: 'desc' },
+          });
+
+          if (reservation) {
+            await tx.reservation.update({
+              where: { id: reservation.id },
+              data: { status: 'completed' },
+            });
+          }
+        }
       }
 
       return updated;

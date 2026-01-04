@@ -144,7 +144,7 @@ export default function DeliveryDashboardScreen() {
 
   return (
     <>
-      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Quản lý giao hàng" />
+      <HeaderDrawer icon={Map} action={() => {}} title="Quản lý giao hàng" />
       {/*<View className="flex-1 bg-background">*/}
       {/* Header */}
       {/*<View className="flex-row items-center justify-between border-b border-border p-4">*/}

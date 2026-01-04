@@ -1,26 +1,25 @@
-import React, { useState, useMemo } from 'react';
-import { View, ScrollView, RefreshControl } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Icon } from '@/components/ui/icon';
 import {
-  Calendar,
-  Clock,
-  Users,
-  MapPin,
-  Plus,
-  RefreshCcw,
-  CalendarCheck,
   AlertCircle,
+  Calendar,
+  CheckCircle,
+  RefreshCcw,
+  XCircle,
 } from 'lucide-react-native';
-import { useGetMyReservationsQuery } from '@/state/api';
+import {
+  useCancelReservationMutation,
+  useGetMyReservationsQuery,
+  useUpdateReservationStatusMutation,
+} from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
-import { ReservationForm } from '@/components/form/mock/restaurant';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { ReservationCard } from '@/components/element/order';
 import {
   getArrayData,
   getRecordValue,
@@ -30,92 +29,60 @@ import {
   getReservationStatusValue,
   getReservationTableNumber,
 } from '@/lib/utils/formatters';
-import type { Reservation } from '@/constants/interfaces';
-import { ReservationStatus } from '@/constants/interfaces';
+import { Reservation, ReservationStatus } from '@/constants/interfaces';
 import {
   getReservationStatusLabelCustomer,
   getReservationStatusVariant,
   normalizeReservationStatus,
 } from '@/lib/utils/renderers';
+import { useUser } from '@/hooks/use-user';
+import { HeaderDrawer } from '@/components/layout/header';
 
 type ReservationRecord = Partial<Reservation> & Record<string, unknown>;
 
 export default function CustomerReservationsScreen() {
   const router = useRouter();
-  const { data: reservations = [], isLoading, error, refetch } = useGetMyReservationsQuery();
+  const { user } = useUser();
+  const { data: reservations = [], isLoading, error, refetch } = useGetMyReservationsQuery({
+    customerId: user?.id
+  }, { skip: !user?.id });
   const reservationRecords = useMemo(
     () => getArrayData<ReservationRecord>(reservations),
     [reservations]
   );
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all');
-  const [showForm, setShowForm] = useState(false);
   const alertDialog = useAlertDialog();
+  const [updateReservationStatus, { isLoading: checkingIn }] =
+    useUpdateReservationStatusMutation();
+  const [cancelReservation, { isLoading: cancelling }] = useCancelReservationMutation();
 
-  // Filter reservations
-  const filteredReservations = useMemo(() => {
-    const now = new Date();
+  const activeReservation = useMemo(() => {
+    const active = reservationRecords.filter((reservation) => {
+      const status = normalizeReservationStatus(getReservationStatusValue(reservation));
+      if (!status) return false;
+      return (
+        status !== ReservationStatus.cancelled &&
+        status !== ReservationStatus.completed &&
+        status !== ReservationStatus.noShow
+      );
+    });
 
-    return reservationRecords
-      .filter((reservation) => {
-        const status = normalizeReservationStatus(getReservationStatusValue(reservation));
-        const reservationDateValue = getReservationDate(reservation);
-        const reservationDate = reservationDateValue
-          ? new Date(reservationDateValue as string | Date)
-          : null;
+    if (active.length === 0) return null;
 
-        if (filter === 'upcoming') {
-          return (
-            Boolean(reservationDate && reservationDate >= now) &&
-            status !== ReservationStatus.cancelled &&
-            status !== ReservationStatus.completed &&
-            status !== ReservationStatus.noShow
-          );
-        }
-        if (filter === 'past') {
-          return (
-            Boolean(reservationDate && reservationDate < now) ||
-            status === ReservationStatus.cancelled ||
-            status === ReservationStatus.completed ||
-            status === ReservationStatus.noShow
-          );
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        const aDate = getReservationDate(a);
-        const bDate = getReservationDate(b);
-        const aTime = aDate ? new Date(aDate as string | Date).getTime() : 0;
-        const bTime = bDate ? new Date(bDate as string | Date).getTime() : 0;
-        return bTime - aTime;
-      });
-  }, [reservationRecords, filter]);
-
-  // Statistics
-  const statistics = useMemo(() => {
-    const now = new Date();
-    return {
-      total: reservationRecords.length,
-      upcoming: reservationRecords.filter((reservation) => {
-        const status = normalizeReservationStatus(getReservationStatusValue(reservation));
-        const reservationDateValue = getReservationDate(reservation);
-        const reservationDate = reservationDateValue
-          ? new Date(reservationDateValue as string | Date)
-          : null;
-        return (
-          Boolean(reservationDate && reservationDate >= now) &&
-          status !== ReservationStatus.cancelled &&
-          status !== ReservationStatus.completed &&
-          status !== ReservationStatus.noShow
-        );
-      }).length,
-      completed: reservationRecords.filter(
-        (reservation) =>
-          normalizeReservationStatus(getReservationStatusValue(reservation)) ===
-          ReservationStatus.completed
-      ).length,
+    const now = Date.now();
+    const getTime = (reservation: ReservationRecord) => {
+      const dateValue = getReservationDate(reservation);
+      const date = dateValue ? new Date(dateValue as string | Date) : null;
+      return date ? date.getTime() : 0;
     };
+
+    const upcoming = active
+      .filter((reservation) => getTime(reservation) >= now)
+      .sort((a, b) => getTime(a) - getTime(b));
+
+    if (upcoming.length > 0) return upcoming[0];
+
+    return [...active].sort((a, b) => getTime(b) - getTime(a))[0] ?? null;
   }, [reservationRecords]);
 
   const onRefresh = async () => {
@@ -124,19 +91,62 @@ export default function CustomerReservationsScreen() {
     setRefreshing(false);
   };
 
-  const handleReservationSuccess = () => {
-    setShowForm(false);
-    refetch();
+  const handleCheckIn = (reservationId: string) => {
     alertDialog.showAlert({
-      title: 'Đặt bàn thành công',
-      description: 'Đơn đặt bàn của bạn đã được ghi nhận.',
+      title: 'Check-in',
+      description: 'Xác nhận bạn đã đến nhà hàng?',
+      actions: [
+        { label: 'Hủy', isCancel: true },
+        {
+          label: 'Check-in',
+          onPress: async () => {
+            try {
+              await updateReservationStatus({
+                id: reservationId,
+                status: ReservationStatus.seated,
+              }).unwrap();
+              refetch();
+            } catch (err: any) {
+              alertDialog.showAlert({
+                title: 'Lỗi',
+                description: err?.data?.message || 'Không thể check-in.',
+              });
+            }
+          },
+        },
+      ],
+    });
+  };
+
+  const handleCancel = (reservationId: string) => {
+    alertDialog.showAlert({
+      title: 'Hủy đặt bàn',
+      description: 'Bạn có chắc chắn muốn hủy đặt bàn này?',
+      actions: [
+        { label: 'Không', isCancel: true },
+        {
+          label: 'Hủy đặt bàn',
+          variant: 'destructive',
+          onPress: async () => {
+            try {
+              await cancelReservation(reservationId).unwrap();
+              refetch();
+            } catch (err: any) {
+              alertDialog.showAlert({
+                title: 'Lỗi',
+                description: err?.data?.message || 'Không thể hủy đặt bàn.',
+              });
+            }
+          },
+        },
+      ],
     });
   };
 
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <Indicator text="Đang tải danh sách đặt bàn..." />
+        <Indicator text="Đang tải đặt bàn..." />
       </SafeAreaView>
     );
   }
@@ -146,7 +156,7 @@ export default function CustomerReservationsScreen() {
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center p-6">
           <AlertCircle size={64} className="mb-4 text-destructive" />
-          <Text className="mb-4 text-center text-destructive">Không thể tải danh sách đặt bàn</Text>
+          <Text className="mb-4 text-center text-destructive">Không thể tải đặt bàn</Text>
           <Button onPress={() => refetch()}>
             <RefreshCcw size={16} className="mr-2" />
             <Text>Thử lại</Text>
@@ -156,204 +166,114 @@ export default function CustomerReservationsScreen() {
     );
   }
 
+  const reservationStatus = activeReservation
+    ? normalizeReservationStatus(getReservationStatusValue(activeReservation))
+    : null;
+  const reservationId = activeReservation ? getReservationId(activeReservation) : null;
+  const reservationDateValue = activeReservation ? getReservationDate(activeReservation) : null;
+  const reservationDate = reservationDateValue
+    ? new Date(reservationDateValue as string | Date)
+    : null;
+  const dateLabel = reservationDate
+    ? reservationDate.toLocaleDateString('vi-VN', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : 'Không rõ ngày';
+  const timeLabel = reservationDate
+    ? reservationDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    : '--:--';
+  const partySize = activeReservation ? getReservationPartySize(activeReservation) : 0;
+  const tableNumber = activeReservation ? getReservationTableNumber(activeReservation) : null;
+  const restaurantRecord =
+    activeReservation?.restaurant && typeof activeReservation.restaurant === 'object'
+      ? (activeReservation.restaurant as Record<string, unknown>)
+      : null;
+  const restaurantName = restaurantRecord ? getRecordValue(restaurantRecord, 'name') : null;
+
+  const canCheckIn =
+    reservationStatus === ReservationStatus.pending ||
+    reservationStatus === ReservationStatus.confirmed;
+  const isCheckedIn = reservationStatus === ReservationStatus.seated;
+  const isActionLoading = checkingIn || cancelling;
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <>
       <AlertDialogModal
         isOpen={alertDialog.isOpen}
         setIsOpen={alertDialog.setIsOpen}
         alert={alertDialog.alert}
       />
+      <HeaderDrawer title="Đặt bàn" />
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         className="flex-1">
-        {/* Header */}
-        <View className="p-6 pb-4">
-          <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-3xl font-bold">Đặt bàn</Text>
-            <Button
-              variant={showForm ? 'outline' : 'default'}
-              onPress={() => setShowForm((prev) => !prev)}>
-              <Plus size={18} className="mr-2" />
-              <Text>{showForm ? 'Đóng' : 'Đặt mới'}</Text>
-            </Button>
-          </View>
-          <Text className="text-muted-foreground">Quản lý đặt bàn của bạn</Text>
-        </View>
-
-        {showForm && (
-          <View className="px-6 pb-6">
-            <ReservationForm
-              onSuccess={handleReservationSuccess}
-              onCancel={() => setShowForm(false)}
+        <View className="p-4">
+          {activeReservation ? (
+            <ReservationCard
+              title={restaurantName || 'Nhà hàng'}
+              subtitle={reservationId ? `#${reservationId.slice(-8).toUpperCase()}` : '#---'}
+              statusLabel={getReservationStatusLabelCustomer(reservationStatus)}
+              statusVariant={getReservationStatusVariant(reservationStatus)}
+              dateLabel={dateLabel}
+              timeLabel={timeLabel}
+              partySize={partySize || 0}
+              tableNumber={tableNumber || 'TBD'}
+              notes={(activeReservation as ReservationRecord).specialRequests as string | null}
             />
-          </View>
-        )}
-
-        {/* Statistics */}
-        <View className="px-6 pb-4">
-          <View className="flex-row gap-3">
-            <Card className="flex-1">
-              <CardHeader className="pb-2">
-                <CardDescription>Tổng số</CardDescription>
-                <CardTitle className="text-2xl">{statistics.total}</CardTitle>
-              </CardHeader>
-            </Card>
-
-            <Card className="flex-1">
-              <CardHeader className="pb-2">
-                <CardDescription>Sắp tới</CardDescription>
-                <CardTitle className="text-2xl text-blue-600">{statistics.upcoming}</CardTitle>
-              </CardHeader>
-            </Card>
-
-            <Card className="flex-1">
-              <CardHeader className="pb-2">
-                <CardDescription>Hoàn thành</CardDescription>
-                <CardTitle className="text-2xl text-green-600">{statistics.completed}</CardTitle>
-              </CardHeader>
-            </Card>
-          </View>
-        </View>
-
-        {/* Filters */}
-        <View className="px-6 pb-4">
-          <View className="flex-row gap-2">
-            <Button
-              variant={filter === 'all' ? 'default' : 'outline'}
-              size="sm"
-              onPress={() => setFilter('all')}
-              className="flex-1">
-              <Text>Tất cả</Text>
-            </Button>
-            <Button
-              variant={filter === 'upcoming' ? 'default' : 'outline'}
-              size="sm"
-              onPress={() => setFilter('upcoming')}
-              className="flex-1">
-              <Text>Sắp tới</Text>
-            </Button>
-            <Button
-              variant={filter === 'past' ? 'default' : 'outline'}
-              size="sm"
-              onPress={() => setFilter('past')}
-              className="flex-1">
-              <Text>Đã qua</Text>
-            </Button>
-          </View>
-        </View>
-
-        {/* Reservations List */}
-        <View className="px-6 pb-6">
-          {filteredReservations.length === 0 ? (
-            <View className="py-8">
-              <Blank
-                icon={CalendarCheck}
-                title="Không có đặt bàn nào"
-                description={
-                  filter === 'upcoming'
-                    ? 'Bạn chưa có đặt bàn sắp tới.'
-                    : filter === 'past'
-                      ? 'Chưa có lịch sử đặt bàn.'
-                      : 'Bạn chưa đặt bàn lần nào.'
-                }
-                className="py-6"
-              />
-              <Button onPress={() => setShowForm(true)} className="self-center">
-                <Text>Đặt bàn mới</Text>
-              </Button>
-            </View>
           ) : (
-            filteredReservations.map((reservation) => {
-              const reservationId = getReservationId(reservation);
-              const statusKey = normalizeReservationStatus(getReservationStatusValue(reservation));
-              const formattedDate = (() => {
-                const reservationDateValue = getReservationDate(reservation);
-                if (!reservationDateValue) return 'Không rõ thời gian';
-                return new Date(reservationDateValue as string | Date).toLocaleDateString('vi-VN', {
-                  weekday: 'short',
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                });
-              })();
-              const reservationTimeValue = getRecordValue(
-                reservation,
-                'reservationTime',
-                'reservation_time'
-              );
-              const reservationTime = reservationTimeValue ? String(reservationTimeValue) : null;
-              const tableNumber = getReservationTableNumber(reservation);
-
-              return (
-                <Card
-                  key={reservationId || `reservation-${formattedDate}`}
-                  className="mb-4"
-                  onPress={() =>
-                    reservationId
-                      ? router.push(`/(customer)/reservation/${reservationId}` as any)
-                      : undefined
-                  }>
-                  <CardHeader>
-                    <View className="flex-row items-center justify-between">
-                      <View className="flex-1">
-                        <CardTitle className="text-base">
-                          {(reservation as ReservationRecord).restaurant?.name || 'Nhà hàng'}
-                        </CardTitle>
-                        <CardDescription className="mt-1">
-                          {reservationId ? `#${reservationId.slice(-8).toUpperCase()}` : '#---'}
-                        </CardDescription>
-                      </View>
-                      <Badge variant={getReservationStatusVariant(statusKey)}>
-                        <Text className="text-xs">
-                          {getReservationStatusLabelCustomer(statusKey)}
-                        </Text>
-                      </Badge>
-                    </View>
-                  </CardHeader>
-
-                  <CardContent>
-                    <View className="space-y-2">
-                      {/* Date & Time */}
-                      <View className="flex-row items-center">
-                        <Calendar size={16} className="mr-2 text-muted-foreground" />
-                        <Text className="flex-1 text-sm text-muted-foreground">
-                          {formattedDate}
-                        </Text>
-                        <Clock size={16} className="mr-2 text-muted-foreground" />
-                        <Text className="text-sm text-muted-foreground">
-                          {reservationTime || '--:--'}
-                        </Text>
-                      </View>
-
-                      {/* Guests & Table */}
-                      <View className="flex-row items-center">
-                        <Users size={16} className="mr-2 text-muted-foreground" />
-                        <Text className="flex-1 text-sm text-muted-foreground">
-                          {getReservationPartySize(reservation)} người
-                        </Text>
-                        <MapPin size={16} className="mr-2 text-muted-foreground" />
-                        <Text className="text-sm text-muted-foreground">
-                          Bàn {tableNumber || 'TBD'}
-                        </Text>
-                      </View>
-
-                      {/* Special Requests */}
-                      {(reservation as ReservationRecord).specialRequests && (
-                        <>
-                          <Separator />
-                          <Text className="text-sm italic text-muted-foreground" numberOfLines={2}>
-                            {(reservation as ReservationRecord).specialRequests}
-                          </Text>
-                        </>
-                      )}
-                    </View>
-                  </CardContent>
-                </Card>
-              );
-            })
+            <Blank
+              icon={Calendar}
+              title="Chưa có đặt bàn"
+              description="Hãy đặt bàn để giữ chỗ tại nhà hàng."
+              className="py-6"
+            />
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+      <View
+        className="border-t border-border bg-background p-4" // px-4 pb-8 pt-4
+      >
+        {activeReservation && reservationId ? (
+          <View className="flex-row items-center justify-between gap-4">
+            {canCheckIn && (
+              <>
+                <Button
+                  className="flex-1"
+                  onPress={() => handleCheckIn(reservationId)}
+                  disabled={isActionLoading}>
+                  <Icon as={CheckCircle} size={16} className="mr-2 text-background" />
+                  <Text>Check-in</Text>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onPress={() => handleCancel(reservationId)}
+                  disabled={isActionLoading}>
+                  <Icon as={XCircle} size={16} className="mr-2" />
+                  <Text>Hủy đặt bàn</Text>
+                </Button>
+              </>
+            )}
+            {isCheckedIn && (
+              <Button className="flex-1" onPress={() => router.push('/(shared)/menu' as any)}>
+                <Text>Đặt món</Text>
+              </Button>
+            )}
+          </View>
+        ) : null}
+        {!activeReservation && (
+          <View className="flex-row items-center justify-between gap-4">
+            <Button
+              className="flex-1"
+              onPress={() => router.push('/(customer)/reservation/new' as any)}>
+              <Text>Đặt bàn mới</Text>
+            </Button>
+          </View>
+        )}
+      </View>
+    </>
   );
 }

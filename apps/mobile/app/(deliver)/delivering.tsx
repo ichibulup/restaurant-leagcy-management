@@ -79,7 +79,7 @@ export default function Delivering() {
 
   return (
     <>
-      <HeaderDrawer position="right" icon={Map} action={() => {}} title="Đang giao" />
+      <HeaderDrawer icon={Map} action={() => {}} title="Đang giao" />
       <SafeAreaView className="flex-1 bg-background">
         {isLoading ? (
           <Indicator text="Đang tải đơn giao..." />

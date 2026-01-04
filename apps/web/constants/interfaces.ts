@@ -1000,6 +1000,7 @@ export interface RestaurantUserRole {
 export interface Address {
   id: string;
   userId: string;
+  restaurantId?: string | null;
   recipientName: string;
   recipientPhone: string;
   streetAddress: string;
@@ -1007,8 +1008,8 @@ export interface Address {
   district: string;
   city: string;
   country: string;
-  lat?: DecimalString | null;
-  lng?: DecimalString | null;
+  latitude?: DecimalString | null;
+  longitude?: DecimalString | null;
   tag?: string | null;
   note?: string | null;
   isDefault: boolean;

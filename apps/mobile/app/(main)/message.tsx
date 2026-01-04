@@ -297,7 +297,7 @@ export default function MessageScreen() {
 
   return (
     <>
-      <HeaderDrawer title="Tin nhắn" position="right" icon={SquarePen} action={() => {}} />
+      <HeaderDrawer title="Tin nhắn" icon={SquarePen} action={() => {}} />
       {/*<SafeAreaView className="flex-1 bg-background">*/}
       <ScrollView className="flex-1">
         {/* Large Title iOS Style */}

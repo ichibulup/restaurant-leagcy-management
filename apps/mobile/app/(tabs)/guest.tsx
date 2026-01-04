@@ -108,7 +108,6 @@ export default function GuestScreen() {
   return (
     <>
       <HeaderDrawer
-        position="right"
         icon={ShoppingCart}
         action={() => router.push('/(customer)/cart')}
       >
