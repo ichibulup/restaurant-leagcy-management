@@ -23,20 +23,20 @@ export function VerifyEmailForm() {
 
   function onSubmit() {
     // TODO: Submit form and navigate to protected screen if successful
-    router.replace('/(main)');
+    router.replace('/');
   }
 
   return (
-    <View className="gap-6">
-      <Card className="border-border/0 sm:border-border pb-4 shadow-none sm:shadow-sm sm:shadow-black/5">
-        <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Xác thực email</CardTitle>
-          <CardDescription className="text-center sm:text-left">
-            Nhập mã xác thực gửi về email của bạn
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-6">
-          <View className="gap-6">
+    <View className="gap-4">
+      <Card className="gap-4 border-border/0 sm:border-border pb-4 shadow-none sm:shadow-sm sm:shadow-black/5">
+        {/*<CardHeader>*/}
+        {/*  <CardTitle className="text-center text-xl sm:text-left">Xác thực email</CardTitle>*/}
+        {/*  <CardDescription className="text-center sm:text-left">*/}
+        {/*    Nhập mã xác thực gửi về email của bạn*/}
+        {/*  </CardDescription>*/}
+        {/*</CardHeader>*/}
+        <CardContent className="gap-4 px-4">
+          <View className="gap-4">
             <View className="gap-1.5">
               <Label htmlFor="code">Mã xác thực</Label>
               <Input

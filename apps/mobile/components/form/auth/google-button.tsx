@@ -36,12 +36,12 @@ export function GoogleSignInButton() {
 
   async function onSignInButtonPress() {
     try {
-      console.debug('onSignInButtonPress - start');
       const redirectUrl = `${expo.scheme}://`;
-      console.debug('onSignInButtonPress - redirectUrl:', redirectUrl);
-      
+
+      // const info = await GoogleSignin.signIn()
       const res = await supabase.auth.signInWithOAuth({
         provider: "google",
+
         options: {
           redirectTo: redirectUrl,
           skipBrowserRedirect: true,
@@ -55,7 +55,6 @@ export function GoogleSignInButton() {
         return;
       }
 
-      console.debug('onSignInButtonPress - googleOAuthUrl:', googleOAuthUrl);
 
       const result = await WebBrowser.openAuthSessionAsync(
         googleOAuthUrl,
@@ -63,15 +62,11 @@ export function GoogleSignInButton() {
         { showInRecents: true },
       );
 
-      console.debug('onSignInButtonPress - openAuthSessionAsync - result', { result });
 
       if (result?.type === "success" && result?.url) {
-        console.debug('onSignInButtonPress - openAuthSessionAsync - success');
         const params = extractParamsFromUrl(result.url);
-        console.debug('onSignInButtonPress - extracted params:', { params });
 
         if (params.access_token && params.refresh_token) {
-          console.debug('onSignInButtonPress - setSession');
           const { data, error } = await supabase.auth.setSession({
             access_token: params.access_token,
             refresh_token: params.refresh_token,
@@ -82,7 +77,6 @@ export function GoogleSignInButton() {
             return;
           }
           
-          console.debug('onSignInButtonPress - setSession - success', { data });
           // Navigate to main app after successful login
           if (data?.user) {
             router.replace('/(main)/home');
@@ -169,7 +163,6 @@ export function GoogleSignInButtonOld() {
   };
 
   async function onSignInButtonPress() {
-    console.debug('onSignInButtonPress - start');
     const res = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -195,20 +188,15 @@ export function GoogleSignInButtonOld() {
       console.log(err);
     });
 
-    console.debug('onSignInButtonPress - openAuthSessionAsync - result', { result });
 
     if (result && result.type === "success") {
-      console.debug('onSignInButtonPress - openAuthSessionAsync - success');
       const params = extractParamsFromUrl(result.url);
-      console.debug('onSignInButtonPress - openAuthSessionAsync - success', { params });
 
       if (params.access_token && params.refresh_token) {
-        console.debug('onSignInButtonPress - setSession');
         const { data, error } = await supabase.auth.setSession({
           access_token: params.access_token,
           refresh_token: params.refresh_token,
         });
-        console.debug('onSignInButtonPress - setSession - success', { data, error });
         return;
       } else {
         console.error('onSignInButtonPress - setSession - failed');

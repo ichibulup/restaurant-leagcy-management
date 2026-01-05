@@ -638,6 +638,207 @@ export const getPurchaseOrderItemsCount = (order: PurchaseOrderRecord) => {
   return 0;
 };
 
+export type HomePromotion = {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: string;
+};
+
+export type HomeQuickActionKey = 'reservation' | 'menu' | 'promotions' | 'orders';
+
+export type HomeQuickAction = {
+  key: HomeQuickActionKey;
+  label: string;
+  route: string;
+  color: string;
+};
+
+export type ProfileQuickActionKey =
+  | 'favorites'
+  | 'promotions'
+  | 'payment'
+  | 'address'
+  | 'receipt'
+  | 'notifications'
+  | 'reservations'
+  | 'settings';
+
+export type ProfileQuickAction = {
+  key: ProfileQuickActionKey;
+  label: string;
+  route?: string;
+};
+
+export type ProfileMenuKey =
+  | 'accountSettings'
+  | 'notifications'
+  | 'paymentHistory'
+  | 'supportAbout'
+  | 'supportChat';
+
+export type ProfileMenuItem = {
+  key: ProfileMenuKey;
+  label: string;
+  subtitle?: string;
+  route?: string;
+};
+
+export type ProfileStats = {
+  totalBookings: number;
+  favoriteRestaurants: number;
+  totalSpent: number;
+  loyaltyPoints: number;
+};
+
+export type ProfileBooking = {
+  id: string;
+  restaurantName: string;
+  date: string;
+  time: string;
+  guests: number;
+  status: ReservationStatus;
+  total: number;
+  rating: number | null;
+  totalLabel: string;
+};
+
+export const getHomePromotions = (): HomePromotion[] => [
+  {
+    id: 'promo-1',
+    title: 'Giảm 50% - Món mới',
+    subtitle: 'Áp dụng cho tất cả nhà hàng',
+    color: 'bg-red-500',
+  },
+  {
+    id: 'promo-2',
+    title: 'Miễn phí ship',
+    subtitle: 'Đơn từ 200k',
+    color: 'bg-blue-500',
+  },
+];
+
+export const getHomeQuickActions = (): HomeQuickAction[] => [
+  {
+    key: 'reservation',
+    label: 'Đặt bàn',
+    route: '/(customer)/reservation/new',
+    color: 'bg-blue-100',
+  },
+  {
+    key: 'menu',
+    label: 'Gọi món',
+    route: '/(shared)/menu',
+    color: 'bg-green-100',
+  },
+  {
+    key: 'promotions',
+    label: 'Ưu đãi',
+    route: '/(shared)/notifications',
+    color: 'bg-yellow-100',
+  },
+  {
+    key: 'orders',
+    label: 'Lịch sử',
+    route: '/(main)/order',
+    color: 'bg-purple-100',
+  },
+];
+
+export const getProfileQuickActions = (): ProfileQuickAction[] => [
+  { key: 'favorites', label: 'Yêu thích', route: '/(shared)/menu' },
+  { key: 'promotions', label: 'Ưu đãi', route: '/(shared)/notifications' },
+  { key: 'payment', label: 'Thanh toán', route: '/(main)/order' },
+  { key: 'address', label: 'Địa chỉ', route: '/(settings)/address-setting' },
+  { key: 'receipt', label: 'Hóa đơn', route: '/(main)/order' },
+  { key: 'notifications', label: 'Thông báo', route: '/(shared)/notifications' },
+  { key: 'reservations', label: 'Đặt bàn', route: '/(main)/reservation' },
+  { key: 'settings', label: 'Cài đặt', route: '/(settings)/general-setting' },
+];
+
+export const getProfileMenuSections = () => ({
+  account: [
+    {
+      key: 'accountSettings',
+      label: 'Cài đặt tài khoản',
+      subtitle: 'Thông tin cá nhân, bảo mật',
+      route: '/(settings)/general-setting',
+    },
+    {
+      key: 'notifications',
+      label: 'Thông báo',
+      subtitle: 'Quản lý cài đặt thông báo',
+      route: '/(shared)/notifications',
+    },
+    {
+      key: 'paymentHistory',
+      label: 'Lịch sử thanh toán',
+      subtitle: 'Xem chi tiết hóa đơn',
+      route: '/(main)/order',
+    },
+  ] as ProfileMenuItem[],
+  support: [
+    {
+      key: 'supportAbout',
+      label: 'Giới thiệu',
+      subtitle: 'FAQ & Hướng dẫn sử dụng',
+    },
+    {
+      key: 'supportChat',
+      label: 'Liên hệ hỗ trợ',
+      subtitle: 'Chat trực tiếp với đội ngũ hỗ trợ',
+      route: '/(main)/message',
+    },
+  ] as ProfileMenuItem[],
+});
+
+export const getProfileStats = (): ProfileStats => ({
+  totalBookings: 24,
+  favoriteRestaurants: 8,
+  totalSpent: 12500000,
+  loyaltyPoints: 1250,
+});
+
+export const getProfileRecentBookings = (): ProfileBooking[] => {
+  const bookings = [
+    {
+      id: '1',
+      restaurantName: 'Nhà Hàng Hương Việt',
+      date: '2024-03-20',
+      time: '19:00',
+      guests: 4,
+      status: ReservationStatus.completed,
+      total: 850000,
+      rating: 5,
+    },
+    {
+      id: '2',
+      restaurantName: 'Sushi Tokyo',
+      date: '2024-03-18',
+      time: '18:30',
+      guests: 2,
+      status: ReservationStatus.completed,
+      total: 650000,
+      rating: 4,
+    },
+    {
+      id: '3',
+      restaurantName: 'BBQ Garden',
+      date: '2024-03-15',
+      time: '20:00',
+      guests: 6,
+      status: ReservationStatus.cancelled,
+      total: 0,
+      rating: null,
+    },
+  ] as Omit<ProfileBooking, 'totalLabel'>[];
+
+  return bookings.map((booking) => ({
+    ...booking,
+    totalLabel: formatCurrency({ value: booking.total }),
+  }));
+};
+
 export const hasCompletedPayment = (order: OrderRecord) => {
   const paymentStatus = normalizePaymentStatus(
     getPaymentStatusValue(order as Record<string, unknown>)

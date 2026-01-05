@@ -86,8 +86,8 @@ export default function ChatRoom() {
 			</View>
 			<Text>Chat Room {id}</Text>
 			<View className="flex-1"></View>
-			<View className="flex-row bg-background pb-8 pt-4 px-4 gap-4 border-t border-border">
-				<View className="items-center justify-between gap-3">
+			<SafeAreaView edges={['bottom']} className="flex-row bg-background p-4 pb-0 gap-4 border-t border-border">
+				<View className="items-center justify-between gap-4">
 					<Button
 						size="icon"
 						variant="ghost"
@@ -145,7 +145,7 @@ export default function ChatRoom() {
 					{/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
 					{/*</View>*/}
 				</View>
-			</View>
+			</SafeAreaView>
 		</KeyboardAvoidingView>
 	);
 }

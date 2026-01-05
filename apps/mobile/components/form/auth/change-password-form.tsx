@@ -27,16 +27,16 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <View className="gap-6">
-      <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-        <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Đổi mật khẩu</CardTitle>
-          <CardDescription className="text-center sm:text-left">
-            Thay đổi mật khẩu
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-6">
-          <View className="gap-6">
+    <View className="gap-4">
+      <Card className="gap-4 border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+        {/*<CardHeader>*/}
+        {/*  <CardTitle className="text-center text-xl sm:text-left">Đổi mật khẩu</CardTitle>*/}
+        {/*  <CardDescription className="text-center sm:text-left">*/}
+        {/*    Thay đổi mật khẩu*/}
+        {/*  </CardDescription>*/}
+        {/*</CardHeader>*/}
+        <CardContent className="gap-4 px-4">
+          <View className="gap-4">
             <View className="gap-1.5">
               <View className="flex-row items-center">
                 <Label htmlFor="password-old">Mật khẩu cũ</Label>

@@ -21,16 +21,16 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <View className="gap-6">
-      <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-        <CardHeader>
-          <CardTitle className="text-center text-xl sm:text-left">Quên mật khẩu?</CardTitle>
-          <CardDescription className="text-center sm:text-left">
-            Nhập email để đặt lại mật khẩu mới
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="gap-6">
-          <View className="gap-6">
+    <View className="gap-4">
+      <Card className="gap-4 border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+        {/*<CardHeader>*/}
+        {/*  <CardTitle className="text-center text-xl sm:text-left">Quên mật khẩu?</CardTitle>*/}
+        {/*  <CardDescription className="text-center sm:text-left">*/}
+        {/*    Nhập email để đặt lại mật khẩu mới*/}
+        {/*  </CardDescription>*/}
+        {/*</CardHeader>*/}
+        <CardContent className="gap-4 px-4">
+          <View className="gap-4">
             <View className="gap-1.5">
               <Label htmlFor="email">Email</Label>
               <Input

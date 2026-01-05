@@ -341,7 +341,7 @@ export function MenuTabScreenx() {
         {isLoading ? (
           <View className="flex-1"/>
         ) : (
-          <View className="grid grid-cols-2 gap-6">
+          <View className="grid grid-cols-2 gap-4">
             {table.map((row: any) => {
               const item = row;
               return (

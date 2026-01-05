@@ -353,7 +353,7 @@ export default function OrderDetailScreen() {
             <CardHeader className="p-4 pb-0">
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
-                  <CardTitle>
+                  <CardTitle className="text-base">
                     {/*<Truck size={18} className="mr-2" />*/}
                     Thông tin giao hàng
                   </CardTitle>
@@ -543,30 +543,9 @@ export default function OrderDetailScreen() {
         </Card>
       </ScrollView>
 
-      {/*{orderStatus === OrderStatus.completed && !isDeliveryRole && (*/}
-      {orderStatus === OrderStatus.completed && (
-        <View className="border-t border-border bg-background px-4 pb-8 pt-4">
-          <View className="flex-row items-center justify-between gap-3">
-            {isDeliveryRole ? (
-              <Button className="w-full" disabled>
-                <Text>Hoàn thành</Text>
-              </Button>
-            ) : (
-              <Button
-                className="w-full"
-                // onPress={handleProceed}
-                // disabled={!cartIsEmpty && selectedItems.length === 0}
-              >
-                <Text>Đặt lại</Text>
-              </Button>
-            )}
-          </View>
-        </View>
-      )}
-
-      {orderStatus !== OrderStatus.cancelled && orderStatus !== OrderStatus.completed && (
-        <View className="border-t border-border bg-background px-4 pb-8 pt-4">
-          <View className="flex-row items-center justify-between gap-3">
+      <SafeAreaView edges={['bottom']} className="border-t border-border bg-background p-4 pb-0">
+        {orderStatus !== OrderStatus.cancelled && orderStatus !== OrderStatus.completed ? (
+          <View className="flex-row items-center justify-between gap-4">
             {role === UserRole.customer && orderStatus === OrderStatus.pending && (
               <Button className="flex-1" variant="destructive">
                 <Text>Hủy đơn hàng</Text>
@@ -599,8 +578,24 @@ export default function OrderDetailScreen() {
               </Button>
             )}
           </View>
-        </View>
-      )}
+        ) : orderStatus === OrderStatus.completed ? (
+          <View className="flex-row items-center justify-between gap-4">
+            {isDeliveryRole ? (
+              <Button className="w-full" disabled>
+                <Text>Hoàn thành</Text>
+              </Button>
+            ) : (
+              <Button
+                className="w-full"
+                // onPress={handleProceed}
+                // disabled={!cartIsEmpty && selectedItems.length === 0}
+              >
+                <Text>Đặt lại</Text>
+              </Button>
+            )}
+          </View>
+        ) : null}
+      </SafeAreaView>
 
       {/*<View className="p-4">*/}
       {/*  {canTrack && (*/}

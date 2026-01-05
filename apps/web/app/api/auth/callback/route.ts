@@ -72,7 +72,7 @@ export async function POST(request: Request) {
 
       return response
     } catch (syncError: any) {
-      console.error('❌ Sync user to backend failed:', syncError)
+      console.error('Sync user to backend failed:', syncError)
 
       // Handle axios error
       if (syncError.response) {
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       throw syncError
     }
   } catch (error: any) {
-    console.error('❌ Sync user error:', error)
+    console.error('Sync user error:', error)
     return NextResponse.json(
       {
         error: 'Internal server error',

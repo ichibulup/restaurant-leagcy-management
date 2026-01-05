@@ -9,7 +9,7 @@ export const registerSchema = z.object({
   redirectTo: z.string().url().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
-// export type RegisterInput = z.infer<typeof registerSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
   identifier: z.string().min(1, "Identifier is required"),

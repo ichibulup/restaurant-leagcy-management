@@ -85,10 +85,92 @@ export const api = createApi({
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
-    sync: build.query<any, void>({
-      query: () => ({
+    callback: build.mutation<any, void>({
+      async queryFn(arg, queryApi, extraOptions, baseQuery): Promise<any> {
+      // async queryFn(_arg, _queryApi, _extraOptions, _baseQuery) {
+        try {
+          const {
+            data: { session },
+            error: sessionError,
+          } = await supabase.auth.getSession();
+
+          const token = session?.access_token;
+          if (sessionError || !token) {
+            return {
+              error: {
+                status: 401,
+                data: { error: 'Missing authorization header' },
+              },
+            };
+          }
+
+          const {
+            data: { user },
+            error: userError,
+          } = await supabase.auth.getUser(token);
+
+          if (userError || !user) {
+            return {
+              error: {
+                status: 401,
+                data: { error: 'Unauthorized' },
+              },
+            };
+          }
+
+          const response = await baseQuery({
+            url: '/auth/callback',
+            method: 'POST',
+            credentials: 'include',
+            body: {
+              session: {
+                access_token: token,
+                user,
+              },
+            },
+          });
+
+          if (response.error) {
+            const errorData = response.error.data as any;
+            return {
+              error: {
+                status: response.error.status || 500,
+                data: {
+                  error: errorData?.message || errorData?.error || 'Failed to sync user',
+                  details: errorData,
+                },
+              },
+            };
+          }
+
+          const payload = response.data as any;
+
+          return {
+            data: {
+              success: true,
+              message: 'User synced successfully',
+              user: payload?.user,
+              dbUser: payload?.dbUser,
+            },
+          };
+        } catch (error: any) {
+          return {
+            error: {
+              status: error.response?.status || 500,
+              data: {
+                error: 'Internal server error',
+                message: error.response?.data || error.message,
+              },
+            },
+          };
+        }
+      },
+    }),
+    sync: build.mutation<any, { session: any }>({
+      query: (data) => ({
         url: '/user/sync',
         method: 'POST',
+        body: data,
       }),
     }),
     // Login
@@ -357,7 +439,7 @@ export const api = createApi({
 
     updateUser: build.mutation({
       query: ({ id, ...data }) => ({
-        url: `/users/${id}`,
+        url: `/user/update/${id}`,
         method: 'PUT',
         body: data,
       }),
@@ -856,12 +938,12 @@ export const api = createApi({
 
     // ============= CATEGORIES =============
     getAllCategories: build.query({
-      query: () => '/categories',
+      query: () => '/category',
       providesTags: ['Category'],
     }),
 
     getCategoryById: build.query({
-      query: (id) => `/categories/${id}`,
+      query: (id) => `/category/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Category', id }],
     }),
   }),
@@ -886,7 +968,8 @@ export const {
   useRevokeAllSessionsMutation,
   
   // Users
-  useSyncQuery,
+  useCallbackMutation,
+  useSyncMutation,
   useGetAllUsersQuery,
   useGetUserByIdQuery,
   useUpdateUserMutation,

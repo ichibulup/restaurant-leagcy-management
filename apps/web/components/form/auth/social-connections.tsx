@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { callback } from "@/services/auth";
 
 interface SocialConnectionsProps extends React.ComponentPropsWithoutRef<'div'> {
   className?: string;

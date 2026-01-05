@@ -100,29 +100,29 @@ export function RegisterForm() {
 
   return (
     <>
-      <View className="gap-6">
-        <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-          <CardHeader>
-            {/* <View className="flex flex-col items-center gap-2">
-              <Link href="/" className="flex flex-col items-center gap-2 font-medium">
-                <View className="flex size-24 items-center justify-center rounded-md">
-                  <Image
-                    source={require('@/public/logo/logo.png')}
-                    alt="Restaurant Chain Management"
-                    className="w-24 h-24 object-contain"
-                  />
-                </View>
-              </Link>
-            </View> */}
-            <CardTitle className="text-center text-xl sm:text-left">
-              Tạo tài khoản
-            </CardTitle>
-            <CardDescription className="text-center sm:text-left">
-              Chào mừng! Điền thông tin để tạo tài khoản mới.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="gap-6">
-            <View className="gap-6">
+      <View className="gap-4">
+        <Card className="gap-4 border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+          {/*<CardHeader>*/}
+          {/*  <View className="flex flex-col items-center gap-2">*/}
+          {/*    <Link href="/" className="flex flex-col items-center gap-2 font-medium">*/}
+          {/*      <View className="flex size-24 items-center justify-center rounded-md">*/}
+          {/*        <Image*/}
+          {/*          source={require('@/public/logo/logo.png')}*/}
+          {/*          alt="Restaurant Chain Management"*/}
+          {/*          className="w-24 h-24 object-contain"*/}
+          {/*        />*/}
+          {/*      </View>*/}
+          {/*    </Link>*/}
+          {/*  </View>*/}
+          {/*  <CardTitle className="text-center text-xl sm:text-left">*/}
+          {/*    Tạo tài khoản*/}
+          {/*  </CardTitle>*/}
+          {/*  <CardDescription className="text-center sm:text-left">*/}
+          {/*    Chào mừng! Điền thông tin để tạo tài khoản mới.*/}
+          {/*  </CardDescription>*/}
+          {/*</CardHeader>*/}
+          <CardContent className="gap-4 px-4">
+            <View className="gap-4">
               {error && (
                 <View className="bg-destructive/10 p-3 rounded-md">
                   <Text className="text-destructive text-sm">{error}</Text>
@@ -531,29 +531,29 @@ export function SignUpForm() {
 
   return (
     <>
-      <View className="gap-6">
-        <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-          <CardHeader>
-            {/* <View className="flex flex-col items-center gap-2">
-              <Link href="/" className="flex flex-col items-center gap-2 font-medium">
-                <View className="flex size-24 items-center justify-center rounded-md">
-                  <Image
-                    source={require('@/public/logo/logo.png')}
-                    alt="Restaurant Chain Management"
-                    className="w-24 h-24 object-contain"
-                  />
-                </View>
-              </Link>
-            </View> */}
-            <CardTitle className="text-center text-xl sm:text-left">
-              Tạo tài khoản
-            </CardTitle>
-            <CardDescription className="text-center sm:text-left">
-              Chào mừng! Điền thông tin để tạo tài khoản mới.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="gap-6">
-            <View className="gap-6">
+      <View className="gap-4">
+        <Card className="gap-4 border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+          {/*<CardHeader>*/}
+          {/*  <View className="flex flex-col items-center gap-2">*/}
+          {/*    <Link href="/" className="flex flex-col items-center gap-2 font-medium">*/}
+          {/*      <View className="flex size-24 items-center justify-center rounded-md">*/}
+          {/*        <Image*/}
+          {/*          source={require('@/public/logo/logo.png')}*/}
+          {/*          alt="Restaurant Chain Management"*/}
+          {/*          className="w-24 h-24 object-contain"*/}
+          {/*        />*/}
+          {/*      </View>*/}
+          {/*    </Link>*/}
+          {/*  </View>*/}
+          {/*  <CardTitle className="text-center text-xl sm:text-left">*/}
+          {/*    Tạo tài khoản*/}
+          {/*  </CardTitle>*/}
+          {/*  <CardDescription className="text-center sm:text-left">*/}
+          {/*    Chào mừng! Điền thông tin để tạo tài khoản mới.*/}
+          {/*  </CardDescription>*/}
+          {/*</CardHeader>*/}
+          <CardContent className="gap-4 px-4">
+            <View className="gap-4">
               {/* Name Fields */}
               <View className="flex-row gap-4">
                 <View className="flex-1 gap-1.5">

@@ -379,7 +379,7 @@ export default function CartScreen() {
               </View>
             </TabsContent>
           </Tabs>
-          <View className="border-t border-border bg-background px-4 pb-8 pt-4">
+          <SafeAreaView edges={['bottom']} className="border-t border-border bg-background p-4 pb-0">
             <View className="flex-row items-center justify-between gap-4">
               <Button
                 className="w-full"
@@ -394,7 +394,7 @@ export default function CartScreen() {
                 </Text>
               </Button>
             </View>
-          </View>
+          </SafeAreaView>
         </>
       )}
       <AlertDialogModal

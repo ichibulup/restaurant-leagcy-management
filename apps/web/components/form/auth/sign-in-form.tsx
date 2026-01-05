@@ -25,7 +25,8 @@ import axios from 'axios'
 import { SocialConnections } from "@/components/form/auth/social-connections";
 import { loginSchema } from "@/schemas/auth";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { callback } from "@/services/auth";
+// import { callback } from "@/services/auth";
+import { useCallbackMutation } from "@/state/api";
 
 export function LoginForm({
   className,
@@ -33,6 +34,7 @@ export function LoginForm({
 }: React.ComponentPropsWithoutRef<'div'>) {
   // const [email, setEmail] = useState('')
   // const [password, setPassword] = useState('')
+  const [callback] = useCallbackMutation()
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -70,7 +72,7 @@ export function LoginForm({
       router.push('/')
       // Update this route to redirect to an authenticated route. The user already has an active session.
       // await sync();
-      await callback()
+      await callback().unwrap();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {

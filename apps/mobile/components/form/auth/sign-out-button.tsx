@@ -17,11 +17,25 @@ import {
 import { LogOut, } from 'lucide-react-native';
 import { supabase } from "@/lib/supabase"
 import axios from 'axios';
-import { callback } from '@/services/auth';
+// import { callback } from '@/services/auth';
+import { useCallbackMutation } from '@/state/api';
 
 export function SignOutElement() {
+  const [callback] = useCallbackMutation()
 	const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+
+  const handleLogout = async () => {
+    try {
+      await callback().unwrap();
+      await supabase.auth.signOut();
+      router.replace('/(tabs)/guest');
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Fallback: redirect to home page anyway
+      router.push('/');
+    }
+  };
 
 	const logout = async () => {
 		setIsLoading(true)
@@ -35,7 +49,7 @@ export function SignOutElement() {
       
       // Optionally sync logout to backend if session exists
       if (session?.access_token) {
-        await callback(session)
+        // await callback(session)
       }
 
       // Sign out from Supabase
@@ -51,87 +65,38 @@ export function SignOutElement() {
     }
   }
 
-	const handleLogout = async () => {
-    // try {
-    //   await supabase.auth.signOut();
-    //   router.push("/sign-in");
-    // } catch (error) {
-    //   console.error("Logout error:", error);
-    //   // Fallback: redirect to home page anyway
-    //   router.push("/");
-    // }
-		setIsLoading(true)
-
-    // const apiUrl = process.env.EXPO_PUBLIC_API_SELF_URL || 'http://localhost:8081';
-    const apiUrl = 'http://192.168.1.4:8081';
-
-    try {
-			try {
-				await axios.post(`${apiUrl}/api/auth/sync`, {}, {
-					withCredentials: true,
-				})
-				console.log('✅ Logout synced to backend')
-			} catch (error) {
-				console.error('❌ Failed to sync logout:', error)
-			}
-
-      // Sign out from Supabase
-      await supabase.auth.signOut()
-      
-      // Navigate to sign-in
-      router.replace('/(tabs)/guest')
-      // router.replace('/(auth)/sign-in')
-    } catch (error) {
-      console.error('❌ Sign out error:', error)
-    } finally {
-      setIsLoading(false)
-    }
-  };
-
 	return (
-		<>
-			<AlertDialog className="">
-				<AlertDialogTrigger asChild>
-					<Button
-						// onPress={handleSignOut}
-						disabled={isLoading}
-						variant="default"
-						className="flex justify-center items-center"
-					>
-						<Icon
-							as={LogOut}
-							size={16}
-							className="text-background"
-						/>
-						<Text className="">
-							Đăng xuất
-						</Text>
-					</Button>
-				</AlertDialogTrigger>
-				<AlertDialogContent className="min-w-full">
-					<AlertDialogHeader>
-						<AlertDialogTitle>Đăng xuất?</AlertDialogTitle>
-						<AlertDialogDescription>
-							Đăng xuất sẽ kết thúc phiên làm việc hiện tại của bạn.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter className="flex flex-row gap-4">
-						<AlertDialogCancel
-							className="flex-1 text-center"
-						>
-							<Text className="">Huỷ</Text>
-						</AlertDialogCancel>
-						<AlertDialogAction
-							className="flex-1 text-center"
-							onPress={logout}
-						>
-							<Text>Xác nhận</Text>
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</>
-	)
+    <>
+      <AlertDialog className="">
+        <AlertDialogTrigger asChild>
+          <Button
+            // onPress={handleSignOut}
+            disabled={isLoading}
+            variant="default"
+            className="flex items-center justify-center">
+            <Icon as={LogOut} size={16} className="text-background" />
+            <Text className="">Đăng xuất</Text>
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent className="min-w-full">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Đăng xuất?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Đăng xuất sẽ kết thúc phiên làm việc hiện tại của bạn.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-row gap-4">
+            <AlertDialogCancel className="flex-1 text-center">
+              <Text className="">Huỷ</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction className="flex-1 text-center" onPress={handleLogout}>
+              <Text>Xác nhận</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
 export function SignOutButton() {

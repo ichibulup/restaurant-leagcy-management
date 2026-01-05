@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Image, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { HeaderStack } from '@/components/layout/header';
 import { Text } from '@/components/ui/text';
@@ -326,38 +327,35 @@ export default function MenuItemScreen() {
       </ScrollView>
 
       {/* Bottom Bar: Quantity & Add to Cart */}
-      <View className="flex-row gap-2 border-t border-border bg-background px-4 pb-8 pt-4">
-        <View className="bborder-border flex-row items-center gap-4 rounded-md bg-secondary">
-          <TouchableOpacity
-            onPress={() => setQuantity(Math.max(1, quantity - 1))}
-            className="h-8 w-8 items-center justify-center">
-            <Icon as={Minus} size={20} className="text-foreground" />
-          </TouchableOpacity>
+      <SafeAreaView edges={['bottom']} className="border-t border-border bg-background p-4 pb-0">
+        <View className="flex-row items-center justify-between gap-4">
+          <View className="bborder-border flex-row items-center gap-4 rounded-md bg-secondary">
+            <TouchableOpacity
+              onPress={() => setQuantity(Math.max(1, quantity - 1))}
+              className="h-9 w-9 items-center justify-center">
+              <Icon as={Minus} size={20} className="text-foreground" />
+            </TouchableOpacity>
 
-          <Text className="w-6 text-center text-lg font-semibold">{quantity}</Text>
+            <Text className="w-6 text-center text-lg font-semibold">{quantity}</Text>
 
-          <TouchableOpacity
-            onPress={() => setQuantity(quantity + 1)}
-            className="h-8 w-8 items-center justify-center">
-            <Icon as={Plus} size={20} className="text-foreground" />
-          </TouchableOpacity>
-        </View>
-        <View className="flex-1 items-center justify-between gap-3">
+            <TouchableOpacity
+              onPress={() => setQuantity(quantity + 1)}
+              className="h-9 w-9 items-center justify-center">
+              <Icon as={Plus} size={20} className="text-foreground" />
+            </TouchableOpacity>
+          </View>
           <Button
-            className="w-full"
+            className="flex-1"
             disabled={isAddLoading}
             // onPress={onSubmit}
             onPress={handleAddToCart}>
             <Text>Thêm vào giỏ</Text>
             <Text className="font-medium">
-              • {formatCurrency({ value: safePriceValue * quantity, currency: 'VND' })}
+              •{"  "}{formatCurrency({ value: safePriceValue * quantity, currency: 'VND' })}
             </Text>
           </Button>
-          {/*<View className="flex-1 justify-center items-center">*/}
-          {/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
-          {/*</View>*/}
         </View>
-      </View>
+      </SafeAreaView>
       {/*<View className="flex-row gap-4 border-t border-border bg-background px-4 pb-10 pt-4 shadow-2xl">*/}
       {/*  <View className="flex-row items-center gap-4 rounded-xl bg-secondary px-2">*/}
       {/*    <TouchableOpacity*/}
@@ -450,25 +448,25 @@ export function Idx() {
         iconRight={Share2}
         actionRight={() => {}}
       />
-      
+
       <ScrollView className="flex-1 p-4" showsVerticalScrollIndicator={false}>
         {/* Image Section */}
         <View className="relative w-full aspect-square bg-muted">
-          <Image 
-            source={{ uri: item.imageUrl }} 
+          <Image
+            source={{ uri: item.imageUrl }}
             className="w-full h-full rounded-md"
             resizeMode="cover"
           />
-          
+
           {/* Favorite Button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-background/80 items-center justify-center shadow-sm"
             onPress={() => setIsFavorite(!isFavorite)}
           >
-            <Icon 
-              as={Heart} 
-              size={24} 
-              className={isFavorite ? "text-red-500 fill-red-500" : "text-foreground"} 
+            <Icon
+              as={Heart}
+              size={24}
+              className={isFavorite ? "text-red-500 fill-red-500" : "text-foreground"}
             />
           </TouchableOpacity>
 
@@ -520,13 +518,13 @@ export function Idx() {
 							<Text className="text-primary text-sm font-medium">Xem tất cả</Text>
 						</TouchableOpacity>
 					</View>
-					
+
 					{/* Mock Recommended Items */}
 					<ScrollView horizontal showsHorizontalScrollIndicator={false} className="gap-4">
 						{[1, 2, 3].map((i) => (
 							<View key={i} className="w-40 gap-2 mr-4">
 								<View className="w-40 h-40 rounded-2xl bg-muted overflow-hidden">
-									<Image 
+									<Image
 										source={{ uri: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60" }}
 										className="w-full h-full"
 									/>
@@ -564,36 +562,36 @@ export function Idx() {
           <Text className="text-primary-foreground font-semibold text-base">Thêm vào giỏ</Text>
         </Button>
       </View> */}
-			<View className="flex-row bg-background pb-8 pt-4 px-4 gap-2 border-t border-border">
-				<View className="flex-row items-center gap-4 bg-secondary rounded-md bborder-border">
-          <TouchableOpacity 
-            onPress={() => setQuantity(Math.max(1, quantity - 1))}
-            className="w-8 h-8 items-center justify-center"
-          >
-            <Icon as={Minus} size={20} className="text-foreground" />
-          </TouchableOpacity>
-          
-          <Text className="text-lg font-semibold w-6 text-center">{quantity}</Text>
-          
-          <TouchableOpacity 
-            onPress={() => setQuantity(quantity + 1)}
-            className="w-8 h-8 items-center justify-center"
-          >
-            <Icon as={Plus} size={20} className="text-foreground" />
-          </TouchableOpacity>
-        </View>
-				<View className="flex-1 items-center justify-between gap-3">
-					<Button
-						className="w-full"
-						// onPress={onSubmit}
-					>
-						<Text>Thêm vào giỏ</Text>
-					</Button>
-					{/*<View className="flex-1 justify-center items-center">*/}
-					{/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
-					{/*</View>*/}
-				</View>
-			</View>
+			{/*<View className="flex-row bg-background pb-8 pt-4 px-4 gap-2 border-t border-border">*/}
+			{/*	<View className="flex-row items-center gap-4 bg-secondary rounded-md bborder-border">*/}
+      {/*    <TouchableOpacity*/}
+      {/*      onPress={() => setQuantity(Math.max(1, quantity - 1))}*/}
+      {/*      className="w-8 h-8 items-center justify-center"*/}
+      {/*    >*/}
+      {/*      <Icon as={Minus} size={20} className="text-foreground" />*/}
+      {/*    </TouchableOpacity>*/}
+
+      {/*    <Text className="text-lg font-semibold w-6 text-center">{quantity}</Text>*/}
+
+      {/*    <TouchableOpacity*/}
+      {/*      onPress={() => setQuantity(quantity + 1)}*/}
+      {/*      className="w-8 h-8 items-center justify-center"*/}
+      {/*    >*/}
+      {/*      <Icon as={Plus} size={20} className="text-foreground" />*/}
+      {/*    </TouchableOpacity>*/}
+      {/*  </View>*/}
+			{/*	<View className="flex-1 items-center justify-between gap-3">*/}
+			{/*		<Button*/}
+			{/*			className="w-full"*/}
+			{/*			// onPress={onSubmit}*/}
+			{/*		>*/}
+			{/*			<Text>Thêm vào giỏ</Text>*/}
+			{/*		</Button>*/}
+			{/*		/!*<View className="flex-1 justify-center items-center">*!/*/}
+			{/*		/!*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*!/*/}
+			{/*		/!*</View>*!/*/}
+			{/*	</View>*/}
+			{/*</View>*/}
     </View>
   );
 }
