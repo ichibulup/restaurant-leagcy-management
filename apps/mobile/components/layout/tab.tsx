@@ -300,7 +300,8 @@ export function TabBarStack({ children }: { children: ReactNode }) {
           // tabBarButton: HapticTab,
           // tabBarBackground: TabBarBackground,
           tabBarStyle: {
-            height: 88,
+            height: 91,
+            borderTopWidth: 1,
           },
           tabBarLabelStyle: {
             fontSize: 10,
@@ -308,7 +309,7 @@ export function TabBarStack({ children }: { children: ReactNode }) {
             marginTop: 4,
           },
           tabBarIconStyle: {
-            marginTop: 4,
+            marginTop: 5,
           },
           tabBarBadgeStyle: {
             fontSize: 10,

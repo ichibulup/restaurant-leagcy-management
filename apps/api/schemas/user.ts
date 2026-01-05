@@ -318,9 +318,9 @@ export const UpdateUserSchema = z.object({
   role: UserRole.optional(),
   activityStatus: UserActivityStatus.optional(),
 
-  emailVerifiedAt: z.date().nullable().optional(),
-  phoneVerifiedAt: z.date().nullable().optional(),
-  dateOfBirth: z.date().nullable().optional(),
+  emailVerifiedAt: z.coerce.date().nullable().optional(),
+  phoneVerifiedAt: z.coerce.date().nullable().optional(),
+  dateOfBirth: z.coerce.date().nullable().optional(),
   gender: z.string().nullable().optional(),
 
   publicMetadata: z.record(z.string(), z.any()).nullable().optional(),

@@ -30,6 +30,7 @@ export default function AuthLayout() {
       <Stack
         screenOptions={{
           animation: 'none',
+          headerShown: false,
           header: ({ options }) => (
             <View
               className="bg-background pt-16 pb-4 px-4 border-b border-border"

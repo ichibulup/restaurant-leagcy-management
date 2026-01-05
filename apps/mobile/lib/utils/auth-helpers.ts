@@ -39,9 +39,9 @@ export function canAccessSection(userRole: string, section: string): boolean {
   const sectionRoleMap: Record<string, string[]> = {
     '(main)': ['master', 'admin', 'manager', 'staff', 'customer'],
     '(customer)': ['master', 'admin', 'customer'],
-    '(deliver)': ['master', 'admin', 'deliver'],
+    '(deliver)': ['master', 'admin', 'delivery'],
     '(protected)': ['master', 'admin', 'manager', 'staff', 'delivery', 'customer'],
-    '(settings)': ['master', 'admin', 'manager', 'staff', 'customer', 'deliver'],
+    '(settings)': ['master', 'admin', 'manager', 'staff', 'customer', 'delivery'],
   };
 
   const allowedRoles = sectionRoleMap[section];

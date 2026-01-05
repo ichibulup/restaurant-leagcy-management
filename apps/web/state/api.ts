@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import {
+  BaseQueryArg,
   BaseQueryFn,
   FetchArgs,
   FetchBaseQueryError
@@ -15,8 +16,64 @@ import {
   ReservationStatus,
   TableDataColumn
 } from "@/constants/interfaces";
+import { supabase } from "@/lib/supabase";
 
-const baseQueryWithAuth: BaseQueryFn<
+const authorizeBaseQuery: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const baseQuery = fetchBaseQuery({
+    baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+    credentials: 'include',
+    prepareHeaders: async (headers) => {
+      const token = supabase.auth.getSession();
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+      return headers;
+    },
+  });
+
+  try {
+    const result: any = await baseQuery(args, api, extraOptions);
+
+    if (result.error) {
+      const errorData = result.error.data;
+      const errorMessage =
+        errorData?.message ||
+        result.error.status.toString() ||
+        "An error occurred";
+      toast.error(`Error: ${errorMessage}`);
+    }
+
+    const isMutationRequest =
+      (args as FetchArgs).method && (args as FetchArgs).method !== "GET";
+
+    if (isMutationRequest) {
+      const successMessage = result.data?.message;
+      if (successMessage) toast.success(successMessage);
+    }
+
+    if (result.data) {
+      result.data = result.data.data;
+    } else if (
+      result.error?.status === 204 ||
+      result.meta?.response?.status === 24
+    ) {
+      return { data: null };
+    }
+
+    return result;
+  } catch (error: unknown) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+
+    return { error: { status: "FETCH_ERROR", error: errorMessage } };
+  }
+};
+
+const baseQueryWithAuthOld: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
@@ -28,10 +85,10 @@ const baseQueryWithAuth: BaseQueryFn<
       try {
         if (typeof window !== 'undefined') {
           // Try to get from localStorage first (Supabase client stores session here)
-          const supabaseAuthKey = Object.keys(localStorage).find(key => 
+          const supabaseAuthKey = Object.keys(localStorage).find(key =>
             key.includes('auth-token') && key.startsWith('sb-')
           );
-          
+
           if (supabaseAuthKey) {
             try {
               const sessionData = localStorage.getItem(supabaseAuthKey);
@@ -50,7 +107,7 @@ const baseQueryWithAuth: BaseQueryFn<
           // Fallback: Try to get from cookies (Supabase cookie format)
           const cookies = document.cookie.split('; ');
           const supabaseCookie = cookies.find(row => row.includes('-auth-token'));
-          
+
           if (supabaseCookie) {
             try {
               const cookieValue = supabaseCookie.split('=')[1];
@@ -123,18 +180,18 @@ const baseQueryWithAuth: BaseQueryFn<
         '/auth/register',
         '/auth/me', // Không show toast cho /me vì sẽ gọi nhiều lần
       ];
-      
-      const shouldShowToast = !silentEndpoints.some(endpoint => 
-        (args as any)?.url?.includes?.(endpoint) || 
+
+      const shouldShowToast = !silentEndpoints.some(endpoint =>
+        (args as any)?.url?.includes?.(endpoint) ||
         (typeof args === 'string' && args.includes(endpoint))
       );
-      
+
       // Đặc biệt không show toast cho 401 của /auth/me
       const is401OnMe = status === 401 && (
         (args as any)?.url?.includes?.('/auth/me') ||
         (typeof args === 'string' && args.includes('/auth/me'))
       );
-      
+
       if (shouldShowToast && !is401OnMe) {
         toast.error(errorMessage);
       }
@@ -168,9 +225,8 @@ const baseQueryWithAuth: BaseQueryFn<
   return result;
 };
 
-
 export const api = createApi({
-  baseQuery: baseQueryWithAuth,
+  baseQuery: authorizeBaseQuery,
   reducerPath: "api",
   tagTypes: [
     "Auth",
@@ -223,7 +279,89 @@ export const api = createApi({
     //   // This is a placeholder for future implementation
     // }),
 
-    // ========== JAPTOR API ENDPOINTS ==========
+    // ========== API ENDPOINTS ==========
+    // ------------------------------------------------------------------------
+    // Upload
+    // ------------------------------------------------------------------------
+    callback: build.mutation<any, void>({
+      async queryFn(arg, api, extraOptions, baseQuery): Promise<any> {
+        try {
+          const {
+            data: { user },
+            error: userError,
+          } = await supabase.auth.getUser();
+
+          if (userError || !user) {
+            return {
+              error: {
+                status: 401,
+                data: { error: "Unauthorized" },
+              },
+            };
+          }
+
+          const {
+            data: { session },
+            error: sessionError,
+          } = await supabase.auth.getSession();
+
+          if (sessionError || !session) {
+            return {
+              error: {
+                status: 401,
+                data: { error: "No active session" },
+              },
+            };
+          }
+
+          const response = await baseQuery({
+            url: '/auth/callback',
+            method: 'POST',
+            credentials: 'include',
+            body: {
+              session,
+            },
+          });
+
+          if (response.error) {
+            const errorData = response.error.data as any;
+            return {
+              error: {
+                status: response.error.status || 500,
+                data: {
+                  error: errorData?.message || errorData?.error || 'Failed to sync user',
+                  details: errorData,
+                },
+              },
+            };
+          }
+
+          const payload = response.data as any;
+
+          return {
+            data: {
+              success: true,
+              message: 'User synced successfully',
+              user: payload?.user,
+              dbUser: payload?.dbUser,
+            },
+          };
+        } catch (error: any) {
+          return {
+            error: {
+              status: error.response?.status || 500,
+              data: {
+                error: 'Internal server error',
+                message: error.response?.data || error.message,
+              },
+            },
+          };
+        }
+      }
+      // providesTags: ["Auth"],
+    }),
+
+    // ========== API ENDPOINTS ==========
     // ------------------------------------------------------------------------
     // Upload
     // ------------------------------------------------------------------------
@@ -234,7 +372,7 @@ export const api = createApi({
         body: data,
       }),
     }),
-    // ========== JAPTOR API ENDPOINTS ==========
+    // ========== API ENDPOINTS ==========
     // ------------------------------------------------------------------------
     // Categories CRUD
     // ------------------------------------------------------------------------
@@ -1934,6 +2072,7 @@ export const {
   // useGraphqlSubscription,
   // useGraphqlInfiniteQuery,
 
+  useCallbackMutation,
   useUploadMutation,
 
   // CRUD API Hooks

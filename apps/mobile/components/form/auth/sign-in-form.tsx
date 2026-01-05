@@ -22,9 +22,11 @@ import { AppleSignInButton } from '@/components/form/auth/apple-button';
 import { loginSchema, LoginInput } from "@/schemas/auth";
 import { Eye, EyeOff } from 'lucide-react-native';
 import axios from 'axios';
-import { callback } from '@/services/auth';
+// import { callback } from '@/services/auth';
+import { useCallbackMutation } from '@/state/api';
 
 export function LoginForm() {
+  const [callback] = useCallbackMutation()
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,23 +50,38 @@ export function LoginForm() {
     // e.preventDefault() //, e: React.FormEvent
     setIsLoading(true);
     setError(null);
-
     try {
-      const { data: { session }, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email: data.identifier,
         password: data.password,
       });
       if (error) throw error;
-      router.replace('/');
-
-      if (session?.access_token) {
-        await callback(session)
-      }
+      router.push('/');
+      // Update this route to redirect to an authenticated route. The user already has an active session.
+      // await sync();
+      await callback().unwrap();
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setIsLoading(false);
     }
+
+    // try {
+    //   const { data: { session }, error } = await supabase.auth.signInWithPassword({
+    //     email: data.identifier,
+    //     password: data.password,
+    //   });
+    //   if (error) throw error;
+    //   router.replace('/');
+    //
+    //   if (session?.access_token) {
+    //     await callback(session)
+    //   }
+    // } catch (error: unknown) {
+    //   setError(error instanceof Error ? error.message : 'An error occurred');
+    // } finally {
+    //   setIsLoading(false);
+    // }
   };
 
   const onEmailSubmitEditing = () => {
@@ -78,18 +95,18 @@ export function LoginForm() {
 
   return (
     <>
-      <View className="gap-6">
-        <Card className="border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
-          <CardHeader>
-            <CardTitle className="text-center text-xl sm:text-left">
-              Đăng nhập
-            </CardTitle>
-            <CardDescription className="text-center sm:text-left">
-              Vui lòng nhập thông tin để tiếp tục.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="gap-6">
-            <View className="gap-6">
+      <View className="gap-4">
+        <Card className="gap-4 border-border/0 sm:border-border shadow-none sm:shadow-sm sm:shadow-black/5">
+          {/*<CardHeader>*/}
+          {/*  <CardTitle className="text-center text-xl sm:text-left">*/}
+          {/*    Đăng nhập*/}
+          {/*  </CardTitle>*/}
+          {/*  <CardDescription className="text-center sm:text-left">*/}
+          {/*    Vui lòng nhập thông tin để tiếp tục.*/}
+          {/*  </CardDescription>*/}
+          {/*</CardHeader>*/}
+          <CardContent className="gap-4 px-4">
+            <View className="gap-4">
               {error && (
                 <View className="bg-destructive/10 p-3 rounded-md">
                   <Text className="text-destructive text-sm">{error}</Text>

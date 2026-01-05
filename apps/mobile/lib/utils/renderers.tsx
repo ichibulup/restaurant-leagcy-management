@@ -4,7 +4,21 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
-import { ChevronRight, LucideIcon } from 'lucide-react-native';
+import {
+  Bell,
+  Calendar,
+  ChevronRight,
+  CreditCard,
+  Gift,
+  Heart,
+  HelpCircle,
+  LucideIcon,
+  MapPin,
+  MessageCircle,
+  Receipt,
+  Settings,
+  UtensilsCrossed,
+} from 'lucide-react-native';
 import { cn } from '@/lib/utils';
 import {
   DeliveryStatus,
@@ -15,6 +29,7 @@ import {
   PaymentStatus,
   PurchaseOrderStatus,
   ReservationStatus,
+  RestaurantStatus,
 } from '@/constants/interfaces';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive';
@@ -24,6 +39,42 @@ export const normalizeKey = (value: unknown) =>
     .trim()
     .replace(/[_\s-]/g, '')
     .toLowerCase();
+
+type AddressTagOption = {
+  value: string;
+  label: string;
+};
+
+const addressTagOptions: AddressTagOption[] = [
+  { value: 'home', label: 'Nhà riêng' },
+  { value: 'company', label: 'Công ty' },
+  { value: 'office', label: 'Văn phòng' },
+  { value: 'other', label: 'Khác' },
+];
+
+export const getAddressTagOptions = () => addressTagOptions;
+
+export const getAddressTagValue = (value?: string | null): string | null => {
+  const key = normalizeKey(value);
+  switch (key) {
+    case 'home':
+      return 'home';
+    case 'company':
+      return 'company';
+    case 'office':
+      return 'office';
+    case 'other':
+      return 'other';
+    default:
+      return null;
+  }
+};
+
+export const getAddressTagLabel = (value?: string | null, fallback = 'Khác') => {
+  const normalized = getAddressTagValue(value);
+  const matched = addressTagOptions.find((option) => option.value === normalized);
+  return matched?.label ?? fallback;
+};
 
 export const normalizeOrderStatus = (status?: unknown): OrderStatus | null => {
   const key = normalizeKey(status);
@@ -590,6 +641,121 @@ export const getDeliveryActionLabel = (status: DeliveryStatus) => {
       return 'Hoàn tất giao';
     default:
       return 'Cập nhật';
+  }
+};
+
+export type HomeQuickActionKey = 'reservation' | 'menu' | 'promotions' | 'orders';
+
+export type ProfileQuickActionKey =
+  | 'favorites'
+  | 'promotions'
+  | 'payment'
+  | 'address'
+  | 'receipt'
+  | 'notifications'
+  | 'reservations'
+  | 'settings';
+
+export type ProfileMenuKey =
+  | 'accountSettings'
+  | 'notifications'
+  | 'paymentHistory'
+  | 'supportAbout'
+  | 'supportChat';
+
+export const getRestaurantStatusLabel = (
+  status?: RestaurantStatus | null,
+  fallback = 'Tạm đóng'
+) => {
+  switch (status) {
+    case RestaurantStatus.active:
+      return 'Đang mở';
+    case RestaurantStatus.maintenance:
+      return 'Bảo trì';
+    case RestaurantStatus.closed:
+      return 'Đóng cửa';
+    case RestaurantStatus.inactive:
+      return 'Tạm đóng';
+    default:
+      return fallback;
+  }
+};
+
+export const getRestaurantStatusVariant = (
+  status?: RestaurantStatus | null,
+  fallback: BadgeVariant = 'secondary'
+) => {
+  switch (status) {
+    case RestaurantStatus.active:
+      return 'default';
+    case RestaurantStatus.closed:
+      return 'destructive';
+    case RestaurantStatus.maintenance:
+    case RestaurantStatus.inactive:
+      return 'secondary';
+    default:
+      return fallback;
+  }
+};
+
+export const getHomeQuickActionIcon = (
+  key?: HomeQuickActionKey | string
+): LucideIcon => {
+  switch (key) {
+    case 'reservation':
+      return Calendar;
+    case 'menu':
+      return UtensilsCrossed;
+    case 'promotions':
+      return Gift;
+    case 'orders':
+      return Receipt;
+    default:
+      return UtensilsCrossed;
+  }
+};
+
+export const getProfileQuickActionIcon = (
+  key?: ProfileQuickActionKey | string
+): LucideIcon => {
+  switch (key) {
+    case 'favorites':
+      return Heart;
+    case 'promotions':
+      return Gift;
+    case 'payment':
+      return CreditCard;
+    case 'address':
+      return MapPin;
+    case 'receipt':
+      return Receipt;
+    case 'notifications':
+      return Bell;
+    case 'reservations':
+      return Calendar;
+    case 'settings':
+      return Settings;
+    default:
+      return Settings;
+  }
+};
+
+export const getProfileMenuIcon = (
+  key?: ProfileMenuKey | string
+): LucideIcon => {
+  switch (key) {
+    case 'accountSettings':
+      return Settings;
+    case 'notifications':
+      return Bell;
+    case 'paymentHistory':
+      return Receipt;
+    case 'supportAbout':
+      return HelpCircle;
+    case 'supportChat':
+      return MessageCircle;
+    default:
+      return Settings;
   }
 };
 

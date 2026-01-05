@@ -45,6 +45,7 @@ import {
 import  { OrderType, Reservation, Table } from '@/constants/interfaces';
 import { getArrayData, getRecordValue } from '@/lib/utils/formatters';
 import { useUser } from '@/hooks/use-user';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export interface ReservationFormProps {
   mode?: 'create' | 'update';
@@ -683,7 +684,7 @@ export function ReservationForm({
           </View>
         </View>
       </ScrollView>
-      <View className="border-t border-border bg-background px-4 pb-8 pt-4">
+      <SafeAreaView edges={['bottom']} className="border-t border-border bg-background p-4 pb-0">
         <View className="flex-row items-center justify-between gap-4">
           {onCancel && (
             <Button variant="outline" className="flex-1" onPress={onCancel} disabled={isSubmitting}>
@@ -698,7 +699,7 @@ export function ReservationForm({
             )}
           </Button>
         </View>
-      </View>
+      </SafeAreaView>
     </>
   );
 }

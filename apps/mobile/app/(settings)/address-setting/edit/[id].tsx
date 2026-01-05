@@ -9,14 +9,20 @@ import { AddressForm, AddressFormValues } from '@/components/form/mock/user';
 import { useGetAddressByIdQuery, useUpdateAddressMutation, useDeleteAddressMutation } from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { unwrapApiData } from '@/lib/utils/formatters';
+import type { Address } from '@/constants/interfaces';
 
 export default function EditAddress() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   
-  const { data: address, isLoading, error } = useGetAddressByIdQuery(id!, {
+  const { data: addressData, isLoading, error } = useGetAddressByIdQuery(id!, {
     skip: !id,
   });
+  const address = React.useMemo(
+    () => unwrapApiData<Address>(addressData),
+    [addressData]
+  );
   
   const [updateAddress, { isLoading: isUpdating }] = useUpdateAddressMutation();
   const [deleteAddress, { isLoading: isDeleting }] = useDeleteAddressMutation();

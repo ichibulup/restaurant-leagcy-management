@@ -22,7 +22,7 @@ export default function SettingScreen() {
         iconLeft={ArrowLeft}
         actionLeft={() => router.back()}
         iconRight={EllipsisVertical}
-      ></HeaderStack>
+      />
       <View>
         <Card className="mb-8">
           <CardContent className="p-0">

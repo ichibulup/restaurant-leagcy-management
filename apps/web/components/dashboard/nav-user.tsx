@@ -41,8 +41,9 @@ import { User } from "@/constants/interfaces"
 import { createClient } from '@/lib/supabase/client'
 import { syncUser } from "@/services/sync";
 import { Nav } from "react-day-picker";
-import { callback } from "@/services/auth";
+// import { callback } from "@/services/auth";
 import { getUserName } from "@/lib/utils/formatters";
+import { useCallbackMutation } from "@/state/api";
 
 interface NavUserDropdownProps {
   user?: User | null
@@ -51,12 +52,13 @@ interface NavUserDropdownProps {
 export function NavUserDropdown({
   user
 }: NavUserDropdownProps): JSX.Element {
+  const [callback, { isLoading, error }] = useCallbackMutation()
   const router = useRouter();
 
   const handleLogout = async () => {
     try {
       const supabase = createClient()
-      await callback();
+      await callback().unwrap();
       await supabase.auth.signOut()
       router.push('/sign-in')
     } catch (error) {

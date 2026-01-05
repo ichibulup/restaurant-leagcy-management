@@ -9,6 +9,7 @@ import { AddressForm, AddressFormValues } from '@/components/form/mock/user';
 import { useCreateAddressMutation } from '@/state/api';
 import { useUser } from '@/hooks/use-user';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { HeaderBack } from '@/components/layout/header';
 
 export default function CreateAddress() {
   const router = useRouter();
@@ -44,23 +45,12 @@ export default function CreateAddress() {
         setIsOpen={alertDialog.setIsOpen}
         alert={alertDialog.alert}
       />
-      <View className="pt-16 pb-4 px-4 border-b border-border bg-background">
-        <View className="flex-row items-center gap-3">
-          <Button
-            onPress={() => router.back()}
-            size="icon"
-            variant="ghost"
-            className="rounded-full p-4"
-          >
-            <Icon as={ArrowLeft} size={24} />
-          </Button>
-          <Text className="text-xl font-semibold text-foreground">
-            Thêm địa chỉ mới
-          </Text>
-        </View>
-      </View>
+      <HeaderBack title="Thêm địa chỉ" />
 
-      <AddressForm onSubmit={handleSubmit} submitLabel={isLoading ? "Đang lưu..." : "Lưu địa chỉ"} />
+      <AddressForm
+        onSubmit={handleSubmit}
+        submitLabel={isLoading ? 'Đang lưu...' : 'Lưu địa chỉ'}
+      />
     </View>
   );
 }

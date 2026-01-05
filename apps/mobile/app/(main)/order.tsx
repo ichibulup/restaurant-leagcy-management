@@ -320,7 +320,7 @@ export default function OrderScreen() {
                 }}
               />
             }>
-            <View className="p-6">
+            <View className="p-4">
               <Text className="text-xl font-bold">Lịch sử đặt bàn</Text>
               <Text className="text-sm text-muted-foreground">
                 Theo dõi đặt bàn và hoá đơn đã thanh toán
@@ -475,7 +475,7 @@ export default function OrderScreen() {
                 }}
               />
             }>
-            <View className="p-6">
+            <View className="p-4">
               <Text className="text-xl font-bold">Lịch sử tạp hoá</Text>
               <Text className="text-sm text-muted-foreground">Nguyên liệu đã mua tại nhà hàng</Text>
 

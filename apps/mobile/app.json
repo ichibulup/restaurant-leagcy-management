@@ -79,8 +79,12 @@
         "@stripe/stripe-react-native",
         {}
       ],
-      "@react-native-google-signin/google-signin",
-      "@react-native-community/datetimepicker"
+      [
+        "@react-native-google-signin/google-signin"
+      ],
+      [
+        "@react-native-community/datetimepicker"
+      ]
     ],
     "experiments": {
       "typedRoutes": true

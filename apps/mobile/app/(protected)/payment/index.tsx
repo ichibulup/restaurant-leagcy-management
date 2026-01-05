@@ -12,15 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  type Option,
-} from '@/components/ui/select';
 import { MapPin } from 'lucide-react-native';
 import {
   useGetAddressesQuery,
@@ -96,6 +87,11 @@ type CartRecord = Partial<Cart> & {
   restaurant?: { id?: string | null } | null;
 };
 
+type PaymentOption = {
+  value: PaymentMethod;
+  label: string;
+};
+
 export default function PaymentScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -151,6 +147,7 @@ export default function PaymentScreen() {
   const [discountCode, setDiscountCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.cash);
   const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const alertDialog = useAlertDialog();
 
@@ -167,7 +164,7 @@ export default function PaymentScreen() {
   const isDineInPaymentStep = orderType === OrderType.dineIn && !isDineInOrderStep;
   const shouldShowPaymentMethod =
     orderType === OrderType.delivery || (orderType === OrderType.dineIn && isDineInPaymentStep);
-  const paymentMethodOptions = useMemo<Option[]>(() => {
+  const paymentMethodOptions = useMemo<PaymentOption[]>(() => {
     if (orderType === OrderType.dineIn) {
       if (isDineInPaymentStep) {
         return [
@@ -188,6 +185,7 @@ export default function PaymentScreen() {
     () => paymentMethodOptions.find((option) => option.value === paymentMethod),
     [paymentMethod, paymentMethodOptions]
   );
+  const paymentMethodLabel = selectedPaymentOption?.label ?? 'Chọn phương thức';
 
   useEffect(() => {
     if (selectedAddressId || addresses.length === 0) return;
@@ -656,17 +654,57 @@ export default function PaymentScreen() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+        <AlertDialogContent className="min-w-full">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Chọn phương thức thanh toán</AlertDialogTitle>
+          </AlertDialogHeader>
+          <ScrollView className="max-h-[360px]">
+            <View className="gap-3">
+              {paymentMethodOptions.map((option) => {
+                const isSelected = option.value === paymentMethod;
+                return (
+                  <Pressable
+                    key={option.value}
+                    onPress={() => {
+                      setPaymentMethod(option.value);
+                      setPaymentDialogOpen(false);
+                    }}
+                    className={cn(
+                      'rounded-lg border p-3',
+                      isSelected ? 'border-primary bg-primary/5' : 'border-border'
+                    )}
+                  >
+                    <Text className="font-semibold">{option.label}</Text>
+                    {isSelected ? (
+                      <Text className="mt-1 text-xs text-primary">Đang chọn</Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+          <AlertDialogFooter className="flex-row gap-2">
+            <AlertDialogCancel className="flex-1">
+              <Text>Đóng</Text>
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <HeaderBack title="Thanh toán" />
       <ScrollView className="flex-1 p-4">
         {orderType === OrderType.delivery && (
-          <Card className="mb-4">
-            <CardHeader>
-              <CardTitle className="flex-row items-center">
-                <MapPin size={18} className="mr-2" />
+          <Card className="mb-4 gap-4 p-4">
+            <CardHeader className="flex-row justify-between px-0">
+              <CardTitle className="text-base">
+                {/*<MapPin size={18} className="mr-2" />*/}
                 Địa chỉ giao hàng
               </CardTitle>
+              <Button variant="outline" onPress={() => setAddressDialogOpen(true)}>
+                <Text>Chọn địa chỉ</Text>
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="gap-2">
               {addressesLoading ? (
                 <Indicator text="Đang tải địa chỉ..." inline />
               ) : addresses.length === 0 ? (
@@ -709,9 +747,6 @@ export default function PaymentScreen() {
                       </Text>
                     )}
                   </Pressable>
-                  <Button variant="outline" onPress={() => setAddressDialogOpen(true)}>
-                    <Text>Chọn địa chỉ</Text>
-                  </Button>
                 </View>
               )}
             </CardContent>
@@ -766,20 +801,22 @@ export default function PaymentScreen() {
         </View>
 
         {shouldShowPaymentMethod && (
-          <Select
-            value={selectedPaymentOption}
-            onValueChange={(value) => setPaymentMethod(value?.value as PaymentMethod)}>
-            <SelectTrigger className="mb-4">
-              <SelectValue placeholder="Chọn phương thức" />
-            </SelectTrigger>
-            <SelectContent className="">
-              <SelectGroup>
-                {paymentMethodOptions.map((option) => (
-                  <SelectItem key={option.value} label={option.label} value={option.value} />
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <Card className="mb-4">
+            <CardHeader>
+              <CardTitle>Phương thức thanh toán</CardTitle>
+            </CardHeader>
+            <CardContent className="gap-3">
+              <Pressable
+                onPress={() => setPaymentDialogOpen(true)}
+                className="rounded-lg border border-border p-3"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Text className="font-semibold">{paymentMethodLabel}</Text>
+                  <Text className="text-xs text-primary">Thay đổi</Text>
+                </View>
+              </Pressable>
+            </CardContent>
+          </Card>
         )}
         <Card className="mb-4 gap-4 p-0">
           <CardHeader className="p-4 pb-0">
@@ -830,8 +867,10 @@ export default function PaymentScreen() {
           </CardFooter>
         </Card>
       </ScrollView>
-      <View className="border-t border-border bg-background px-4 pb-8 pt-4">
-        <View className="flex-row items-center justify-between gap-3">
+      <SafeAreaView
+        edges={['bottom']}
+        className="border-t border-border bg-background p-4 pb-0">
+        <View className="flex-row items-center justify-between gap-4">
           {isStripePayment ? (
             <ButtonCheckout
               amount={total}
@@ -892,7 +931,7 @@ export default function PaymentScreen() {
             </Button>
           )}
         </View>
-      </View>
+      </SafeAreaView>
     </>
   );
 }

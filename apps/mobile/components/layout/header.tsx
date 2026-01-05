@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { ArrowLeft, LucideIcon, Menu } from "lucide-react-native";
 import { cn } from '@/lib/utils';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface HeaderDrawerProps {
   title?: string;
@@ -73,7 +74,10 @@ export function HeaderDrawer({
 
   return (
     <>
-      <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
+      <SafeAreaView
+        edges={['top']}
+        className={cn('border-b border-border p-4 pt-[5px]', backgroundColor)}>
+        {/*<View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>*/}
         {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
         <View className="flex-row items-center gap-3">
           {shouldShowLeftButton && (
@@ -161,7 +165,7 @@ export function HeaderDrawer({
           {/*  />*/}
           {/*</Button>*/}
         </View>
-      </View>
+      </SafeAreaView>
     </>
   );
 }
@@ -185,7 +189,10 @@ export function HeaderStack({
       options={{
         headerShown: true,
         header: () => (
-          <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
+          <SafeAreaView
+            edges={['top']}
+            className={cn('border-b border-border p-4 pt-[5px]', backgroundColor)}>
+            {/*<View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>*/}
             {/* <View className={`${backgroundColor} pt-16 pb-4 px-4 ${showBorder ? 'border-b border-border' : ''}`}> */}
             <View className="flex-row items-center gap-3">
               {/* <View className="flex-1">
@@ -234,7 +241,7 @@ export function HeaderStack({
                 </Button>
               )}
             </View>
-          </View>
+          </SafeAreaView>
         ),
       }}
     />
@@ -267,7 +274,10 @@ export function HeaderBack({
       options={{
         headerShown: true,
         header: () => (
-          <View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>
+          <SafeAreaView
+            edges={['top']}
+            className={cn('border-b border-border p-4 pt-[5px]', backgroundColor)}>
+            {/*<View className={cn('border-b border-border px-4 pb-4 pt-16', backgroundColor)}>*/}
             <View className="flex-row items-center gap-3">
               <Button
                 onPress={() => router.back()}
@@ -296,7 +306,7 @@ export function HeaderBack({
                 <Button size="icon" variant="ghost" disabled className="rounded-full p-4"></Button>
               )}
             </View>
-          </View>
+          </SafeAreaView>
         ),
       }}
     />

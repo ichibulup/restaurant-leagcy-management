@@ -9,6 +9,9 @@ import { Address } from '@/constants/interfaces';
 import { useGetAddressesQuery } from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { useUser } from '@/hooks/use-user';
+import { getAddressTagLabel } from '@/lib/utils/renderers';
+import { HeaderBack } from '@/components/layout/header';
+import { Badge } from '@/components/ui/badge';
 
 export default function AddressSetting() {
   const router = useRouter();
@@ -19,32 +22,35 @@ export default function AddressSetting() {
 
   const renderItem = ({ item }: { item: Address }) => (
     <TouchableOpacity
-      className="flex-row items-start p-4 border-b border-border bg-background gap-3"
-      onPress={() => router.push(`/(settings)/address-setting/edit/${item.id}`)}
-    >
+      className="flex-row items-start gap-3 border-b border-border bg-background p-4"
+      onPress={() => router.push(`/(settings)/address-setting/edit/${item.id}`)}>
       <View className="mt-1">
-        <Icon as={MapPin} className="text-muted-foreground size-5" />
+        <Icon as={MapPin} className="size-5 text-muted-foreground" />
       </View>
       <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
-          <Text className="font-semibold text-base">{item.tag}</Text>
+          <Text className="text-base font-semibold">
+            {getAddressTagLabel(item.tag, 'Địa chỉ')}
+          </Text>
           {item.isDefault && (
-            <View className="bg-primary/10 px-2 py-0.5 rounded-full">
-              <Text className="text-primary text-xs font-medium">Mặc định</Text>
-            </View>
+            <Badge variant="secondary">
+              <Text>Mặc định</Text>
+            </Badge>
           )}
         </View>
-        <Text className="text-foreground">{item.recipientName} | {item.recipientPhone}</Text>
-        <Text className="text-muted-foreground text-sm">
-          {item.streetAddress}, {item.ward ? `${item.ward}, ` : ''}{item.district}, {item.city}, {item.country}
+        <Text className="text-foreground">
+          {item.recipientName} | {item.recipientPhone}
+        </Text>
+        <Text className="text-sm text-muted-foreground">
+          {item.streetAddress}, {item.ward ? `${item.ward}, ` : ''}
+          {item.district}, {item.city}, {item.country}
         </Text>
       </View>
       <Button
         variant="ghost"
         size="icon"
-        onPress={() => router.push(`/(settings)/address-setting/edit/${item.id}`)}
-      >
-        <Icon as={Pencil} className="text-muted-foreground size-4" />
+        onPress={() => router.push(`/(settings)/address-setting/edit/${item.id}`)}>
+        <Icon as={Pencil} className="size-4 text-muted-foreground" />
       </Button>
     </TouchableOpacity>
   );
@@ -71,32 +77,12 @@ export default function AddressSetting() {
   }
 
   return (
-    <View className="flex-1 bg-background">
-      <View className="pt-16 pb-4 px-4 border-b border-border bg-background">
-        <View className="flex-row items-center justify-between gap-3">
-          <Button
-            onPress={() => router.back()}
-            size="icon"
-            variant="ghost"
-            className="rounded-full p-4"
-          >
-            <Icon as={ArrowLeft} size={24} />
-          </Button>
-          <View className="flex-1 justify-center items-center">
-            <Text className="text-xl font-semibold text-foreground">
-              Sổ địa chỉ
-            </Text>
-          </View>
-          <Button
-            onPress={() => router.push('/(settings)/address-setting/create')}
-            size="icon"
-            variant="ghost"
-            className="rounded-full p-4"
-          >
-            <Icon as={Plus} size={24} />
-          </Button>
-        </View>
-      </View>
+    <>
+      <HeaderBack
+        title="Sổ địa chỉ"
+        icon={Plus}
+        action={() => router.push('/(settings)/address-setting/create')}
+      />
 
       <FlatList
         data={addresses}
@@ -112,6 +98,6 @@ export default function AddressSetting() {
           />
         }
       />
-    </View>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { cn } from '@/lib/utils';
 import * as Linking from 'expo-linking';
 import { GoogleButton } from '@/components/form/auth/google-button';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SOCIAL_CONNECTION_STRATEGIES: {
   type: string;
@@ -80,7 +81,7 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
   };
 
   return (
-    <View className={cn("flex-row gap-2 justify-center items-center", className)} {...props}>
+    <SafeAreaView edges={["bottom"]} className={cn("flex-row gap-2 justify-center items-center", className)} {...props}>
       {SOCIAL_CONNECTION_STRATEGIES.map((strategy) => (
         <View
           key={strategy.type}
@@ -119,6 +120,6 @@ export function SocialConnections({ className, isLoading, setIsLoading, ...props
           <Text className="text-sm text-destructive">{error}</Text>
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
