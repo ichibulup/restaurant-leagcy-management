@@ -56,7 +56,7 @@ import {
   DataTableSortButton
 } from "@/components/element/data-table"
 import { InventoryItemForm } from "@/components/form/mock/inventory"
-import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/constants/interfaces'
+import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/lib/interfaces'
 import {
   useGetInventoryItemsQuery,
   useDeleteInventoryItemMutation,

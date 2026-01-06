@@ -47,7 +47,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { useAppDispatch } from '@/state/redux';
 import { formatCurrency } from "@/lib/general/old/format-utils";
-import { MenuDataColumn, StatsBoxProps, Menu } from "@/constants/interfaces";
+import { MenuDataColumn, StatsBoxProps, Menu } from "@/lib/interfaces";
 import {
   useGetAllMenusQuery,
   useUpdateMenuMutation,

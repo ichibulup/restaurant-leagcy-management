@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { FooterLink } from "@/components/element/footer-link";
-import { appGlobal, footer } from "@/constants/constants";
+import { appGlobal, footer } from "@/lib/constants";
 
 export function Footer() {
 

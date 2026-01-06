@@ -20,7 +20,7 @@ import {
   User,
   UtensilsCrossed,
 } from 'lucide-react-native';
-import { User as TestUser, UserActivityStatus, UserRole, UserStatus } from '@/constants/interfaces';
+import { User as TestUser, UserActivityStatus, UserRole, UserStatus } from '@/lib/interfaces';
 
 export const appGlobal = {
   name: 'Waddles',

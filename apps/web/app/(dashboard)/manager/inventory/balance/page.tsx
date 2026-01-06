@@ -13,7 +13,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { InventoryBalance } from "@/constants/interfaces"
+import { InventoryBalance } from "@/lib/interfaces"
 import { useGetInventoryBalancesQuery } from "@/state/api"
 import {
   Calendar,

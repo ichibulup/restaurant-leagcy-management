@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RestaurantForm } from '@/components/form/mock/organization';
-import { Restaurant } from '@/constants/interfaces';
+import { Restaurant } from '@/lib/interfaces';
 
 export default function RestaurantCreatePage() {
   const router = useRouter();

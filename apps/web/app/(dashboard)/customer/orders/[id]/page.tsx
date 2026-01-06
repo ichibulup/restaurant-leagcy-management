@@ -22,7 +22,7 @@ import {
   PaymentStatus,
   Table as RestaurantTable,
   User,
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
   getOrderStatusLabel,

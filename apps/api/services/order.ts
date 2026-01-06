@@ -51,7 +51,7 @@ import {
   PaymentShortly,
   RestaurantShortly,
   UserShortly
-} from "@/constants/interfaces";
+} from "lib/interfaces";
 
 // =========================
 // ORDER SERVICES

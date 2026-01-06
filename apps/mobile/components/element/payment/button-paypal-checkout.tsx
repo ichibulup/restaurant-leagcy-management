@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { appGlobal } from '@/constants/constants';
+import { appGlobal } from 'lib/constants';
 import {
   useCapturePaypalOrderMutation,
   useCreatePaypalOrderMutation,

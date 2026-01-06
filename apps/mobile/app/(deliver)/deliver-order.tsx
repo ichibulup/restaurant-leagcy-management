@@ -11,7 +11,7 @@ import {
   useUpdateDeliveryMutation,
 } from '@/state/api';
 import { useUser } from '@/hooks/use-user';
-import { Address, Delivery, DeliveryStatus, Order } from '@/constants/interfaces';
+import { Address, Delivery, DeliveryStatus, Order } from 'lib/interfaces';
 import { getArrayData } from '@/lib/utils/formatters';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';

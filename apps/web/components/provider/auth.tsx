@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from '@/lib/supabase';
-import { AuthContext } from "@/hooks/use-auth-context";
+import { AuthContext } from "@/hooks/use-auth";
 // import { useAuth } from '@/hooks/use-auth';
 
 // Re-export auth helpers for convenience
@@ -83,8 +83,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         session,
         isLoading,
         profile,
-        user: session?.user ?? null,
-        info: null,
+        // user: session?.user ?? null,
+        // info: null,
         isLoggedIn: !!session && !!session.user,
       }}
     >

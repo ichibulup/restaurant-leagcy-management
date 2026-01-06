@@ -38,7 +38,7 @@ import {
   Payment,
   PurchaseOrder,
   Reservation,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import {
   Blank,
   Indicator,

@@ -1,7 +1,7 @@
 import type { Session, User as SupaUser } from "@supabase/supabase-js";
-import type { Address as AddressType } from "@/constants/interfaces";
-import { UserShortly } from "@/constants/interfaces";
-import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole, OrganizationRole } from "@/constants/interfaces";
+import type { Address as AddressType } from "lib/interfaces";
+import { UserShortly } from "lib/interfaces";
+import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole, OrganizationRole } from "lib/interfaces";
 import type {
   CreateUser,
   CreateAddress,

@@ -35,7 +35,7 @@ import {
   PaymentStatus,
   Reservation,
   Cart,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import {
   coerceNumber,
   formatAddress,
@@ -62,7 +62,7 @@ import {
 import { normalizeOrderStatus, normalizeOrderType } from '@/lib/utils/renderers';
 import { ButtonCheckout } from '@/components/element/payment/button-checkout';
 import { ButtonPaypalCheckout } from '@/components/element/payment/button-paypal-checkout';
-import { appGlobal } from '@/constants/constants';
+import { appGlobal } from 'lib/constants';
 import { cn } from '@/lib/utils';
 import { MenuItemOrder } from '@/components/element/menu';
 

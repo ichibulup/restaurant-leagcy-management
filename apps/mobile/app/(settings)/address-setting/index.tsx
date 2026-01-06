@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, Plus, MapPin, Pencil } from 'lucide-react-native';
-import { Address } from '@/constants/interfaces';
+import { Address } from 'lib/interfaces';
 import { useGetAddressesQuery } from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { useUser } from '@/hooks/use-user';

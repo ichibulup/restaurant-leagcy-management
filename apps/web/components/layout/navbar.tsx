@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { NavAvatar, NavDropdownItem, NavName, NavUser, NavUserDropdown } from "@/components/dashboard/nav-user";
-import { navigation, appGlobal } from "@/constants/constants";
+import { navigation, appGlobal } from "@/lib/constants";
 import {
   Menu,
   User,

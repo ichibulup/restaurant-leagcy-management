@@ -18,10 +18,10 @@ import {
   Clock,
   Flame,
 } from 'lucide-react-native';
-import { MenuItemDataColumn } from '@/constants/interfaces';
+import { MenuItemDataColumn } from 'lib/interfaces';
 import { formatCurrency } from '@/lib/utils/formatters';
 import { cn } from '@/lib/utils';
-import type { CartItem } from '@/constants/interfaces';
+import type { CartItem } from 'lib/interfaces';
 
 interface MenuItemCardProps {
   item: MenuItemDataColumn;

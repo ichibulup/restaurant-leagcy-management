@@ -29,7 +29,7 @@ import {
 } from '@/models/restaurant';
 import { Order } from '@/models/order';
 import { Restaurant, User } from '@/models/organization';
-import { RestaurantShortly, UserShortly, TableShortly } from "@/constants/interfaces";
+import { RestaurantShortly, UserShortly, TableShortly } from "lib/interfaces";
 
 // =========================
 // TABLE SERVICES

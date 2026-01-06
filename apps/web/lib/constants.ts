@@ -1,3 +1,4 @@
+import { User as TestUser, UserActivityStatus, UserRole, UserStatus } from "@/lib/interfaces"
 import {
   Wifi,
   Waves,
@@ -1750,6 +1751,28 @@ export const ROLE_DEFAULT_PATHS: Record<string, string> = {
 };
 
 // Test users for development
-export const testUsers = {
 
+export const testUser: TestUser = {
+  activityStatus: UserActivityStatus.available,
+  backupCodeEnabled: false,
+  banned: false,
+  createOrganizationEnabled: false,
+  createdAt: new Date(),
+  deleteSelfEnabled: false,
+  email: '',
+  emailNormalized: '',
+  hasImage: false,
+  id: '00000000-0000-0000-0000-000000000000',
+  isOnline: false,
+  locked: false,
+  loyaltyPoints: 0,
+  passwordEnabled: false,
+  providers: [],
+  role: UserRole.customer,
+  status: UserStatus.active,
+  totalOrders: 0,
+  totalSpent: '',
+  totpEnabled: false,
+  twoFactorEnabled: false,
+  updatedAt: new Date(),
 };

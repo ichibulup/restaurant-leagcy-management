@@ -50,7 +50,7 @@ import { CreatePurchaseOrderForm } from '@/components/form/mock/warehouse';
 import {
   useGetPurchaseOrdersQuery,
 } from '@/state/api';
-import { PurchaseOrder } from "@/constants/interfaces";
+import { PurchaseOrder } from "@/lib/interfaces";
 
 export default function PurchaseOrderPage() {
   const [searchTerm, setSearchTerm] = useState('');

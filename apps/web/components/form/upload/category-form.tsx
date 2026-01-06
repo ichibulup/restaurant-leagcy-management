@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useGetAllCategoriesQuery } from '@/state/api';
-import { CategoryDataColumn } from '@/constants/interfaces';
+import { CategoryDataColumn } from '@/lib/interfaces';
 
 type CreateCategoryValues = z.infer<typeof CreateCategorySchema>;
 type UpdateCategoryValues = z.infer<typeof UpdateCategorySchema>;

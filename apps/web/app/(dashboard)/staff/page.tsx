@@ -11,7 +11,7 @@ import {
   // useGetAllOrdersQuery,
   useGetAllTablesQuery,
 } from "@/state/api"
-import { useAuthContext } from "@/hooks/use-auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
 
 // Helper function for Vietnamese relative time

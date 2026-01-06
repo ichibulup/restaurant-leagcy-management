@@ -37,7 +37,7 @@ import {
   RestaurantUserRole,
   Restaurant,
   User,
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 import { useGetAllRestaurantsQuery, useGetAllUsersQuery } from "@/state/api";
 
 export interface RestaurantUserRoleFormProps {

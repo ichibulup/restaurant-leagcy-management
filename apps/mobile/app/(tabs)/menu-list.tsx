@@ -7,7 +7,7 @@ import { ArrowLeft, ListFilter, Search, ShoppingCart, Utensils } from 'lucide-re
 import { MenuItemCard } from '@/components/element/menu';
 import { SearchBarHolder } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
-import { MenuItemDataColumn } from '@/constants/interfaces';
+import { MenuItemDataColumn } from 'lib/interfaces';
 import { useGetAllMenuItemsQuery } from '@/state/api';
 import { Blank, Indicator } from '@/components/layout/indicator';
 

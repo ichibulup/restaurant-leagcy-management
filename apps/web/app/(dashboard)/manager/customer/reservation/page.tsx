@@ -74,7 +74,7 @@ import {
   useDeleteReservationMutation,
   useUpdateReservationStatusMutation
 } from '@/state/api';
-import { Reservation, ReservationStatus } from "@/constants/interfaces";
+import { Reservation, ReservationStatus } from "@/lib/interfaces";
 
 // Mock data for tables and customers (in real app, these would come from API)
 const tables = [

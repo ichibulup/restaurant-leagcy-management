@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useCreateStripePaymentSheetMutation } from '@/state/api';
 import { useUser } from '@/hooks/use-user';
-import { appGlobal } from '@/constants/constants';
+import { appGlobal } from 'lib/constants';
 
 type StripeCheckoutPayload = {
   amount: number;

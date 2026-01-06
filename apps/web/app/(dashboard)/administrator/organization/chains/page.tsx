@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { Edit, MoreHorizontal, Trash2, Building2 } from 'lucide-react';
-import { RestaurantChain } from '@/constants/interfaces';
+import { RestaurantChain } from '@/lib/interfaces';
 import { useDeleteRestaurantChainMutation, useGetRestaurantChainsQuery } from '@/state/api';
 import { unwrapApiData } from '@/lib/utils/formatters';
 

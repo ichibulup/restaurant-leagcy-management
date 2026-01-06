@@ -18,7 +18,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/element/sidebar"
-import { AppSidebarProps } from "@/constants/interfaces"
+import { AppSidebarProps } from "@/lib/interfaces"
 // import { appGlobal } from "@/constants/constants";
 
 export function AppSidebar({ sidebar, global, user, ...props }: AppSidebarProps) {

@@ -2,9 +2,10 @@ import * as React from 'react';
 import * as Location from 'expo-location';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { DeliveryLocation, UserRole } from '@/constants/interfaces';
+import { useAuth } from '@/hooks/use-auth';
+import { DeliveryLocation, UserRole } from 'lib/interfaces';
 import { normalizeUserFromSupabase } from '@/lib/utils/formatters';
+import { useUser } from '@/hooks/use-user';
 
 interface Coordinates {
   latitude: number;
@@ -60,10 +61,9 @@ export function useTrackingController(trackingId: string | null): TrackingContro
   const longitude = coords?.longitude ?? null;
 
   // Get auth context
-  const { user } = useAuthContext();
+  const { user } = useUser();
   const deliveryId = trackingId;
-  const normalizedUser = React.useMemo(
-    () => (user ? normalizeUserFromSupabase(user) : null),
+  const normalizedUser = React.useMemo(() => user,
     [user]
   );
 

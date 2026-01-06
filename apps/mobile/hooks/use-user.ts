@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { User } from '@/constants/interfaces';
+import { useAuth } from '@/hooks/use-auth';
+import { User } from 'lib/interfaces';
 import { normalizeUserFromSupabase } from '@/lib/utils/formatters';
 
 export function useUser() {
-  const { session, user, isLoading, isLoggedIn } = useAuthContext();
+  const { session, isLoading, isLoggedIn } = useAuth();
+  const user = session?.user
 
   const info: User | null = useMemo(() => {
     if (!user) return null;

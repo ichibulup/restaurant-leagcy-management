@@ -4,7 +4,6 @@ import { createContext, useContext } from 'react'
 export type AuthData = {
   session?: Session | null
   profile?: any | null
-  user?: User | null
   isLoading: boolean
   isLoggedIn: boolean
 }
@@ -12,7 +11,6 @@ export type AuthData = {
 export const AuthContext = createContext<AuthData>({
   session: undefined,
   profile: undefined,
-  user: undefined,
   isLoading: true,
   isLoggedIn: false,
 })

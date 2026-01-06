@@ -29,7 +29,7 @@ import {
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { Image, ScrollView, TouchableOpacity, View, FlatList, Dimensions } from 'react-native';
-import { appGlobal, restaurantColors, quickActions } from '@/constants/constants';
+import { appGlobal, restaurantColors, quickActions } from 'lib/constants';
 
 import { ThemeToggle } from '@/components/element/theme-toggle';
 import { UserMenu } from '@/components/form/auth/user-menu';

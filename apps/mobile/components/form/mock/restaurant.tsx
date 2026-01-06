@@ -42,7 +42,7 @@ import {
   UpdateReservationSchema,
   UpdateTableSchema,
 } from '@/schemas/restaurant';
-import  { OrderType, Reservation, Table } from '@/constants/interfaces';
+import  { OrderType, Reservation, Table } from 'lib/interfaces';
 import { getArrayData, getRecordValue } from '@/lib/utils/formatters';
 import { useUser } from '@/hooks/use-user';
 import { SafeAreaView } from 'react-native-safe-area-context';

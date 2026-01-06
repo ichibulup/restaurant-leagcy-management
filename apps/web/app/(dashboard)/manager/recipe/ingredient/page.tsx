@@ -64,7 +64,7 @@ import { toast } from 'sonner'
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/general/old/format-utils";
-import { IngredientDataColumn, StatsBoxProps } from "@/constants/interfaces";
+import { IngredientDataColumn, StatsBoxProps } from "@/lib/interfaces";
 import { StatsBox } from "@/components/element/stats-box";
 import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 

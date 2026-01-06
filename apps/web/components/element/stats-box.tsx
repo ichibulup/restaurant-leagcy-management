@@ -1,6 +1,6 @@
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BadgeIconProps, StatsBoxProps } from "@/constants/interfaces";
+import { BadgeIconProps, StatsBoxProps } from "@/lib/interfaces";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 

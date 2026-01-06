@@ -34,7 +34,7 @@ import {
   XCircle,
   Activity,
 } from 'lucide-react';
-import { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from '@/constants/interfaces';
+import { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from '@/lib/interfaces';
 import { StatsBox } from '@/components/element/stats-box';
 
 interface PurchaseOrderItemDetail extends PurchaseOrderItem {

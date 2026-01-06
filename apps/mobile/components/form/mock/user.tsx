@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CreateAddressSchema } from '@/schemas/user';
-import { Address } from '@/constants/interfaces';
+import { Address } from 'lib/interfaces';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cn } from '@/lib/utils';
 import { getAddressTagOptions, getAddressTagValue } from '@/lib/utils/renderers';
@@ -27,7 +27,7 @@ import { useUser } from '@/hooks/use-user';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import { AvatarEdit } from '@/components/element/avatar';
 import { Indicator } from '@/components/layout/indicator';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 import { useSyncMutation, useUpdateUserMutation } from '@/state/api';
 import { supabase } from '@/lib/supabase';
 
@@ -84,7 +84,7 @@ const toOptionalDateString = (value?: string | null) => {
 };
 
 export function UserProfileForm({ onSuccess }: UserProfileFormProps) {
-  const { session } = useAuthContext();
+  const { session } = useAuth();
   const userId = session?.user?.id ?? null;
   const alertDialog = useAlertDialog();
   const [updateUser] = useUpdateUserMutation();

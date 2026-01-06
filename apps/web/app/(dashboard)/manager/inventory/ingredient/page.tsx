@@ -18,7 +18,7 @@ import {
   DataTableColumnHeader,
   DataTableSortButton
 } from "@/components/element/data-table"
-import { IngredientDataColumn, StatsBoxProps } from "@/constants/interfaces"
+import { IngredientDataColumn, StatsBoxProps } from "@/lib/interfaces"
 import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 import {
   Plus,

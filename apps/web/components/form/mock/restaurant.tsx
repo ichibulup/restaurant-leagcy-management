@@ -22,14 +22,14 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarIcon, MapPin, Users, Clock } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Reservation, Table } from "@/constants/interfaces";
+import { Reservation, Table } from "@/lib/interfaces";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { toast } from "sonner";
-import { useAuthContext } from "@/hooks/use-auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
 import { getUserName } from "@/lib/utils/formatters";
 

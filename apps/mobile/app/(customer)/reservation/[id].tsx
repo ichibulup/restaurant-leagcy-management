@@ -31,8 +31,8 @@ import {
   getReservationTableNumber,
   toStringValue,
 } from '@/lib/utils/formatters';
-import { Reservation, ReservationStatus, UserRole } from '@/constants/interfaces';
-import { testUser } from '@/constants/constants';
+import { Reservation, ReservationStatus, UserRole } from 'lib/interfaces';
+import { testUser } from 'lib/constants';
 import {
   getReservationStatusLabelDetail,
   getReservationStatusVariant,
@@ -142,7 +142,7 @@ export default function ReservationDetailScreen() {
           <Text className="mb-4 text-center text-muted-foreground">
             {error?.message || 'Vui lòng thử lại sau'}
           </Text>
-          <Button onPress={() => refetch()}>
+          <Button onPress={refetch}>
             <RefreshCcw size={16} className="mr-2" />
             <Text>Thử lại</Text>
           </Button>

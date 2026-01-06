@@ -348,6 +348,14 @@ enum PurchaseOrderStatus {
   cancelled
 }
 
+enum WarehouseTransferStatus {
+  draft
+  pending
+  approved
+  completed
+  cancelled
+}
+
 enum WarehouseReceiptStatus {
   draft
   pending
@@ -2094,16 +2102,16 @@ model WarehouseIssueItem {
  * =========================
  */
 model WarehouseTransfer {
-  id              String    @id @default(uuid())
+  id              String                  @id @default(uuid())
   restaurantId    String
   fromWarehouseId String
   toWarehouseId   String
-  transferNumber  String    @unique
-  status          String    @default("draft") // có thể đổi sang enum nếu cần
+  transferNumber  String                  @unique
+  status          WarehouseTransferStatus @default(draft)
   transferDate    DateTime
   notes           String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
   createdById     String?
   updatedById     String?
   deletedById     String?

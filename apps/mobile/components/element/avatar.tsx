@@ -1,17 +1,17 @@
+import * as React from 'react';
 import { ScrollView, TouchableOpacity, View, Image, ImageBackground } from 'react-native';
 import { useRouter } from "expo-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Text } from "@/components/ui/text";
 import { Icon } from "@/components/ui/icon";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Camera, LucideIcon, Star } from 'lucide-react-native';
-import { cn } from '@/lib/utils';
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { formatCurrency, getUserName } from '@/lib/utils/formatters';
-import { useUser } from '@/hooks/use-user';
-import * as React from 'react';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
-import { User } from '@/constants/interfaces';
+import { Pencil, Camera, LucideIcon, Star } from 'lucide-react-native';
+import { formatCurrency, getUserName } from '@/lib/utils/formatters';
+import { cn } from '@/lib/utils';
+import { User } from '@/lib/interfaces';
+import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 
 export function AvatarEdit({
   outline,

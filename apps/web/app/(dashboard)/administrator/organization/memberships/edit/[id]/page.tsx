@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { OrganizationMembershipForm } from '@/components/form/mock/organization';
-import { OrganizationMembership } from '@/constants/interfaces';
+import { OrganizationMembership } from '@/lib/interfaces';
 import { useGetOrganizationMembershipByIdQuery } from '@/state/api';
 import { unwrapApiData } from '@/lib/utils/formatters';
 

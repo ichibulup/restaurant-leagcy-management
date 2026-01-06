@@ -7,6 +7,7 @@ import {
 } from "@reduxjs/toolkit/query";
 import { toast } from "sonner";
 import {
+  User,
   CategoryDataColumn,
   IngredientDataColumn,
   MenuDataColumn,
@@ -15,7 +16,7 @@ import {
   ReservationDataColumn,
   ReservationStatus,
   TableDataColumn
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 import { supabase } from "@/lib/supabase";
 
 const authorizeBaseQuery: BaseQueryFn<
@@ -342,8 +343,8 @@ export const api = createApi({
             data: {
               success: true,
               message: 'User synced successfully',
-              user: payload?.user,
-              dbUser: payload?.dbUser,
+              // user: payload?.user,
+              // dbUser: payload?.dbUser,
             },
           };
         } catch (error: any) {
@@ -357,7 +358,83 @@ export const api = createApi({
             },
           };
         }
-      }
+      },
+      // providesTags: ["Auth"],
+    }),
+    me: build.mutation<any, User>({
+      async queryFn(arg, api, extraOptions, baseQuery): Promise<any> {
+        try {
+          const {
+            data: { user },
+            error: userError,
+          } = await supabase.auth.getUser();
+
+          if (userError || !user) {
+            return {
+              error: {
+                status: 401,
+                data: { error: "Unauthorized" },
+              },
+            };
+          }
+
+          const {
+            data: { session },
+            error: sessionError,
+          } = await supabase.auth.getSession();
+
+          if (sessionError || !session) {
+            return {
+              error: {
+                status: 401,
+                data: { error: "No active session" },
+              },
+            };
+          }
+
+          const response = await baseQuery({
+            url: '/auth/me',
+            method: 'POST',
+            credentials: 'include',
+            body: {
+              session,
+            },
+          });
+
+          if (response.error) {
+            const errorData = response.error.data as any;
+            return {
+              error: {
+                status: response.error.status || 500,
+                data: {
+                  error: errorData?.message || errorData?.error || 'Failed to sync user',
+                  details: errorData,
+                },
+              },
+            };
+          }
+
+          const payload = response.data as any;
+
+          return {
+            data: {
+              success: true,
+              message: 'User synced successfully',
+              user: payload?.user,
+            },
+          };
+        } catch (error: any) {
+          return {
+            error: {
+              status: error.response?.status || 500,
+              data: {
+                error: 'Internal server error',
+                message: error.response?.data || error.message,
+              },
+            },
+          };
+        }
+      },
       // providesTags: ["Auth"],
     }),
 

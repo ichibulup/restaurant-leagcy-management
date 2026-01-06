@@ -22,7 +22,8 @@ import {
   useSidebar,
 } from "@/components/element/sidebar"
 import { Switch } from "@/components/ui/switch"
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
+import { useUser } from "@/hooks/use-user";
 
 // This is sample data
 const data = {
@@ -158,6 +159,7 @@ const data = {
 }
 
 export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { user } = useUser()
   // Note: I'm using state to show active item.
   // IRL you should use the url/router.
   const [activeItem, setActiveItem] = React.useState(data.navMain[0])
@@ -231,7 +233,7 @@ export function MessSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) 
         </SidebarContent>
         <SidebarFooter>
           <NavUser
-            user={data.user}
+            user={user}
             type="sidebar"
             size="icon"
             side="right"

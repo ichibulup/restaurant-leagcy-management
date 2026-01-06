@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
-import { TableDataColumn, TableStatus, StatsBoxProps } from "@/constants/interfaces";
+import { TableDataColumn, TableStatus, StatsBoxProps } from "@/lib/interfaces";
 import { TableForm } from "@/components/form/mock/restaurant";
 import {
   useCreateTableMutation,

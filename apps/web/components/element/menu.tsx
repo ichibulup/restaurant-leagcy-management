@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Star, Heart, ShoppingCart, Utensils, Clock, Flame } from "lucide-react"
-import { MenuItemDataColumn } from "@/constants/interfaces"
+import { MenuItemDataColumn } from "@/lib/interfaces"
 import { formatCurrency } from "@/lib/utils/formatters"
 import { cn } from "@/lib/utils"
 

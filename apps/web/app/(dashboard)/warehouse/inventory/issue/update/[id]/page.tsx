@@ -3,7 +3,7 @@
 import React from "react"
 import { useRouter, useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { WarehouseIssueForm } from "@/components/form/mock/warehouse-issue"
+import { WarehouseIssueForm } from "@/components/form/mock/warehouse"
 import { useGetWarehouseIssueByIdQuery, useUpdateWarehouseIssueMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"

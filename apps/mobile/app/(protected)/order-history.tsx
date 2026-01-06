@@ -26,7 +26,7 @@ import {
   getOrderItemCount,
   getOrderTotal,
 } from '@/lib/utils/formatters';
-import { DeliveryStatus, Order, OrderStatus, OrderType } from '@/constants/interfaces';
+import { DeliveryStatus, Order, OrderStatus, OrderType } from 'lib/interfaces';
 import {
   getDeliveryStatusLabel,
   getDeliveryStatusVariant,

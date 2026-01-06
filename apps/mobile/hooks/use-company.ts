@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 import {
   normalizeOrganizationShortly,
   normalizeRestaurantShortly,
 } from '@/lib/utils/formatters';
 
 export function useCompany() {
-  const { user } = useAuthContext();
+  const { raw: user } = useUser();
 
   const result = useMemo(() => {
     if (!user) {

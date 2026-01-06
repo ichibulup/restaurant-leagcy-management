@@ -3,7 +3,7 @@
 import React, { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuthContext } from "@/hooks/use-auth-context"
+import { useAuth } from "@/hooks/use-auth";
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
@@ -11,13 +11,13 @@ import {
   SidebarTrigger,
 } from "@/components/element/sidebar"
 import { ModeToggle } from "@/components/element/mode-toggle"
-import { appGlobal, settingsSidebar } from "@/constants/constants"
+import { appGlobal, settingsSidebar } from "@/lib/constants"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 import { useUser } from "@/hooks/use-user";
 
 export default function SettingsLayout({ children }: { children: ReactNode } ) {
-  const { isLoading } = useAuthContext();
+  const { isLoading } = useAuth();
   const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()

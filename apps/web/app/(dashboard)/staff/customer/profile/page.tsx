@@ -19,7 +19,7 @@ import {
   User,
   UserRole,
   UserStatus,
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import { renderUserStatusBadge } from "@/lib/utils/renderers"
 import { useGetAllUsersQuery } from "@/state/api"

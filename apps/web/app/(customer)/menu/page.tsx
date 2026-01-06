@@ -27,7 +27,7 @@ import {
   Info,
   RotateCcw, RotateCw
 } from "lucide-react"
-import { MenuItemDataColumn } from "@/constants/interfaces"
+import { MenuItemDataColumn } from "@/lib/interfaces"
 import { MenuItemCard } from "@/components/element/menu"
 import { useGetAllMenuItemsQuery } from "@/state/api";
 import { toast } from "sonner"

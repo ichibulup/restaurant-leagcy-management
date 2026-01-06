@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { OrganizationMembershipForm } from '@/components/form/mock/organization';
-import { OrganizationMembership } from '@/constants/interfaces';
+import { OrganizationMembership } from '@/lib/interfaces';
 
 export default function OrganizationMembershipCreatePage() {
   const router = useRouter();

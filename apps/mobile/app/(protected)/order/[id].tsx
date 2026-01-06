@@ -23,7 +23,7 @@ import {
   PaymentMethod,
   User,
   UserRole,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import {
   coerceNumber,
   formatAddress,

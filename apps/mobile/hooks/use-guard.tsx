@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 import { useUser } from '@/hooks/use-user';
 import {
   getUserRole,
@@ -13,7 +13,7 @@ import {
  * @param section Tên phân đoạn route cần bảo vệ (e.g., "(customer)", "(delivery)")
  */
 export function useGuard(section: string) {
-  const { isLoading } = useAuthContext();
+  const { isLoading } = useAuth();
   const { user } = useUser();
   const router = useRouter();
 

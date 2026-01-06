@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Linking from 'expo-linking';
 import { useStripe } from '@stripe/stripe-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -23,7 +23,7 @@ import { Icon } from '@/components/ui/icon';
 import { LogOut } from 'lucide-react-native';
 import Stripe from 'stripe';
 import { useUser } from '@/hooks/use-user';
-import { appGlobal } from '@/constants/constants';
+import { appGlobal } from 'lib/constants';
 
 export function ButtonCheckout() {
   const { user } = useUser();

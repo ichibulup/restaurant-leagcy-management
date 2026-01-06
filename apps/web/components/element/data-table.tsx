@@ -105,7 +105,7 @@ import {
   DataTableSortButtonProps,
   DataTablePaginationProps,
   DataTableFacetedFilterProps
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 
 export const statuses = [
   {

@@ -24,9 +24,8 @@ import {
   Clock,
   Zap
 } from "lucide-react";
-import { appGlobal } from "@/constants/constants";
-import { useAuthContext } from "@/hooks/use-auth-context";
-import { useGetMyOrderQuery } from "@/state/api";
+import { appGlobal } from "@/lib/constants";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function HomePage() {
   const features = [

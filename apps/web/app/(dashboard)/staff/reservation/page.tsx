@@ -65,7 +65,7 @@ import { ColumnDef } from "@tanstack/react-table";
 
 // Import form components and services
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
-import { ReservationDataColumn, StatsBoxProps, ReservationStatus } from "@/constants/interfaces";
+import { ReservationDataColumn, StatsBoxProps, ReservationStatus } from "@/lib/interfaces";
 import {
   useGetAllReservationsQuery,
   useGetReservationsQuery,

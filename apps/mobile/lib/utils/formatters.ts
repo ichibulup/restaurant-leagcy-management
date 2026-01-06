@@ -4,7 +4,7 @@
 // 	navigation.dispatch(DrawerActions.toggleDrawer());
 // }
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { appGlobal } from '@/constants/constants';
+import { appGlobal } from 'lib/constants';
 import {
   AuthProvider,
   PaymentStatus,
@@ -12,7 +12,7 @@ import {
   UserActivityStatus,
   UserRole,
   UserStatus,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import { normalizePaymentStatus, normalizeReservationStatus } from '@/lib/utils/renderers';
 import type {
   Address,
@@ -26,7 +26,7 @@ import type {
   Reservation,
   RestaurantShortly,
   User,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import { format } from 'date-fns';
 
 export interface FormatUtils {

@@ -2,12 +2,12 @@
 
 import React, { JSX, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { appGlobal, administratorSidebar } from "@/constants/constants";
+import { appGlobal, administratorSidebar } from "@/lib/constants";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/element/sidebar";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { Dashbar } from "@/components/layout/dashbar";
 import { Copyright } from "@/components/layout/copyright";
-import { useAuthContext } from "@/hooks/use-auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
 
 export default function AdministratorLayout({
@@ -15,7 +15,7 @@ export default function AdministratorLayout({
 }: {
   children: JSX.Element
 }) {
-  const { isLoading } = useAuthContext()
+  const { isLoading } = useAuth()
   const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()

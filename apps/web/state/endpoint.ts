@@ -14,7 +14,7 @@ import {
   ReservationDataColumn,
   ReservationStatus,
   TableDataColumn
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 
 const baseQueryWithAuth: BaseQueryFn<
   string | FetchArgs,
