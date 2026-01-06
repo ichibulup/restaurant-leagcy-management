@@ -11,7 +11,7 @@ import {
   NotificationPriority,
   NotificationStatus,
   NotificationType,
-} from "@/constants/interfaces";
+} from "lib/interfaces";
 import { formatDateTime } from "@/lib/utils/formatters";
 import { getNotificationIcon } from "@/lib/utils/renderers";
 

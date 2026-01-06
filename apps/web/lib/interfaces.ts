@@ -1,6 +1,5 @@
 import React, { ComponentProps, ComponentType } from "react";
 import { Sidebar } from "@/components/ui/sidebar";
-import { User as SupabaseUser } from "@supabase/supabase-js"
 import { LucideIcon } from "lucide-react";
 import {
   Table as TanStackTable,
@@ -731,6 +730,15 @@ export enum WarehouseIssueStatus {
   pending = 'pending',
   approved = 'approved',
   issued = 'issued',
+  completed = 'completed',
+  cancelled = 'cancelled',
+}
+
+export enum WarehouseTransferStatus {
+  draft = 'draft',
+  pending = 'pending',
+  approved = 'approved',
+  completed = 'completed',
   cancelled = 'cancelled',
 }
 

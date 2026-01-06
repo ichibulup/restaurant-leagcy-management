@@ -2,21 +2,21 @@
 
 import React, { useEffect, ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useAuthContext } from "@/hooks/use-auth-context"
+import { useAuth } from "@/hooks/use-auth";
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/element/sidebar"
-import { appGlobal, managerSidebar } from "@/constants/constants"
+import { appGlobal, managerSidebar } from "@/lib/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 import { useUser } from "@/hooks/use-user";
 
 export default function DashboardLayout({ children }: { children: ReactNode } ) {
-  const { isLoading } = useAuthContext();
+  const { isLoading } = useAuth();
   const { user } = useUser()
   const pathname = usePathname()
   const router = useRouter()

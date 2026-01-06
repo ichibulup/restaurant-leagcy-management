@@ -39,7 +39,7 @@ import {
   BulkToggleAvailability,
   FeaturedItemsQuery,
 } from '@/schemas/menu';
-import { CategoryShortly, MenuShortly, OrganizationShortly } from "@/constants/interfaces";
+import { CategoryShortly, MenuShortly, OrganizationShortly } from "lib/interfaces";
 
 // =========================
 // MENU SERVICES

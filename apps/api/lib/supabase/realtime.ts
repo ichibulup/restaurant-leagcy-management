@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Server as SocketIOServer } from "socket.io";
-import { models } from "@/constants/constants"
+import { models } from "lib/constants"
 
 export async function createRealtime(
   io: SocketIOServer,

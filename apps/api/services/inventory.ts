@@ -49,7 +49,7 @@ import {
 import { Restaurant, User } from '@/models/organization';
 import { Supplier } from '@/models/supply';
 import { Database } from '@/models/database';
-import { OrganizationShortly } from "@/constants/interfaces";
+import { OrganizationShortly } from "lib/interfaces";
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 

@@ -5,7 +5,7 @@ import {
   PUBLIC_ROUTES,
   ROLE_ROUTES,
   ROLE_DEFAULT_PATHS,
-} from '@/constants/constants'
+} from 'lib/constants'
 
 // Helper function to check if path matches allowed routes
 function hasAccess(userRole: string, pathname: string): boolean {

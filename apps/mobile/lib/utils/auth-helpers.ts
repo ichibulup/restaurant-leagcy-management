@@ -1,5 +1,5 @@
 import { User } from '@supabase/supabase-js';
-import { UserRole } from '@/constants/interfaces';
+import { UserRole } from 'lib/interfaces';
 
 /**
  * Get user role from Supabase user metadata

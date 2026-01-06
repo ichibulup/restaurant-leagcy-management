@@ -23,8 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import { supabase } from "@/lib/supabase";
 import { Eye, EyeOff, Loader2 } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
-// import { useAuthContext } from '@/components/providers/auth';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);

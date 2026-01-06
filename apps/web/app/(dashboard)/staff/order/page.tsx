@@ -22,7 +22,7 @@ import {
   StatsBoxProps,
   Table,
   User,
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
   normalizeOrderStatus,

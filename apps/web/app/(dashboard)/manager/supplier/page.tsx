@@ -15,8 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
-import { Supplier, SupplierStatus, StatsBoxProps } from "@/constants/interfaces";
 import { useGetSuppliersQuery } from "@/state/api";
+import { Supplier, SupplierStatus, StatsBoxProps } from "@/lib/interfaces";
 import { formatDateTime } from "@/lib/utils/formatters";
 import { toast } from "sonner";
 

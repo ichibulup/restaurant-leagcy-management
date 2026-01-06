@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
-import { TableDataColumn, TableStatus, StatsBoxProps } from "@/constants/interfaces";
+import { TableDataColumn, TableStatus, StatsBoxProps } from "@/lib/interfaces";
 import { renderTableStatusBadge } from "@/lib/utils/renderers";
 import { useGetAllTablesQuery, useUpdateTableMutation } from "@/state/api";
 import { toast } from "sonner";

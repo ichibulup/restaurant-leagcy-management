@@ -39,7 +39,7 @@ import {
 import { toast } from "sonner"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
-import { Order } from "@/constants/interfaces"
+import { Order } from "@/lib/interfaces"
 import { formatCurrency } from "@/lib/utils/formatters"
 import {
   getOrderStatusLabel,

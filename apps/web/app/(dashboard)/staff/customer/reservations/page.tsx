@@ -17,7 +17,7 @@ import {
   ReservationDataColumn,
   ReservationStatus,
   StatsBoxProps,
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 import { formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
   normalizeReservationStatus,

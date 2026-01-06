@@ -12,7 +12,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
 import { NavElement } from "@/components/dashboard/nav-element"
 import { useUser } from "@/hooks/use-user";

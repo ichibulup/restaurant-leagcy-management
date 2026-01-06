@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { DataTable, DataTableSortButton } from '@/components/element/data-table';
 import { toast } from 'sonner';
-import { Restaurant } from '@/constants/interfaces';
+import { Restaurant } from '@/lib/interfaces';
 import {
   useGetAllRestaurantsQuery,
   useDeleteRestaurantMutation,

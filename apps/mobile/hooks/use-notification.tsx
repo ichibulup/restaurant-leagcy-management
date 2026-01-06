@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Notification } from '@/constants/interfaces';
+import type { Notification } from 'lib/interfaces';
 
 export type NotificationContextValue = {
   notifications: Notification[];

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { ChatItem, ConversationWithRelations } from '@/components/element/conversation';
-import { ConversationType, ConversationStatus, MessageType, UserRole } from '@/constants/interfaces';
+import { ConversationType, ConversationStatus, MessageType, UserRole } from 'lib/interfaces';
 import { SearchBar } from '@/components/element/search-bar';
 import { HeaderDrawer } from '@/components/layout/header';
 import { Blank } from '@/components/layout/indicator';

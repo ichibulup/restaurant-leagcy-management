@@ -1,12 +1,14 @@
 import type { User as SupabaseUser } from '@supabase/supabase-js'
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 import {
   AuthProvider,
   UserActivityStatus,
   UserRole,
   UserStatus,
-} from '@/constants/interfaces'
-import type { OrganizationShortly, RestaurantShortly, User } from '@/constants/interfaces'
+  OrganizationShortly,
+  RestaurantShortly,
+  User
+} from '@/lib/interfaces'
 
 export interface FormatUtils {
   formatCurrency(value: number, currency: string): string

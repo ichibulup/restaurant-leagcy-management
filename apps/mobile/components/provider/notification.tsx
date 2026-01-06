@@ -5,7 +5,7 @@ import {
   NotificationPriority,
   NotificationStatus,
   NotificationType,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 
 const seedNotifications: Notification[] = [
   {

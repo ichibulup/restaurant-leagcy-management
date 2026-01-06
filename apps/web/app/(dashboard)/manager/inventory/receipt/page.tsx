@@ -13,7 +13,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseReceipt, WarehouseReceiptStatus } from "@/constants/interfaces"
+import { WarehouseReceipt, WarehouseReceiptStatus } from "@/lib/interfaces"
 import { useGetWarehouseReceiptsQuery } from "@/state/api"
 import {
   FileText,

@@ -34,12 +34,8 @@ import {
   Bolt,
   LucideIcon
 } from "lucide-react"
-import { AppSidebarUserProps } from "@/constants/interfaces"
-// import { SignedIn, SignedOut, UserButton, useUser, useClerk } from "@clerk/nextjs";
-// import { UserResource } from "@clerk/types";
-import { User } from "@/constants/interfaces"
+import { AppSidebarUserProps, User } from "@/lib/interfaces"
 import { createClient } from '@/lib/supabase/client'
-import { syncUser } from "@/services/sync";
 import { Nav } from "react-day-picker";
 // import { callback } from "@/services/auth";
 import { getUserName } from "@/lib/utils/formatters";

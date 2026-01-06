@@ -9,7 +9,7 @@ import { StripeProvider } from '@/components/provider/stripe';
 import { ThemeProvider } from '@/components/provider/theme';
 import { StoreProvider } from '@/components/provider/store';
 import { AuthProvider } from '@/components/provider/auth';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 import { LocationProvider } from '@/components/provider/location';
 import { SplashScreenController } from '@/components/element/splash-screen-controller'
 import { useUser } from '@/hooks/use-user';
@@ -37,7 +37,7 @@ export default function RootLayout() {
 SplashScreen.preventAutoHideAsync();
 
 export function Routes() {
-  const { isLoggedIn } = useAuthContext()
+  const { isLoggedIn } = useAuth()
   const { user } = useUser()
   const role = user?.role ?? 'guest'
   

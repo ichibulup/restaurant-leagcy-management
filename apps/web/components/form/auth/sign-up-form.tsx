@@ -28,12 +28,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { SocialConnections } from "@/components/form/auth/social-connections";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { useAuthContext } from "@/hooks/use-auth-context";
+import { useAuth } from "@/hooks/use-auth";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
-import { Separator } from "@/components/ui/separator";
-// import { useSyncQuery } from "@/state/api";
 
 export function RegisterForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
   const [showPassword, setShowPassword] = useState(false);

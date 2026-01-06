@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Supplier, SupplierStatus, StatsBoxProps } from "@/constants/interfaces"
+import { Supplier, SupplierStatus, StatsBoxProps } from "@/lib/interfaces"
 import { StatsBox } from "@/components/element/stats-box"
 import { toast } from "sonner"
 

@@ -56,7 +56,7 @@ import {
   CreateRestaurantChain,
   UpdateRestaurantChain,
 } from '@/schemas/organization'; // Organization
-import { Organization, Restaurant, OrganizationMembership, RestaurantChain } from "@/constants/interfaces";
+import { Organization, Restaurant, OrganizationMembership, RestaurantChain } from "@/lib/interfaces";
 import { toast } from 'sonner';
 
 interface OrganizationFormProps {

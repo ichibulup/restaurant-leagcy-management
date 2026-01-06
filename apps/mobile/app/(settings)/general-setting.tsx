@@ -25,21 +25,10 @@ import {
   Shield,
   Fingerprint
 } from 'lucide-react-native';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { useColorScheme } from 'nativewind';
 import * as Haptics from 'expo-haptics';
 import { SignOutElement } from '@/components/form/auth/sign-out-button';
-import { useAuthContext } from '@/hooks/use-auth-context';
+import { useAuth } from '@/hooks/use-auth';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function GeneralSetting() {
@@ -47,7 +36,7 @@ export default function GeneralSetting() {
   const [biometricEnabled, setBiometricEnabled] = React.useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
   const { colorScheme, toggleColorScheme } = useColorScheme();
-  const { session, profile, user, isLoggedIn, isLoading } = useAuthContext();
+  const { session, profile, isLoggedIn, isLoading } = useAuth();
   
   // Do NOT navigate from here - let _layout.tsx + Stack.Protected handle routing
   // Navigation from here causes conflicts with the guard system

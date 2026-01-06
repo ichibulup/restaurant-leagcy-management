@@ -10,7 +10,7 @@ import { useGetAddressByIdQuery, useUpdateAddressMutation, useDeleteAddressMutat
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import { unwrapApiData } from '@/lib/utils/formatters';
-import type { Address } from '@/constants/interfaces';
+import type { Address } from 'lib/interfaces';
 
 export default function EditAddress() {
   const router = useRouter();

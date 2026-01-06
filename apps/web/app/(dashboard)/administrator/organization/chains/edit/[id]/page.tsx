@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { RestaurantChainForm } from '@/components/form/mock/organization';
-import { RestaurantChain } from '@/constants/interfaces';
+import { RestaurantChain } from '@/lib/interfaces';
 import { useGetRestaurantChainByIdQuery } from '@/state/api';
 import { unwrapApiData } from '@/lib/utils/formatters';
 

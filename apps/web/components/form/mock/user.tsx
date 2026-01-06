@@ -33,7 +33,7 @@ import {
   UserActivityStatus,
   UserRole,
   UserStatus,
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 
 export interface UserFormProps {
   mode?: "create" | "update";

@@ -66,7 +66,7 @@ import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/compone
 import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { Switch } from "@/components/ui/switch";
-import { MenuItemDataColumn, StatsBoxProps } from "@/constants/interfaces";
+import { MenuItemDataColumn, StatsBoxProps } from "@/lib/interfaces";
 import { StatsBox } from "@/components/element/stats-box";
 
 export default function MenuItemsPage() {

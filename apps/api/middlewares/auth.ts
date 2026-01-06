@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { readAuthCookies } from "@/middlewares/token";
-import { UserRole, RestaurantStaffRole } from "@/constants/interfaces";
+import { UserRole, RestaurantStaffRole } from "lib/interfaces";
 import { createAdministrator } from "@/lib/supabase/admin";
 import { prisma } from "@/lib/prisma";
 import { syncFromSupabase } from "@/services/user";

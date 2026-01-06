@@ -1,4 +1,4 @@
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 
 export function Copyright() {
   return (

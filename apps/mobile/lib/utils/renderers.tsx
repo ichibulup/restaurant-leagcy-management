@@ -30,7 +30,7 @@ import {
   PurchaseOrderStatus,
   ReservationStatus,
   RestaurantStatus,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive';
 

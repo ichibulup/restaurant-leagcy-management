@@ -2,8 +2,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { Drawer, DrawerDeliveryContent } from 'components/layout/drawer';
 import { NotificationProvider } from '@/components/provider/notification';
-import { useAuthContext } from '@/hooks/use-auth-context';
-import { getUserRole, canAccessSection, getUnauthorizedRedirectPath } from '@/lib/utils/auth-helpers';
+import { useAuth } from '@/hooks/use-auth';
 import { TabDeliveryContent } from '@/components/layout/tab';
 import { useGuard } from '@/hooks/use-guard';
 

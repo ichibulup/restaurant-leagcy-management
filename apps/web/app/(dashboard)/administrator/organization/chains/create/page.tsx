@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { RestaurantChainForm } from '@/components/form/mock/organization';
-import { RestaurantChain } from '@/constants/interfaces';
+import { RestaurantChain } from '@/lib/interfaces';
 
 export default function RestaurantChainCreatePage() {
   const router = useRouter();

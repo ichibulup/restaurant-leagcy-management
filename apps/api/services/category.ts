@@ -6,7 +6,7 @@ import {
 } from '@/schemas/category';
 import { Database } from '@/models/database';
 import { Category } from '@/models/menu';
-import { CategoryShortly } from "@/constants/interfaces";
+import { CategoryShortly } from "lib/interfaces";
 
 export const getAllCategories = async () => {
   try {

@@ -43,7 +43,7 @@ import {
   ReservationStatus,
   Restaurant,
   RestaurantStatus,
-} from '@/constants/interfaces';
+} from 'lib/interfaces';
 import {
   getArrayData,
   getHomePromotions,

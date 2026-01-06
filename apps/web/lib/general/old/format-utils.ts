@@ -1,4 +1,4 @@
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 
 export interface FormatUtils {
   formatCurrency(value: number, currency: string): string

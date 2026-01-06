@@ -9,30 +9,22 @@ import {
   Bell,
   Users,
   Calendar,
-  Clock,
-  ChevronRight,
   Heart,
   Gift,
   CreditCard,
   MapPin,
   Receipt,
-  Award,
-  Edit,
-  HelpCircle,
-  Menu,
-  CheckCheck,
-  Camera,
-  Pen,
-  Pencil,
 	Motorbike,
 } from 'lucide-react-native';
 import { HeaderDrawer } from '@/components/layout/header';
 import { AvatarEdit, AvatarProfile } from "@/components/element/avatar";
-import { useAuthContext } from "@/hooks/use-auth-context";
 import { ActionTile } from "@/components/element/flat-scroll";
+import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 
 export default function DeliverProfile() {
-  const { user, isLoading } = useAuthContext();
+  const { isLoading } = useAuth();
+  const { user } = useUser()
   const navigation = useNavigation();
   const [isScrolled, setIsScrolled] = React.useState(false);
 
@@ -48,7 +40,7 @@ export default function DeliverProfile() {
   return (
     <>
       <HeaderDrawer
-        title={user?.user_metadata.name}
+        title={user?.fullName!}
         icon={Settings}
         action={() => router.push('/(settings)/general-setting')}
       />

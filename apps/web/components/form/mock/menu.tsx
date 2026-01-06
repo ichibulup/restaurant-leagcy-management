@@ -94,7 +94,7 @@ import {
   InventoryItem,
   CategoryDataColumn,
   IngredientDataColumn
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 import { FileUploadServer } from "@/components/upload/file-upload-server";
 import {
   useGetAllTablesQuery,

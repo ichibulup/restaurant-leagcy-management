@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { RestaurantForm } from '@/components/form/mock/organization';
-import { Restaurant } from '@/constants/interfaces';
+import { Restaurant } from '@/lib/interfaces';
 import { useGetRestaurantByIdQuery } from '@/state/api';
 
 interface EditPageProps {

@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
-import { UserRole } from '@/constants/interfaces';
+import { UserRole } from 'lib/interfaces';
 
 export default function Tracking() {
   const router = useRouter();

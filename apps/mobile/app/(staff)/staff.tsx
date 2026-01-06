@@ -19,7 +19,7 @@ import {
   getReservationStatusValue,
   getReservationTableNumber,
 } from '@/lib/utils/formatters';
-import { Reservation, ReservationStatus } from '@/constants/interfaces';
+import { Reservation, ReservationStatus } from 'lib/interfaces';
 import {
   getReservationStatusLabelStaff,
   getReservationStatusVariant,

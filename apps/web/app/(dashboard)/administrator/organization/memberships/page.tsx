@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { Edit, MoreHorizontal, Trash2, Users } from 'lucide-react';
-import { OrganizationMembership } from '@/constants/interfaces';
+import { OrganizationMembership } from '@/lib/interfaces';
 import { useDeleteOrganizationMembershipMutation, useGetOrganizationMembersQuery } from '@/state/api';
 import { unwrapApiData } from '@/lib/utils/formatters';
 

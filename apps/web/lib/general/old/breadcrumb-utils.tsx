@@ -1,4 +1,4 @@
-import { managerSidebar, settingsSidebar } from '@/constants/constants'
+import { managerSidebar, settingsSidebar } from '@/lib/constants'
 
 export interface BreadcrumbItem {
   href: string

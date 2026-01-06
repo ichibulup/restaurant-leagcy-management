@@ -32,7 +32,7 @@ import {
   CheckCheck
 } from 'lucide-react-native';
 import { useNotification } from '@/hooks/use-notification';
-import { NotificationStatus } from '@/constants/interfaces';
+import { NotificationStatus } from 'lib/interfaces';
 import { formatDateTime } from '@/lib/utils/formatters';
 
 export default function Notifications() {

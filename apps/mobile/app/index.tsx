@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "expo-router";
 import { getDefaultPathForRole } from "@/lib/utils/auth-helpers";
-import { useAuthContext } from '@/hooks/use-auth-context'
+import { useAuth } from '@/hooks/use-auth';
 import { useUser } from '@/hooks/use-user';
 import { Indicator } from '@/components/layout/indicator';
 
 export default function IndexScreen() {
   const router = useRouter();
-  const { session, profile, isLoggedIn, isLoading } = useAuthContext();
+  const { session, profile, isLoggedIn, isLoading } = useAuth();
   const { user } = useUser();
   const hasRedirected = useRef(false);
 

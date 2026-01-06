@@ -16,7 +16,7 @@ import {
   TableStatus,
   UserStatus,
   StaffStatus,
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 
 export type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 

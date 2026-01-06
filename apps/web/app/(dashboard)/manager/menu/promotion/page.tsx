@@ -71,7 +71,7 @@ import {
   useUpdatePromotionMutation,
   useUpdateVoucherMutation,
 } from '@/state/api';
-import { Promotion, PromotionType, Voucher, VoucherDiscountType } from "@/constants/interfaces"
+import { Promotion, PromotionType, Voucher, VoucherDiscountType } from "@/lib/interfaces"
 
 interface DeleteConfirmDialogProps {
   open: boolean;

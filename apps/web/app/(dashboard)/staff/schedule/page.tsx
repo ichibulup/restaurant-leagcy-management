@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTable, DataTableSortButton } from "@/components/element/data-table"
 import { StatsBox } from "@/components/element/stats-box"
-import { StatsBoxProps } from "@/constants/interfaces"
+import { StatsBoxProps } from "@/lib/interfaces"
 import { formatDateTime } from "@/lib/utils/formatters"
 import { toast } from "sonner"
 import {

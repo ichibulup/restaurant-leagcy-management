@@ -9,7 +9,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseTransfer } from "@/constants/interfaces"
+import { WarehouseTransfer } from "@/lib/interfaces"
 import { useGetWarehouseTransfersQuery, useDeleteWarehouseTransferMutation } from "@/state/api"
 import {
   Plus,

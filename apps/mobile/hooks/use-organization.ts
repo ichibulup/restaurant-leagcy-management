@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useGetOrganizationByIdQuery, useGetRestaurantByIdQuery } from '@/state/api';
-import type { Organization, Restaurant } from '@/constants/interfaces';
+import type { Organization, Restaurant } from '@/lib/interfaces';
 import { getMetadataId, unwrapApiData } from '@/lib/utils/formatters';
+import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 
 export function useOrganization() {
-  const { user } = useAuthContext();
+  const { raw: user } = useUser();
   const appMeta = (user?.app_metadata ?? {}) as Record<string, any>;
   const organizationId = getMetadataId(
     appMeta,
@@ -34,7 +35,7 @@ export function useOrganization() {
 }
 
 export function useRestaurant() {
-  const { user } = useAuthContext();
+  const { raw: user } = useUser();
   const appMeta = (user?.app_metadata ?? {}) as Record<string, any>;
   const restaurantId = getMetadataId(
     appMeta,

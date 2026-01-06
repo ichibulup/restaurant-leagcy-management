@@ -1,6 +1,6 @@
 import React, { PropsWithChildren, useEffect, useState, useContext } from 'react';
 import { supabase } from "@/lib/supabase";
-import { AuthContext } from '@/hooks/use-auth-context'
+import { AuthContext } from '@/hooks/use-auth'
 import type { Session } from '@supabase/supabase-js'
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -70,7 +70,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         session,
         isLoading,
         profile,
-        user: session?.user ?? null,
+        // user: session?.user ?? null,
         isLoggedIn: !!session && !!session.user,
       }}
     >

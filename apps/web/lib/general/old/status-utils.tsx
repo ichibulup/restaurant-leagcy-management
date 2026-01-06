@@ -5,7 +5,7 @@ import {
   Calendar,
   AlertTriangle,
 } from "lucide-react"
-import { TableDataColumn } from "@/constants/interfaces";
+import { TableDataColumn } from "@/lib/interfaces";
 
 export function getUserStatus(status: string): { text: string; color: string } {
   switch (status) {

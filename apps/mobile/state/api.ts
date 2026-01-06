@@ -9,7 +9,7 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
-import { Cart, CartItem, MenuItemDataColumn, Order, PurchaseOrder } from '@/constants/interfaces';
+import { Cart, CartItem, MenuItemDataColumn, Order, PurchaseOrder } from 'lib/interfaces';
 import { OrderQuery } from "@/schemas/order";
 import { build } from '@expo/plist/build/build';
 

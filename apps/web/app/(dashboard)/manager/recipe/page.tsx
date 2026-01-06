@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { MenuItemDataColumn, RecipeDataColumn, StatsBoxProps } from "@/constants/interfaces"
+import { MenuItemDataColumn, RecipeDataColumn, StatsBoxProps } from "@/lib/interfaces"
 import { DataTable } from "@/components/element/data-table"
 import { StatsBox } from "@/components/element/stats-box"
 import { useGetAllMenuItemsQuery, useGetRecipeByMenuItemIdQuery } from "@/state/api"

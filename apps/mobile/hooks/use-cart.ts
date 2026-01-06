@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CartItem, DecimalString } from '@/constants/interfaces';
+import type { CartItem, DecimalString } from 'lib/interfaces';
 import {
   useAddToCartMutation,
   useClearCartMutation,

@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { CheckCircle, Clock, Edit, MoreHorizontal, Trash2, Utensils, XCircle } from "lucide-react";
-import { RecipeDataColumn } from "@/constants/interfaces";
+import { RecipeDataColumn } from "@/lib/interfaces";
 import { formatCurrency } from "@/lib/general/old/format-utils";
 
 export default function RecipeDetailPage() {

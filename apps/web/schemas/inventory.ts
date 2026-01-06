@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 export const InventoryUnit = z.enum(['kg', 'gram', 'liter', 'ml', 'piece', 'box', 'bag', 'bottle', 'can', 'pack', 'dozen', 'case', 'carton', 'pallet', 'meter', 'cm', 'inch', 'foot', 'yard', 'gallon', 'quart', 'pint', 'cup', 'tablespoon', 'teaspoon', 'ounce', 'pound', 'ton', 'other']);
 export const InventoryTransactionType = z.enum(['purchase', 'usage', 'adjustment', 'waste', 'return', 'transfer']);
+export const WarehouseTransferStatus = z.enum(['draft', 'pending', 'approved', 'completed', 'cancelled']);
 export const WarehouseReceiptStatus = z.enum(['draft', 'pending', 'approved', 'received', 'cancelled']);
 export const WarehouseIssueStatus = z.enum(['draft', 'pending', 'approved', 'issued', 'cancelled']);
 export const WarehouseIssuePurpose = z.enum(['cooking', 'waste', 'transfer', 'adjustment', 'sample', 'maintenance', 'other']);
@@ -254,18 +255,27 @@ export const InventoryBalanceQuerySchema = z.object({
 export const WarehouseTransferSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
-  fromWarehouseId: z.string().uuid(),
-  toWarehouseId: z.string().uuid(),
+  fromWarehouseId: z.string().uuid().min(1, "Vui lòng chọn kho xuất"),
+  toWarehouseId: z.string().uuid().min(1, "Vui lòng chọn kho nhập"),
   transferNumber: z.string(),
-  status: z.string().default('draft'),
+  status: WarehouseTransferStatus.default('draft'),
   transferDate: z.date(),
-  notes: z.string().nullable(),
+  notes: z.string().nullable().optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
   createdById: z.string().uuid().nullable(),
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
   deletedAt: z.date().nullable(),
+
+  items: z.array(z.object({
+    inventoryItemId: z.string().min(1, "Vui lòng chọn hàng hóa"),
+    quantity: z.coerce.number().min(0.0001, "Số lượng phải lớn hơn 0"),
+    notes: z.string().optional(),
+  })).min(1, "Vui lòng thêm ít nhất một mặt hàng")
+// }).refine(data => data.fromWarehouseId !== data.toWarehouseId, {
+//   message: "Kho nhập và kho xuất không được trùng nhau",
+//   path: ["toWarehouseId"],
 });
 
 // Create WarehouseTransfer schema
@@ -336,13 +346,13 @@ export const UpdateWarehouseTransferItemSchema = z.object({
 export const WarehouseReceiptSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
-  warehouseId: z.string().uuid(),
+  warehouseId: z.string().uuid().min(1, "Vui lòng chọn kho"),
   receiptNumber: z.string(),
-  supplierId: z.string().uuid().nullable(),
+  supplierId: z.string().uuid().nullable().optional(),
   receiptDate: z.coerce.date(),
   status: WarehouseReceiptStatus,
   totalAmount: z.number().min(0),
-  notes: z.string().nullable(),
+  notes: z.string().nullable().optional(),
   createdById: z.string().uuid(),
   approvedById: z.string().uuid().nullable(),
   approvedAt: z.coerce.date().nullable(),
@@ -351,6 +361,15 @@ export const WarehouseReceiptSchema = z.object({
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
   deletedAt: z.coerce.date().nullable(),
+
+  items: z.array(z.object({
+    inventoryItemId: z.string().min(1, "Vui lòng chọn hàng hóa"),
+    quantity: z.coerce.number().min(0.0001, "Số lượng phải lớn hơn 0"),
+    unitPrice: z.coerce.number().min(0, "Đơn giá không được âm"),
+    expiryDate: z.date().optional(),
+    batchNumber: z.string().optional(),
+    notes: z.string().optional(),
+  })).min(1, "Vui lòng thêm ít nhất một mặt hàng")
 });
 
 const WarehouseReceiptItemInputSchema = z.object({
@@ -450,13 +469,13 @@ export const UpdateWarehouseReceiptItemSchema = z.object({
 export const WarehouseIssueSchema = z.object({
   id: z.string().uuid(),
   restaurantId: z.string().uuid(),
-  warehouseId: z.string().uuid(),
+  warehouseId: z.string().uuid().min(1, "Vui lòng chọn kho"),
   issueNumber: z.string(),
   issueDate: z.coerce.date(),
   status: WarehouseIssueStatus,
   purpose: WarehouseIssuePurpose,
   totalAmount: z.number().min(0),
-  notes: z.string().nullable(),
+  notes: z.string().nullable().optional(),
   createdById: z.string().uuid(),
   approvedById: z.string().uuid().nullable(),
   approvedAt: z.coerce.date().nullable(),
@@ -465,6 +484,12 @@ export const WarehouseIssueSchema = z.object({
   updatedById: z.string().uuid().nullable(),
   deletedById: z.string().uuid().nullable(),
   deletedAt: z.coerce.date().nullable(),
+
+  items: z.array(z.object({
+    inventoryItemId: z.string().min(1, "Vui lòng chọn hàng hóa"),
+    quantity: z.coerce.number().min(0.0001, "Số lượng phải lớn hơn 0"),
+    notes: z.string().optional(),
+  })).min(1, "Vui lòng thêm ít nhất một mặt hàng")
 });
 
 const WarehouseIssueItemInputSchema = z.object({

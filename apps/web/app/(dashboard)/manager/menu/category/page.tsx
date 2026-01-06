@@ -51,7 +51,7 @@ import {
   DataTableSortButton
 } from '@/components/element/data-table';
 import { toast } from 'sonner';
-import { CategoryDataColumn } from '@/constants/interfaces';
+import { CategoryDataColumn } from '@/lib/interfaces';
 import {
   useGetAllCategoriesQuery,
   useUpdateStatusCategoryMutation,

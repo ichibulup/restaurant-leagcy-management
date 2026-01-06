@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { SupplierForm } from "../_components/supplier-form"
-import { Supplier, SupplierStatus } from "@/constants/interfaces"
+import { Supplier, SupplierStatus } from "@/lib/interfaces"
 import { toast } from "sonner"
 
 export default function CreateSupplierPage() {

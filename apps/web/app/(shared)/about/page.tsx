@@ -3,7 +3,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 import { SignedOut } from "@clerk/nextjs"
 import { ArrowLeft, Heart, Target, Users } from "lucide-react"
 

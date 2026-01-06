@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { OrganizationForm } from '@/components/form/mock/organization';
-import { Organization } from '@/constants/interfaces';
+import { Organization } from '@/lib/interfaces';
 
 export default function OrganizationCreatePage() {
   const router = useRouter();

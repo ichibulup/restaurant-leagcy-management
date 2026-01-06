@@ -9,7 +9,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/element/sidebar"
-import { appGlobal, supplierSidebar } from "@/constants/constants"
+import { appGlobal, supplierSidebar } from "@/lib/constants"
 import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"

@@ -37,7 +37,7 @@ import {
   UserStatus,
   UserActivityStatus,
   StatsBoxProps,
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 import { UserForm } from "@/components/form/mock/user";
 import {
   useCreateUserMutation,

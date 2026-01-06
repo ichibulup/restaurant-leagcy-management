@@ -32,7 +32,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { appGlobal } from "@/constants/constants";
+import { appGlobal } from "@/lib/constants";
 
 // This is sample data.
 const data = {
@@ -230,7 +230,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
         <NavProjects projects={data.projects} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        {/*<NavUser user={data.user} />*/}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

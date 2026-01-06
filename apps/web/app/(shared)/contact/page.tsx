@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, Mail, Phone, MapPin, Clock } from "lucide-react"
-import { appGlobal } from "@/constants/constants"
+import { appGlobal } from "@/lib/constants"
 
 export default function ContactPage() {
   const contactInfo = [

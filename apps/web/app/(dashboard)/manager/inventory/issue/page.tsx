@@ -13,7 +13,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseIssue, WarehouseIssueStatus, WarehouseIssuePurpose } from "@/constants/interfaces"
+import { WarehouseIssue, WarehouseIssueStatus, WarehouseIssuePurpose } from "@/lib/interfaces"
 import { useGetWarehouseIssuesQuery } from "@/state/api"
 import {
   FileText,

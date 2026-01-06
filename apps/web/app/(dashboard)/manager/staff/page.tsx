@@ -36,7 +36,7 @@ import {
   RestaurantUserRole,
   StaffStatus,
   StatsBoxProps,
-} from "@/constants/interfaces";
+} from "@/lib/interfaces";
 import { RestaurantUserRoleForm } from "@/components/form/mock/staff";
 import {
   useCreateRestaurantUserRoleMutation,

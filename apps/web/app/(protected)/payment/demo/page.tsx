@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react';
-import { PaymentStatus } from '@/constants/interfaces';
+import { PaymentStatus } from '@/lib/interfaces';
 
 export default function PaymentPage() {
 	const [layout, setLayout] = useState<PaymentStatus>(PaymentStatus.pending);

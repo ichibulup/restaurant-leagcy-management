@@ -42,11 +42,10 @@ import { toast } from 'sonner'
 import { TableForm } from '@/components/form/mock/restaurant';
 import { DeleteConfirmDialog } from '@/components/forms';
 import { useAppDispatch } from '@/state/redux';
-import { TableDataColumn } from "@/constants/interfaces"
+import { TableDataColumn, StatsBoxProps } from "@/lib/interfaces"
 import { useGetAllTablesQuery } from '@/state/api'
 import { StatsBox } from "@/components/element/stats-box";
-import { StatsBoxProps } from "@/constants/interfaces";
-import { getTableStatus } from "@/lib/general/old/status-utils"
+import { getTableStatus } from "@/lib/utils/formatters"
 
 export default function TableStatusPage() {
   const [searchTerm, setSearchTerm] = useState("")

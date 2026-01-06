@@ -20,7 +20,7 @@ import {
   OrderType,
   PaymentStatus,
   StatsBoxProps,
-} from "@/constants/interfaces"
+} from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
   normalizeOrderStatus,
