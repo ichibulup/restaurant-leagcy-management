@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { RestaurantStaffRole, UserRole } from "@prisma/client/index";
+import { UserRole } from "@prisma/client/index";
+import { RestaurantStaffRole } from "@/lib/interfaces";
+import { User } from "@/models/customer"
+import { Organization, Restaurant, RestaurantUserRole } from "@/models/organization";
 
 export type Actor = {
   id: string;
@@ -10,7 +13,7 @@ export const isAdminRole = (role: UserRole) =>
   role === UserRole.admin || role === UserRole.master;
 
 export const getActorOrThrow = async (userId: string): Promise<Actor> => {
-  const user = await prisma.user.findUnique({
+  const user = await User.findUnique({
     where: { id: userId },
     select: { id: true, role: true },
   });
@@ -32,7 +35,7 @@ export const requireOrganizationAdminOrSupplierLeader = async (
     return actor;
   }
 
-  const organization = await prisma.organization.findUnique({
+  const organization = await Organization.findUnique({
     where: { id: organizationId },
     select: { ownerId: true },
   });
@@ -58,7 +61,7 @@ export const requireManagerOrAdminForRestaurant = async (
     return actor;
   }
 
-  const restaurant = await prisma.restaurant.findUnique({
+  const restaurant = await Restaurant.findUnique({
     where: { id: restaurantId },
     select: { managerId: true },
   });
@@ -71,7 +74,7 @@ export const requireManagerOrAdminForRestaurant = async (
     return actor;
   }
 
-  const managerRole = await prisma.restaurantUserRole.findFirst({
+  const managerRole = await RestaurantUserRole.findFirst({
     where: {
       restaurantId,
       userId,
@@ -99,7 +102,7 @@ export const requireManagerAccessToStaff = async (
   }
 
   const [managedRoles, managedRestaurantsByOwner] = await Promise.all([
-    prisma.restaurantUserRole.findMany({
+    RestaurantUserRole.findMany({
       where: {
         userId,
         role: RestaurantStaffRole.manager,
@@ -107,7 +110,7 @@ export const requireManagerAccessToStaff = async (
       },
       select: { restaurantId: true },
     }),
-    prisma.restaurant.findMany({
+    Restaurant.findMany({
       where: { managerId: userId },
       select: { id: true },
     }),
@@ -121,7 +124,7 @@ export const requireManagerAccessToStaff = async (
   if (managedRestaurantIds.length === 0) {
     throw new Error("Forbidden");
   }
-  const staffAssignment = await prisma.restaurantUserRole.findFirst({
+  const staffAssignment = await RestaurantUserRole.findFirst({
     where: {
       userId: staffId,
       restaurantId: { in: managedRestaurantIds },

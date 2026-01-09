@@ -1,4 +1,4 @@
-import { Prisma, OrganizationRole, RestaurantStaffRole } from '@prisma/client/index';
+import { Prisma } from '@prisma/client/index';
 import {
   CreateOrganization,
   UpdateOrganization,
@@ -29,6 +29,9 @@ import {
   RestaurantUserRole,
   User,
 } from '@/models/organization';
+import {
+  OrganizationRole, RestaurantStaffRole
+} from "@/lib/interfaces"
 import { Database } from '@/models/database';
 
 // =========================
