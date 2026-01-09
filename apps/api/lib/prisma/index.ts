@@ -1,7 +1,7 @@
 // import "dotenv/config";
 import dotenv from "dotenv";
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@/prisma/generated/client'
+import { PrismaClient } from '@prisma/client/index'
 
 dotenv.config({
 	path: ".env.local",
@@ -18,7 +18,7 @@ const prisma = new PrismaClient({ adapter })
 export { prisma }
 
 
-// import { PrismaClient } from '@/prisma/generated/client';
+// import { PrismaClient } from '@prisma/client/index';
 
 // declare global {
 //   var prisma: PrismaClient | undefined;
@@ -59,7 +59,7 @@ export { prisma }
 
 // export default prisma;
 
-// import { PrismaClient } from '@/prisma/generated/client';
+// import { PrismaClient } from '@prisma/client/index';
 //
 // declare global {
 //   var prisma: PrismaClient | undefined;

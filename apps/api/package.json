@@ -10,10 +10,12 @@
     "start": "node .express/app/index.js",
     "build": "tsc -p tsconfig.json",
     "alias": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
-    "render": "pnpm install && pnpm dlx prisma generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "render": "pnpm install && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "dev": "nodemon || exit 0",
     "builder": "rimraf .express && npx tsc",
     "env": "ts-node -r dotenv/config -r tsconfig-paths/register app/index.ts",
+    "postinstall": "prisma generate",
+    "postbuild": "cp -R prisma/generated .express/prisma/generated",
     "watch": "nodemon --watch './**/*.ts' --exec 'ts-node' app/index.ts",
     "pack": "nodemon -r tsconfig-paths/register app/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"

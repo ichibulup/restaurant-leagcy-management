@@ -1,4 +1,4 @@
-import { Prisma, AuthProvider } from "@/prisma/generated/client";
+import { Prisma, AuthProvider } from "@prisma/client/index";
 import { prisma } from "@/lib/prisma";
 
 // Helper function to format date without moment

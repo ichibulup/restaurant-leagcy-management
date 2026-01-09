@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { RestaurantStaffRole, UserRole } from "@/prisma/generated/client";
+import { RestaurantStaffRole, UserRole } from "@prisma/client/index";
 
 export type Actor = {
   id: string;

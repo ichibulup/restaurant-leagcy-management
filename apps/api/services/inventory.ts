@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from '@/prisma/generated/client';
+import { PrismaClient, Prisma } from '@prisma/client/index';
 import {
   CreateWarehouse,
   UpdateWarehouse,
