@@ -9,7 +9,7 @@ import type {
   OrderTaxQuery,
   OrderTax,
 } from '@/schemas/finance';
-import { OrderTax, TaxRate } from '@/models/finance';
+import { OrderTax as OrderTaxModel, TaxRate as TaxRateModel } from '@/models/finance';
 import { Order } from '@/models/order';
 // =========================
 // HELPER FUNCTIONS
@@ -35,7 +35,7 @@ const checkOrderExists = async (orderId: string): Promise<boolean> => {
  */
 const checkTaxRateExists = async (taxRateId: string): Promise<boolean> => {
   try {
-    const taxRate = await TaxRate.findUnique({
+    const taxRate = await TaxRateModel.findUnique({
       where: { id: taxRateId },
     });
     return !!taxRate;
@@ -60,7 +60,7 @@ export const createTaxRate = async (data: CreateTaxRate): Promise<TaxRate> => {
     //   throw new Error('Restaurant not found');
     // }
 
-    const taxRate = await TaxRate.create({
+    const taxRate = await TaxRateModel.create({
       data: {
         restaurantId: data.restaurantId,
         name: data.name,
@@ -85,7 +85,7 @@ export const createTaxRate = async (data: CreateTaxRate): Promise<TaxRate> => {
  */
 export const getTaxRateById = async (id: string): Promise<TaxRate | null> => {
   try {
-    const taxRate = await TaxRate.findUnique({
+    const taxRate = await TaxRateModel.findUnique({
       where: { id },
       include: {
         restaurant: {
@@ -146,7 +146,7 @@ export const getTaxRates = async (
 
     // Execute queries in parallel
     const [taxRates, total] = await Promise.all([
-      TaxRate.findMany({
+      TaxRateModel.findMany({
         where,
         skip,
         take: limit,
@@ -161,7 +161,7 @@ export const getTaxRates = async (
           },
         },
       }),
-      TaxRate.count({ where }),
+      TaxRateModel.count({ where }),
     ]);
 
     return {
@@ -188,7 +188,7 @@ export const getTaxRates = async (
 export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<TaxRate> => {
   try {
     // Check if tax rate exists
-    const existingTaxRate = await TaxRate.findUnique({
+    const existingTaxRate = await TaxRateModel.findUnique({
       where: { id },
     });
 
@@ -203,7 +203,7 @@ export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<Ta
     if (data.ratePct !== undefined) updateData.ratePct = new Prisma.Decimal(data.ratePct);
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
-    const taxRate = await TaxRate.update({
+    const taxRate = await TaxRateModel.update({
       where: { id },
       data: updateData,
     });
@@ -223,7 +223,7 @@ export const updateTaxRate = async (id: string, data: UpdateTaxRate): Promise<Ta
  */
 export const deleteTaxRate = async (id: string): Promise<void> => {
   try {
-    await TaxRate.delete({
+    await TaxRateModel.delete({
       where: { id },
     });
   } catch (error) {
@@ -237,7 +237,7 @@ export const deleteTaxRate = async (id: string): Promise<void> => {
  */
 export const getActiveTaxRates = async (restaurantId: string): Promise<TaxRate[]> => {
   try {
-    const taxRates = await TaxRate.findMany({
+    const taxRates = await TaxRateModel.findMany({
       where: {
         restaurantId,
         isActive: true,
@@ -276,7 +276,7 @@ export const createOrderTax = async (data: CreateOrderTax): Promise<OrderTax> =>
       throw new Error('Tax rate not found');
     }
 
-    const orderTax = await OrderTax.create({
+    const orderTax = await OrderTaxModel.create({
       data: {
         orderId: data.orderId,
         taxRateId: data.taxRateId,
@@ -299,7 +299,7 @@ export const createOrderTax = async (data: CreateOrderTax): Promise<OrderTax> =>
  */
 export const getOrderTaxById = async (id: string): Promise<OrderTax | null> => {
   try {
-    const orderTax = await OrderTax.findUnique({
+    const orderTax = await OrderTaxModel.findUnique({
       where: { id },
       include: {
         order: {
@@ -331,7 +331,7 @@ export const getOrderTaxById = async (id: string): Promise<OrderTax | null> => {
  */
 export const getOrderTaxByOrderId = async (orderId: string): Promise<OrderTax | null> => {
   try {
-    const orderTax = await OrderTax.findUnique({
+    const orderTax = await OrderTaxModel.findUnique({
       where: { orderId },
       include: {
         taxRate: {
@@ -387,7 +387,7 @@ export const getOrderTaxes = async (
 
     // Execute queries in parallel
     const [orderTaxes, total] = await Promise.all([
-      OrderTax.findMany({
+      OrderTaxModel.findMany({
         where,
         skip,
         take: limit,
@@ -409,7 +409,7 @@ export const getOrderTaxes = async (
           },
         },
       }),
-      OrderTax.count({ where }),
+      OrderTaxModel.count({ where }),
     ]);
 
     return {
@@ -436,7 +436,7 @@ export const getOrderTaxes = async (
 export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<OrderTax> => {
   try {
     // Check if order tax exists
-    const existingOrderTax = await OrderTax.findUnique({
+    const existingOrderTax = await OrderTaxModel.findUnique({
       where: { id },
     });
 
@@ -462,7 +462,7 @@ export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<
     }
     if (data.amount !== undefined) updateData.amount = new Prisma.Decimal(data.amount);
 
-    const orderTax = await OrderTax.update({
+    const orderTax = await OrderTaxModel.update({
       where: { id },
       data: updateData,
     });
@@ -482,7 +482,7 @@ export const updateOrderTax = async (id: string, data: UpdateOrderTax): Promise<
  */
 export const deleteOrderTax = async (id: string): Promise<void> => {
   try {
-    await OrderTax.delete({
+    await OrderTaxModel.delete({
       where: { id },
     });
   } catch (error) {
@@ -499,7 +499,7 @@ export const calculateTaxAmount = async (
   baseAmount: number
 ): Promise<number> => {
   try {
-    const taxRate = await TaxRate.findUnique({
+    const taxRate = await TaxRateModel.findUnique({
       where: { id: taxRateId },
     });
 

@@ -604,7 +604,7 @@ export const createTableOrder = async (data: CreateTableOrder, userId?: string |
         },
         order: true,
         staff: true,
-        Restaurant: true,
+        restaurant: true,
       },
     });
 
@@ -636,7 +636,7 @@ export const getTableOrderById = async (id: string) => {
           },
         },
         staff: true,
-        Restaurant: true,
+        restaurant: true,
       },
     });
 
@@ -717,7 +717,7 @@ export const getTableOrders = async (query: TableOrderQuery) => {
             },
           },
           staff: true,
-          Restaurant: true,
+          restaurant: true,
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -758,7 +758,7 @@ export const updateTableOrder = async (id: string, data: UpdateTableOrder, userI
         },
         order: true,
         staff: true,
-        Restaurant: true,
+        restaurant: true,
       },
     });
 

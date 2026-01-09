@@ -15,13 +15,14 @@ import {
   moveCategory as moveCategoryService,
   getCategoryBreadcrumbs as getCategoryBreadcrumbsService,
   getAllCategories as getAllCategoriesService,
-  checkCategoryExists,
+
   checkCategorySlugExists,
   checkCategoryHasChildren,
   checkCategoryHasMenuItems,
   checkCircularReference,
   checkAllCategoriesExist,
 } from '@/services/category';
+import { checkCategoryExists } from "@/services/helper"
 import {
   CreateCategorySchema,
   UpdateCategorySchema,

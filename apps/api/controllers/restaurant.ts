@@ -52,7 +52,7 @@ import {
   // Special query services
   getTableAvailability as getTableAvailabilityService,
   checkStaffScheduleConflict as checkStaffScheduleConflictService,
-  
+
   // Existence check services
   checkTableExists,
   checkOrderExists,
@@ -1538,7 +1538,7 @@ export const bulkUpdateStaffScheduleStatus = async (req: Request, res: Response)
 
       const [restaurantId] = Array.from(restaurantIds);
       try {
-        await requireManagerOrAdminForRestaurant(userId, restaurantId);
+        await requireManagerOrAdminForRestaurant(userId, restaurantId!);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Forbidden';
         const status = message === 'Restaurant not found' ? 404 : 403;
