@@ -61,13 +61,13 @@ import {
   confirmPurchaseOrder,
   receivePurchaseOrder,
   cancelPurchaseOrder,
-  checkInventoryItemExists,
 } from '@/services/supply';
 import {
   checkRestaurantExists,
   checkUserExists,
   checkOrganizationExists,
   checkSupplierExists,
+  checkInventoryItemExists,
 } from '@/services/helper';
 
 // =========================

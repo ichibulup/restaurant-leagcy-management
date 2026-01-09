@@ -1180,7 +1180,7 @@ export const getDeliveryByTrackingCode = async (query: DeliveryTrackingQuery) =>
  */
 export const checkDeliveryZoneCoverage = async (query: DeliveryZoneCoverageQuery) => {
   try {
-    const { restaurantId, lat, lng } = query;
+    const { restaurantId, latitude, longitude } = query;
 
     const deliveryZones = await DeliveryZone.findMany({
       where: {

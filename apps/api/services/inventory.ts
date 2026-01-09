@@ -676,7 +676,7 @@ export const getInventoryItemById = async (id: string) => {
           },
         },
         retailProducts: true,
-        WarehouseTransferItem: {
+        warehouseTransferItems: {
           include: {
             transfer: true,
           },
@@ -1761,7 +1761,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
           status: data.status,
           totalAmount: normalizedItems.length ? itemsTotal : data.totalAmount,
           notes: data.notes,
-          createdById: data.createdById,
+          createdById: data.createdById ?? "",
           items: normalizedItems.length
             ? {
                 create: normalizedItems,
@@ -2239,7 +2239,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
           purpose: data.purpose,
           totalAmount: normalizedItems.length ? itemsTotal : data.totalAmount,
           notes: data.notes,
-          createdById: data.createdById,
+          createdById: data.createdById ?? "",
           items: normalizedItems.length
             ? {
                 create: normalizedItems,
