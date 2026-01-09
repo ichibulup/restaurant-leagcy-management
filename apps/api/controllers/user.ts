@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { validate } from 'uuid';
+import { validate } from '@/schemas/helper';
 import {
   createAddress as createAddressService,
   getAddressById as getAddressByIdService,
