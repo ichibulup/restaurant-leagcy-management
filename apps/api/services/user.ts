@@ -13,7 +13,7 @@ import type {
   AddRestaurantRoleInput,
   RemoveRestaurantRoleInput,
 } from "@/schemas/user";
-import { Prisma } from "@/prisma/generated/client";
+import { Prisma } from "@prisma/client/index";
 import { httpError } from "@/middlewares/error";
 import { Address } from '@/models/customer';
 import { User } from '@/models/organization';

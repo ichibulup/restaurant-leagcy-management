@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import {
   // Prisma, PrismaClient,
   AuthProvider
-} from "@/prisma/generated/client";
+} from "@prisma/client/index";
 import { httpError } from "@/middlewares/error";
 // const prisma = new PrismaClient();
 // const supabase = createClient()

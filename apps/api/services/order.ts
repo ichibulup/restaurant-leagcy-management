@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { Prisma } from '@/prisma/generated/client';
+import { Prisma } from '@prisma/client/index';
 import {
   CreateOrder,
   UpdateOrder,

@@ -1,4 +1,4 @@
-import { Prisma, OrganizationRole, RestaurantStaffRole } from '@/prisma/generated/client';
+import { Prisma, OrganizationRole, RestaurantStaffRole } from '@prisma/client/index';
 import {
   CreateOrganization,
   UpdateOrganization,

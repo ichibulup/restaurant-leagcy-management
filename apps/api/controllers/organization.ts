@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { requireUserIdFromRequest } from '@/lib/utils/auth';
 import { prisma } from '@/lib/prisma';
-import { UserRole } from '@/prisma/generated/client';
+import { UserRole } from '@prisma/client/index';
 import {
   getActorOrThrow,
   isAdminRole,

@@ -11,7 +11,7 @@ import type {
   MessageQuery,
   MarkMessagesAsRead,
 } from '@/schemas/feedback';
-import { Prisma } from '@/prisma/generated/client';
+import { Prisma } from '@prisma/client/index';
 import {
   Conversation,
   Message,

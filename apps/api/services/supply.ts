@@ -1,4 +1,4 @@
-import { Prisma, OrganizationRole } from '@/prisma/generated/client';
+import { Prisma, OrganizationRole } from '@prisma/client/index';
 import {
   CreateSupplier,
   UpdateSupplier,

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@/prisma/generated/client';
+import { PrismaClient } from '@prisma/client/index';
 
 declare global {
   var prisma: PrismaClient | undefined;
