@@ -12,15 +12,12 @@ import path from "path";
 import dotenv from 'dotenv';
 import bodyParser from 'body-parser';
 import cookieParser from "cookie-parser";
-import session from "express-session";
-import rateLimit from 'express-rate-limit';
 import pc from 'picocolors'
 import fs from 'fs';
 import { Logging } from "@/lib/logging";
 import { Server } from "socket.io";
 import http, { createServer } from "http";
 import { initializeTracking } from "@/lib/tracking";
-import { WebSocketServer } from "ws";
 import { createRealtime } from "@/lib/supabase/realtime";
 // import { prisma } from "@/lib/prisma";
 
@@ -136,22 +133,6 @@ app.use(bodyParser.urlencoded({
   extended: false
 }));
 app.use(cookieParser());
-app.use(session({
-  secret: process.env.EXPRESS_JWT_SECRET!,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: process.env.EXPRESS_ENV === 'production', // true nếu dùng HTTPS
-    httpOnly: true, // Ngăn JS phía client truy cập
-    maxAge: 1000 * 60 * 60 * 24,
-    sameSite: 'lax',
-    // expires: new Date(Date.now() + 1000 * 60 * 60 * 24), // Thời gian hết hạn cookie
-    // domain: process.env.EXPRESS_CLIENT_URL!, // Tùy chọn: tên miền cookie
-    // secure: true, // Chỉ gửi cookie qua HTTPS
-    // sameSite: 'Lax' // Hoặc 'Strict'. 'None' cần secure: true
-    // path: '/', // Phạm vi cookie (thường là gốc)
-  }
-}));
 // Configure CORS
 // app.use(cors());
 app.use(cors({
@@ -174,34 +155,6 @@ app.use(cors({
 
 /* STATIC FILES */
 /* UPLOAD MULTER CONFIG */
-
-const directory = path.resolve(__dirname, "..", "public");
-if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
-app.use("@/public", express.static(directory));
-// app.use("@/public", express.static(directory, {
-//   maxAge: '1d',
-//   etag: true,
-// }));
-
-// const storage = multer.diskStorage({
-//   destination: (
-//     req,
-//     file,
-//     cb
-//   ): void => {
-//     cb(null, "assets");
-//   },
-//   filename: (
-//     req,
-//     file,
-//     cb
-//   ): void => {
-//     // cb(null, req.body.name);
-//     cb(null, file.originalname);
-//   },
-// });
-
-// const upload = multer({ storage: storage });
 
 /* ROUTES */
 // ================================
