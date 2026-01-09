@@ -1,5 +1,6 @@
-import { Prisma, AuthProvider } from "@prisma/client/index";
+import { Prisma } from "@prisma/client/index";
 import { prisma } from "@/lib/prisma";
+import { AuthProvider } from "@/lib/interfaces"
 
 // Helper function to format date without moment
 export function formatDate(date: Date, format: string): string {
@@ -30,12 +31,12 @@ export function stringifyQuery(obj: any): string {
 export function mapProvider(p?: string): AuthProvider | null {
   if (!p) return null;
   const v = p.toLowerCase();
-  if (v.includes("google")) return "google";
-  if (v.includes("facebook")) return "facebook";
-  if (v.includes("microsoft") || v === "azure") return "microsoft";
-  if (v.includes("apple")) return "apple";
-  if (v === "email") return "email";
-  if (v === "phone") return "phone";
+  if (v.includes("google")) return AuthProvider.google;
+  if (v.includes("facebook")) return AuthProvider.facebook;
+  if (v.includes("microsoft") || v === "azure") return AuthProvider.microsoft;
+  if (v.includes("apple")) return AuthProvider.apple;
+  if (v === "email") return AuthProvider.email;
+  if (v === "phone") return AuthProvider.phone;
   return null;
 }
 

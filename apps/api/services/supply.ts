@@ -1,4 +1,4 @@
-import { Prisma, OrganizationRole } from '@prisma/client/index';
+import { Prisma } from '@prisma/client/index';
 import {
   CreateSupplier,
   UpdateSupplier,
@@ -27,6 +27,7 @@ import {
   ReceivePurchaseOrder,
   CancelPurchaseOrder,
 } from '@/schemas/supply';
+import { OrganizationRole } from '@/lib/interfaces';
 import {
   PurchaseOrder,
   PurchaseOrderItem,
