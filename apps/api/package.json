@@ -7,9 +7,9 @@
   "author": "",
   "license": "ISC",
   "scripts": {
-    "start": "node app/index.ts",
+    "start": "node .express/app/index.js",
     "build": "tsc -p tsconfig.json",
-    "build:vercel": "prisma generate && tsc -p tsconfig.json",
+    "render": "pnpm install && pnpm dlx prisma generate && tsc -p tsconfig.json",
     "dev": "nodemon || exit 0",
     "builder": "rimraf .express && npx tsc",
     "env": "ts-node -r dotenv/config -r tsconfig-paths/register app/index.ts",
