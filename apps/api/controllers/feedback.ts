@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { validate as uuidValidate } from 'uuid';
+import { validate as uuidValidate } from '@/schemas/helper';
 import {
   CreateReviewSchema,
   UpdateReviewSchema,
