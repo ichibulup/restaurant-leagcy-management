@@ -284,14 +284,14 @@ export const CreateWarehouseTransferSchema = z.object({
   fromWarehouseId: z.string().uuid(),
   toWarehouseId: z.string().uuid(),
   transferNumber: z.string().min(1, 'Transfer number is required').max(50, 'Transfer number too long'),
-  status: z.string().default('draft'),
+  status: WarehouseTransferStatus.default('draft'),
   transferDate: z.date(),
   notes: z.string().max(1000, 'Notes too long').optional(),
 });
 
 // Update WarehouseTransfer schema
 export const UpdateWarehouseTransferSchema = z.object({
-  status: z.string().optional(),
+  status: WarehouseTransferStatus.default('draft'),
   transferDate: z.date().optional(),
   notes: z.string().max(1000, 'Notes too long').optional(),
 });
