@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { validate } from 'uuid';
+import { validate } from '@/schemas/helper';
 import * as notificationService from '@/services/notification';
 import {
   CreateNotificationSchema,

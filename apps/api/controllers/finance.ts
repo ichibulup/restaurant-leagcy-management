@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { validate } from 'uuid';
+import { validate } from '@/schemas/helper';
 import * as financeService from '@/services/finance';
 import {
   CreateTaxRateSchema,
