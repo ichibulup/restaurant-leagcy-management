@@ -45,7 +45,7 @@ import { useAppDispatch } from '@/state/redux';
 import { TableDataColumn, StatsBoxProps } from "@/lib/interfaces"
 import { useGetAllTablesQuery } from '@/state/api'
 import { StatsBox } from "@/components/element/stats-box";
-import { getTableStatus } from "@/lib/utils/formatters"
+import { renderTableStatusBadge } from "@/lib/utils/renderers"
 
 export default function TableStatusPage() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -72,8 +72,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:29.882Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:29.882Z",
       "updated_at": "2025-09-07T16:40:29.882Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -92,8 +92,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:30.931Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:30.931Z",
       "updated_at": "2025-09-07T16:40:30.931Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -112,8 +112,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:31.193Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:31.193Z",
       "updated_at": "2025-09-07T16:40:31.193Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -132,8 +132,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.450Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.450Z",
       "updated_at": "2025-09-07T16:40:26.450Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -152,8 +152,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:25.357Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:25.357Z",
       "updated_at": "2025-09-07T16:40:25.357Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -172,8 +172,8 @@ export default function TableStatusPage() {
       "capacity": 8,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:27.517Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:27.517Z",
       "updated_at": "2025-09-07T16:40:27.517Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -192,8 +192,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:29.617Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:29.617Z",
       "updated_at": "2025-09-07T16:40:29.617Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -212,8 +212,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.711Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.711Z",
       "updated_at": "2025-09-07T16:40:26.711Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -232,8 +232,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:26.992Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:26.992Z",
       "updated_at": "2025-09-07T16:40:26.992Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -252,8 +252,8 @@ export default function TableStatusPage() {
       "capacity": 8,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:30.143Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:30.143Z",
       "updated_at": "2025-09-07T16:40:30.143Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -272,8 +272,8 @@ export default function TableStatusPage() {
       "capacity": 4,
       "location": null,
       "status": "available",
-      "qr_code": null,
-      "created_at": "2025-09-07T16:40:25.081Z",
+      "qrCode": null,
+      "createdAt": "2025-09-07T16:40:25.081Z",
       "updated_at": "2025-09-07T16:40:25.081Z",
       "restaurants": {
         "id": "4ac60dce-ce60-4df4-a950-3585cbef426f",
@@ -302,7 +302,7 @@ export default function TableStatusPage() {
     const occupiedTables = tables.filter((t: TableDataColumn) => t.status === 'occupied').length
     const reservedTables = tables.filter((t: TableDataColumn) => t.status === 'reserved').length
     const maintenanceTables = tables.filter((t: TableDataColumn) => t.status === 'maintenance').length
-    const outOfOrderTables = tables.filter((t: TableDataColumn) => t.status === 'out_of_order').length
+    const outOfOrderTables = tables.filter((t: TableDataColumn) => t.status === 'outOfOrder').length
 
     return { totalTables, availableTables, occupiedTables, reservedTables, maintenanceTables, outOfOrderTables }
   }
@@ -525,7 +525,7 @@ export default function TableStatusPage() {
                 status: (['available', 'occupied', 'reserved', 'maintenance', 'out_of_order'] as const).includes((editingTable.status as any))
                   ? (editingTable.status as any)
                   : 'available',
-                qr_code: (editingTable.qr_code as any) ?? null,
+                qrCode: (editingTable.qrCode as any) ?? null,
               }}
               onSuccess={handleUpdateSuccess}
               onCancel={() => setIsEditDialogOpen(false)}
@@ -570,7 +570,7 @@ function TableCard({
           <h3 className="font-semibold text-lg">{table.tableNumber}</h3>
           <p className="text-sm text-muted-foreground">{table.location || 'Chưa có vị trí'}</p>
         </div>
-        {getTableStatus(table.status)}
+        {renderTableStatusBadge(table.status)}
       </CardHeader>
       <CardContent className="">
         <div className="space-y-2 text-sm">
@@ -578,15 +578,15 @@ function TableCard({
             <span className="text-muted-foreground">Sức chứa:</span>
             <span className="font-medium">{table.capacity} người</span>
           </div>
-          {table.qr_code && (
+          {table.qrCode && (
             <div className="flex justify-between">
               <span className="text-muted-foreground">QR Code:</span>
-              <span className="font-mono text-xs">{table.qr_code}</span>
+              <span className="font-mono text-xs">{table.qrCode}</span>
             </div>
           )}
           <div className="flex justify-between">
             <span className="text-muted-foreground">Ngày tạo:</span>
-            <span className="text-xs">{table.created_at ? new Date(table.created_at as string | number).toLocaleDateString('vi-VN') : '—'}</span>
+            <span className="text-xs">{table.createdAt ? new Date(table.createdAt as string | number).toLocaleDateString('vi-VN') : '—'}</span>
           </div>
         </div>
       </CardContent>

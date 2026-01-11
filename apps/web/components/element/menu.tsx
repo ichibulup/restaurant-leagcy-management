@@ -2,37 +2,41 @@
 
 import React from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Star, Heart, ShoppingCart, Utensils, Clock, Flame } from "lucide-react"
+import { Star, Heart, ShoppingCart, Clock, Flame } from "lucide-react"
 import { MenuItemDataColumn } from "@/lib/interfaces"
 import { formatCurrency } from "@/lib/utils/formatters"
 import { cn } from "@/lib/utils"
 
 interface MenuItemCardProps {
   item: MenuItemDataColumn
-  onSelectItem: (item: MenuItemDataColumn) => void
-  selectedItem: MenuItemDataColumn | null
 }
 
-export function MenuItemCard({ item, onSelectItem, selectedItem }: MenuItemCardProps) {
+export function MenuItemCard({ item }: MenuItemCardProps) {
+  const router = useRouter()
   // Chuyển đổi giá từ Decimal/String sang Number an toàn
   const priceValue = typeof item.price === "string" ? parseFloat(item.price) : Number(item.price)
+  const handleNavigate = () => router.push(`/menu/item/${item.id}`)
 
   return (
-    <Card className={cn(
-      "group overflow-hidden border-none shadow-sm transition-all duration-300 ease-in-out pt-0",
-      "hover:ring-1 hover:ring-professional-main" // hover:-translate-y-1 hover:shadow-xl
-    )}>
+    <Card
+      className={cn(
+        "group overflow-hidden border-none shadow-sm transition-all duration-300 ease-in-out pt-0",
+        "hover:ring-1 hover:ring-professional-main cursor-pointer" // hover:-translate-y-1 hover:shadow-xl
+      )}
+      onClick={handleNavigate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          handleNavigate()
+        }
+      }}
+    >
       {/* Image Section */}
       <CardHeader className="relative aspect-[4/3] overflow-hidden bg-muted">
         {item.imageUrl ? (
@@ -69,6 +73,7 @@ export function MenuItemCard({ item, onSelectItem, selectedItem }: MenuItemCardP
           size="icon"
           variant="secondary"
           className="absolute right-4 top-4 h-6 w-6 rounded-full opacity-0 shadow-sm transition-opacity group-hover:opacity-90 bg-foreground/90 backdrop-blur-sm cursor-pointer"
+          onClick={(event) => event.stopPropagation()}
         >
           <Heart className="h-4 w-4 text-professional-main" />
         </Button>
@@ -133,79 +138,25 @@ export function MenuItemCard({ item, onSelectItem, selectedItem }: MenuItemCardP
         </div>
 
         <div className="flex gap-2">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-9 font-medium"
-                onClick={() => onSelectItem(item)}
-              >
-                Chi tiết
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] overflow-hidden p-0">
-              <div className="relative h-64 w-full">
-                <Image
-                  src={item.imageUrl || "/placeholder-food.jpg"}
-                  alt={item.name}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div className="p-6">
-                <DialogHeader className="mb-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <DialogTitle className="text-2xl font-bold">{item.name}</DialogTitle>
-                      <p className="text-sm text-primary font-medium mt-1 uppercase tracking-widest">{item.category?.name}</p>
-                    </div>
-                    <span className="text-2xl font-bold text-primary">
-                      {formatCurrency({ value: priceValue, currency: "VND" })}
-                    </span>
-                  </div>
-                </DialogHeader>
-
-                <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
-                    {item.description || "Món ăn được chuẩn bị từ những nguyên liệu tươi ngon nhất trong ngày, đảm bảo vệ sinh và hương vị tuyệt hảo."}
-                  </p>
-
-                  <div className="flex gap-4 py-4 border-y">
-                    <div className="text-center flex-1">
-                      <p className="text-xs text-muted-foreground uppercase">Chuẩn bị</p>
-                      <p className="font-semibold">{item.preparationTime || 20} phút</p>
-                    </div>
-                    <div className="text-center flex-1 border-x">
-                      <p className="text-xs text-muted-foreground uppercase">Năng lượng</p>
-                      <p className="font-semibold">{item.calories || 350} kcal</p>
-                    </div>
-                    <div className="text-center flex-1">
-                      <p className="text-xs text-muted-foreground uppercase">Trạng thái</p>
-                      <p className={cn("font-semibold", item.isAvailable ? "text-green-600" : "text-red-600")}>
-                        {item.isAvailable ? "Sẵn sàng" : "Hết hàng"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/*<Button*/}
-                  {/*  className="cursor-pointer"*/}
-                  {/*  disabled={!item.isAvailable}*/}
-                  {/*  size="icon"*/}
-                  {/*>*/}
-                  {/*  <ShoppingCart className="mr-2 h-4 w-4" />*/}
-                  {/*  THÊM VÀO GIỎ HÀNG*/}
-                  {/*</Button>*/}
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 font-medium"
+            onClick={(event) => {
+              event.stopPropagation()
+              handleNavigate()
+            }}
+          >
+            Chi tiet
+          </Button>
 
           <Button
             size="icon"
             className="cursor-pointer"
             disabled={!item.isAvailable}
-            onClick={() => {}}
+            onClick={(event) => {
+              event.stopPropagation()
+            }}
           >
             <ShoppingCart className="h-4 w-4" />
           </Button>

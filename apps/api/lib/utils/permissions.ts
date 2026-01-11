@@ -91,6 +91,42 @@ export const requireManagerOrAdminForRestaurant = async (
   return actor;
 };
 
+export const requireManagerForRestaurant = async (
+  userId: string,
+  restaurantId: string,
+) => {
+  const actor = await getActorOrThrow(userId);
+
+  const restaurant = await Restaurant.findUnique({
+    where: { id: restaurantId },
+    select: { managerId: true },
+  });
+
+  if (!restaurant) {
+    throw new Error("Restaurant not found");
+  }
+
+  if (restaurant.managerId === userId) {
+    return actor;
+  }
+
+  const managerRole = await RestaurantUserRole.findFirst({
+    where: {
+      restaurantId,
+      userId,
+      role: RestaurantStaffRole.manager,
+      status: "active",
+    },
+    select: { id: true },
+  });
+
+  if (!managerRole) {
+    throw new Error("Forbidden");
+  }
+
+  return actor;
+};
+
 export const requireManagerAccessToStaff = async (
   userId: string,
   staffId: string,

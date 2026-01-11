@@ -15,9 +15,13 @@ import {
   RecipeDataColumn,
   ReservationDataColumn,
   ReservationStatus,
-  TableDataColumn
+  TableDataColumn,
+  Cart,
+  CartItem
 } from "@/lib/interfaces";
 import { supabase } from "@/lib/supabase";
+
+type CartWithItems = Cart & { items?: CartItem[] };
 
 const authorizeBaseQuery: BaseQueryFn<
   string | FetchArgs,
@@ -247,6 +251,7 @@ export const api = createApi({
     "Feedback",
     "Finance",
     "Marketplace",
+    "Cart",
     "Notification",
     "Organization",
     "RestaurantRole",
@@ -1749,6 +1754,14 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
+    registerSupplier: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/supply/register",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
     updateSupplier: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
         url: `/supply/${id}`,
@@ -2031,6 +2044,130 @@ export const api = createApi({
         method: "POST",
         body: params,
       }),
+    }),
+
+    // ========== MARKETPLACE / CARTS ==========
+    getCarts: build.query<
+      CartWithItems[],
+      {
+        userId?: string;
+        restaurantId?: string;
+        hasItems?: boolean;
+        isExpired?: boolean;
+        page?: number;
+        limit?: number;
+        sortBy?: "createdAt" | "updatedAt" | "lastActivity" | "totalAmount";
+        sortOrder?: "asc" | "desc";
+      }
+    >({
+      query: (params) => {
+        const queryParts: string[] = [];
+        const addParam = (key: string, value: unknown) => {
+          if (value === undefined || value === null || value === "") return;
+          queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+        };
+
+        addParam("userId", params?.userId);
+        addParam("restaurantId", params?.restaurantId);
+        addParam("hasItems", params?.hasItems);
+        addParam("isExpired", params?.isExpired);
+        addParam("page", params?.page);
+        addParam("limit", params?.limit);
+        addParam("sortBy", params?.sortBy);
+        addParam("sortOrder", params?.sortOrder);
+
+        const queryString = queryParts.length ? `?${queryParts.join("&")}` : "";
+
+        return {
+          url: `/marketplace/cart${queryString}`,
+        };
+      },
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Cart"],
+    }),
+
+    getCartById: build.query<CartWithItems, string>({
+      query: (id) => `/marketplace/cart/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: "Cart", id }],
+    }),
+
+    createCart: build.mutation<CartWithItems, { userId: string; restaurantId?: string | null }>({
+      query: (data) => ({
+        url: "/marketplace/cart",
+        method: "POST",
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ["Cart"],
+    }),
+
+    addToCart: build.mutation<
+      CartItem,
+      {
+        cartId: string;
+        menuItemId?: string;
+        retailProductId?: string;
+        quantity: number;
+        unitPrice: number;
+        totalPrice: number;
+        notes?: string | null;
+        itemName?: string | null;
+        itemImage?: string | null;
+        specialInstructions?: string | null;
+        isGift?: boolean;
+        giftMessage?: string | null;
+        userId?: string;
+        restaurantId?: string;
+      }
+    >({
+      query: (data) => ({
+        url: "/marketplace/cart/item/add",
+        method: "POST",
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ["Cart"],
+    }),
+
+    updateCartItem: build.mutation<
+      CartItem,
+      {
+        id: string;
+        quantity?: number;
+        unitPrice?: number;
+        totalPrice?: number;
+        notes?: string | null;
+        itemName?: string | null;
+        itemImage?: string | null;
+        specialInstructions?: string | null;
+        isGift?: boolean;
+        giftMessage?: string | null;
+      }
+    >({
+      query: ({ id, ...data }) => ({
+        url: `/marketplace/cart/item/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Cart", id }, "Cart"],
+    }),
+
+    deleteCartItem: build.mutation<{ message?: string }, string>({
+      query: (id) => ({
+        url: `/marketplace/cart/item/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Cart"],
+    }),
+
+    clearCart: build.mutation<{ message?: string }, string>({
+      query: (id) => ({
+        url: `/marketplace/cart/${id}/clear`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Cart"],
     }),
 
     // ========== MARKETPLACE API ENDPOINTS ==========
@@ -2338,6 +2475,7 @@ export const {
   useDeleteSupplyMutation,
   useGetSuppliersQuery,
   useCreateSupplierMutation,
+  useRegisterSupplierMutation,
   useUpdateSupplierMutation,
   useDeleteSupplierMutation,
   useGetPurchaseOrdersQuery,
@@ -2390,6 +2528,17 @@ export const {
   useGetExpenseSummaryQuery,
   useGetProfitMarginQuery,
   useExportFinancialReportMutation,
+
+  // Cart API Hooks
+  useGetCartsQuery,
+  useLazyGetCartsQuery,
+  useGetCartByIdQuery,
+  useLazyGetCartByIdQuery,
+  useCreateCartMutation,
+  useAddToCartMutation,
+  useUpdateCartItemMutation,
+  useDeleteCartItemMutation,
+  useClearCartMutation,
 
   // Marketplace API Hooks
   useGetAllMarketplaceItemsQuery,

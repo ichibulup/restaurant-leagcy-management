@@ -1,3 +1,5 @@
+"use client"
+
 import React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -358,9 +360,12 @@ export default function RecipeDetailPage() {
   return (
     <>
       <DataTable
-        columns={}
-        data={}
-        search={}
+        columns={columns}
+        data={[data]}
+        search={{
+          column: "name",
+          placeholder: "Tìm kiếm công thức...",
+        }}
       />
     </>
   )

@@ -338,7 +338,7 @@ export interface TableDataColumn {
   tableNumber: string
   capacity: number | null
   location: string |null
-  status: string | number | null
+  status: TableStatus | undefined | null
   qrCode: string | number | null
   createdAt: string | number | null
   updatedAt: string | Date

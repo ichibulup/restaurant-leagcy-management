@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle, XCircle } from 'lucide-react-native';
+import * as Location from 'expo-location';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,11 +15,13 @@ import {
   useCreateOrderItemMutation,
   useCreateOrderMutation,
   useCreatePaymentMutation,
+  useGetAddressByIdQuery,
   useGetCartByIdQuery,
   useGetOrderByIdQuery,
   useGetMyReservationsQuery,
 } from '@/state/api';
 import {
+  Address,
   Cart,
   Order,
   OrderType,
@@ -30,6 +33,7 @@ import {
   coerceNumber,
   formatCurrency,
   isCheckedInReservation,
+  toNumberValue,
   unwrapApiData,
 } from '@/lib/utils/formatters';
 import { getPaymentMethodLabel, normalizeOrderType } from '@/lib/utils/renderers';
@@ -110,6 +114,7 @@ export default function PaymentSuccessScreen() {
 
   const { cartId, items: cartItems, isLoading: cartLoading, removeItem } = useCart(userId);
   const { data: cartData } = useGetCartByIdQuery(cartId ?? '', { skip: !cartId });
+  const { data: addressData } = useGetAddressByIdQuery(addressId ?? '', { skip: !addressId });
   const { data: reservationsData } = useGetMyReservationsQuery(undefined, { skip: !userId });
   const [createOrder] = useCreateOrderMutation();
   const [createOrderItem] = useCreateOrderItemMutation();
@@ -135,6 +140,12 @@ export default function PaymentSuccessScreen() {
     const unwrapped = unwrapApiData<Order>(orderData);
     return (unwrapped ?? (orderData as Order)) ?? null;
   }, [orderData]);
+
+  const selectedAddress = useMemo(() => {
+    if (!addressData) return null;
+    const unwrapped = unwrapApiData<Address>(addressData);
+    return (unwrapped ?? (addressData as Address)) ?? null;
+  }, [addressData]);
 
   const reservations = useMemo<ReservationRecord[]>(() => {
     if (Array.isArray(reservationsData)) return reservationsData as ReservationRecord[];
@@ -305,11 +316,35 @@ export default function PaymentSuccessScreen() {
         }).unwrap();
 
         if (orderType === OrderType.delivery) {
+          let destinationLatitude: number | null = toNumberValue(selectedAddress?.latitude);
+          let destinationLongitude: number | null = toNumberValue(selectedAddress?.longitude);
+
+          if (destinationLatitude == null || destinationLongitude == null) {
+            try {
+              const { status } = await Location.requestForegroundPermissionsAsync();
+              if (status === 'granted') {
+                const currentPosition = await Location.getCurrentPositionAsync({
+                  accuracy: Location.Accuracy.Balanced,
+                });
+                const { latitude, longitude } = currentPosition.coords;
+                if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                  destinationLatitude = latitude;
+                  destinationLongitude = longitude;
+                }
+              }
+            } catch (err) {
+              console.warn('Failed to resolve delivery destination location:', err);
+            }
+          }
+
           await createDelivery({
             orderId: createdOrder.id,
             restaurantId: resolvedRestaurantId,
             deliveryFee: resolvedDeliveryFee,
             notes: notes || undefined,
+            ...(destinationLatitude != null && destinationLongitude != null
+              ? { destinationLatitude, destinationLongitude }
+              : {}),
           }).unwrap();
         }
 
@@ -343,6 +378,7 @@ export default function PaymentSuccessScreen() {
     orderType,
     removeItem,
     resolvedRestaurantId,
+    selectedAddress,
     selectedItems,
     resolvedTax,
     resolvedTotal,

@@ -17,9 +17,7 @@ import rateLimit from 'express-rate-limit';
 import pc from 'picocolors'
 import fs from 'fs';
 import { Logging } from "@/lib/logging";
-import { Server } from "socket.io";
 import http, { createServer } from "http";
-import { initializeTracking } from "@/lib/tracking";
 import { WebSocketServer } from "ws";
 import { createRealtime } from "@/lib/supabase/realtime";
 // import { prisma } from "@/lib/prisma";
@@ -304,20 +302,20 @@ app.use((
 
 const server = createServer(app);
 // const wss = new WebSocketServer({ server })
-const io = new Server(server, {
-  cors: {
-    origin: [
-      process.env.EXPRESS_PUBLIC_CLIENT_URL!,
-      process.env.EXPRESS_PUBLIC_MOBILE_URL!,
-    ]
-  }
-})
+// const io = new Server(server, {
+//   cors: {
+//     origin: [
+//       process.env.EXPRESS_PUBLIC_CLIENT_URL!,
+//       process.env.EXPRESS_PUBLIC_MOBILE_URL!,
+//     ]
+//   }
+// })
 
 // io.use()
-createRealtime(io)
+createRealtime()
 
-// Initialize tracking functionality
-initializeTracking(io)
+// Tracking now uses Supabase Realtime; Socket.IO tracking is disabled.
+// initializeTracking(io)
 
 // ================================
 // 🚀 START SERVER WITH SOCKET.IO & GRAPHQL
@@ -351,7 +349,7 @@ async function shutdown() {
   // console.log('\nSIGTERM or SIGINT signal received: closing HTTP server');
   try {
     // wss.on("close", () => {})
-    io.on("close", () => {})
+    // io.on("close", () => {})
     // await prisma.$disconnect();
     // console.log('Database disconnection skipped for demo');
   } catch (error) {

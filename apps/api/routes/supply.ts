@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   // Supplier controllers
   createSupplierController,
+  registerSupplierController,
   getSupplierByIdController,
   getSuppliersController,
   updateSupplierController,
@@ -67,6 +68,9 @@ router.delete('/item/:id', deleteSupplierItemController);
 // =========================
 // SUPPLIER ROUTES
 // =========================
+
+// Register supplier (self-registration)
+router.post('/register', registerSupplierController);
 
 // Create supplier
 router.post('/', createSupplierController);

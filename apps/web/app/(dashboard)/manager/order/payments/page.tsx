@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DataTable } from "@/components/ui/data-table"
+import { DataTable } from "@/components/elements/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Search, CreditCard, DollarSign, Clock, CheckCircle, AlertTriangle, RefreshCw, Receipt, FileText, Download, Printer } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"

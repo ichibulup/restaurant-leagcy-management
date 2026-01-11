@@ -532,7 +532,9 @@ export async function createUser(req: Request, res: Response) {
     if (
       error.message === 'Role not allowed for admin creation' ||
       error.message === 'Organization not found for creator' ||
-      error.message === 'Creator is required'
+      error.message === 'Creator is required' ||
+      error.message === 'Restaurant not found for organization' ||
+      error.message === 'Restaurant not found for creator'
     ) {
       return res.status(400).json({
         success: false,

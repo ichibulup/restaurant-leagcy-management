@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation'
 
 import { LogoutButton } from '@/components/form/auth/sign-out-button'
-import { createClient } from '@/lib/supabase/server'
+import { createServer } from '@/lib/supabase/server'
 
 export default async function ProtectedPage() {
-  const supabase = await createClient()
+  const supabase = await createServer()
 
   const { data, error } = await supabase.auth.getClaims()
   if (error || !data?.claims) {

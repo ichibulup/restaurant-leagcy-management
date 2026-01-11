@@ -11,7 +11,8 @@
   "signal": "SIGTERM",
   "killTimeout": 300,
   "env": {
-    "NODE_ENV": "development"
+    "NODE_ENV": "development",
+    "FORCE_COLOR": "1"
   },
   "events": {
     "start": "if [ ! -f .express/.started ]; then echo '▼ Express.js 5.2.1 (Nodemon)\n- Local:        http://localhost:8080\n- Network:      http://192.168.1.1:8080\n- Environments: .env.local\n\n✓ Starting...' && mkdir -p .express && touch .express/.started; else echo '✓ Compiling...'; fi",

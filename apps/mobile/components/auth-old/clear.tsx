@@ -173,7 +173,7 @@ export function ButtonClear() {
 }
 
 export function ButtonReset() {
-  const { user } = useAuthContext();
+  const { user } = useAuth();
   // const apiUrl = process.env.EXPO_PUBLIC_API_CALLBACK_URL;
   const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
 

@@ -18,8 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, MapPin, Users, Clock } from "lucide-react";
+import { CalendarIcon, MapPin, Clock } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Reservation, Table } from "@/lib/interfaces";
@@ -29,9 +28,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
-import { getUserName } from "@/lib/utils/formatters";
 
 export interface ReservationFormProps {
   mode?: "create" | "update"
@@ -41,6 +38,8 @@ export interface ReservationFormProps {
   onCancel?: () => void
   submitText?: string
   isLoading?: boolean
+  minHoursAhead?: number
+  maxDaysAhead?: number
 }
 
 export interface TableFormProps {
@@ -60,18 +59,24 @@ export function ReservationForm({
   onSuccess,
   onCancel,
   submitText,
-  isLoading = false
+  isLoading = false,
+  minHoursAhead = 0,
+  maxDaysAhead = 0,
 }: ReservationFormProps) {
   // const { isLoading } = useAuthContext()
   const { user } = useUser()
-  // console.log(user)
-  
+
   // RTK Query hooks
   const { data: restaurantsData = [], isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery();
   const [createReservation, { isLoading: isCreatingReservation }] = useCreateReservationMutation();
   const [updateReservation, { isLoading: isUpdatingReservation }] = useUpdateReservationMutation();
 
-  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(propRestaurantId || "");
+  const resolvedRestaurantId = propRestaurantId || initialValues?.restaurantId || "";
+  const resolvedTableId = initialValues?.tableId || "ff06b1f3-52f0-4635-90b1-c082529919e4";
+  const defaultCustomerName = initialValues?.customerName || user?.fullName || "";
+  const defaultCustomerPhone = initialValues?.customerPhone || user?.phoneNumber || "";
+  const defaultCustomerEmail = initialValues?.customerEmail || user?.email || undefined;
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(resolvedRestaurantId);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     initialValues?.reservationDate ? new Date(initialValues.reservationDate) : undefined
   );
@@ -81,12 +86,21 @@ export function ReservationForm({
     return format(d, "HH:mm");
   });
   const [guestCount, setGuestCount] = useState("");
+  const now = new Date();
+  const minSelectableDate =
+    minHoursAhead > 0 ? new Date(now.getTime() + minHoursAhead * 60 * 60 * 1000) : now;
+  const maxDateTime =
+    maxDaysAhead > 0 ? new Date(now.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000) : null;
+  const minDate = new Date(minSelectableDate);
+  minDate.setHours(0, 0, 0, 0);
+  const maxDate = maxDateTime ? new Date(maxDateTime) : null;
+  if (maxDate) maxDate.setHours(23, 59, 59, 999);
 
   const timeSlots = [
     "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
     "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
     "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
-    "20:00", "20:30", "21:00", "21:30"
+    "20:00", "20:30", "21:00"
   ];
 
   type CreateReservationFormValues = z.infer<typeof CreateReservationSchema>;
@@ -98,15 +112,12 @@ export function ReservationForm({
     resolver: zodResolver(schema as any),
     defaultValues: (mode === "create"
       ? {
-          restaurantId: propRestaurantId || initialValues?.restaurantId || "",
-          tableId: initialValues?.tableId ?? "ff06b1f3-52f0-4635-90b1-c082529919e4",
-          customerId: initialValues?.customerId ?? undefined,
-          customerName: getUserName(user),
-          customerPhone: initialValues?.customerPhone || "",
-          customerEmail:
-            initialValues?.customerEmail ||
-            // user?.primaryEmailAddress?.emailAddress ||
-            undefined,
+          restaurantId: resolvedRestaurantId,
+          tableId: resolvedTableId,
+          customerId: initialValues?.customerId ?? user?.id,
+          customerName: defaultCustomerName,
+          customerPhone: defaultCustomerPhone,
+          customerEmail: defaultCustomerEmail,
           partySize: initialValues?.partySize || 2,
           reservationDate: initialValues?.reservationDate
             ? new Date(initialValues.reservationDate)
@@ -118,8 +129,8 @@ export function ReservationForm({
           notes: initialValues?.notes || "",
         }
       : {
-          tableId: initialValues?.tableId ?? null,
-          customerId: initialValues?.customerId ?? undefined,
+          tableId: initialValues?.tableId ?? undefined,
+          customerId: initialValues?.customerId ?? user?.id,
           customerName: initialValues?.customerName || "",
           customerPhone: initialValues?.customerPhone || "",
           customerEmail: initialValues?.customerEmail || undefined,
@@ -136,6 +147,27 @@ export function ReservationForm({
     mode: "onBlur",
   });
 
+  React.useEffect(() => {
+    if (mode !== "create") return;
+    const currentName = form.getValues("customerName");
+    const currentPhone = form.getValues("customerPhone");
+    const currentEmail = form.getValues("customerEmail");
+    const currentCustomerId = form.getValues("customerId" as any);
+
+    if (!currentName && user?.fullName) {
+      form.setValue("customerName", user.fullName);
+    }
+    if (!currentPhone && user?.phoneNumber) {
+      form.setValue("customerPhone", user.phoneNumber);
+    }
+    if (!currentEmail && user?.email) {
+      form.setValue("customerEmail", user.email);
+    }
+    if (!currentCustomerId && user?.id) {
+      form.setValue("customerId" as any, user.id);
+    }
+  }, [form, mode, user]);
+
   const onSubmit = async (data: ReservationFormValues) => {
     try {
       const isCreateMode = mode === "create";
@@ -143,8 +175,8 @@ export function ReservationForm({
 
       if (isCreateMode && !selectedRestaurantId && !createData.restaurantId) {
         toast.error("Vui lòng chọn nhà hàng");
-        return;
-      }
+      return;
+    }
 
       const effectiveDate = data.reservationDate ?? selectedDate;
       if (!effectiveDate) {
@@ -161,12 +193,28 @@ export function ReservationForm({
       const [hours, minutes] = selectedTime.split(":");
       const reservationDateTime = new Date(effectiveDate);
       reservationDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+      const submitNow = new Date();
+      const submitMinDateTime =
+        minHoursAhead > 0 ? new Date(submitNow.getTime() + minHoursAhead * 60 * 60 * 1000) : null;
+      const submitMaxDateTime =
+        maxDaysAhead > 0 ? new Date(submitNow.getTime() + maxDaysAhead * 24 * 60 * 60 * 1000) : null;
+
+      if (submitMinDateTime && reservationDateTime < submitMinDateTime) {
+        toast.error(`Vui lòng chọn thời gian trước ít nhất ${minHoursAhead} tiếng.`);
+        return;
+      }
+
+      if (submitMaxDateTime && reservationDateTime > submitMaxDateTime) {
+        toast.error(`Bạn chỉ có thể đặt trước tối đa ${maxDaysAhead} ngày.`);
+        return;
+      }
 
       if (isCreateMode) {
         // Prepare data for submission (no tableId; backend assigns virtual table)
         const reservationData = {
           restaurantId: selectedRestaurantId || createData.restaurantId,
-          customerId: createData.customerId || undefined,
+          tableId: createData.tableId || resolvedTableId,
+          customerId: createData.customerId || user?.id,
           customerName: createData.customerName,
           customerPhone: createData.customerPhone,
           customerEmail: createData.customerEmail || undefined,
@@ -413,9 +461,11 @@ export function ReservationForm({
                               console.log("Selected date:", date);
                             }}
                             locale={vi}
-                            disabled={(date) =>
-                              date < new Date(new Date().setHours(0, 0, 0, 0))
-                            }
+                            disabled={(date) => {
+                              if (date < minDate) return true;
+                              if (maxDate && date > maxDate) return true;
+                              return false;
+                            }}
                             initialFocus
                           />
                         </PopoverContent>

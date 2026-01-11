@@ -28,6 +28,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CreateUserSchema, UpdateUserSchema } from "@/schemas/user";
+import { useOrganization } from "@/hooks/use-organization";
+import { useGetAllRestaurantsQuery } from "@/state/api";
 import {
   User,
   UserActivityStatus,
@@ -92,6 +94,10 @@ export function UserForm({
 }: UserFormProps) {
   const schema = mode === "create" ? CreateUserSchema : UpdateUserSchema;
   const roleOptions = mode === "create" ? creatableRoles : Object.values(UserRole);
+  const { organizationId } = useOrganization();
+  const { data: restaurants = [] } = useGetAllRestaurantsQuery(undefined, {
+    skip: mode !== "create",
+  });
 
   const baseDefaults = {
     ...(mode === "create" ? { email: initialValues?.email ?? "" } : {}),
@@ -114,6 +120,15 @@ export function UserForm({
       : { ...baseDefaults, id: initialValues?.id ?? "" }) as z.infer<typeof schema>,
     mode: "onBlur",
   });
+
+  const organizationRestaurants = React.useMemo(() => {
+    if (!organizationId) return [];
+    return restaurants.filter((restaurant) => restaurant.organizationId === organizationId);
+  }, [organizationId, restaurants]);
+
+  const selectedRole = form.watch("role");
+  const shouldSelectRestaurant =
+    mode === "create" && (selectedRole ?? UserRole.customer) !== UserRole.customer;
 
   const onSubmit = (data: z.infer<typeof schema>) => {
     if (onSuccess) {
@@ -148,6 +163,37 @@ export function UserForm({
                     <FormControl>
                       <Input type="email" placeholder="email@example.com" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {shouldSelectRestaurant && (
+              <FormField
+                control={form.control}
+                name="restaurantId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nhà hàng</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? ""}
+                      disabled={!organizationId || organizationRestaurants.length === 0}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn nhà hàng" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {organizationRestaurants.map((restaurant) => (
+                          <SelectItem key={restaurant.id} value={restaurant.id}>
+                            {restaurant.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

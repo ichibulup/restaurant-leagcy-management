@@ -439,6 +439,72 @@ export const coerceNumber = (value: unknown, fallback = 0): number => toNumber(v
 
 export const toStringValue = (value: unknown): string => toStringOrEmpty(value);
 
+const EARTH_RADIUS_METERS = 6371000;
+const toRadians = (value: number) => (value * Math.PI) / 180;
+
+export const toDecimalString = (value?: number | null) => {
+  if (value == null || Number.isNaN(value)) return null;
+  return value.toString();
+};
+
+export const parseCapturedAt = (value?: string | Date | null) => {
+  return toDate(value) ?? new Date();
+};
+
+export const getDistanceMeters = (
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number }
+) => {
+  const dLat = toRadians(to.latitude - from.latitude);
+  const dLon = toRadians(to.longitude - from.longitude);
+  const lat1 = toRadians(from.latitude);
+  const lat2 = toRadians(to.latitude);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.sin(dLon / 2) * Math.sin(dLon / 2) * Math.cos(lat1) * Math.cos(lat2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return EARTH_RADIUS_METERS * c;
+};
+
+export const isPermissionError = (error: unknown) => {
+  if (!error || typeof error !== 'object') return false;
+  const status = (error as { status?: number }).status;
+  if (status === 401 || status === 403) return true;
+  const data = (error as { data?: any }).data;
+  const message =
+    typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string'
+        ? data.error
+        : '';
+  return message.toLowerCase().includes('permission');
+};
+
+export const toNumberValue = (value?: string | number | null): number | null => {
+  if (value === null || value === undefined) return null;
+  return toOptionalNumber(value);
+};
+
+export const normalizeRole = (role?: UserRole | string | null) =>
+  String(role ?? '').trim().toLowerCase();
+
+export const isDeliveryRole = (role?: UserRole | string | null) =>
+  normalizeRole(role) === UserRole.delivery;
+
+export const isCustomerRole = (role?: UserRole | string | null) =>
+  normalizeRole(role) === UserRole.customer;
+
+export const resolveParticipantRole = (
+  participantRole?: UserRole | string | null,
+  fallbackRole?: UserRole | string | null
+) => {
+  if (isDeliveryRole(participantRole)) return UserRole.delivery;
+  if (isCustomerRole(participantRole)) return UserRole.customer;
+  if (isDeliveryRole(fallbackRole)) return UserRole.customer;
+  if (isCustomerRole(fallbackRole)) return UserRole.delivery;
+  return UserRole.customer;
+};
+
 export const getRecordValue = (record: Record<string, unknown>, ...keys: string[]) => {
   for (const key of keys) {
     if (record[key] !== undefined && record[key] !== null) {

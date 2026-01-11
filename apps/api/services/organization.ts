@@ -30,7 +30,7 @@ import {
   User,
 } from '@/models/organization';
 import {
-  OrganizationRole, RestaurantStaffRole
+  OrganizationRole, RestaurantShortly, RestaurantStaffRole, UserShortly
 } from "@/lib/interfaces"
 import { Database } from '@/models/database';
 
@@ -1285,35 +1285,64 @@ export const deleteRestaurantChain = async (id: string, userId?: string | null) 
  */
 export const createRestaurantUserRole = async (data: CreateRestaurantUserRole) => {
   try {
-    const role = await RestaurantUserRole.create({
-      data: {
-        restaurantId: data.restaurantId,
-        userId: data.userId,
-        role: data.role,
-        status: data.status,
-        hourlyRate: data.hourlyRate ? new Prisma.Decimal(data.hourlyRate) : null,
-        joinedAt: data.joinedAt,
-        leftAt: data.leftAt || null,
-      },
-      include: {
-        restaurant: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            address: true,
+    const role = await Database.$transaction(async (tx) => {
+      const restaurant = await tx.restaurant.findUnique({
+        where: { id: data.restaurantId },
+        select: { organizationId: true },
+      });
+
+      if (!restaurant) {
+        throw new Error('Restaurant not found');
+      }
+
+      const created = await tx.restaurantUserRole.create({
+        data: {
+          restaurantId: data.restaurantId,
+          userId: data.userId,
+          role: data.role,
+          status: data.status,
+          hourlyRate: data.hourlyRate ? new Prisma.Decimal(data.hourlyRate) : null,
+          joinedAt: data.joinedAt,
+          leftAt: data.leftAt || null,
+        },
+        include: {
+          restaurant: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              address: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+            },
           },
         },
-        user: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            avatarUrl: true,
+      });
+
+      await tx.organizationMembership.upsert({
+        where: {
+          organizationId_userId: {
+            organizationId: restaurant.organizationId,
+            userId: data.userId,
           },
         },
-      },
+        create: {
+          organizationId: restaurant.organizationId,
+          userId: data.userId,
+          role: OrganizationRole.member,
+          joinedAt: new Date(),
+        },
+        update: {},
+      });
+
+      return created;
     });
 
     return {
@@ -1409,21 +1438,10 @@ export const getRestaurantUserRoles = async (query: RestaurantUserRoleQuery) => 
         orderBy: { [sortBy]: sortOrder },
         include: {
           restaurant: {
-            select: {
-              id: true,
-              code: true,
-              name: true,
-              address: true,
-            },
+            select: RestaurantShortly,
           },
           user: {
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              avatarUrl: true,
-            },
+            select: UserShortly,
           },
         },
       }),
@@ -1641,31 +1659,55 @@ export const bulkAddStaff = async (data: BulkAddStaff) => {
       throw new Error('Restaurant not found');
     }
 
-    // Create staff roles
-    const roles = await Database.$transaction(
-      staff.map((member) =>
-        RestaurantUserRole.create({
-          data: {
-            restaurantId,
-            userId: member.userId,
-            role: member.role,
-            hourlyRate: member.hourlyRate ? new Prisma.Decimal(member.hourlyRate) : null,
-            joinedAt: new Date(),
-          },
-          include: {
-            user: {
-              select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                avatarUrl: true,
+    const roles = await Database.$transaction(async (tx) => {
+      const createdRoles = await Promise.all(
+        staff.map((member) =>
+          tx.restaurantUserRole.create({
+            data: {
+              restaurantId,
+              userId: member.userId,
+              role: member.role,
+              hourlyRate: member.hourlyRate ? new Prisma.Decimal(member.hourlyRate) : null,
+              joinedAt: new Date(),
+            },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                  firstName: true,
+                  lastName: true,
+                  avatarUrl: true,
+                },
               },
             },
-          },
-        })
-      )
-    );
+          })
+        )
+      );
+
+      const uniqueUserIds = Array.from(new Set(staff.map((member) => member.userId)));
+      await Promise.all(
+        uniqueUserIds.map((userId) =>
+          tx.organizationMembership.upsert({
+            where: {
+              organizationId_userId: {
+                organizationId: restaurant.organizationId,
+                userId,
+              },
+            },
+            create: {
+              organizationId: restaurant.organizationId,
+              userId,
+              role: OrganizationRole.member,
+              joinedAt: new Date(),
+            },
+            update: {},
+          })
+        )
+      );
+
+      return createdRoles;
+    });
 
     return {
       added: roles.length,

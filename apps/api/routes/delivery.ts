@@ -47,19 +47,19 @@ const router = Router();
 // =========================
 
 // Create a new delivery staff
-router.post('/delivery-staff', createDeliveryStaff);
+router.post('/staff', createDeliveryStaff);
 
 // Get all delivery staff with filtering and pagination
-router.get('/delivery-staff', getDeliveryStaff);
+router.get('/staff', getDeliveryStaff);
 
 // Get delivery staff by ID
-router.get('/delivery-staff/:id', getDeliveryStaffById);
+router.get('/staff/:id', getDeliveryStaffById);
 
 // Update delivery staff
-router.put('/delivery-staff/:id', updateDeliveryStaff);
+router.put('/staff/:id', updateDeliveryStaff);
 
 // Delete delivery staff
-router.delete('/delivery-staff/:id', deleteDeliveryStaff);
+router.delete('/staff/:id', deleteDeliveryStaff);
 
 // =========================
 // DELIVERY ROUTES
@@ -85,45 +85,45 @@ router.delete('/deliveries/:id', deleteDelivery);
 // =========================
 
 // Create a new delivery location
-router.post('/delivery-locations', createDeliveryLocation);
+router.post('/locations', createDeliveryLocation);
 
 // Get all delivery locations with filtering and pagination
-router.get('/delivery-locations', getDeliveryLocations);
+router.get('/locations', getDeliveryLocations);
 
 // Get delivery location by ID
-router.get('/delivery-locations/:id', getDeliveryLocationById);
+router.get('/locations/:id', getDeliveryLocationById);
 
 // Update delivery location
-router.put('/delivery-locations/:id', updateDeliveryLocation);
+router.put('/locations/:id', updateDeliveryLocation);
 
 // Delete delivery location
-router.delete('/delivery-locations/:id', deleteDeliveryLocation);
+router.delete('/locations/:id', deleteDeliveryLocation);
 
 // =========================
 // DELIVERY ZONE ROUTES
 // =========================
 
 // Create a new delivery zone
-router.post('/delivery-zones', createDeliveryZone);
+router.post('/zones', createDeliveryZone);
 
 // Get all delivery zones with filtering and pagination
-router.get('/delivery-zones', getDeliveryZones);
+router.get('/zones', getDeliveryZones);
 
 // Get delivery zone by ID
-router.get('/delivery-zones/:id', getDeliveryZoneById);
+router.get('/zones/:id', getDeliveryZoneById);
 
 // Update delivery zone
-router.put('/delivery-zones/:id', updateDeliveryZone);
+router.put('/zones/:id', updateDeliveryZone);
 
 // Delete delivery zone
-router.delete('/delivery-zones/:id', deleteDeliveryZone);
+router.delete('/zones/:id', deleteDeliveryZone);
 
 // =========================
 // BULK OPERATION ROUTES
 // =========================
 
 // Bulk update delivery staff status
-router.patch('/delivery-staff/bulk-update-status', bulkUpdateDeliveryStaffStatus);
+router.patch('/staff/bulk-update-status', bulkUpdateDeliveryStaffStatus);
 
 // Bulk update delivery status
 router.patch('/deliveries/bulk-update-status', bulkUpdateDeliveryStatus);

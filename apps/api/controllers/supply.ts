@@ -28,9 +28,11 @@ import {
   ConfirmPurchaseOrderSchema,
   ReceivePurchaseOrderSchema,
   CancelPurchaseOrderSchema,
+  SupplierRegistrationSchema,
 } from '@/schemas/supply';
 import {
   createSupplier,
+  registerSupplier,
   getSupplierById,
   getSuppliers,
   updateSupplier,
@@ -128,6 +130,45 @@ export const createSupplierController = async (req: Request, res: Response) => {
     res.status(400).json({
       success: false,
       message: error.message || 'Failed to create supplier',
+    });
+  }
+};
+
+/**
+ * Register supplier with new organization (self-registration)
+ */
+export const registerSupplierController = async (req: Request, res: Response) => {
+  try {
+    const validatedData = SupplierRegistrationSchema.parse(req.body);
+
+    if (!validate(validatedData.restaurantId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid restaurant ID format',
+      });
+    }
+
+    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
+    if (!restaurantExists) {
+      return res.status(404).json({
+        success: false,
+        message: 'Restaurant not found',
+      });
+    }
+
+    const userId = getUserIdFromRequest(req);
+    const result = await registerSupplier(validatedData, userId);
+
+    res.status(201).json({
+      success: true,
+      message: 'Supplier registered successfully',
+      data: result,
+    });
+  } catch (error: any) {
+    console.error('Error in registerSupplierController:', error);
+    res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to register supplier',
     });
   }
 };

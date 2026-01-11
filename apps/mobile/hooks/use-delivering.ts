@@ -2,7 +2,20 @@ import * as React from 'react';
 import * as Location from 'expo-location';
 import { supabase } from '@/lib/supabase';
 import { useUser } from '@/hooks/use-user';
-import { DeliveryLocation, UserRole } from 'lib/interfaces';
+import type { TrackingTarget } from '@/hooks/use-tracking';
+import {
+  getDistanceMeters,
+  isPermissionError,
+  parseCapturedAt,
+  toDecimalString,
+  toNumberValue,
+} from '@/lib/utils/formatters';
+import {
+  useCreateDeliveryLocationMutation,
+  useGetDeliveryByIdQuery,
+  useLazyGetDeliveryLocationsQuery,
+} from '@/state/api';
+import { Delivery, DeliveryLocation, UserRole } from 'lib/interfaces';
 
 interface Coordinates {
   latitude: number;
@@ -32,26 +45,32 @@ interface UseDeliveringState {
   stopTracking: () => Promise<void>;
   userId?: string;
   userRole?: UserRole;
+  trackingId: string | null;
+  orderId: string | null;
+  deliveryId: string | null;
+  setTrackingTarget: (target: TrackingTarget | null) => void;
+  clearTrackingTarget: () => void;
 }
 
 const DB_SAVE_INTERVAL_MS = 16000;
 const BROADCAST_EVENT = 'location:update';
-
-const toDecimalString = (value?: number | null) => {
-  if (value == null || Number.isNaN(value)) return null;
-  return value.toString();
-};
-
-const parseCapturedAt = (value?: string | Date | null) => {
-  if (!value) return new Date();
-  return value instanceof Date ? value : new Date(value);
-};
+const REALTIME_DISTANCE_THRESHOLD_METERS = 10;
 
 export function useDelivering(deliveryId?: string | null): UseDeliveringState {
   const { user } = useUser();
   const userId = user?.id;
   const userRole = user?.role ?? UserRole.customer;
   const isDelivery = userRole === UserRole.delivery;
+  const [trackingTarget, setTrackingTargetState] = React.useState<TrackingTarget | null>(null);
+  const hasExternalDeliveryId = deliveryId !== undefined;
+  const trackingId = hasExternalDeliveryId ? deliveryId ?? null : trackingTarget?.deliveryId ?? null;
+  const orderId = hasExternalDeliveryId ? null : trackingTarget?.orderId ?? null;
+  const [fetchDeliveryLocations] = useLazyGetDeliveryLocationsQuery();
+  const [createDeliveryLocation] = useCreateDeliveryLocationMutation();
+  const { data: deliveryData } = useGetDeliveryByIdQuery(trackingId ?? '', {
+    skip: !trackingId,
+  });
+  const deliveryInfo = deliveryData as Partial<Delivery> | null;
 
   const [error, setError] = React.useState<string | null>(null);
   const [coords, setCoords] = React.useState<Coordinates | null>(null);
@@ -63,8 +82,9 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
   const watchSubscription = React.useRef<Location.LocationSubscription | null>(null);
   const channelRef = React.useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastDbSaveRef = React.useRef(0);
-  const previousCoords = React.useRef<{ latitude: number; longitude: number } | null>(null);
-  const initialLocationSentRef = React.useRef(false);
+  const lastBroadcastCoordsRef = React.useRef<{ latitude: number; longitude: number } | null>(null);
+  const dbSaveDisabledRef = React.useRef(false);
+  const dbSaveLoggedRef = React.useRef(false);
 
   const latitude = coords?.latitude ?? null;
   const longitude = coords?.longitude ?? null;
@@ -89,6 +109,14 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
     setParticipantLocations((prev) => prev.filter((item) => item.sourceId !== sourceId));
   }, []);
 
+  const setTrackingTarget = React.useCallback((target: TrackingTarget | null) => {
+    setTrackingTargetState(target);
+  }, []);
+
+  const clearTrackingTarget = React.useCallback(() => {
+    setTrackingTargetState(null);
+  }, []);
+
   const stopTracking = React.useCallback(async () => {
     if (watchSubscription.current) {
       watchSubscription.current.remove();
@@ -103,6 +131,11 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
   }, []);
 
   const startTracking = React.useCallback(async () => {
+    if (!isDelivery) {
+      setIsTracking(false);
+      return;
+    }
+
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -117,11 +150,6 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
         accuracy: Location.Accuracy.Highest,
       });
       handleLocationUpdate(currentPosition);
-
-      if (!isDelivery) {
-        setIsTracking(false);
-        return;
-      }
 
       if (watchSubscription.current) {
         watchSubscription.current.remove();
@@ -145,7 +173,7 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
   }, [handleLocationUpdate, isDelivery, stopTracking]);
 
   React.useEffect(() => {
-    if (!deliveryId || !userId) {
+    if (!trackingId || !userId) {
       void stopTracking();
       return;
     }
@@ -154,58 +182,184 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
     return () => {
       void stopTracking();
     };
-  }, [deliveryId, startTracking, stopTracking, userId]);
+  }, [trackingId, startTracking, stopTracking, userId]);
 
   React.useEffect(() => {
-    if (!deliveryId) {
+    lastDbSaveRef.current = 0;
+    dbSaveDisabledRef.current = false;
+    dbSaveLoggedRef.current = false;
+    lastBroadcastCoordsRef.current = null;
+    setParticipantLocations([]);
+    setLastLocationPayload(null);
+  }, [trackingId, userId]);
+
+  const fetchLatestDeliveryLocation = React.useCallback(async () => {
+    if (!trackingId) {
+      return;
+    }
+
+    try {
+      const response = await fetchDeliveryLocations({
+        deliveryId: trackingId,
+        // limit: 1,
+        // sortBy: 'capturedAt',
+        // sortOrder: 'desc',
+      }).unwrap();
+      const rows = Array.isArray(response) ? response : [];
+      const latest = rows[0];
+      if (!latest) return;
+
+      const capturedAt = parseCapturedAt(latest.capturedAt);
+      const location: ParticipantLocation = {
+        id: latest.id ?? `delivery:${trackingId}:${capturedAt.toISOString()}`,
+        deliveryId: latest.deliveryId ?? trackingId,
+        latitude: String(latest.latitude ?? '0'),
+        longitude: String(latest.longitude ?? '0'),
+        accuracyMeters: latest.accuracyMeters != null ? String(latest.accuracyMeters) : null,
+        headingDegrees: latest.headingDegrees != null ? String(latest.headingDegrees) : null,
+        speedMetersPerSecond: latest.speedMetersPerSecond != null ? String(latest.speedMetersPerSecond) : null,
+        capturedAt,
+        role: UserRole.delivery,
+        sourceId: `delivery:${latest.deliveryId ?? trackingId}`,
+        isSelf: isDelivery,
+        payloadSource: 'db',
+      };
+
+      setLastLocationPayload(location);
+      upsertParticipant(location);
+    } catch (err) {
+      console.error('Failed to fetch latest delivery location:', err);
+    }
+  }, [fetchDeliveryLocations, isDelivery, trackingId, upsertParticipant]);
+
+  React.useEffect(() => {
+    if (!trackingId) return;
+    void (async () => {
+      await fetchLatestDeliveryLocation();
+    })();
+  }, [fetchLatestDeliveryLocation, trackingId]);
+
+  React.useEffect(() => {
+    if (!trackingId || !deliveryInfo) return;
+
+    const destinationLat = toNumberValue(deliveryInfo.destinationLatitude);
+    const destinationLng = toNumberValue(deliveryInfo.destinationLongitude);
+    if (destinationLat != null && destinationLng != null) {
+      const capturedAt = parseCapturedAt(
+        (deliveryInfo.updatedAt as Date | string | null) ?? new Date()
+      );
+      const customerLocation: ParticipantLocation = {
+        id: `customer:${trackingId}`,
+        deliveryId: trackingId,
+        latitude: destinationLat.toString(),
+        longitude: destinationLng.toString(),
+        accuracyMeters: null,
+        headingDegrees: null,
+        speedMetersPerSecond: null,
+        capturedAt,
+        role: UserRole.customer,
+        sourceId: `customer:${trackingId}`,
+        isSelf: userRole === UserRole.customer,
+        payloadSource: 'db',
+      };
+      upsertParticipant(customerLocation);
+      if (!isDelivery) {
+        setCoords((prev) => {
+          if (prev && Number.isFinite(prev.latitude) && Number.isFinite(prev.longitude)) {
+            return prev;
+          }
+          return { latitude: destinationLat, longitude: destinationLng };
+        });
+      }
+    } else {
+      removeParticipant(`customer:${trackingId}`);
+    }
+
+    const currentLat = toNumberValue(deliveryInfo.currentLatitude);
+    const currentLng = toNumberValue(deliveryInfo.currentLongitude);
+    if (currentLat != null && currentLng != null) {
+      const capturedAt = parseCapturedAt(
+        (deliveryInfo.lastLocationAt as Date | string | null) ?? new Date()
+      );
+      const deliveryLocation: ParticipantLocation = {
+        id: `delivery:${trackingId}:${capturedAt.toISOString()}`,
+        deliveryId: trackingId,
+        latitude: currentLat.toString(),
+        longitude: currentLng.toString(),
+        accuracyMeters: null,
+        headingDegrees: null,
+        speedMetersPerSecond: null,
+        capturedAt,
+        role: UserRole.delivery,
+        sourceId: `delivery:${trackingId}`,
+        isSelf: userRole === UserRole.delivery,
+        payloadSource: 'db',
+      };
+      upsertParticipant(deliveryLocation);
+    }
+  }, [deliveryInfo, isDelivery, removeParticipant, trackingId, upsertParticipant, userRole]);
+
+  React.useEffect(() => {
+    if (!trackingId) {
       setIsConnected(false);
       setParticipantLocations([]);
       return;
     }
 
-    setParticipantLocations([]);
-    const channel = supabase.channel(`delivery:${deliveryId}`, {
+    const channel = supabase.channel(`delivery:${trackingId}`, {
       config: {
         broadcast: { self: true },
       },
     });
 
     channelRef.current = channel;
-    initialLocationSentRef.current = false;
+    lastBroadcastCoordsRef.current = null;
 
     channel.on('broadcast', { event: BROADCAST_EVENT }, (payload) => {
-      const data = payload.payload as Partial<DeliveryLocation> & {
-        userId?: string;
-        role?: UserRole;
-        capturedAt?: string | Date;
-      };
+      try {
+        const data = payload.payload as Partial<DeliveryLocation> & {
+          userId?: string;
+          role?: UserRole;
+          capturedAt?: string | Date;
+        };
 
-      const capturedAt = parseCapturedAt(data.capturedAt);
-      const sourceId = data.userId ?? `delivery:${data.deliveryId ?? deliveryId}`;
-      const location: ParticipantLocation = {
-        id: data.id ?? `${sourceId}:${capturedAt.toISOString()}`,
-        deliveryId: data.deliveryId ?? deliveryId,
-        latitude: String(data.latitude ?? '0'),
-        longitude: String(data.longitude ?? '0'),
-        accuracyMeters: data.accuracyMeters != null ? String(data.accuracyMeters) : null,
-        headingDegrees: data.headingDegrees != null ? String(data.headingDegrees) : null,
-        speedMetersPerSecond: data.speedMetersPerSecond != null ? String(data.speedMetersPerSecond) : null,
-        capturedAt,
-        userId: data.userId,
-        role: data.role,
-        sourceId,
-        isSelf: !!data.userId && data.userId === userId,
-        payloadSource: 'broadcast',
-      };
+        const capturedAt = parseCapturedAt(data.capturedAt);
+        const resolvedRole = data.role ?? UserRole.delivery;
+        const sourceId =
+          resolvedRole === UserRole.delivery
+            ? `delivery:${data.deliveryId ?? trackingId}`
+            : data.userId ?? `customer:${data.deliveryId ?? trackingId}`;
+        const location: ParticipantLocation = {
+          id: data.id ?? `${sourceId}:${capturedAt.toISOString()}`,
+          deliveryId: data.deliveryId ?? trackingId,
+          latitude: String(data.latitude ?? '0'),
+          longitude: String(data.longitude ?? '0'),
+          accuracyMeters: data.accuracyMeters != null ? String(data.accuracyMeters) : null,
+          headingDegrees: data.headingDegrees != null ? String(data.headingDegrees) : null,
+          speedMetersPerSecond: data.speedMetersPerSecond != null ? String(data.speedMetersPerSecond) : null,
+          capturedAt,
+          userId: data.userId,
+          role: resolvedRole,
+          sourceId,
+          isSelf: !!data.userId && data.userId === userId,
+          payloadSource: 'broadcast',
+        };
 
-      setLastLocationPayload(location);
-      upsertParticipant(location);
+        setLastLocationPayload(location);
+        upsertParticipant(location);
+      } catch (err) {
+        console.error('Failed to handle broadcast location:', err);
+      }
     });
 
     channel.on('broadcast', { event: 'tracking:leave' }, (payload) => {
-      const data = payload.payload as { userId?: string };
-      if (data?.userId) {
-        removeParticipant(data.userId);
+      try {
+        const data = payload.payload as { userId?: string };
+        if (data?.userId) {
+          removeParticipant(data.userId);
+        }
+      } catch (err) {
+        console.error('Failed to handle tracking leave event:', err);
       }
     });
 
@@ -215,81 +369,105 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
         event: 'INSERT',
         schema: 'public',
         table: 'DeliveryLocation',
-        filter: `deliveryId=eq.${deliveryId}`,
+        filter: `deliveryId=eq.${trackingId}`,
       },
       (payload) => {
-        const data = payload.new as Partial<DeliveryLocation> & { capturedAt?: string };
-        const capturedAt = parseCapturedAt(data.capturedAt);
-        const sourceId = `delivery:${data.deliveryId ?? deliveryId}`;
-        const location: ParticipantLocation = {
-          id: data.id ?? `${sourceId}:${capturedAt.toISOString()}`,
-          deliveryId: data.deliveryId ?? deliveryId,
-          latitude: String(data.latitude ?? '0'),
-          longitude: String(data.longitude ?? '0'),
-          accuracyMeters: data.accuracyMeters != null ? String(data.accuracyMeters) : null,
-          headingDegrees: data.headingDegrees != null ? String(data.headingDegrees) : null,
-          speedMetersPerSecond: data.speedMetersPerSecond != null ? String(data.speedMetersPerSecond) : null,
-          capturedAt,
-          role: UserRole.delivery,
-          sourceId,
-          isSelf: isDelivery,
-          payloadSource: 'db',
-        };
+        try {
+          const data = payload.new as Partial<DeliveryLocation> & { capturedAt?: string };
+          const capturedAt = parseCapturedAt(data.capturedAt);
+          const sourceId = `delivery:${data.deliveryId ?? trackingId}`;
+          const location: ParticipantLocation = {
+            id: data.id ?? `${sourceId}:${capturedAt.toISOString()}`,
+            deliveryId: data.deliveryId ?? trackingId,
+            latitude: String(data.latitude ?? '0'),
+            longitude: String(data.longitude ?? '0'),
+            accuracyMeters: data.accuracyMeters != null ? String(data.accuracyMeters) : null,
+            headingDegrees: data.headingDegrees != null ? String(data.headingDegrees) : null,
+            speedMetersPerSecond: data.speedMetersPerSecond != null ? String(data.speedMetersPerSecond) : null,
+            capturedAt,
+            role: UserRole.delivery,
+            sourceId,
+            isSelf: isDelivery,
+            payloadSource: 'db',
+          };
 
-        setLastLocationPayload(location);
-        upsertParticipant(location);
+          setLastLocationPayload(location);
+          upsertParticipant(location);
+        } catch (err) {
+          console.error('Failed to handle DB tracking update:', err);
+        }
       }
     );
 
-    channel.subscribe((status) => {
-      setIsConnected(status === 'SUBSCRIBED');
-      if (status === 'SUBSCRIBED' && userId) {
-        channel.send({
-          type: 'broadcast',
-          event: 'tracking:join',
-          payload: {
-            userId,
-            role: userRole,
-            joinedAt: new Date().toISOString(),
-          },
-        });
-      }
-    });
+    try {
+      channel.subscribe((status) => {
+        setIsConnected(status === 'SUBSCRIBED');
+        if (status === 'SUBSCRIBED' && userId) {
+          void (async () => {
+            try {
+              await channel.httpSend('tracking:join', {
+                userId,
+                role: userRole,
+                joinedAt: new Date().toISOString(),
+              });
+            } catch (err) {
+              console.error('Failed to broadcast join event:', err);
+            }
+          })();
+        }
+      });
+    } catch (err) {
+      console.error('Failed to subscribe tracking channel:', err);
+      setIsConnected(false);
+    }
 
     return () => {
       if (userId) {
-        channel.send({
-          type: 'broadcast',
-          event: 'tracking:leave',
-          payload: {
-            userId,
-            role: userRole,
-            leftAt: new Date().toISOString(),
-          },
-        });
+        void (async () => {
+          try {
+            await channel.httpSend('tracking:leave', {
+              userId,
+              role: userRole,
+              leftAt: new Date().toISOString(),
+            });
+          } catch (err) {
+            console.error('Failed to broadcast leave event:', err);
+          }
+        })();
       }
-      supabase.removeChannel(channel);
+      try {
+        supabase.removeChannel(channel);
+      } catch (err) {
+        console.error('Failed to remove tracking channel:', err);
+      }
       channelRef.current = null;
       setIsConnected(false);
     };
-  }, [deliveryId, isDelivery, removeParticipant, upsertParticipant, userId, userRole]);
+  }, [isDelivery, removeParticipant, trackingId, upsertParticipant, userId, userRole]);
 
   React.useEffect(() => {
-    if (!deliveryId || !userId) return;
+    if (!trackingId || !userId) return;
     if (!channelRef.current || !isConnected) return;
     if (latitude == null || longitude == null) return;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
-    const hasChanged =
-      !previousCoords.current ||
-      previousCoords.current.latitude !== latitude ||
-      previousCoords.current.longitude !== longitude;
+    if (!isDelivery) {
+      return;
+    }
 
-    if (isDelivery && !hasChanged) return;
-    if (!isDelivery && initialLocationSentRef.current) return;
+    if (isDelivery) {
+      const previous = lastBroadcastCoordsRef.current;
+      if (previous) {
+        const distance = getDistanceMeters(previous, { latitude, longitude });
+        if (distance < REALTIME_DISTANCE_THRESHOLD_METERS) {
+          return;
+        }
+      }
+    }
 
     const capturedAt = new Date();
     const payload = {
-      deliveryId,
+      deliveryId: trackingId,
       userId,
       role: userRole,
       latitude: latitude.toString(),
@@ -300,15 +478,20 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
       capturedAt: capturedAt.toISOString(),
     };
 
-    channelRef.current.send({
-      type: 'broadcast',
-      event: BROADCAST_EVENT,
-      payload,
-    });
+    void (async () => {
+      try {
+        await channelRef.current?.httpSend(BROADCAST_EVENT, payload);
+        if (isDelivery) {
+          lastBroadcastCoordsRef.current = { latitude, longitude };
+        }
+      } catch (err) {
+        console.error('Failed to broadcast location update:', err);
+      }
+    })();
 
     const location: ParticipantLocation = {
       id: `${userId}:${capturedAt.toISOString()}`,
-      deliveryId,
+      deliveryId: trackingId,
       latitude: payload.latitude,
       longitude: payload.longitude,
       accuracyMeters: payload.accuracyMeters ?? null,
@@ -324,34 +507,60 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
 
     setLastLocationPayload(location);
     upsertParticipant(location);
+  }, [coords, isConnected, isDelivery, latitude, longitude, trackingId, upsertParticipant, userId, userRole]);
 
-    previousCoords.current = { latitude, longitude };
+  React.useEffect(() => {
+    if (!trackingId || !userId || !isDelivery) return;
+    if (latitude == null || longitude == null) return;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    if (dbSaveDisabledRef.current) return;
 
-    if (isDelivery) {
-      const now = Date.now();
-      const lastSavedAt = lastDbSaveRef.current;
-      if (now - lastSavedAt >= DB_SAVE_INTERVAL_MS) {
-        lastDbSaveRef.current = now;
-        supabase.from('DeliveryLocation').insert({
-          deliveryId,
-          latitude: payload.latitude,
-          longitude: payload.longitude,
-          accuracyMeters: payload.accuracyMeters,
-          headingDegrees: payload.headingDegrees,
-          speedMetersPerSecond: payload.speedMetersPerSecond,
-          capturedAt: capturedAt.toISOString(),
-        }).then(({ error }) => {
-          if (error) {
-            console.error('Failed to save delivery location:', error);
+    const now = Date.now();
+    const lastSavedAt = lastDbSaveRef.current;
+    if (now - lastSavedAt < DB_SAVE_INTERVAL_MS) {
+      return;
+    }
+    lastDbSaveRef.current = now;
+
+    const payload: {
+      deliveryId: string;
+      latitude: number;
+      longitude: number;
+      accuracyMeters?: number;
+      headingDegrees?: number;
+      speedMetersPerSecond?: number;
+    } = {
+      deliveryId: trackingId,
+      latitude,
+      longitude,
+    };
+
+    if (typeof coords?.accuracy === 'number' && coords.accuracy > 0) {
+      payload.accuracyMeters = coords.accuracy;
+    }
+    if (typeof coords?.heading === 'number' && coords.heading >= 0 && coords.heading <= 360) {
+      payload.headingDegrees = coords.heading;
+    }
+    if (typeof coords?.speed === 'number' && coords.speed > 0) {
+      payload.speedMetersPerSecond = coords.speed;
+    }
+
+    void (async () => {
+      try {
+        await createDeliveryLocation(payload).unwrap();
+      } catch (err) {
+        if (isPermissionError(err)) {
+          dbSaveDisabledRef.current = true;
+          if (!dbSaveLoggedRef.current) {
+            dbSaveLoggedRef.current = true;
+            console.warn('Delivery location persistence disabled due to permission error.');
           }
-        });
+          return;
+        }
+        console.error('Failed to save delivery location:', err);
       }
-    }
-
-    if (!isDelivery) {
-      initialLocationSentRef.current = true;
-    }
-  }, [coords, deliveryId, isConnected, isDelivery, latitude, longitude, upsertParticipant, userId, userRole]);
+    })();
+  }, [coords, createDeliveryLocation, isDelivery, latitude, longitude, trackingId, userId]);
 
   return {
     participantLocations,
@@ -365,5 +574,10 @@ export function useDelivering(deliveryId?: string | null): UseDeliveringState {
     stopTracking,
     userId,
     userRole,
+    trackingId,
+    orderId,
+    deliveryId: trackingId,
+    setTrackingTarget,
+    clearTrackingTarget,
   };
 }

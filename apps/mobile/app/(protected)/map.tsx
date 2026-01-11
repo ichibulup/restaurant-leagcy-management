@@ -10,7 +10,6 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useLocation } from '@/hooks/use-location';
-import { useTracking } from '@/hooks/use-tracking';
 
 export default function Map() {
   const router = useRouter();

@@ -6,6 +6,7 @@ import {
   getActorOrThrow,
   isAdminRole,
   requireOrganizationAdminOrSupplierLeader,
+  requireManagerForRestaurant,
   requireManagerOrAdminForRestaurant,
 } from '@/lib/utils/permissions';
 import {
@@ -1336,10 +1337,10 @@ export const createRestaurantUserRole = async (req: Request, res: Response) => {
     }
 
     try {
-      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+      await requireManagerOrAdminForRestaurant(userId, validation.data.restaurantId);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Forbidden';
-      const status = message === 'Organization not found' ? 404 : 403;
+      const status = message === 'Restaurant not found' ? 404 : 403;
       return res.status(status).json({
         success: false,
         message,
@@ -1528,10 +1529,10 @@ export const updateRestaurantUserRole = async (req: Request, res: Response) => {
     }
 
     try {
-      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+      await requireManagerForRestaurant(userId, roleRecord.restaurantId);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Forbidden';
-      const status = message === 'Organization not found' ? 404 : 403;
+      const status = message === 'Restaurant not found' ? 404 : 403;
       return res.status(status).json({
         success: false,
         message,
@@ -1666,10 +1667,10 @@ export const bulkAddStaff = async (req: Request, res: Response) => {
     }
 
     try {
-      await requireOrganizationAdminOrSupplierLeader(userId, restaurantRecord.organizationId);
+      await requireManagerOrAdminForRestaurant(userId, validation.data.restaurantId);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Forbidden';
-      const status = message === 'Organization not found' ? 404 : 403;
+      const status = message === 'Restaurant not found' ? 404 : 403;
       return res.status(status).json({
         success: false,
         message,

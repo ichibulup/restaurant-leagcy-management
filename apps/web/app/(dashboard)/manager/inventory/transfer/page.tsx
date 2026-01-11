@@ -13,7 +13,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseTransfer } from "@/lib/interfaces"
+import { WarehouseTransfer, WarehouseTransferStatus } from "@/lib/interfaces"
 import { useGetWarehouseTransfersQuery } from "@/state/api"
 import {
   FileText,
@@ -21,7 +21,6 @@ import {
   ArrowRight
 } from "lucide-react"
 import { format } from "date-fns"
-import { WarehouseTransferStatus } from "@/components/form/mock/warehouse-transfer"
 
 export default function WarehouseTransferListPage() {
   const { data: transfers = [], isLoading } = useGetWarehouseTransfersQuery()
