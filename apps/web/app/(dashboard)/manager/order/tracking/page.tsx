@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DataTable } from "@/components/ui/data-table"
+import { DataTable } from "@/components/elements/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Search, MapPin, Truck, Clock, CheckCircle, Navigation, Phone, Timer, AlertTriangle, RefreshCw } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"

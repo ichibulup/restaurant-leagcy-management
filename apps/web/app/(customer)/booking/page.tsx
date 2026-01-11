@@ -26,14 +26,14 @@ export default function BookingPage() {
     setIsLoading(false)
   }
 
-  if (isSubmitted) {
-    return (
-      <div className="flex flex-col gap-6">
-        {/* Success Message */}
-        
-      </div>
-    )
-  }
+  // if (isSubmitted) {
+  //   return (
+  //     <div className="flex flex-col gap-6">
+  //       {/* Success Message */}
+  //
+  //     </div>
+  //   )
+  // }
 
   return (
     <div className="flex flex-col gap-6">
@@ -77,6 +77,8 @@ export default function BookingPage() {
                 onCancel={handleReservationCancel}
                 submitText="Xác nhận đặt bàn"
                 isLoading={isLoading}
+                minHoursAhead={1}
+                maxDaysAhead={7}
               />
             </div>
 

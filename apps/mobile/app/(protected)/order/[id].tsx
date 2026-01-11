@@ -44,7 +44,6 @@ import {
   toStringValue,
   unwrapApiData,
 } from '@/lib/utils/formatters';
-import { useTracking } from '@/hooks/use-tracking';
 import { useUser } from '@/hooks/use-user';
 import { Indicator } from '@/components/layout/indicator';
 import {
@@ -98,41 +97,12 @@ export default function OrderDetailScreen() {
   const order = useMemo(() => unwrapApiData<OrderRecord>(data), [data]);
   const items = useMemo(() => getOrderItems(order), [order]);
   const { user } = useUser();
-  const { setTrackingTarget } = useTracking();
   const role = user?.role ?? UserRole.customer;
   const isDeliveryRole = role === UserRole.delivery;
   const alertDialog = useAlertDialog();
   const [updateDelivery, { isLoading: updatingDelivery }] = useUpdateDeliveryMutation();
 
   const deliveryStatus = normalizeDeliveryStatus(order?.delivery?.status); // ? order?.deliveryStatus
-
-  useEffect(() => {
-    if (!order) return;
-    const type = normalizeOrderType(order.orderType);
-    const isActiveDelivery =
-      type === OrderType.delivery &&
-      deliveryStatus != null &&
-      ![DeliveryStatus.delivered, DeliveryStatus.failed, DeliveryStatus.cancelled].includes(
-        deliveryStatus
-      );
-
-    if (!isActiveDelivery) {
-      setTrackingTarget(null);
-      return;
-    }
-
-    const resolvedOrderId = getOrderId(order);
-    const deliveryId = toStringValue(order?.delivery?.id ?? order?.deliveryId);
-    if (!deliveryId) {
-      setTrackingTarget(null);
-      return;
-    }
-
-    setTrackingTarget({
-      orderId: resolvedOrderId || null,
-      deliveryId,
-    });
-  }, [deliveryStatus, order, setTrackingTarget]);
 
   if (isLoading) {
     return (
@@ -208,6 +178,23 @@ export default function OrderDetailScreen() {
     ![DeliveryStatus.delivered, DeliveryStatus.failed, DeliveryStatus.cancelled].includes(
       deliveryStatus
     );
+
+  const handleTrackLocation = () => {
+    if (!deliveryId) {
+      alertDialog.showAlert({
+        title: 'Không thể theo dõi',
+        description: 'Thiếu mã giao hàng để theo dõi vị trí.',
+      });
+      return;
+    }
+    router.push({
+      pathname: '/(protected)/tracking',
+      params: {
+        deliveryId,
+        orderId: getOrderId(order),
+      },
+    } as any);
+  };
 
   const handleUpdateDeliveryStatus = async () => {
     if (!deliveryId || !deliveryStatus || !nextDeliveryStatus) return;
@@ -572,7 +559,7 @@ export default function OrderDetailScreen() {
               <Button
                 disabled={deliveryStatus === DeliveryStatus.assigned}
                 className="flex-1"
-                onPress={() => router.push('/(protected)/tracking' as any)}>
+                onPress={handleTrackLocation}>
                 {/*<Truck size={16} className="mr-2" />*/}
                 <Text>Theo dõi đơn hàng</Text>
               </Button>

@@ -9,7 +9,8 @@ dotenv.config({
 	debug: false,
 	quiet: true
 })
-const connectionString = `${process.env.EXPRESS_PRIVATE_SUPABASE_DEMO_URL}`;
+// const connectionString = `${process.env.EXPRESS_PRIVATE_SUPABASE_DEMO_URL}`;
+const connectionString = `${process.env.EXPRESS_PRIVATE_SUPABASE_DIRECT_URL}`;
 // const connectionString = `${process.env.EXPRESS_PRIVATE_SUPABASE_URL}`
 
 const adapter = new PrismaPg({ connectionString })

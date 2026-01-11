@@ -3,7 +3,7 @@
 import React from "react"
 import { useRouter, useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { InventoryBalanceForm } from "@/components/form/mock/inventory-balance"
+import { InventoryBalanceForm } from "@/components/form/mock/inventory"
 import { useGetInventoryBalanceByIdQuery, useUpdateInventoryBalanceMutation } from "@/state/api"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"

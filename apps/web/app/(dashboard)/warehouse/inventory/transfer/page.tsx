@@ -9,7 +9,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseTransfer } from "@/lib/interfaces"
+import { WarehouseTransfer, WarehouseTransferStatus } from "@/lib/interfaces"
 import { useGetWarehouseTransfersQuery, useDeleteWarehouseTransferMutation } from "@/state/api"
 import {
   Plus,
@@ -39,7 +39,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { WarehouseTransferStatus } from "@/components/form/mock/warehouse-transfer"
 
 export default function WarehouseTransferListPage() {
   const router = useRouter()

@@ -9,11 +9,18 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
-import { Cart, CartItem, MenuItemDataColumn, Order, PurchaseOrder } from 'lib/interfaces';
-import { OrderQuery } from "@/schemas/order";
-import { build } from '@expo/plist/build/build';
+import { Cart, CartItem, DeliveryLocation, MenuItemDataColumn, Order, PurchaseOrder } from 'lib/interfaces';
 
 type CartWithItems = Cart & { items?: CartItem[] };
+type CreateDeliveryLocationPayload = {
+  deliveryId: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number;
+  headingDegrees?: number;
+  speedMetersPerSecond?: number;
+  capturedAt?: string;
+};
 
 // Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
@@ -82,6 +89,7 @@ export const api = createApi({
     'Organization',
     'Supply',
     'Wallet',
+    'DeliveryLocation',
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
@@ -623,7 +631,7 @@ export const api = createApi({
     // ============= DELIVERY =============
     getDeliveryStaff: build.query({
       query: (params) => ({
-        url: '/delivery/delivery-staff',
+        url: '/delivery/staff',
         params,
       }),
       transformResponse: (response: any) => response?.data ?? response,
@@ -661,6 +669,26 @@ export const api = createApi({
         body: data,
       }),
       invalidatesTags: (_result, _error, { id }) => [{ type: 'Delivery', id }, 'Delivery', 'Order'],
+    }),
+
+    getDeliveryLocations: build.query({
+      query: (params) => ({
+        url: '/delivery/locations',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["DeliveryLocation"]
+    }),
+
+    createDeliveryLocation: build.mutation({
+      query: (data) => ({
+        url: '/delivery/locations',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, data) => [
+        { type: 'DeliveryLocation', id: data.deliveryId },
+      ],
     }),
 
     // ============= MENU ITEMS =============
@@ -1005,6 +1033,9 @@ export const {
   useGetDeliveryByIdQuery,
   useCreateDeliveryMutation,
   useUpdateDeliveryMutation,
+  useGetDeliveryLocationsQuery,
+  useLazyGetDeliveryLocationsQuery,
+  useCreateDeliveryLocationMutation,
   
   // Menu Items
   useGetAllMenuItemsQuery,

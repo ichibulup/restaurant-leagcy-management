@@ -114,3 +114,16 @@ export const updateProfileSchema = z.object({
 export const revokeSessionSchema = z.object({
   sessionId: z.string().min(1),
 });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().optional(),
+    newPassword: z.string().min(6, "Password must be at least 6 characters"),
+    confirmPassword: z.string().min(6, "Password must be at least 6 characters"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>

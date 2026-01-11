@@ -1,66 +1,52 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
-import { Blank, Indicator } from '@/components/layout/indicator';
-import { useDelivering } from '@/hooks/use-delivering';
+import { useTracking } from '@/hooks/use-tracking';
 import { UserRole } from 'lib/interfaces';
 
-const DELIVERY_PIN_COLOR = '#FFD400';
-const CUSTOMER_PIN_COLOR = '#22C55E';
-const DEFAULT_ZOOM = 14;
-
-const normalizeRole = (role?: UserRole | string | null) =>
-  String(role ?? '').trim().toLowerCase();
-
-const isDeliveryRole = (role?: UserRole | string | null) =>
-  normalizeRole(role) === UserRole.delivery;
-
-const isCustomerRole = (role?: UserRole | string | null) =>
-  normalizeRole(role) === UserRole.customer;
-
-const resolveParticipantRole = (participantRole?: UserRole | string | null, fallbackRole?: UserRole) => {
-  if (isDeliveryRole(participantRole)) return UserRole.delivery;
-  if (isCustomerRole(participantRole)) return UserRole.customer;
-  if (isDeliveryRole(fallbackRole)) return UserRole.customer;
-  if (isCustomerRole(fallbackRole)) return UserRole.delivery;
-  return UserRole.customer;
-};
-
-export default function Mapping() {
+export default function Tracking() {
   const router = useRouter();
   const navigation = useNavigation();
+  const INITIAL_ZOOM = 14;
+  const DELIVERY_PIN_COLOR = '#FFD400';
+  const CUSTOMER_PIN_COLOR = '#22C55E';
+  const normalizeRole = (role?: UserRole | string | null) =>
+    String(role ?? '').trim().toLowerCase();
+  const isDeliveryRole = (role?: UserRole | string | null) =>
+    normalizeRole(role) === UserRole.delivery;
+  const isCustomerRole = (role?: UserRole | string | null) =>
+    normalizeRole(role) === UserRole.customer;
+  const resolveParticipantRole = (role?: UserRole | string | null) => {
+    if (isDeliveryRole(role)) return UserRole.delivery;
+    if (isCustomerRole(role)) return UserRole.customer;
+    if (isDeliveryRole(userRole)) return UserRole.customer;
+    if (isCustomerRole(userRole)) return UserRole.delivery;
+    return UserRole.customer;
+  };
+
+  // Initialize tracking - userId and role are extracted from auth context inside the hook
+  const { latitude, longitude, participantLocations, isConnected, userRole } = useTracking();
+
   const mapRef = useRef<MapView | null>(null);
   const [isMapReady, setIsMapReady] = useState(false);
   const initialZoomDone = useRef(false);
   const seenParticipantIds = useRef<Set<string>>(new Set());
 
-  const params = useLocalSearchParams<{ deliveryId?: string }>();
-  const deliveryId = typeof params.deliveryId === 'string' ? params.deliveryId : null;
-
-  const {
-    latitude,
-    longitude,
-    participantLocations,
-    isConnected,
-    error,
-    userRole,
-  } = useDelivering(deliveryId);
-
   useEffect(() => {
-    navigation.setOptions({});
-  }, [navigation]);
+    navigation.setOptions({})
+  }, []);
 
   const fitToParticipants = useCallback(() => {
     if (!mapRef.current || !isMapReady) return;
 
-    const coordinates: { latitude: number; longitude: number }[] = [];
+    const coordinates = [];
     if (latitude != null && longitude != null) {
       coordinates.push({ latitude, longitude });
     }
@@ -84,43 +70,82 @@ export default function Mapping() {
   useEffect(() => {
     if (initialZoomDone.current) return;
     if (!isMapReady || latitude == null || longitude == null || !mapRef.current) return;
+    if (participantLocations.length > 0) return;
 
-    mapRef.current.animateCamera(
-      {
-        center: { latitude, longitude },
-        zoom: DEFAULT_ZOOM,
+    mapRef.current.animateCamera({
+      center: {
+        latitude,
+        longitude,
       },
-      {}
-    );
-
+      zoom: INITIAL_ZOOM,
+    }, {});
     initialZoomDone.current = true;
-  }, [isMapReady, latitude, longitude]);
+  }, [isMapReady, latitude, longitude, participantLocations.length]);
 
   useEffect(() => {
     if (!participantLocations.length || !isMapReady) return;
 
-    const currentIds = new Set(participantLocations.map((participant) => participant.sourceId));
+    const currentIds = new Set(participantLocations.map((participant) => participant.socketId));
     const hasNewParticipant = Array.from(currentIds).some((id) => !seenParticipantIds.current.has(id));
     if (!hasNewParticipant) return;
 
+    // Auto-fit once when a new participant appears; avoid camera jumps on every update.
     fitToParticipants();
     initialZoomDone.current = true;
     seenParticipantIds.current = currentIds;
   }, [fitToParticipants, isMapReady, participantLocations]);
 
+  const locationOfInterest = [
+    {
+      title: 'First',
+      description: 'This is the first marker',
+      location: {
+        latitude: 20.870677756815945,
+        longitude: 105.52447704866529,
+        latitudeDelta: 1.6314035816929824,
+        longitudeDelta: 0.8066679909825183,
+      },
+    },
+    {
+      title: 'Second',
+      description: 'This is the second marker',
+      location: {
+        latitude: 20.88923721898352,
+        longitude: 105.56799324159318,
+        latitudeDelta: 1.6314035816929824,
+        longitudeDelta: 0.8066679909825183,
+      },
+    },
+  ];
+
+  const showLocationOfInterest = () => locationOfInterest.map((item, index) => (
+    <Marker
+      key={index}
+      title={item.title}
+      description={item.description}
+      coordinate={item.location}
+    />
+  ));
+
+  // Render participant markers (delivery staff + customers)
   const renderParticipantMarkers = () => {
     return participantLocations.map((participant) => {
       const lat = parseFloat(participant.latitude);
       const lng = parseFloat(participant.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      const speed = participant.speedMetersPerSecond ? parseFloat(participant.speedMetersPerSecond) : null;
 
-      const participantRole = resolveParticipantRole(participant.role, userRole);
+      const participantRole = resolveParticipantRole(participant.role);
 
       return (
         <Marker
-          key={participant.sourceId}
-          coordinate={{ latitude: lat, longitude: lng }}
-          pinColor={participantRole === UserRole.delivery ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR}
+          key={participant.socketId}
+          coordinate={{
+            latitude: lat,
+            longitude: lng,
+          }}
+          pinColor={
+            participantRole === UserRole.delivery ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR
+          }
           title={participantRole === UserRole.delivery ? 'Delivery Staff' : 'Customer'}
         >
           <Callout>
@@ -128,10 +153,19 @@ export default function Mapping() {
               <Text className="font-semibold">
                 {participantRole === UserRole.delivery ? '🚗 Delivery Staff' : '👤 Customer'}
               </Text>
-              <Text className="text-xs text-gray-600">Lat: {lat.toFixed(6)}</Text>
-              <Text className="text-xs text-gray-600">Long: {lng.toFixed(6)}</Text>
+              <Text className="text-xs text-gray-600">
+                Lat: {lat.toFixed(6)}
+              </Text>
+              <Text className="text-xs text-gray-600">
+                Long: {lng.toFixed(6)}
+              </Text>
+              {speed !== null && (
+                <Text className="text-xs text-gray-600">
+                  Speed: {speed.toFixed(2)} m/s
+                </Text>
+              )}
               <Text className="text-xs text-gray-500 mt-1">
-                {participant.capturedAt ? new Date(participant.capturedAt).toLocaleTimeString() : ''}
+                {new Date(participant.capturedAt).toLocaleTimeString()}
               </Text>
             </View>
           </Callout>
@@ -139,26 +173,6 @@ export default function Mapping() {
       );
     });
   };
-
-  if (!deliveryId) {
-    return (
-      <Blank
-        title="Thiếu mã giao hàng"
-        description="Vui lòng mở màn hình này với deliveryId để theo dõi realtime."
-        icon={MapPin}
-      />
-    );
-  }
-
-  if (error) {
-    return (
-      <Blank
-        title="Không thể theo dõi"
-        description={error}
-        icon={MapPin}
-      />
-    );
-  }
 
   return (
     <>
@@ -169,8 +183,7 @@ export default function Mapping() {
             onPress={() => router.back()}
             size="icon"
             variant="default"
-            className="!bg-white rounded-full p-4 shadow-black/24"
-          >
+            className="!bg-white rounded-full p-4 shadow-black/24">
             <Icon as={ArrowLeft} className="size-6 text-black" />
           </Button>
           <View className="flex-1 items-center justify-center">
@@ -184,29 +197,38 @@ export default function Mapping() {
             variant="default"
             className="!bg-white rounded-full p-4 shadow-black/24"
           >
-            <Icon as={MapPin} className="size-6 text-black" />
+            <Icon
+              as={MapPin}
+              className="size-6 text-black"
+            />
           </Button>
         </View>
       </View>
       <View className="flex-1">
-        {latitude != null && longitude != null ? (
+        {(latitude && longitude) ? (
           <MapView
             ref={mapRef}
             style={{ width: '100%', height: '100%' }}
             provider={PROVIDER_GOOGLE}
-            mapType="standard"
+            mapType={"standard"}
             onMapReady={() => setIsMapReady(true)}
             initialRegion={{
-              latitude,
-              longitude,
+              latitude: latitude!,
+              longitude: longitude!,
               latitudeDelta: 1.6314035816929824,
               longitudeDelta: 0.8066679909825183,
             }}
             showsUserLocation
             showsMyLocationButton
           >
+            {/* {showLocationOfInterest()} */}
+
+            {/* Current user marker */}
             <Marker
-              coordinate={{ latitude, longitude }}
+              coordinate={{
+                latitude,
+                longitude,
+              }}
               pinColor={isDeliveryRole(userRole) ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR}
               title={isDeliveryRole(userRole) ? 'You (Delivery)' : 'You (Customer)'}
             >
@@ -215,15 +237,23 @@ export default function Mapping() {
                   <Text className="font-semibold">
                     {isDeliveryRole(userRole) ? '🚗 You (Delivery Staff)' : '👤 You (Customer)'}
                   </Text>
-                  <Text className="text-xs text-gray-600">Lat: {latitude.toFixed(6)}</Text>
-                  <Text className="text-xs text-gray-600">Long: {longitude.toFixed(6)}</Text>
+                  <Text className="text-xs text-gray-600">
+                    Lat: {latitude.toFixed(6)}
+                  </Text>
+                  <Text className="text-xs text-gray-600">
+                    Long: {longitude.toFixed(6)}
+                  </Text>
                 </View>
               </Callout>
             </Marker>
+
+            {/* Render other participants */}
             {renderParticipantMarkers()}
           </MapView>
         ) : (
-          <Indicator text="Đang lấy vị trí..." />
+          <View className="flex-1 items-center justify-center">
+            <Text>Getting location...</Text>
+          </View>
         )}
       </View>
     </>

@@ -186,7 +186,11 @@ export const getDeliveryStaff = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Delivery staff retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages,
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get delivery staff';
@@ -676,7 +680,11 @@ export const getDeliveryLocations = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Delivery locations retrieved successfully',
-      data: response
+      data: response.data,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages,
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get delivery locations';

@@ -24,24 +24,21 @@ import {
   Clock,
   Flame,
   ShoppingCart,
-  Info,
-  RotateCcw, RotateCw
+  RotateCw,
+  Info
 } from "lucide-react"
 import { MenuItemDataColumn } from "@/lib/interfaces"
 import { MenuItemCard } from "@/components/element/menu"
 import { useGetAllMenuItemsQuery } from "@/state/api";
 import { toast } from "sonner"
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 import { Badge } from "@/components/element/badge";
 import { formatCurrency } from "@/lib/utils/formatters";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export default function MenuPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [sortBy, setSortBy] = useState("popular")
-  const [selectedItem, setSelectedItem] = useState<MenuItemDataColumn | null>(null)
 
   const {
     data: menuItems = [],
@@ -310,8 +307,6 @@ export default function MenuPage() {
                 <MenuItemCard
                   key={item.id}
                   item={item}
-                  onSelectItem={setSelectedItem}
-                  selectedItem={selectedItem}
                 />
               )
             })}

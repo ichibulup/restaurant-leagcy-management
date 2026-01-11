@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HeaderDrawer } from '@/components/layout/header';
@@ -11,6 +11,7 @@ import {
   useUpdateDeliveryMutation,
 } from '@/state/api';
 import { useUser } from '@/hooks/use-user';
+import { useTracking } from '@/hooks/use-tracking';
 import { Address, Delivery, DeliveryStatus, Order } from 'lib/interfaces';
 import { getArrayData } from '@/lib/utils/formatters';
 import { Blank, Indicator } from '@/components/layout/indicator';
@@ -45,6 +46,7 @@ export default function DeliverOrder() {
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id;
+  const { setTrackingTarget } = useTracking();
   const [activeTab, setActiveTab] = useState<DeliveryTab>('waiting');
   const alertDialog = useAlertDialog();
 
@@ -53,7 +55,7 @@ export default function DeliverOrder() {
   });
   const staffList = useMemo(() => {
     const payload = staffData as { data?: any[] } | null;
-    return Array.isArray(payload?.data) ? payload?.data : [];
+    return Array.isArray(payload) ? payload : [];
   }, [staffData]);
   const staffId = staffList[0]?.id ?? null;
 
@@ -131,6 +133,7 @@ export default function DeliverOrder() {
         status: DeliveryStatus.accepted,
         deliveryStaffId: staffId,
       }).unwrap();
+      setTrackingTarget({ deliveryId });
       alertDialog.showAlert({
         title: 'Thành công',
         description: 'Bạn đã nhận đơn hàng.',

@@ -29,6 +29,7 @@ export function AvatarEdit({
   className?: string;
 }) {
   const router = useRouter();
+  const { user } = useUser();
   const alertDialog = useAlertDialog();
 
   return (
@@ -40,12 +41,14 @@ export function AvatarEdit({
           badge ? 'flex-row items-end justify-between' : 'flex items-center justify-center'
         )}>
         <View className="">
-          <Avatar
-            alt="Ichibulup de Gortheia's Avatar"
-            className={cn('h-24 w-24 rounded-full border-2', outline)}>
-            <AvatarImage source={{ uri: 'https://avatars.githubusercontent.com/u/95116413?v=4' }} />
-            <AvatarFallback>
-              <Text>RS</Text>
+          <Avatar alt="Avatar" className={cn('h-24 w-24 rounded-full border-2', outline)}>
+            {/*<AvatarImage source={{ uri: 'https://avatars.githubusercontent.com/u/95116413?v=4' }} />*/}
+            <AvatarImage source={{ uri: user?.avatarUrl! ?? user?.imageUrl! }} />
+            <AvatarFallback className="bg-professional-sub">
+              <Text className="text-background text-3xl">
+                {(user?.firstName?.charAt(0) ?? 'U').toUpperCase()}
+                {(user?.lastName?.charAt(0) ?? 'A').toUpperCase()}
+              </Text>
             </AvatarFallback>
           </Avatar>
           <TouchableOpacity

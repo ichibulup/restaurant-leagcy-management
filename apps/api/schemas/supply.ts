@@ -54,6 +54,27 @@ export const CreateSupplierSchema = z.object({
   status: SupplierStatus.default('active'),
 });
 
+// Supplier registration schema (self-register with new organization)
+export const SupplierRegistrationSchema = z.object({
+  restaurantId: z.string().uuid(),
+  organization: z.object({
+    name: z.string().min(1, 'Organization name is required').max(100, 'Organization name too long'),
+    code: z.string()
+      .min(1, 'Organization code is required')
+      .max(50, 'Organization code too long')
+      .regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens'),
+    description: z.string().max(500, 'Description too long').optional(),
+    logoUrl: z.string().url('Invalid logo URL').optional(),
+  }),
+  supplier: CreateSupplierSchema.omit({
+    organizationId: true,
+    restaurantId: true,
+    status: true,
+  }),
+});
+
+export type SupplierRegistration = z.infer<typeof SupplierRegistrationSchema>;
+
 // Update Supplier schema
 export const UpdateSupplierSchema = z.object({
   name: z.string().min(1, 'Supplier name is required').max(200, 'Supplier name too long').optional(),

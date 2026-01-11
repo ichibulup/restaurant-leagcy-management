@@ -1,4 +1,5 @@
 import React from "react";
+import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
   DropdownMenuContent, DropdownMenuItem,
@@ -20,6 +21,8 @@ export function CartItem() {
 }
 
 export function CartButton() {
+  const router = useRouter()
+
   return (
     <>
       <DropdownMenu>
@@ -66,7 +69,7 @@ export function CartButton() {
             {/* Add more notification items */}
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="h-9">
+          <DropdownMenuItem className="h-9" onClick={() => router.push("/cart")}>
             Xem tất cả
             <DropdownMenuShortcut>⇧⌘A</DropdownMenuShortcut>
           </DropdownMenuItem>

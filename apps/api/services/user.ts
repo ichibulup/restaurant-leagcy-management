@@ -482,10 +482,83 @@ export async function createUser(
       UserRole.customer,
     ]);
     const role = (data.role as UserRole | undefined) ?? UserRole.customer;
+    const requestedRestaurantId =
+      typeof data.restaurantId === 'string' && data.restaurantId.trim().length > 0
+        ? data.restaurantId
+        : null;
 
     if (!allowedRoles.has(role)) {
       throw new Error('Role not allowed for admin creation');
     }
+
+    const resolveCreatorScope = async (tx: Prisma.TransactionClient) => {
+      if (!options?.creatorId) {
+        throw new Error('Creator is required');
+      }
+
+      const creatorMembership =
+        (await tx.organizationMembership.findFirst({
+          where: {
+            userId: options.creatorId,
+            role: OrganizationRole.admin,
+          },
+          orderBy: { createdAt: 'asc' },
+        })) ??
+        (await tx.organizationMembership.findFirst({
+          where: { userId: options.creatorId },
+          orderBy: { createdAt: 'asc' },
+        }));
+
+      const ownedOrganization = await tx.organization.findFirst({
+        where: { ownerId: options.creatorId },
+        select: { id: true },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      const organizationId = creatorMembership?.organizationId ?? ownedOrganization?.id ?? null;
+
+      if (!organizationId) {
+        throw new Error('Organization not found for creator');
+      }
+
+      let restaurantId: string | null = null;
+
+      if (requestedRestaurantId) {
+        const selectedRestaurant = await tx.restaurant.findFirst({
+          where: { id: requestedRestaurantId, organizationId },
+          select: { id: true },
+        });
+
+        if (!selectedRestaurant) {
+          throw new Error('Restaurant not found for organization');
+        }
+
+        restaurantId = selectedRestaurant.id;
+      } else {
+        const managedRestaurant = await tx.restaurant.findFirst({
+          where: { managerId: options.creatorId },
+          select: { id: true },
+          orderBy: { createdAt: 'asc' },
+        });
+
+        const staffRestaurant = await tx.restaurantUserRole.findFirst({
+          where: { userId: options.creatorId },
+          select: { restaurantId: true },
+          orderBy: { createdAt: 'asc' },
+        });
+
+        const fallbackRestaurant = await tx.restaurant.findFirst({
+          where: { organizationId },
+          select: { id: true },
+          orderBy: { createdAt: 'asc' },
+        });
+
+        restaurantId =
+          managedRestaurant?.id ?? staffRestaurant?.restaurantId ?? fallbackRestaurant?.id ?? null;
+      }
+
+      return { organizationId, restaurantId };
+    };
 
     // Check if user already exists
     const existingUser = await User.findFirst({
@@ -498,7 +571,118 @@ export async function createUser(
     });
 
     if (existingUser) {
-      throw new Error('User already exists with this email');
+      if (existingUser.role !== UserRole.customer) {
+        throw new Error('User already exists with this email');
+      }
+
+      const admin = createAdministrator();
+
+      const updatedUser = await Database.$transaction(async (tx) => {
+        const { organizationId, restaurantId } = await resolveCreatorScope(tx);
+
+        const membershipRole =
+          role === UserRole.customer ? OrganizationRole.guest : OrganizationRole.member;
+
+        const existingMembership = await tx.organizationMembership.findUnique({
+          where: {
+            organizationId_userId: {
+              organizationId,
+              userId: existingUser.id,
+            },
+          },
+          select: { role: true },
+        });
+
+        const rolePriority: Record<OrganizationRole, number> = {
+          [OrganizationRole.admin]: 3,
+          [OrganizationRole.member]: 2,
+          [OrganizationRole.guest]: 1,
+        };
+
+        const nextRole =
+          existingMembership && rolePriority[existingMembership.role] > rolePriority[membershipRole]
+            ? existingMembership.role
+            : membershipRole;
+
+        await tx.organizationMembership.upsert({
+          where: {
+            organizationId_userId: {
+              organizationId,
+              userId: existingUser.id,
+            },
+          },
+          create: {
+            organizationId,
+            userId: existingUser.id,
+            role: nextRole,
+            joinedAt: new Date(),
+          },
+          update: {
+            role: nextRole,
+          },
+        });
+
+        if (role !== UserRole.customer) {
+          if (!restaurantId) {
+            throw new Error('Restaurant not found for creator');
+          }
+
+          const staffRole =
+            role === UserRole.manager ? RestaurantStaffRole.manager : RestaurantStaffRole.staff;
+
+          await tx.restaurantUserRole.upsert({
+            where: {
+              restaurantId_userId: {
+                restaurantId,
+                userId: existingUser.id,
+              },
+            },
+            create: {
+              restaurantId,
+              userId: existingUser.id,
+              role: staffRole,
+              status: 'active',
+              joinedAt: new Date(),
+            },
+            update: {
+              role: staffRole,
+              status: 'active',
+              leftAt: null,
+            },
+          });
+
+          if (existingUser.role !== role) {
+            return tx.user.update({
+              where: { id: existingUser.id },
+              data: { role },
+            });
+          }
+        }
+
+        return existingUser;
+      });
+
+      try {
+        const { organization, restaurant } = await getUserOrgRestaurant(updatedUser.id);
+        const userMetadata = buildUserMetadataFromDBFull(updatedUser as any);
+        const appMetadata = buildAppMetadataFromDB({
+          user: updatedUser,
+          organization,
+          restaurant,
+        });
+
+        await admin.auth.admin.updateUserById(
+          updatedUser.supabaseUserId ?? updatedUser.id,
+          {
+            user_metadata: userMetadata,
+            app_metadata: appMetadata,
+          }
+        );
+      } catch (syncError) {
+        console.error('Failed to sync user metadata to Supabase:', syncError);
+      }
+
+      return updatedUser;
     }
 
     // Check username uniqueness if provided
@@ -574,34 +758,7 @@ export async function createUser(
           },
         });
 
-        if (!options?.creatorId) {
-          throw new Error('Creator is required');
-        }
-
-        const creatorMembership =
-          (await tx.organizationMembership.findFirst({
-            where: {
-              userId: options.creatorId,
-              role: OrganizationRole.admin,
-            },
-            orderBy: { createdAt: 'asc' },
-          })) ??
-          (await tx.organizationMembership.findFirst({
-            where: { userId: options.creatorId },
-            orderBy: { createdAt: 'asc' },
-          }));
-
-        const ownedOrganization = await tx.organization.findFirst({
-          where: { ownerId: options.creatorId },
-          select: { id: true },
-          orderBy: { createdAt: 'asc' },
-        });
-
-        const organizationId = creatorMembership?.organizationId ?? ownedOrganization?.id;
-
-        if (!organizationId) {
-          throw new Error('Organization not found for creator');
-        }
+        const { organizationId, restaurantId } = await resolveCreatorScope(tx);
 
         const membershipRole =
           role === UserRole.customer ? OrganizationRole.guest : OrganizationRole.member;
@@ -614,6 +771,36 @@ export async function createUser(
             joinedAt: new Date(),
           },
         });
+
+        if (role !== UserRole.customer) {
+          if (!restaurantId) {
+            throw new Error('Restaurant not found for creator');
+          }
+
+          const staffRole =
+            role === UserRole.manager ? RestaurantStaffRole.manager : RestaurantStaffRole.staff;
+
+          await tx.restaurantUserRole.upsert({
+            where: {
+              restaurantId_userId: {
+                restaurantId,
+                userId: user.id,
+              },
+            },
+            create: {
+              restaurantId,
+              userId: user.id,
+              role: staffRole,
+              status: 'active',
+              joinedAt: new Date(),
+            },
+            update: {
+              role: staffRole,
+              status: 'active',
+              leftAt: null,
+            },
+          });
+        }
 
         return { user };
       });

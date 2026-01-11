@@ -288,6 +288,8 @@ export const CreateUserSchema = z.object({
   phoneCode: z.string().optional(),
   phoneNumber: z.string().optional(),
   avatarUrl: z.string().url().optional(),
+  restaurantId: z
+    .preprocess((value) => (value === "" ? undefined : value), z.string().uuid().optional()),
 
   status: UserStatus.optional(),
   role: AdminCreatableUserRole.optional(),

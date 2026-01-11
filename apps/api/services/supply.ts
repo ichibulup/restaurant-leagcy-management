@@ -26,8 +26,9 @@ import {
   ConfirmPurchaseOrder,
   ReceivePurchaseOrder,
   CancelPurchaseOrder,
+  SupplierRegistration,
 } from '@/schemas/supply';
-import { OrganizationRole } from '@/lib/interfaces';
+import { OrganizationRole, SupplierStatus, UserRole } from '@/lib/interfaces';
 import {
   PurchaseOrder,
   PurchaseOrderItem,
@@ -35,13 +36,10 @@ import {
   SupplierItem,
 } from '@/models/supply';
 import { InventoryItem, WarehouseReceipt } from '@/models/inventory';
-import {
-  Organization,
-  OrganizationMembership,
-  Restaurant,
-  User,
-} from '@/models/organization';
+import { Restaurant, User } from '@/models/organization';
 import { Database } from '@/models/database';
+import { createOrganization as createOrganizationService } from '@/services/organization';
+import { updateUser as updateUserService } from '@/services/user';
 
 const computeItemPricing = (quantity: number, unitPrice?: number | null, totalPrice?: number | null) => {
   const safeQuantity = Number(quantity ?? 0);
@@ -61,84 +59,164 @@ const computeItemPricing = (quantity: number, unitPrice?: number | null, totalPr
  */
 export const createSupplier = async (data: CreateSupplier, userId?: string | null) => {
   try {
-    // Check if organization exists
-    const organization = await Organization.findUnique({
-      where: { id: data.organizationId }
-    });
-
-    if (!organization) {
-      throw new Error('Organization not found');
-    }
-
-    // Check if restaurant exists
-    const restaurant = await Restaurant.findUnique({
-      where: { id: data.restaurantId }
-    });
-
-    if (!restaurant) {
-      throw new Error('Restaurant not found');
-    }
-
-    const supplier = await Supplier.create({
-      data: {
-        organizationId: data.organizationId,
-        restaurantId: data.restaurantId,
-        name: data.name,
-        contactPerson: data.contactPerson,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        taxCode: data.taxCode,
-        paymentTerms: data.paymentTerms,
-        rating: data.rating,
-        status: data.status,
-        createdById: userId || null,
-      },
-      include: {
-        organization: true,
-        restaurant: true,
-        supplierItems: {
-          include: {
-            inventoryItem: true,
-          },
-        },
-        purchaseOrders: {
-          orderBy: {
-            orderDate: 'desc',
-          },
-          take: 5,
-        },
-        warehouseReceipts: {
-          orderBy: {
-            receiptDate: 'desc',
-          },
-          take: 5,
-        },
-      },
-    });
-
-    if (userId) {
-      await OrganizationMembership.upsert({
-        where: {
-          organizationId_userId: {
-            organizationId: data.organizationId,
-            userId,
-          },
-        },
-        create: {
-          organizationId: data.organizationId,
-          userId,
-          role: OrganizationRole.member,
-          joinedAt: new Date(),
-        },
-        update: {},
+    const supplier = await Database.$transaction(async (tx) => {
+      const organization = await tx.organization.findUnique({
+        where: { id: data.organizationId },
+        select: { id: true, ownerId: true },
       });
-    }
+
+      if (!organization) {
+        throw new Error('Organization not found');
+      }
+
+      const restaurant = await tx.restaurant.findUnique({
+        where: { id: data.restaurantId },
+        select: { id: true, organizationId: true },
+      });
+
+      if (!restaurant) {
+        throw new Error('Restaurant not found');
+      }
+
+      const chainAdmins = await tx.organizationMembership.findMany({
+        where: {
+          organizationId: restaurant.organizationId,
+          role: OrganizationRole.admin,
+        },
+        select: { userId: true },
+      });
+
+      const adminIds = new Set<string>([
+        organization.ownerId,
+        ...chainAdmins.map((member) => member.userId),
+      ]);
+
+      const now = new Date();
+      await Promise.all(
+        Array.from(adminIds).map((adminId) =>
+          tx.organizationMembership.upsert({
+            where: {
+              organizationId_userId: {
+                organizationId: data.organizationId,
+                userId: adminId,
+              },
+            },
+            create: {
+              organizationId: data.organizationId,
+              userId: adminId,
+              role: OrganizationRole.admin,
+              joinedAt: now,
+            },
+            update: {
+              role: OrganizationRole.admin,
+            },
+          })
+        )
+      );
+
+      return tx.supplier.create({
+        data: {
+          organizationId: data.organizationId,
+          restaurantId: data.restaurantId,
+          name: data.name,
+          contactPerson: data.contactPerson,
+          email: data.email,
+          phone: data.phone,
+          address: data.address,
+          taxCode: data.taxCode,
+          paymentTerms: data.paymentTerms,
+          rating: data.rating,
+          status: data.status,
+          createdById: userId || null,
+        },
+        include: {
+          organization: true,
+          restaurant: true,
+          supplierItems: {
+            include: {
+              inventoryItem: true,
+            },
+          },
+          purchaseOrders: {
+            orderBy: {
+              orderDate: 'desc',
+            },
+            take: 5,
+          },
+          warehouseReceipts: {
+            orderBy: {
+              receiptDate: 'desc',
+            },
+            take: 5,
+          },
+        },
+      });
+    });
 
     return supplier;
   } catch (error) {
     console.error('Error creating supplier:', error);
     throw new Error('Failed to create supplier');
+  }
+};
+
+/**
+ * Supplier self-registration with new organization
+ */
+export const registerSupplier = async (data: SupplierRegistration, userId?: string | null) => {
+  try {
+    if (!userId) {
+      throw new Error('User is required to register supplier');
+    }
+
+    const user = await User.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true },
+    });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    const organization = await createOrganizationService(
+      {
+        name: data.organization.name,
+        code: data.organization.code,
+        description: data.organization.description,
+        logoUrl: data.organization.logoUrl,
+        ownerId: userId,
+      },
+      userId
+    );
+
+    const supplier = await createSupplier(
+      {
+        organizationId: organization.id,
+        restaurantId: data.restaurantId,
+        name: data.supplier.name,
+        contactPerson: data.supplier.contactPerson,
+        email: data.supplier.email,
+        phone: data.supplier.phone,
+        address: data.supplier.address,
+        taxCode: data.supplier.taxCode,
+        paymentTerms: data.supplier.paymentTerms,
+        rating: data.supplier.rating,
+        status: SupplierStatus.inactive,
+      },
+      userId
+    );
+
+    if (user.role === UserRole.customer) {
+      await updateUserService(userId, { role: UserRole.supplier });
+    }
+
+    return {
+      organization,
+      supplier,
+    };
+  } catch (error) {
+    console.error('Error registering supplier:', error);
+    throw new Error('Failed to register supplier');
   }
 };
 

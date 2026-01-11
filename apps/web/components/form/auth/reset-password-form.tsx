@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { resetPasswordSchema, type ResetPasswordInput } from "@/schemas/authSchemas";
+import { resetPasswordSchema, type ResetPasswordInput } from "@/schemas/auth";
 import { useAuth } from "@/hooks/use-auth";
 
 export function ResetPasswordForm() {
@@ -24,7 +24,7 @@ export function ResetPasswordForm() {
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { updatePassword } = useAuth();
+  // const { updatePassword } = useAuth();
 
   const {
     register,

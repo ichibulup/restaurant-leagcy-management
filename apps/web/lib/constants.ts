@@ -85,7 +85,8 @@ import {
 } from "lucide-react";
 
 export const appGlobal = {
-  name: "Waddles",
+  name: "Gorthenburg",
+  // name: "Waddles",
   description: "Design by Japtor Gorthenburg",
   title: "Comprehensive Restaurant Management System",
   address: "208 Main St, Hai Bà Trưng, Hà Nội, Việt Nam",
@@ -1658,6 +1659,7 @@ export const PUBLIC_ROUTES = [
   '/about',
   '/contact',
   '/landing',
+  '/booking',
   '/pages',
   '/privacy',
   '/term',
@@ -1709,6 +1711,7 @@ export const STAFF_ROUTES = [
 // Customer role routes
 export const CUSTOMER_ROUTES = [
   '/customer',
+  '/cart'
 ];
 
 // Deliver role routes

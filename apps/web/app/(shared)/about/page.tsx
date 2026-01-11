@@ -4,7 +4,6 @@ import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { appGlobal } from "@/lib/constants"
-import { SignedOut } from "@clerk/nextjs"
 import { ArrowLeft, Heart, Target, Users } from "lucide-react"
 
 export default function AboutPage() {
@@ -132,11 +131,9 @@ export default function AboutPage() {
               &ldquo;Trao quyền cho mọi nhà hàng với công nghệ tiên tiến, 
               giúp họ tập trung vào việc tạo ra những trải nghiệm ẩm thực đáng nhớ&rdquo;
             </p>
-            <SignedOut>
-              <Button asChild size="lg" className="text-lg px-8 py-3">
-                <Link href="/sign-up">Tham gia cùng chúng tôi</Link>
-              </Button>
-            </SignedOut>
+            <Button asChild size="lg" className="text-lg px-8 py-3">
+              <Link href="/sign-up">Tham gia cùng chúng tôi</Link>
+            </Button>
           </div>
         </div>
       </section>

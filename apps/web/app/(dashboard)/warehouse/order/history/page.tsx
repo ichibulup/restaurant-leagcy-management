@@ -12,7 +12,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Download, Search, Calendar, TrendingUp, TrendingDown, DollarSign, Package, Star, Printer, RefreshCw } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
-// import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
 

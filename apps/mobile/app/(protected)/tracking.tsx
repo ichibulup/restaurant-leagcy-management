@@ -2,37 +2,37 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import MapView, { Callout, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
+import { Blank, Indicator } from '@/components/layout/indicator';
 import { UserRole } from 'lib/interfaces';
+import { isDeliveryRole, resolveParticipantRole } from '@/lib/utils/formatters';
 
 export default function Tracking() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ deliveryId?: string; orderId?: string }>();
+  const deliveryId = typeof params.deliveryId === 'string' ? params.deliveryId : null;
+  const orderId = typeof params.orderId === 'string' ? params.orderId : null;
   const navigation = useNavigation();
   const INITIAL_ZOOM = 14;
   const DELIVERY_PIN_COLOR = '#FFD400';
   const CUSTOMER_PIN_COLOR = '#22C55E';
-  const normalizeRole = (role?: UserRole | string | null) =>
-    String(role ?? '').trim().toLowerCase();
-  const isDeliveryRole = (role?: UserRole | string | null) =>
-    normalizeRole(role) === UserRole.delivery;
-  const isCustomerRole = (role?: UserRole | string | null) =>
-    normalizeRole(role) === UserRole.customer;
-  const resolveParticipantRole = (role?: UserRole | string | null) => {
-    if (isDeliveryRole(role)) return UserRole.delivery;
-    if (isCustomerRole(role)) return UserRole.customer;
-    if (isDeliveryRole(userRole)) return UserRole.customer;
-    if (isCustomerRole(userRole)) return UserRole.delivery;
-    return UserRole.customer;
-  };
-  
-  // Initialize tracking - userId and role are extracted from auth context inside the hook
-  const { latitude, longitude, participantLocations, isConnected, userRole } = useTracking();
+
+  const {
+    latitude,
+    longitude,
+    participantLocations,
+    isConnected,
+    userRole,
+    error,
+    setTrackingTarget,
+    clearTrackingTarget,
+  } = useTracking();
 
   const mapRef = useRef<MapView | null>(null);
   const [isMapReady, setIsMapReady] = useState(false);
@@ -42,6 +42,18 @@ export default function Tracking() {
   useEffect(() => {
     navigation.setOptions({})
   }, []);
+
+  useEffect(() => {
+    if (!deliveryId) {
+      clearTrackingTarget();
+      return;
+    }
+
+    setTrackingTarget({ deliveryId, orderId });
+    return () => {
+      clearTrackingTarget();
+    };
+  }, [clearTrackingTarget, deliveryId, orderId, setTrackingTarget]);
 
   const fitToParticipants = useCallback(() => {
     if (!mapRef.current || !isMapReady) return;
@@ -85,7 +97,7 @@ export default function Tracking() {
   useEffect(() => {
     if (!participantLocations.length || !isMapReady) return;
 
-    const currentIds = new Set(participantLocations.map((participant) => participant.socketId));
+    const currentIds = new Set(participantLocations.map((participant) => participant.sourceId));
     const hasNewParticipant = Array.from(currentIds).some((id) => !seenParticipantIds.current.has(id));
     if (!hasNewParticipant) return;
 
@@ -133,12 +145,16 @@ export default function Tracking() {
       const lat = parseFloat(participant.latitude);
       const lng = parseFloat(participant.longitude);
       const speed = participant.speedMetersPerSecond ? parseFloat(participant.speedMetersPerSecond) : null;
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        return null;
+      }
       
-      const participantRole = resolveParticipantRole(participant.role);
+      const participantRole = resolveParticipantRole(participant.role, userRole);
 
       return (
         <Marker
-          key={participant.socketId}
+          key={participant.sourceId}
           coordinate={{
             latitude: lat,
             longitude: lng,
@@ -165,7 +181,7 @@ export default function Tracking() {
                 </Text>
               )}
               <Text className="text-xs text-gray-500 mt-1">
-                {new Date(participant.capturedAt).toLocaleTimeString()}
+                {participant.capturedAt ? new Date(participant.capturedAt).toLocaleTimeString() : ''}
               </Text>
             </View>
           </Callout>
@@ -173,6 +189,26 @@ export default function Tracking() {
       );
     });
   };
+
+  if (!deliveryId) {
+    return (
+      <Blank
+        title="Thiếu mã giao hàng"
+        description="Vui lòng mở màn hình này với deliveryId để theo dõi realtime."
+        icon={MapPin}
+      />
+    );
+  }
+
+  if (error) {
+    return (
+      <Blank
+        title="Không thể theo dõi"
+        description={error}
+        icon={MapPin}
+      />
+    );
+  }
 
   return (
     <>
@@ -205,7 +241,7 @@ export default function Tracking() {
         </View>
       </View>
       <View className="flex-1">
-        {(latitude && longitude) ? (
+        {latitude != null && longitude != null ? (
           <MapView
             ref={mapRef}
             style={{ width: '100%', height: '100%' }}
@@ -213,8 +249,8 @@ export default function Tracking() {
             mapType={"standard"}
             onMapReady={() => setIsMapReady(true)}
             initialRegion={{
-              latitude: latitude!,
-              longitude: longitude!,
+              latitude: latitude,
+              longitude: longitude,
               latitudeDelta: 1.6314035816929824,
               longitudeDelta: 0.8066679909825183,
             }}
@@ -251,9 +287,7 @@ export default function Tracking() {
             {renderParticipantMarkers()}
           </MapView>
         ) : (
-          <View className="flex-1 items-center justify-center">
-            <Text>Getting location...</Text>
-          </View>
+          <Indicator text="Đang lấy vị trí..." />
         )}
       </View>
     </>
