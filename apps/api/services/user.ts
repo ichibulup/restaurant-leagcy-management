@@ -544,7 +544,7 @@ export async function createUser(
         const staffRestaurant = await tx.restaurantUserRole.findFirst({
           where: { userId: options.creatorId },
           select: { restaurantId: true },
-          orderBy: { createdAt: 'asc' },
+          orderBy: { joinedAt: 'asc' },
         });
 
         const fallbackRestaurant = await tx.restaurant.findFirst({
