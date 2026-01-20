@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
-import { readAuthCookies } from "@/middlewares/token";
-import { UserRole, RestaurantStaffRole } from "lib/interfaces";
-import { createAdministrator } from "@/lib/supabase/admin";
-import { prisma } from "@/lib/prisma";
+import { createServerClient } from "@supabase/ssr";
 import { syncFromSupabase } from "@/services/user";
+import { UserRole, RestaurantStaffRole } from "@/lib/interfaces";
+import { createClient } from "@/lib/supabase/client";
+import { prisma } from "@/lib/prisma";
 
 export type WithAuthOptions = {
   /** Yêu cầu global role (optional) */
@@ -16,14 +16,23 @@ export type WithAuthOptions = {
 
 type RequireAuthParam = Array<UserRole | string> | WithAuthOptions | undefined;
 
+function isLikelyJwt(token?: string) {
+  if (!token) return false;
+  const lower = token.toLowerCase();
+  if (lower === "undefined" || lower === "null") return false;
+  if (token.includes("[object")) return false;
+  const parts = token.split(".");
+  return parts.length === 3 && parts.every((part) => part.length > 0);
+}
+
 function pickAccessToken(req: Request): string | undefined {
   const header = req.headers.authorization || req.headers.Authorization;
   const h = typeof header === "string" ? header : undefined;
-  if (h?.startsWith("Bearer ")) return h.slice(7);
-
-  // fallback cookie
-  const { accessToken } = readAuthCookies(req as any);
-  return accessToken;
+  if (h?.startsWith("Bearer ")) {
+    const token = h.slice(7).trim();
+    if (isLikelyJwt(token)) return token;
+  }
+  return undefined;
 }
 
 function normalizeOptions(param?: RequireAuthParam): WithAuthOptions {
@@ -38,17 +47,43 @@ function resolveUserRole(params: { dbUser?: { role?: UserRole | null } | null; a
   return typeof authRole === "string" ? (authRole as UserRole) : null;
 }
 
+function createSupabaseServerClient(req: Request, res: Response) {
+  return createServerClient(
+    process.env.EXPRESS_PUBLIC_SUPABASE_URL!,
+    process.env.EXPRESS_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => {
+          const cookies = (req as any).cookies as Record<string, string> | undefined;
+          if (!cookies) return [];
+          return Object.entries(cookies).map(([name, value]) => ({ name, value }));
+        },
+        setAll: (cookies) => {
+          cookies.forEach(({ name, value, options }) => {
+            res.cookie(name, value, options);
+          });
+        },
+      },
+    }
+  );
+}
+
 /** Middleware chính: xác thực Supabase access token, attach req.auth & req.dbUser, kiểm tra quyền nếu truyền options */
 export function withAuth(options?: WithAuthOptions) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const accessToken = pickAccessToken(req);
+      const supabase = createSupabaseServerClient(req, res);
+      const headerToken = pickAccessToken(req);
+      const { data: sessionData } = headerToken
+        ? { data: { session: null } }
+        : await supabase.auth.getSession();
+
+      const session = sessionData?.session ?? null;
+      const accessToken = headerToken ?? session?.access_token ?? undefined;
       if (!accessToken) return res.status(401).json({ ok: false, error: "Unauthorized" });
 
-      const { data, error } = await createAdministrator().auth.getUser(accessToken);
-      if (error || !data?.user) {
-        return res.status(401).json({ ok: false, error: "Unauthorized" });
-      }
+      const { data, error } = await supabase.auth.getUser(accessToken);
+      if (error || !data?.user) return res.status(401).json({ ok: false, error: "Unauthorized" });
 
       const dbUser = await syncFromSupabase(data.user);
 
@@ -103,6 +138,37 @@ export function withAuth(options?: WithAuthOptions) {
 export function requireAuth(param?: RequireAuthParam) {
   const options = normalizeOptions(param);
   return withAuth(options);
+}
+
+export async function requireSupabaseAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const supabase = createClient()
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : null;
+
+    if (!token) {
+      return res.status(401).json({ error: "Missing Bearer token" });
+    }
+
+    const { data, error } = await supabase.auth.getUser(token);
+
+    if (error || !data?.user) {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+
+    // gắn user vào req để dùng ở route
+    (req as any).user = data.user;
+
+    return next();
+  } catch (e) {
+    return res.status(500).json({ error: "Auth middleware error" });
+  }
 }
 
 // ---------- Next.js middleware (Edge) ----------

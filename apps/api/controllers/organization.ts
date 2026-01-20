@@ -1315,6 +1315,7 @@ export const createRestaurantUserRole = async (req: Request, res: Response) => {
   try {
     const validation = CreateRestaurantUserRoleSchema.safeParse(req.body);
 
+    console.log(1, req.body)
     if (!validation.success) {
       return res.status(400).json({
         success: false,

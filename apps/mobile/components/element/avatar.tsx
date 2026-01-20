@@ -167,11 +167,9 @@ export function AvatarUser({
   user,
   outline,
   className,
-  type,
 }: {
   user?: User
   outline?: 'border-muted' | 'border-background';
-  type?: 'edit' | 'upload';
   className?: string;
 }) {
   return (
@@ -213,11 +211,9 @@ export function AvatarOrder({
   user,
   outline,
   className,
-  type,
 }: {
   user?: User | null,
   outline?: 'border-muted' | 'border-background';
-  type?: 'edit' | 'upload';
   className?: string;
 }) {
   return (
@@ -249,6 +245,70 @@ export function AvatarOrder({
           {getUserName(user)}
         </Text>
       </View>
+    </View>
+  );
+}
+
+export function AvatarChat({
+  user,
+  displayName,
+  avatarUrl,
+  roleLabel,
+  outline,
+  showInfo = false,
+}: {
+  user?: User | null;
+  displayName?: string;
+  avatarUrl?: string;
+  roleLabel?: string;
+  outline?: 'border-muted' | 'border-background';
+  showInfo?: boolean;
+}) {
+  const resolvedName = displayName ?? getUserName(user);
+  const resolvedAvatar = avatarUrl || user?.avatarUrl || user?.imageUrl || '';
+  const initials = resolvedName
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'VA';
+  const resolvedRole =
+    roleLabel ??
+    (user?.role === 'customer'
+      ? 'Khách hàng'
+      : user?.role === 'delivery'
+        ? 'Giao hàng'
+        : user?.role
+          ? 'Nhân viên'
+          : undefined);
+  const containerClassName = showInfo
+    ? 'flex-row items-center justify-start gap-2 p-4'
+    : 'flex-row items-start justify-start';
+
+  return (
+    <View className={cn(containerClassName)}>
+      <Avatar
+        alt="Avatar"
+        className={cn('h-10 w-10 rounded-full', outline)}
+      >
+        {resolvedAvatar ? <AvatarImage source={{ uri: resolvedAvatar }} /> : null}
+        <AvatarFallback className="bg-professional-sub">
+          <Text className="text-background">{initials}</Text>
+        </AvatarFallback>
+      </Avatar>
+      {showInfo ? (
+        <View>
+          {resolvedRole ? (
+            <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+              {resolvedRole}
+            </Text>
+          ) : null}
+          <Text className="" numberOfLines={1}>
+            {resolvedName}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

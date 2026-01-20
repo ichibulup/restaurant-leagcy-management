@@ -62,6 +62,69 @@ function msForAccess(
   return 55 * 60 * 1000;
 }
 
+type SupabaseSessionCookie = {
+  access_token?: string;
+  refresh_token?: string;
+};
+
+function decodeSupabaseCookiePayload(rawValue: string): SupabaseSessionCookie | null {
+  if (!rawValue) return null;
+
+  const trimmed = rawValue.startsWith("base64-") ? rawValue.slice(7) : rawValue;
+  const normalized = trimmed.replace(/-/g, "+").replace(/_/g, "/");
+  const paddingNeeded = normalized.length % 4;
+  const padded = paddingNeeded ? normalized + "=".repeat(4 - paddingNeeded) : normalized;
+
+  try {
+    const json = Buffer.from(padded, "base64").toString("utf8");
+    const parsed = JSON.parse(json);
+    if (parsed && typeof parsed === "object") {
+      return {
+        access_token: parsed.access_token,
+        refresh_token: parsed.refresh_token,
+      };
+    }
+  } catch (error) {
+    return null;
+  }
+
+  return null;
+}
+
+function readSupabaseAuthCookie(req: Request): SupabaseSessionCookie | null {
+  const cookies = (req as any).cookies as Record<string, string> | undefined;
+  if (!cookies) return null;
+
+  const chunkRegex = /^(sb-[a-z0-9]+-auth-token)(?:\.(\d+))?$/i;
+  const chunksByCookie = new Map<string, Map<number, string>>();
+
+  for (const [name, value] of Object.entries(cookies)) {
+    const match = name.match(chunkRegex);
+    if (!match) continue;
+    const baseName = match[1];
+    const index = match[2] ? Number(match[2]) : 0;
+    if (!Number.isFinite(index)) continue;
+    if (!chunksByCookie.has(baseName)) {
+      chunksByCookie.set(baseName, new Map());
+    }
+    chunksByCookie.get(baseName)?.set(index, value);
+  }
+
+  for (const chunkMap of chunksByCookie.values()) {
+    const combined = Array.from(chunkMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([, value]) => value)
+      .join("");
+
+    const parsed = decodeSupabaseCookiePayload(combined);
+    if (parsed?.access_token) {
+      return parsed;
+    }
+  }
+
+  return null;
+}
+
 export function setAuthCookiesFromSession(
   res: Response,
   session: Session,
@@ -142,7 +205,17 @@ export function clearAuthCookies(
 }
 
 export function readAuthCookies(req: Request) {
-  const accessToken = (req as any).cookies?.[ACCESS_COOKIE] as string | undefined;
-  const refreshToken = (req as any).cookies?.[REFRESH_COOKIE] as string | undefined;
-  return { accessToken, refreshToken };
+  const cookies = (req as any).cookies as Record<string, string> | undefined;
+  const accessToken = cookies?.[ACCESS_COOKIE];
+  const refreshToken = cookies?.[REFRESH_COOKIE];
+
+  if (accessToken || refreshToken) {
+    return { accessToken, refreshToken };
+  }
+
+  const supabaseSession = readSupabaseAuthCookie(req);
+  return {
+    accessToken: supabaseSession?.access_token,
+    refreshToken: supabaseSession?.refresh_token,
+  };
 }

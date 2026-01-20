@@ -90,6 +90,8 @@ export const api = createApi({
     'Supply',
     'Wallet',
     'DeliveryLocation',
+    'Conversation',
+    'Message',
   ],
   endpoints: (build) => ({
     // ============= AUTH =============
@@ -950,6 +952,41 @@ export const api = createApi({
       }),
     }),
 
+    // ============= FEEDBACK / CHAT =============
+    getConversations: build.query({
+      query: (params) => ({
+        url: '/feedback/conversations',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Conversation'],
+    }),
+
+    getConversationById: build.query({
+      query: (id) => `/feedback/conversations/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: 'Conversation', id }],
+    }),
+
+    createMessage: build.mutation({
+      query: (data) => ({
+        url: '/feedback/messages',
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ['Conversation', 'Message'],
+    }),
+
+    getMessages: build.query({
+      query: (params) => ({
+        url: '/feedback/messages',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Message'],
+    }),
+
     // ============= TABLES =============
     getAllTables: build.query({
       query: () => '/restaurant/table',
@@ -1069,6 +1106,13 @@ export const {
   useUpdateReservationStatusMutation,
   useCancelReservationMutation,
   useCheckAvailabilityMutation,
+
+  // Conversations / Messages
+  useGetConversationsQuery,
+  useGetConversationByIdQuery,
+  useCreateMessageMutation,
+  useGetMessagesQuery,
+  useLazyGetMessagesQuery,
 
   // Purchase Orders
   useGetPurchaseOrdersQuery,
