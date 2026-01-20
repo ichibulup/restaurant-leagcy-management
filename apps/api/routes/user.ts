@@ -145,34 +145,34 @@ router.post("/", requireAuth({ role: [UserRole.admin, UserRole.master] }), creat
  * @desc    Update user by ID
  * @access  Private
  */
-router.put("/:id", updateUser);
+router.put("/:id", requireAuth(), updateUser);
 
 /**
  * @route   PUT /user/update/:id
  * @desc    Update user by ID (alias)
  * @access  Private
  */
-router.put("/update/:id", updateUser);
+router.put("/update/:id", requireAuth(), updateUser);
 
 /**
  * @route   PATCH /user/:id/status
  * @desc    Update user status
  * @access  Private (Admin/Manager)
  */
-router.patch("/:id/status", updateUserStatus);
+router.patch("/:id/status", requireAuth({ role: [UserRole.admin, UserRole.manager, UserRole.master] }), updateUserStatus);
 
 /**
  * @route   PATCH /user/:id/activity
  * @desc    Update user activity status
  * @access  Private
  */
-router.patch("/:id/activity", updateUserActivity);
+router.patch("/:id/activity", requireAuth(), updateUserActivity);
 
 /**
  * @route   DELETE /user/:id
  * @desc    Delete user (soft delete)
  * @access  Private (Admin)
  */
-router.delete("/:id", deleteUser);
+router.delete("/:id", requireAuth({ role: [UserRole.admin, UserRole.master] }), deleteUser);
 
 export default router;

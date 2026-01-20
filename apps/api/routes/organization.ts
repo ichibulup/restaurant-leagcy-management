@@ -18,8 +18,11 @@ import {
   bulkAddMembers,
   bulkUpdateMemberRoles,
 } from '@/controllers/organization';
+import { requireAuth } from "@/middlewares/auth";
 
 const router = Router();
+
+router.use(requireAuth());
 
 // =========================
 // ORGANIZATION MEMBERSHIP ROUTES

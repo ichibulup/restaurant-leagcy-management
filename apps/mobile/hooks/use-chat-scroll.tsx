@@ -1,18 +1,60 @@
-import { useCallback, useRef } from 'react'
-import { FlatList, ScrollView } from 'react-native'
+import { useCallback, useRef } from 'react';
+import { FlatList, ScrollView } from 'react-native';
 
 export function useChatScroll() {
-  const flatListRef = useRef<FlatList>(null)
-  const scrollViewRef = useRef<ScrollView>(null)
+  const flatListRef = useRef<FlatList>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressRef = useRef(0);
 
-  const scrollToBottom = useCallback(() => {
+  const scrollToBottom = useCallback((animated = true) => {
     if (flatListRef.current) {
-      flatListRef.current.scrollToEnd({ animated: true })
-    } else if (scrollViewRef.current) {
-      scrollViewRef.current.scrollToEnd({ animated: true })
+      flatListRef.current.scrollToEnd({ animated });
+      return;
     }
-  }, [])
 
-  return { flatListRef, scrollViewRef, scrollToBottom }
+    if (scrollViewRef.current) {
+      scrollViewRef.current.scrollToEnd({ animated });
+    }
+  }, []);
+
+  const suppressNextScroll = useCallback((count = 2) => {
+    suppressRef.current = Math.max(suppressRef.current, count);
+  }, []);
+
+  const scheduleScrollToBottom = useCallback(
+    (delay = 120) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+      timeoutRef.current = setTimeout(() => scrollToBottom(true), delay);
+    },
+    [scrollToBottom]
+  );
+
+  const handleContentSizeChange = useCallback(() => {
+    if (suppressRef.current > 0) {
+      suppressRef.current -= 1;
+      return;
+    }
+    scrollToBottom(true);
+  }, [scrollToBottom]);
+
+  const handleLayout = useCallback(() => {
+    if (suppressRef.current > 0) {
+      suppressRef.current -= 1;
+      return;
+    }
+    scrollToBottom(false);
+  }, [scrollToBottom]);
+
+  return {
+    flatListRef,
+    scrollViewRef,
+    scrollToBottom,
+    suppressNextScroll,
+    scheduleScrollToBottom,
+    handleContentSizeChange,
+    handleLayout,
+  };
 }
-

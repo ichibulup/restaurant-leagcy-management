@@ -68,8 +68,12 @@ import {
   transferRestaurantStaff,
   getRestaurantStaffStatistics,
 } from "@/controllers/organization";
+import { requireAuth } from "@/middlewares/auth";
+import {  } from "@supabase/supabase-js"
 
 const router = Router();
+
+router.use(requireAuth());
 
 // =========================
 // BULK OPERATION ROUTES

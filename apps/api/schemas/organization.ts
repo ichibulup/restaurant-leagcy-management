@@ -264,8 +264,8 @@ export const CreateRestaurantUserRoleSchema = z.object({
   role: RestaurantStaffRole,
   status: StaffStatus.default('active'),
   hourlyRate: z.number().positive('Hourly rate must be positive').optional(),
-  joinedAt: z.date().default(() => new Date()),
-  leftAt: z.date().optional(),
+  joinedAt: z.coerce.date().default(() => new Date()),
+  leftAt: z.coerce.date().optional(),
 });
 
 export type CreateRestaurantUserRole = z.infer<typeof CreateRestaurantUserRoleSchema>;

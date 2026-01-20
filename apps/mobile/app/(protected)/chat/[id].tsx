@@ -1,290 +1,291 @@
-import React, { useEffect, useState } from 'react';
-import { View, FlatList, KeyboardAvoidingView, Platform, ImageBackground, TouchableOpacity } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, FlatList, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { HeaderStack } from '@/components/layout/header';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, Phone, Send, Paperclip, Smile, SendHorizonal, Info } from 'lucide-react-native';
+import { AlertCircle, ArrowLeft, Info, MessageCircle, Paperclip, Phone, SendHorizonal } from 'lucide-react-native';
 import { useChatScroll } from '@/hooks/use-chat-scroll';
-import { useRealtimeChat, ChatMessage } from '@/hooks/use-realtime-chat';
-import { cn } from '@/lib/utils';
+import { useRealtimeChat } from '@/hooks/use-realtime-chat';
+import { Blank, Indicator } from '@/components/layout/indicator';
+import { useUser } from '@/hooks/use-user';
+import { AvatarChat } from '@/components/element/avatar';
+import { MessageChat } from '@/components/element/message';
+import { Message } from '@/lib/interfaces';
+
+type MessageGroup = {
+  id: string;
+  senderId: string;
+  items: Message[];
+};
 
 export default function ChatRoom() {
-	const { id } = useLocalSearchParams<{ id: string, name: string, avatar: string }>();
-	const router = useRouter();
-	const [inputText, setInputText] = useState('');
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const { user } = useUser();
+  const [inputText, setInputText] = useState('');
+  const isUserScrollingRef = useRef(false);
 
-	return (
-		<KeyboardAvoidingView
-			style={{ flex: 1 }}
-			behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-			keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-		>
-			{/* <HeaderStack
-				// title={chatPartner.name}
-				title={""}
-				position="sides"
-				iconLeft={ArrowLeft}
-				actionLeft={() => router.back()}
-				iconRight={Phone}
-				actionRight={() => { }}
-			/> */}
-			<View className="pt-16 pb-4 px-4 border-b border-border">
-				<View className="flex-row items-center justify-between gap-3">
-					<Button
-						onPress={() => router.back()}
-						size="icon"
-						variant="ghost"
-						className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
-					>
-						<Icon
-							as={ArrowLeft}
-							size={24}
-							// className="size-6"
-						/>
-					</Button>
-					<TouchableOpacity
-            className="flex-1 flex-row gap-2 justify-start items-center text-start"
-            onPress={() => {}}
+  const conversationId = useMemo(() => {
+    if (!id) return '';
+    return Array.isArray(id) ? id[0] : id;
+  }, [id]);
+
+  const {
+    conversation,
+    messages,
+    isLoading,
+    error,
+    hasMore,
+    isFetchingMore,
+    isSending,
+    sendMessage,
+    loadMore,
+    refresh,
+  } = useRealtimeChat({
+    conversationId,
+    userId: user?.id ?? null,
+  });
+
+  const {
+    flatListRef,
+    handleContentSizeChange,
+    handleLayout,
+    suppressNextScroll,
+  } = useChatScroll();
+
+  const currentUserId = user?.id ?? '';
+
+  const messageGroups = useMemo(() => {
+    const groups: MessageGroup[] = [];
+    let currentGroup: MessageGroup | null = null;
+
+    messages.forEach((message) => {
+      if (!currentGroup || currentGroup.senderId !== message.senderId) {
+        currentGroup = {
+          id: message.id,
+          senderId: message.senderId,
+          items: [message],
+        };
+        groups.push(currentGroup);
+      } else {
+        currentGroup.items.push(message);
+      }
+    });
+
+    return groups;
+  }, [messages]);
+
+  const otherParty = useMemo(() => {
+    if (!conversation) {
+      return { name: 'Cuộc trò chuyện', avatar: '', isOnline: false };
+    }
+
+    const isCustomer = conversation.customerId === currentUserId;
+
+    if (isCustomer) {
+      if (conversation.staff) {
+        return {
+          name: conversation.staff.fullName || 'Nhân viên',
+          avatar: conversation.staff.avatarUrl || '',
+          isOnline: Boolean(conversation.staff.isOnline),
+        };
+      }
+      if (conversation.restaurant) {
+        return {
+          name: conversation.restaurant.name || 'Nhà hàng',
+          avatar: conversation.restaurant.logoUrl || '',
+          isOnline: true,
+        };
+      }
+    } else {
+      if (conversation.customer) {
+        return {
+          name: conversation.customer.fullName || 'Khách hàng',
+          avatar: conversation.customer.avatarUrl || '',
+          isOnline: Boolean(conversation.customer.isOnline),
+        };
+      }
+      if (conversation.staff) {
+        return {
+          name: conversation.staff.fullName || 'Nhân viên',
+          avatar: conversation.staff.avatarUrl || '',
+          isOnline: Boolean(conversation.staff.isOnline),
+        };
+      }
+    }
+
+    return { name: 'Cuộc trò chuyện', avatar: '', isOnline: false };
+  }, [conversation, currentUserId]);
+
+  const handleSend = useCallback(async () => {
+    const content = inputText.trim();
+    if (!content) return;
+    const success = await sendMessage(content);
+    if (success) {
+      setInputText('');
+    }
+  }, [inputText, sendMessage]);
+
+  const handleLoadMore = useCallback(() => {
+    if (!hasMore || isFetchingMore) return;
+    suppressNextScroll();
+    void loadMore();
+  }, [hasMore, isFetchingMore, loadMore, suppressNextScroll]);
+
+  const handleScroll = useCallback(
+    (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+      if (!hasMore || isFetchingMore) return;
+      if (!isUserScrollingRef.current) return;
+      if (event.nativeEvent.contentOffset.y <= 24) {
+        handleLoadMore();
+      }
+    },
+    [handleLoadMore, hasMore, isFetchingMore]
+  );
+
+  const handleScrollBeginDrag = useCallback(() => {
+    isUserScrollingRef.current = true;
+  }, []);
+
+  const handleScrollEndDrag = useCallback(() => {
+    isUserScrollingRef.current = false;
+  }, []);
+
+  const canSend = inputText.trim().length > 0 && Boolean(conversationId) && !isSending;
+
+  const renderMessage = ({ item }: { item: MessageGroup }) => {
+    return <MessageChat group={item} currentUserId={currentUserId} otherParty={otherParty} />;
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+    >
+      <View className="pt-16 pb-4 px-4 border-b border-border">
+        <View className="flex-row items-center justify-between gap-3">
+          <Button
+            onPress={() => router.back()}
+            size="icon"
+            variant="ghost"
+            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
           >
-						<Avatar
-							alt={"otherPartyName"}
-							className='w-10 h-10 rounded-full'
-						>
-							{/* <AvatarImage source={{ uri: otherPartyAvatar }} /> */}
-							<AvatarFallback>
-								<Text>{"otherPartyName".substring(0, 2).toUpperCase()}</Text>
-							</AvatarFallback>
-						</Avatar>
-						<Text className="text-xl font-semibold text-foreground">
-							Thông tin cá nhân
-						</Text>
-					</TouchableOpacity>
-					<View className="flex-row gap-2">
-						<Button
-							variant="ghost"
-							size="icon"
-							onPress={() => router.push("/(settings)/general-setting")}
-							className="w-10 h-10 rounded-full items-center justify-center"
-						>
-							<Icon as={Phone} className="size-6" />
-						</Button>
-						<Button
-							variant="ghost"
-							size="icon"
-							onPress={() => router.push("/(settings)/general-setting")}
-							className="w-10 h-10 rounded-full items-center justify-center"
-						>
-							<Icon as={Info} className="size-6" />
-						</Button>
-					</View>
-				</View>
-			</View>
-			<Text>Chat Room {id}</Text>
-			<View className="flex-1"></View>
-			<SafeAreaView edges={['bottom']} className="flex-row bg-background p-4 pb-0 gap-4 border-t border-border">
-				<View className="items-center justify-between gap-4">
-					<Button
-						size="icon"
-						variant="ghost"
-						className=""
-						// onPress={onSubmit}
-					>
-						<Icon as={Paperclip}
-							size={24}
-							className=""
-						/>
-					</Button>
-					{/*<View className="flex-1 justify-center items-center">*/}
-					{/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
-					{/*</View>*/}
-				</View>
-				<View className="flex-1 items-center gap-4 rounded-md border-border">
-					<Input
-						value={inputText}
-						keyboardType="email-address"
-						textContentType="emailAddress"
-						autoComplete="email"
-						placeholder="Nhập tin nhắn..."
-						onChangeText={setInputText}
-						className="flex-1 h-9 border-muted-foreground"
-						onSubmitEditing={() => { }}
-					/>
-					{/* <TouchableOpacity 
-						onPress={() => setQuantity(Math.max(1, quantity - 1))}
-						className="w-8 h-8 items-center justify-center"
-					>
-						<Icon as={Minus} size={20} className="text-foreground" />
-					</TouchableOpacity>
-					
-					<Text className="text-lg font-semibold w-6 text-center">{quantity}</Text>
-					
-					<TouchableOpacity 
-						onPress={() => setQuantity(quantity + 1)}
-						className="w-8 h-8 items-center justify-center"
-					>
-						<Icon as={Plus} size={20} className="text-foreground" />
-					</TouchableOpacity> */}
-				</View>
-				<View className="items-center justify-between gap-3">
-					<Button
-						size="icon"
-						className=""
-						// onPress={onSubmit}
-					>
-						<Icon as={SendHorizonal}
-							size={24}
-							className="text-background"
-						/>
-					</Button>
-					{/*<View className="flex-1 justify-center items-center">*/}
-					{/*  <Text className="text-lg font-semibold text-foreground">Tin nhắn</Text>*/}
-					{/*</View>*/}
-				</View>
-			</SafeAreaView>
-		</KeyboardAvoidingView>
-	);
-}
-
-export function ChatRoomX() {
-	const { id, name, avatar } = useLocalSearchParams<{ id: string, name: string, avatar: string }>();
-	const router = useRouter();
-	const [inputText, setInputText] = useState('');
-
-	// Mock user info - in a real app, fetch this based on id
-	const chatPartner = {
-		name: name || "Stevano Clirover",
-		avatar: avatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
-		isOnline: true
-	};
-
-	const currentUser = {
-		name: "Me",
-		username: "user-1"
-	};
-
-	const { messages, sendMessage, isConnected } = useRealtimeChat({
-		roomName: `chat-${id}`,
-		username: currentUser.name
-	});
-
-	const { flatListRef, scrollToBottom } = useChatScroll();
-
-	// Scroll to bottom when new messages arrive
-	useEffect(() => {
-		if (messages.length > 0) {
-			setTimeout(scrollToBottom, 100);
-		}
-	}, [messages, scrollToBottom]);
-
-	const handleSend = async () => {
-		if (!inputText.trim()) return;
-		await sendMessage(inputText);
-		setInputText('');
-	};
-
-	const renderMessage = ({ item }: { item: ChatMessage }) => {
-		const isMe = item.user.name === currentUser.name;
-
-		return (
-			<View className={cn("flex-row mb-4 px-4", isMe ? "justify-end" : "justify-start")}>
-				{!isMe && (
-					<Avatar className="w-8 h-8 mr-2 mt-1" alt={chatPartner.name}>
-						<AvatarImage source={{ uri: chatPartner.avatar }} />
-						<AvatarFallback><Text>{chatPartner.name[0]}</Text></AvatarFallback>
-					</Avatar>
-				)}
-
-				<View className={cn(
-					"max-w-[75%] rounded-2xl px-4 py-3",
-					isMe ? "bg-primary rounded-tr-none" : "bg-secondary rounded-tl-none"
-				)}>
-					{!isMe && (
-						<Text className="text-xs font-semibold mb-1 text-foreground">{chatPartner.name}</Text>
-					)}
-					<Text className={cn("text-sm", isMe ? "text-primary-foreground" : "text-foreground")}>
-						{item.content}
-					</Text>
-					<Text className={cn(
-						"text-[10px] mt-1 self-end",
-						isMe ? "text-primary-foreground/70" : "text-muted-foreground"
-					)}>
-						{new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-					</Text>
-				</View>
-			</View>
-		);
-	};
-
-	return (
-		<View className="flex-1 bg-background">
-			<HeaderStack
-				// title={chatPartner.name}
-				title={""}
-				position="sides"
-				iconLeft={ArrowLeft}
-				actionLeft={() => router.back()}
-				iconRight={Phone}
-				actionRight={() => { }}
-			/>
-
-			{/* <ImageBackground 
-        source={{ uri: "https://i.pinimg.com/736x/8c/98/99/8c98994518b575bfd8c949e91d20548b.jpg" }} 
-        className="flex-1"
-        resizeMode="cover"
-        imageStyle={{ opacity: 0.05 }}
-      >
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={{ paddingVertical: 16 }}
-          onContentSizeChange={scrollToBottom}
-          onLayout={scrollToBottom}
-        />
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
-          className="p-4 bg-background border-t border-border"
-        >
-          <View className="flex-row items-center gap-2">
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Icon as={Smile} size={24} className="text-muted-foreground" />
-            </Button>
-            
-            <View className="flex-1 relative">
-              <Input
-                value={inputText}
-                onChangeText={setInputText}
-                placeholder="Type something..."
-                className="pr-10 rounded-full bg-secondary border-0 h-12"
-                onSubmitEditing={handleSend}
-              />
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="absolute right-1 top-1 rounded-full h-10 w-10"
-              >
-                <Icon as={Paperclip} size={20} className="text-muted-foreground" />
-              </Button>
+            <Icon as={ArrowLeft} size={24} />
+          </Button>
+          <TouchableOpacity className="flex-1 flex-row gap-2 justify-start items-center">
+            <AvatarChat
+              displayName={otherParty.name}
+              avatarUrl={otherParty.avatar}
+              showInfo={false}
+              avatarClassName="h-10 w-10 border-0"
+            />
+            <View className="flex-1">
+              <Text className="" numberOfLines={1}>
+                {otherParty.name}
+              </Text>
+              <Text className="text-xs text-muted-foreground">
+                {otherParty.isOnline ? 'Đang hoạt động' : 'Không hoạt động'}
+              </Text>
             </View>
-
-            <Button 
-              onPress={handleSend}
-              className="rounded-xl h-12 w-12 bg-orange-500 hover:bg-orange-600"
+          </TouchableOpacity>
+          <View className="flex-row gap-2">
+            <Button
+              variant="ghost"
               size="icon"
+              onPress={() => router.push('/(settings)/general-setting')}
+              className="w-10 h-10 rounded-full items-center justify-center"
             >
-              <Icon as={Send} size={20} className="text-white ml-0.5" />
+              <Icon as={Phone} className="size-6" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onPress={() => router.push('/(settings)/general-setting')}
+              className="w-10 h-10 rounded-full items-center justify-center"
+            >
+              <Icon as={Info} className="size-6" />
             </Button>
           </View>
-        </KeyboardAvoidingView>
-      </ImageBackground> */}
-		</View>
-	);
+        </View>
+      </View>
+
+      <View className="flex-1 bg-background">
+        {!conversationId ? (
+          <Blank
+            icon={MessageCircle}
+            title="Không tìm thấy cuộc trò chuyện"
+            description="Vui lòng quay lại và chọn lại cuộc trò chuyện."
+            className="py-6"
+          />
+        ) : isLoading && messages.length === 0 ? (
+          <Indicator text="Đang tải tin nhắn..." />
+        ) : error ? (
+          <View className="py-6">
+            <Blank
+              icon={AlertCircle}
+              title="Không thể tải tin nhắn"
+              description="Vui lòng thử lại sau."
+              className="py-6"
+            />
+            <Button onPress={refresh} variant="outline" className="self-center">
+              <Text>Thử lại</Text>
+            </Button>
+          </View>
+        ) : messages.length === 0 ? (
+          <Blank
+            icon={MessageCircle}
+            title="Chưa có tin nhắn"
+            description="Hãy bắt đầu cuộc trò chuyện để gửi tin nhắn đầu tiên."
+            className="py-6"
+          />
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={messageGroups}
+            keyExtractor={(item) => item.id}
+            renderItem={renderMessage}
+            contentContainerStyle={{ paddingVertical: 16 }}
+            onContentSizeChange={handleContentSizeChange}
+            onLayout={handleLayout}
+            onScroll={handleScroll}
+            onScrollBeginDrag={handleScrollBeginDrag}
+            onScrollEndDrag={handleScrollEndDrag}
+            scrollEventThrottle={16}
+            ListHeaderComponent={
+              isFetchingMore ? (
+                <Indicator text="Đang tải thêm tin nhắn..." inline className="py-2" />
+              ) : null
+            }
+          />
+        )}
+      </View>
+
+      <SafeAreaView edges={['bottom']} className="flex-row bg-background p-4 pb-0 gap-4 border-t border-border">
+        <View className="items-center justify-between gap-4">
+          <Button size="icon" variant="ghost">
+            <Icon as={Paperclip} size={24} />
+          </Button>
+        </View>
+        <View className="flex-1 items-center gap-4 rounded-md border-border">
+          <Input
+            value={inputText}
+            placeholder="Nhập tin nhắn..."
+            onChangeText={setInputText}
+            className="flex-1 h-9 border-muted-foreground"
+            onSubmitEditing={handleSend}
+            editable={Boolean(conversationId)}
+          />
+        </View>
+        <View className="items-center justify-between gap-3">
+          <Button size="icon" disabled={!canSend} onPress={handleSend}>
+            <Icon as={SendHorizonal} size={24} className="text-background" />
+          </Button>
+        </View>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
+  );
 }
