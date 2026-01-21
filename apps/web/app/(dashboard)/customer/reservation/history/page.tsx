@@ -150,7 +150,9 @@ export default function ReservationHistory() {
     try {
       await updateStatus({ 
         id: selectedReservation.id, 
-        status: 'cancelled' 
+        data: {
+          status: 'cancelled'
+        }
       }).unwrap()
       toast.success("Đã hủy đặt bàn thành công")
       setCancelDialogOpen(false)

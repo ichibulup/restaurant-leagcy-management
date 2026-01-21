@@ -108,7 +108,7 @@ const customers = [
 
 export default function ReservationsPage() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState<ReservationStatus | 'all'>('all');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTable, setSelectedTable] = useState('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -130,7 +130,7 @@ export default function ReservationsPage() {
       (reservation.customerPhone || '').toString().includes(searchTerm) ||
       ((reservation as any).tableNumber || '').toString().toLowerCase().includes(searchTerm.toLowerCase())
     );
-    const matchesStatus = selectedStatus === 'all' || reservation.status === (selectedStatus as Reservation['status']);
+    const matchesStatus = selectedStatus === 'all' || reservation.status === selectedStatus;
     const matchesDate = selectedDate === '' || (reservation.reservationDate ? new Date(reservation.reservationDate).toISOString().split('T')[0] === selectedDate : false);
     const matchesTable = selectedTable === 'all' || (reservation as any).tableNumber === selectedTable;
     return matchesSearch && matchesStatus && matchesDate && matchesTable;
@@ -143,32 +143,51 @@ export default function ReservationsPage() {
       const d = r.reservationDate ? new Date(r.reservationDate).toISOString().split('T')[0] : '';
       return d === today;
     }).length;
-    const confirmed = reservations.filter((r: Reservation) => r.status === 'confirmed').length;
-    const checkedIn = reservations.filter((r: Reservation) => r.status === 'checked_in' || r.status === 'seated').length;
-    const pending = reservations.filter((r: Reservation) => r.status === 'pending').length;
+    const confirmed = reservations.filter((r: Reservation) => r.status === ReservationStatus.confirmed).length;
+    const checkedIn = reservations.filter((r: Reservation) => r.status === ReservationStatus.seated).length;
+    const pending = reservations.filter((r: Reservation) => r.status === ReservationStatus.pending).length;
     const totalRevenue = reservations
-      .filter((r: Reservation) => r.status === 'completed' && (r as any).totalBill)
-      .reduce((sum, r) => sum + ((r as any).totalBill || 0), 0);
+      .filter((r: Reservation) => r.status === ReservationStatus.completed && (r as any).totalBill)
+      .reduce((sum: any, r: any) => sum + ((r as any).totalBill || 0), 0);
     
     return { total, todayReservations, confirmed, checkedIn, pending, totalRevenue };
   };
 
+  const getStatusLabel = (status: ReservationStatus) => {
+    switch (status) {
+      case ReservationStatus.pending:
+        return 'Chờ xác nhận';
+      case ReservationStatus.confirmed:
+        return 'Đã xác nhận';
+      case ReservationStatus.seated:
+        return 'Đã checkin';
+      case ReservationStatus.completed:
+        return 'Hoàn thành';
+      case ReservationStatus.cancelled:
+        return 'Đã hủy';
+      case ReservationStatus.noShow:
+        return 'Không đến';
+      default:
+        return 'Không xác định';
+    }
+  };
+
   const getStatusBadge = (status: Reservation['status']) => {
     switch (status) {
-      case 'pending':
-        return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Chờ xác nhận</Badge>;
-      case 'confirmed':
-        return <Badge className="bg-blue-100 text-blue-800"><CalendarCheck className="w-3 h-3 mr-1" />Đã xác nhận</Badge>;
-      case 'seated':
-        return <Badge className="bg-green-100 text-green-800"><UserCheck className="w-3 h-3 mr-1" />Đã checkin</Badge>;
-      case 'completed':
-        return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />Hoàn thành</Badge>;
-      case 'cancelled':
-        return <Badge variant="destructive"><CalendarX className="w-3 h-3 mr-1" />Đã hủy</Badge>;
-      case 'noShow':
-        return <Badge className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />Không đến</Badge>;
+      case ReservationStatus.pending:
+        return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
+      case ReservationStatus.confirmed:
+        return <Badge className="bg-blue-100 text-blue-800"><CalendarCheck className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
+      case ReservationStatus.seated:
+        return <Badge className="bg-green-100 text-green-800"><UserCheck className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
+      case ReservationStatus.completed:
+        return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
+      case ReservationStatus.cancelled:
+        return <Badge variant="destructive"><CalendarX className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
+      case ReservationStatus.noShow:
+        return <Badge className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
       default:
-        return <Badge variant="outline">Không xác định</Badge>;
+        return <Badge variant="outline">{getStatusLabel(status)}</Badge>;
     }
   };
 
@@ -239,11 +258,10 @@ export default function ReservationsPage() {
 
   const handleUpdateStatus = async (id: string, status: Reservation['status']) => {
     try {
-      await updateReservationStatus({ id, status }).unwrap();
+      await updateReservationStatus({ id, data: { status } }).unwrap();
       refetch();
       
-      const statusText = ReservationStatus || status;
-      
+      const statusText = getStatusLabel(status);
       toast.success(`Đặt bàn đã được ${statusText}!`);
     } catch (error) {
       toast.error('Có lỗi xảy ra khi cập nhật trạng thái!');
@@ -539,27 +557,27 @@ export default function ReservationsPage() {
                           <Eye className="mr-2 h-4 w-4" />
                           Xem chi tiết
                         </DropdownMenuItem>
-                        {reservation.status === 'pending' && (
+                        {reservation.status === ReservationStatus.pending && (
                           <DropdownMenuItem 
-                            onClick={() => handleUpdateStatus(reservation.id, 'confirmed')}
+                            onClick={() => handleUpdateStatus(reservation.id, ReservationStatus.confirmed)}
                             className="text-blue-600"
                           >
                             <CalendarCheck className="mr-2 h-4 w-4" />
                             Xác nhận
                           </DropdownMenuItem>
                         )}
-                        {reservation.status === 'confirmed' && (
+                        {reservation.status === ReservationStatus.confirmed && (
                           <DropdownMenuItem 
-                            onClick={() => handleUpdateStatus(reservation.id, 'seated')}
+                            onClick={() => handleUpdateStatus(reservation.id, ReservationStatus.seated)}
                             className="text-green-600"
                           >
                             <UserCheck className="mr-2 h-4 w-4" />
                             Check-in
                           </DropdownMenuItem>
                         )}
-                        {reservation.status === 'seated' && (
+                        {reservation.status === ReservationStatus.seated && (
                           <DropdownMenuItem 
-                            onClick={() => handleUpdateStatus(reservation.id, 'completed')}
+                            onClick={() => handleUpdateStatus(reservation.id, ReservationStatus.completed)}
                             className="text-emerald-600"
                           >
                             <CheckCircle className="mr-2 h-4 w-4" />
@@ -574,9 +592,9 @@ export default function ReservationsPage() {
                           <Bell className="mr-2 h-4 w-4" />
                           Nhắc nhở
                         </DropdownMenuItem>
-                        {(reservation.status === 'pending' || reservation.status === 'confirmed') && (
+                        {[ReservationStatus.pending, ReservationStatus.confirmed].includes(reservation.status) && (
                           <DropdownMenuItem 
-                            onClick={() => handleUpdateStatus(reservation.id, 'cancelled')}
+                            onClick={() => handleUpdateStatus(reservation.id, ReservationStatus.cancelled)}
                             className="text-red-600"
                           >
                             <CalendarX className="mr-2 h-4 w-4" />
@@ -638,20 +656,20 @@ export default function ReservationsPage() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-        title="Xóa đặt bàn"
-        description={`Bạn có chắc chắn muốn xóa đặt bàn của ${deletingReservation?.customerName}?`}
-        onConfirm={() => {
-          if (deletingReservation) {
-            deleteReservation(deletingReservation.id)
-              .unwrap()
-              .then(handleDeleteSuccess)
-              .catch(() => toast.error('Có lỗi xảy ra khi xóa đặt bàn!'));
-          }
-        }}
-      />
+      {/*<ConfirmDialog*/}
+      {/*  open={isDeleteDialogOpen}*/}
+      {/*  onOpenChange={setIsDeleteDialogOpen}*/}
+      {/*  title="Xóa đặt bàn"*/}
+      {/*  description={`Bạn có chắc chắn muốn xóa đặt bàn của ${deletingReservation?.customerName}?`}*/}
+      {/*  onConfirm={() => {*/}
+      {/*    if (deletingReservation) {*/}
+      {/*      deleteReservation(deletingReservation.id)*/}
+      {/*        .unwrap()*/}
+      {/*        .then(handleDeleteSuccess)*/}
+      {/*        .catch(() => toast.error('Có lỗi xảy ra khi xóa đặt bàn!'));*/}
+      {/*    }*/}
+      {/*  }}*/}
+      {/*/>*/}
     </div>
   );
 }

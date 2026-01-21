@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DataTable } from "@/components/elements/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Search, CreditCard, DollarSign, Clock, CheckCircle, AlertTriangle, RefreshCw, Receipt, FileText, Download, Printer } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import { OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 
 // Types
 interface PaymentRecord {
@@ -23,13 +24,13 @@ interface PaymentRecord {
   orderNumber: string
   customerName: string
   customerPhone: string
-  orderType: "delivery" | "takeaway" | "dine_in"
+  orderType: OrderType
   orderTime: string
   totalAmount: number
   paidAmount: number
   remainingAmount: number
-  paymentMethod: "cash" | "card" | "momo" | "zalopay" | "banking" | "split"
-  paymentStatus: "pending" | "partial" | "paid" | "refunded" | "failed"
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   transactionId?: string
   receiptNumber?: string
   cashierName?: string
@@ -49,9 +50,9 @@ interface PaymentRecord {
     discount?: number
   }>
   splitPayments?: Array<{
-    method: string
+    method: PaymentMethod
     amount: number
-    status: string
+    status: PaymentStatus
     transactionId?: string
   }>
 }
@@ -63,13 +64,13 @@ const mockPaymentData: PaymentRecord[] = [
     orderNumber: "ORD-2024-001",
     customerName: "Nguyễn Văn Nam",
     customerPhone: "0123456789",
-    orderType: "dine_in",
+    orderType: OrderType.dineIn,
     orderTime: "2024-01-20T19:30:00Z",
     totalAmount: 580000,
     paidAmount: 580000,
     remainingAmount: 0,
-    paymentMethod: "card",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.completed,
     transactionId: "TXN-2024-001",
     receiptNumber: "RC-2024-001",
     cashierName: "Lê Thị Hoa",
@@ -89,13 +90,13 @@ const mockPaymentData: PaymentRecord[] = [
     orderNumber: "ORD-2024-002",
     customerName: "Trần Thị Lan",
     customerPhone: "0987654321",
-    orderType: "delivery",
+    orderType: OrderType.delivery,
     orderTime: "2024-01-20T18:45:00Z",
     totalAmount: 420000,
     paidAmount: 200000,
     remainingAmount: 220000,
-    paymentMethod: "split",
-    paymentStatus: "partial",
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.processing,
     receiptNumber: "RC-2024-002",
     cashierName: "Phạm Văn Tài",
     discountAmount: 30000,
@@ -108,8 +109,8 @@ const mockPaymentData: PaymentRecord[] = [
       { name: "Bánh canh cua", quantity: 1, unitPrice: 75000, totalPrice: 75000 }
     ],
     splitPayments: [
-      { method: "momo", amount: 200000, status: "paid", transactionId: "MM-2024-002" },
-      { method: "cash", amount: 220000, status: "pending" }
+      { method: PaymentMethod.momo, amount: 200000, status: PaymentStatus.completed, transactionId: "MM-2024-002" },
+      { method: PaymentMethod.cash, amount: 220000, status: PaymentStatus.pending }
     ]
   },
   {
@@ -117,13 +118,13 @@ const mockPaymentData: PaymentRecord[] = [
     orderNumber: "ORD-2024-003",
     customerName: "Lê Văn Hùng",
     customerPhone: "0369852147",
-    orderType: "takeaway",
+    orderType: OrderType.takeaway,
     orderTime: "2024-01-20T17:20:00Z",
     totalAmount: 280000,
     paidAmount: 0,
     remainingAmount: 280000,
-    paymentMethod: "cash",
-    paymentStatus: "pending",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.pending,
     cashierName: "Nguyễn Thị Mai",
     taxAmount: 25000,
     notes: "Khách hàng sẽ thanh toán khi đến lấy hàng",
@@ -139,13 +140,13 @@ const mockPaymentData: PaymentRecord[] = [
     orderNumber: "ORD-2024-004",
     customerName: "Hoàng Thị Mai",
     customerPhone: "0258741963",
-    orderType: "delivery",
+    orderType: OrderType.delivery,
     orderTime: "2024-01-20T16:30:00Z",
     totalAmount: 650000,
     paidAmount: 520000,
     remainingAmount: 0,
-    paymentMethod: "banking",
-    paymentStatus: "refunded",
+    paymentMethod: PaymentMethod.bankTransfer,
+    paymentStatus: PaymentStatus.refunded,
     transactionId: "BANK-2024-004",
     receiptNumber: "RC-2024-004",
     cashierName: "Trần Văn Minh",
@@ -168,13 +169,13 @@ const mockPaymentData: PaymentRecord[] = [
     orderNumber: "ORD-2024-005",
     customerName: "Vũ Thị Ngọc",
     customerPhone: "0147852369",
-    orderType: "dine_in",
+    orderType: OrderType.dineIn,
     orderTime: "2024-01-20T20:00:00Z",
     totalAmount: 750000,
     paidAmount: 0,
     remainingAmount: 750000,
-    paymentMethod: "cash",
-    paymentStatus: "failed",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.failed,
     receiptNumber: "RC-2024-005",
     cashierName: "Lê Thị Hoa",
     taxAmount: 68000,
@@ -192,26 +193,31 @@ const mockPaymentData: PaymentRecord[] = [
 
 // Status configurations
 const paymentStatusConfig = {
-  pending: { label: "Chờ thanh toán", color: "bg-yellow-500", icon: Clock },
-  partial: { label: "Thanh toán một phần", color: "bg-orange-500", icon: AlertTriangle },
-  paid: { label: "Đã thanh toán", color: "bg-green-500", icon: CheckCircle },
-  refunded: { label: "Đã hoàn tiền", color: "bg-blue-500", icon: RefreshCw },
-  failed: { label: "Thanh toán thất bại", color: "bg-red-500", icon: AlertTriangle }
+  [PaymentStatus.pending]: { label: "Chờ thanh toán", color: "bg-yellow-500", icon: Clock },
+  [PaymentStatus.processing]: { label: "Thanh toán một phần", color: "bg-orange-500", icon: AlertTriangle },
+  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500", icon: CheckCircle },
+  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-blue-500", icon: RefreshCw },
+  [PaymentStatus.failed]: { label: "Thanh toán thất bại", color: "bg-red-500", icon: AlertTriangle },
+  [PaymentStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-500", icon: AlertTriangle }
 }
 
 const paymentMethodConfig = {
-  cash: { label: "Tiền mặt", icon: DollarSign },
-  card: { label: "Thẻ", icon: CreditCard },
-  momo: { label: "MoMo", icon: CreditCard },
-  zalopay: { label: "ZaloPay", icon: CreditCard },
-  banking: { label: "Chuyển khoản", icon: CreditCard },
+  [PaymentMethod.cash]: { label: "Tiền mặt", icon: DollarSign },
+  [PaymentMethod.card]: { label: "Thẻ", icon: CreditCard },
+  [PaymentMethod.momo]: { label: "MoMo", icon: CreditCard },
+  [PaymentMethod.zalopay]: { label: "ZaloPay", icon: CreditCard },
+  [PaymentMethod.bankTransfer]: { label: "Chuyển khoản", icon: CreditCard },
+  [PaymentMethod.viettelpay]: { label: "ViettelPay", icon: CreditCard },
+  [PaymentMethod.vnpay]: { label: "VNPay", icon: CreditCard },
+  [PaymentMethod.shopeepay]: { label: "ShopeePay", icon: CreditCard },
+  [PaymentMethod.paypal]: { label: "PayPal", icon: CreditCard },
   split: { label: "Thanh toán kết hợp", icon: CreditCard }
 }
 
 const orderTypeConfig = {
-  delivery: { label: "Giao hàng", color: "bg-purple-500" },
-  takeaway: { label: "Mang về", color: "bg-green-500" },
-  dine_in: { label: "Tại chỗ", color: "bg-blue-500" }
+  [OrderType.delivery]: { label: "Giao hàng", color: "bg-purple-500" },
+  [OrderType.takeaway]: { label: "Mang về", color: "bg-green-500" },
+  [OrderType.dineIn]: { label: "Tại chỗ", color: "bg-blue-500" }
 }
 
 export default function OrderPaymentsPage() {
@@ -226,28 +232,31 @@ export default function OrderPaymentsPage() {
   const [refundAmount, setRefundAmount] = useState("")
   const [refundReason, setRefundReason] = useState("")
   const [paymentAmount, setPaymentAmount] = useState("")
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("")
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | "">("")
   const [transactionId, setTransactionId] = useState("")
   const [autoRefresh, setAutoRefresh] = useState(true)
 
   // Calculations
   const totalPayments = payments.length
-  const totalRevenue = payments.filter(p => p.paymentStatus === "paid").reduce((sum, p) => sum + p.paidAmount, 0)
-  const pendingAmount = payments.filter(p => p.paymentStatus === "pending" || p.paymentStatus === "partial").reduce((sum, p) => sum + p.remainingAmount, 0)
-  const refundedAmount = payments.filter(p => p.paymentStatus === "refunded").reduce((sum, p) => sum + (p.refundAmount || 0), 0)
+  const totalRevenue = payments.filter(p => p.paymentStatus === PaymentStatus.completed).reduce((sum, p) => sum + p.paidAmount, 0)
+  const pendingAmount = payments.filter(p => p.paymentStatus === PaymentStatus.pending || p.paymentStatus === PaymentStatus.processing).reduce((sum, p) => sum + p.remainingAmount, 0)
+  const refundedAmount = payments.filter(p => p.paymentStatus === PaymentStatus.refunded).reduce((sum, p) => sum + (p.refundAmount || 0), 0)
 
   // Filtered payments
   const filteredPayments = useMemo(() => {
     return payments.filter(payment => {
       const matchesSearch = payment.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        payment.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        payment.customerPhone.includes(searchQuery) ||
-        payment.receiptNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        payment.transactionId?.toLowerCase().includes(searchQuery.toLowerCase())
+                           payment.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           payment.customerPhone.includes(searchQuery) ||
+                           payment.receiptNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           payment.transactionId?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === "all" || payment.paymentStatus === statusFilter
-      const matchesMethod = methodFilter === "all" || payment.paymentMethod === methodFilter
+      const matchesMethod = methodFilter === "all"
+        || (methodFilter === "split"
+          ? Boolean(payment.splitPayments?.length)
+          : payment.splitPayments?.some(splitPayment => splitPayment.method === methodFilter) || payment.paymentMethod === methodFilter)
       const matchesOrderType = orderTypeFilter === "all" || payment.orderType === orderTypeFilter
-
+      
       return matchesSearch && matchesStatus && matchesMethod && matchesOrderType
     })
   }, [payments, searchQuery, statusFilter, methodFilter, orderTypeFilter])
@@ -264,8 +273,8 @@ export default function OrderPaymentsPage() {
           ...payment,
           paidAmount: newPaidAmount,
           remainingAmount: newRemainingAmount,
-          paymentStatus: newRemainingAmount === 0 ? "paid" : "partial" as any,
-          paymentMethod: selectedPaymentMethod as any,
+          paymentStatus: newRemainingAmount === 0 ? PaymentStatus.completed : PaymentStatus.processing,
+          paymentMethod: selectedPaymentMethod,
           paymentTime: new Date().toISOString(),
           transactionId: transactionId || `TXN-${Date.now()}`
         }
@@ -289,7 +298,7 @@ export default function OrderPaymentsPage() {
       if (payment.id === selectedPayment.id) {
         return {
           ...payment,
-          paymentStatus: "refunded" as any,
+          paymentStatus: PaymentStatus.refunded,
           refundAmount: amount,
           refundReason: refundReason,
           refundTime: new Date().toISOString()
@@ -305,7 +314,7 @@ export default function OrderPaymentsPage() {
     setRefundReason("")
   }
 
-  const columns: ColumnDef<PaymentRecord>[] = [
+  const columns: ColumnDef<PaymentRecord, unknown>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -423,7 +432,9 @@ export default function OrderPaymentsPage() {
       header: "Phương thức",
       cell: ({ row }) => {
         const payment = row.original
-        const method = paymentMethodConfig[payment.paymentMethod]
+        const method = payment.splitPayments?.length
+          ? paymentMethodConfig.split
+          : paymentMethodConfig[payment.paymentMethod]
         const Icon = method.icon
         return (
           <div className="space-y-1">
@@ -491,7 +502,7 @@ export default function OrderPaymentsPage() {
                 <Eye className="mr-2 h-4 w-4" />
                 Xem chi tiết
               </DropdownMenuItem>
-              {(payment.paymentStatus === "pending" || payment.paymentStatus === "partial") && (
+              {(payment.paymentStatus === PaymentStatus.pending || payment.paymentStatus === PaymentStatus.processing) && (
                 <DropdownMenuItem onClick={() => {
                   setSelectedPayment(payment)
                   setShowProcessDialog(true)
@@ -500,7 +511,7 @@ export default function OrderPaymentsPage() {
                   Xử lý thanh toán
                 </DropdownMenuItem>
               )}
-              {payment.paymentStatus === "paid" && (
+              {payment.paymentStatus === PaymentStatus.completed && (
                 <DropdownMenuItem onClick={() => {
                   setSelectedPayment(payment)
                   setShowRefundDialog(true)
@@ -545,8 +556,8 @@ export default function OrderPaymentsPage() {
             <Download className="mr-2 h-4 w-4" />
             Xuất Excel
           </Button>
-          <Button
-            variant={autoRefresh ? "default" : "outline"}
+          <Button 
+            variant={autoRefresh ? "default" : "outline"} 
             size="sm"
             onClick={() => setAutoRefresh(!autoRefresh)}
           >
@@ -570,7 +581,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-
+        
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Doanh thu</CardTitle>
@@ -589,7 +600,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-
+        
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Chờ thu</CardTitle>
@@ -608,7 +619,7 @@ export default function OrderPaymentsPage() {
             </p>
           </CardContent>
         </Card>
-
+        
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Hoàn tiền</CardTitle>
@@ -653,11 +664,11 @@ export default function OrderPaymentsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="pending">Chờ thanh toán</SelectItem>
-                <SelectItem value="partial">Thanh toán một phần</SelectItem>
-                <SelectItem value="paid">Đã thanh toán</SelectItem>
-                <SelectItem value="refunded">Đã hoàn tiền</SelectItem>
-                <SelectItem value="failed">Thất bại</SelectItem>
+                <SelectItem value={PaymentStatus.pending}>Chờ thanh toán</SelectItem>
+                <SelectItem value={PaymentStatus.processing}>Thanh toán một phần</SelectItem>
+                <SelectItem value={PaymentStatus.completed}>Đã thanh toán</SelectItem>
+                <SelectItem value={PaymentStatus.refunded}>Đã hoàn tiền</SelectItem>
+                <SelectItem value={PaymentStatus.failed}>Thất bại</SelectItem>
               </SelectContent>
             </Select>
             <Select value={methodFilter} onValueChange={setMethodFilter}>
@@ -666,11 +677,11 @@ export default function OrderPaymentsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả phương thức</SelectItem>
-                <SelectItem value="cash">Tiền mặt</SelectItem>
-                <SelectItem value="card">Thẻ</SelectItem>
-                <SelectItem value="momo">MoMo</SelectItem>
-                <SelectItem value="zalopay">ZaloPay</SelectItem>
-                <SelectItem value="banking">Chuyển khoản</SelectItem>
+                <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                <SelectItem value={PaymentMethod.card}>Thẻ</SelectItem>
+                <SelectItem value={PaymentMethod.momo}>MoMo</SelectItem>
+                <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
                 <SelectItem value="split">Kết hợp</SelectItem>
               </SelectContent>
             </Select>
@@ -680,9 +691,9 @@ export default function OrderPaymentsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả loại</SelectItem>
-                <SelectItem value="dine_in">Tại chỗ</SelectItem>
-                <SelectItem value="takeaway">Mang về</SelectItem>
-                <SelectItem value="delivery">Giao hàng</SelectItem>
+                <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
+                <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -715,7 +726,7 @@ export default function OrderPaymentsPage() {
               Thông tin chi tiết về giao dịch thanh toán
             </DialogDescription>
           </DialogHeader>
-
+          
           {selectedPayment && (
             <Tabs defaultValue="overview" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
@@ -723,7 +734,7 @@ export default function OrderPaymentsPage() {
                 <TabsTrigger value="items">Món ăn</TabsTrigger>
                 <TabsTrigger value="transactions">Giao dịch</TabsTrigger>
               </TabsList>
-
+              
               <TabsContent value="overview" className="space-y-6">
                 {/* Customer & Order Info */}
                 <div className="grid grid-cols-2 gap-6">
@@ -735,7 +746,7 @@ export default function OrderPaymentsPage() {
                       <div><strong>Loại đơn:</strong> {orderTypeConfig[selectedPayment.orderType].label}</div>
                     </div>
                   </div>
-
+                  
                   <div className="space-y-3">
                     <h4 className="font-semibold">Thông tin đơn hàng</h4>
                     <div className="space-y-2 text-sm">
@@ -776,7 +787,7 @@ export default function OrderPaymentsPage() {
                         </div>
                       )}
                     </div>
-
+                    
                     <div>
                       <div className="flex justify-between py-1 font-semibold text-base border-t">
                         <span>Tổng cộng:</span>
@@ -856,7 +867,7 @@ export default function OrderPaymentsPage() {
                     {selectedPayment.splitPayments.map((payment, index) => (
                       <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
                         <div>
-                          <div className="font-medium">{paymentMethodConfig[payment.method as keyof typeof paymentMethodConfig]?.label}</div>
+                          <div className="font-medium">{paymentMethodConfig[payment.method].label}</div>
                           {payment.transactionId && (
                             <div className="text-sm text-muted-foreground">ID: {payment.transactionId}</div>
                           )}
@@ -865,8 +876,8 @@ export default function OrderPaymentsPage() {
                           <div className="font-medium">
                             {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(payment.amount)}
                           </div>
-                          <Badge className={payment.status === "paid" ? "bg-green-500" : "bg-yellow-500"}>
-                            {payment.status === "paid" ? "Đã thanh toán" : "Chờ thanh toán"}
+                          <Badge className={payment.status === PaymentStatus.completed ? "bg-green-500" : "bg-yellow-500"}>
+                            {payment.status === PaymentStatus.completed ? "Đã thanh toán" : "Chờ thanh toán"}
                           </Badge>
                         </div>
                       </div>
@@ -953,11 +964,11 @@ export default function OrderPaymentsPage() {
                     <SelectValue placeholder="Chọn phương thức" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cash">Tiền mặt</SelectItem>
-                    <SelectItem value="card">Thẻ</SelectItem>
-                    <SelectItem value="momo">MoMo</SelectItem>
-                    <SelectItem value="zalopay">ZaloPay</SelectItem>
-                    <SelectItem value="banking">Chuyển khoản</SelectItem>
+                    <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                    <SelectItem value={PaymentMethod.card}>Thẻ</SelectItem>
+                    <SelectItem value={PaymentMethod.momo}>MoMo</SelectItem>
+                    <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                    <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

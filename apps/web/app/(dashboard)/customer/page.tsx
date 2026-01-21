@@ -41,7 +41,7 @@ export default function CustomerDashboard() {
   // API Hooks
   // const { data: user, isLoading: isLoadingUser, error: userError, refetch: refetchUser } = useGetMeQuery()
   // const { data: orders = [], isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetMyOrdersQuery()
-  const orders = [] // Placeholder until API is ready
+  const orders: any = [] // Placeholder until API is ready
   const isLoadingOrders = false
   const ordersError = null
   const refetchOrders = () => {}
@@ -198,7 +198,7 @@ export default function CustomerDashboard() {
               variant="outline" 
               size="sm"
               onClick={() => {
-                refetchUser()
+                // refetchUser()
                 refetchOrders()
               }}
             >
@@ -258,7 +258,7 @@ export default function CustomerDashboard() {
             {recentOrders.length > 0 ? (
               <>
                 <div className="space-y-4">
-                  {recentOrders.map((order) => (
+                  {recentOrders.map((order: any) => (
                     <div key={order.id} className="flex items-center justify-between">
                       <div className="flex flex-col">
                         <span className="font-medium">{order.id}</span>

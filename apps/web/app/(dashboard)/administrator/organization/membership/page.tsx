@@ -253,9 +253,9 @@ export default function OrganizationMembershipListPage() {
           onChange={() => {}}
           onReload={refetch}
           onDownload={() => {}}
-          onUpdate={(membership: MembershipRow) => {
-            router.push(`/administrator/organization/memberships/edit/${membership.id}`);
-          }}
+          // onUpdate={(membership: MembershipRow) => {
+          //   router.push(`/administrator/organization/memberships/edit/${membership.id}`);
+          // }}
         />
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

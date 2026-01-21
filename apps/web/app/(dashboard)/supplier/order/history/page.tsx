@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
+import { OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 
 // Types
 interface OrderHistoryItem {
@@ -33,8 +34,8 @@ interface OrderHistory {
   customerName?: string
   customerPhone?: string
   tableNumber?: string
-  orderType: "dine_in" | "takeaway" | "delivery" | "online"
-  status: "completed" | "cancelled" | "refunded"
+  orderType: OrderType
+  status: OrderStatus
   orderDate: string
   completedDate?: string
   totalItems: number
@@ -42,8 +43,8 @@ interface OrderHistory {
   discount: number
   tax: number
   total: number
-  paymentMethod: string
-  paymentStatus: "paid" | "refunded" | "partial_refund"
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   notes: string
   rating?: number
   feedback?: string
@@ -61,8 +62,8 @@ const mockOrderHistory: OrderHistory[] = [
     customerName: "Nguyễn Văn Nam",
     customerPhone: "0123456789",
     tableNumber: "A01",
-    orderType: "dine_in",
-    status: "completed",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.completed,
     orderDate: "2024-01-20T17:30:00Z",
     completedDate: "2024-01-20T18:45:00Z",
     totalItems: 3,
@@ -70,8 +71,8 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 0,
     tax: 48500,
     total: 533500,
-    paymentMethod: "Tiền mặt",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.completed,
     notes: "Khách hàng hài lòng",
     rating: 5,
     feedback: "Món ăn ngon, phục vụ tốt",
@@ -109,8 +110,8 @@ const mockOrderHistory: OrderHistory[] = [
     orderNumber: "ORD-2024-002",
     customerName: "Trần Thị Lan",
     customerPhone: "0987654321",
-    orderType: "takeaway",
-    status: "completed",
+    orderType: OrderType.takeaway,
+    status: OrderStatus.completed,
     orderDate: "2024-01-20T18:15:00Z",
     completedDate: "2024-01-20T18:30:00Z",
     totalItems: 2,
@@ -118,8 +119,8 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 34000,
     tax: 30600,
     total: 336600,
-    paymentMethod: "Thẻ tín dụng",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.completed,
     notes: "Khách VIP - giảm 10%",
     rating: 4,
     feedback: "Nhanh gọn, tiện lợi",
@@ -148,8 +149,8 @@ const mockOrderHistory: OrderHistory[] = [
     orderNumber: "ORD-2024-003",
     customerName: "Lê Văn Hùng",
     customerPhone: "0369852147",
-    orderType: "delivery",
-    status: "completed",
+    orderType: OrderType.delivery,
+    status: OrderStatus.completed,
     orderDate: "2024-01-19T19:45:00Z",
     completedDate: "2024-01-19T21:15:00Z",
     totalItems: 4,
@@ -157,8 +158,8 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 0,
     tax: 68000,
     total: 748000,
-    paymentMethod: "Momo",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.momo,
+    paymentStatus: PaymentStatus.completed,
     notes: "Giao đến 123 Đường ABC, Quận 1",
     rating: 4,
     feedback: "Đồ ăn còn nóng khi giao",
@@ -196,16 +197,16 @@ const mockOrderHistory: OrderHistory[] = [
     customerName: "Hoàng Thị Mai",
     customerPhone: "0258741963",
     tableNumber: "B05",
-    orderType: "dine_in",
-    status: "cancelled",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.cancelled,
     orderDate: "2024-01-19T16:20:00Z",
     totalItems: 2,
     subtotal: 350000,
     discount: 0,
     tax: 35000,
     total: 385000,
-    paymentMethod: "Chưa thanh toán",
-    paymentStatus: "refunded",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.cancelled,
     notes: "Khách hủy do chờ quá lâu",
     assignedStaff: "Phạm Thị D",
     items: [
@@ -232,16 +233,16 @@ const mockOrderHistory: OrderHistory[] = [
     orderNumber: "ORD-2024-005",
     customerName: "Đinh Văn Quốc",
     customerPhone: "0741852963",
-    orderType: "online",
-    status: "refunded",
+    orderType: OrderType.delivery,
+    status: OrderStatus.completed,
     orderDate: "2024-01-18T20:30:00Z",
     totalItems: 3,
     subtotal: 560000,
     discount: 50000,
     tax: 51000,
     total: 561000,
-    paymentMethod: "ZaloPay",
-    paymentStatus: "refunded",
+    paymentMethod: PaymentMethod.zalopay,
+    paymentStatus: PaymentStatus.refunded,
     refundAmount: 561000,
     refundReason: "Món ăn không đúng yêu cầu",
     notes: "Khách yêu cầu hoàn tiền",
@@ -279,22 +280,40 @@ const mockOrderHistory: OrderHistory[] = [
 
 // Status configuration
 const statusConfig = {
-  completed: { label: "Hoàn thành", color: "bg-green-500" },
-  cancelled: { label: "Đã hủy", color: "bg-red-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-orange-500" }
+  [OrderStatus.pending]: { label: "Chờ xử lý", color: "bg-yellow-500" },
+  [OrderStatus.confirmed]: { label: "Đã xác nhận", color: "bg-blue-500" },
+  [OrderStatus.preparing]: { label: "Đang chuẩn bị", color: "bg-orange-500" },
+  [OrderStatus.ready]: { label: "Sẵn sàng", color: "bg-purple-500" },
+  [OrderStatus.served]: { label: "Đã phục vụ", color: "bg-indigo-500" },
+  [OrderStatus.completed]: { label: "Hoàn thành", color: "bg-green-500" },
+  [OrderStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500" }
 }
 
 const orderTypeConfig = {
-  dine_in: { label: "Tại chỗ", color: "bg-blue-500" },
-  takeaway: { label: "Mang về", color: "bg-green-500" },
-  delivery: { label: "Giao hàng", color: "bg-purple-500" },
-  online: { label: "Online", color: "bg-orange-500" }
+  [OrderType.dineIn]: { label: "Tại chỗ", color: "bg-blue-500" },
+  [OrderType.takeaway]: { label: "Mang về", color: "bg-green-500" },
+  [OrderType.delivery]: { label: "Giao hàng", color: "bg-purple-500" }
+}
+
+const paymentMethodConfig = {
+  [PaymentMethod.cash]: { label: "Tiền mặt" },
+  [PaymentMethod.card]: { label: "Thẻ tín dụng" },
+  [PaymentMethod.momo]: { label: "MoMo" },
+  [PaymentMethod.zalopay]: { label: "ZaloPay" },
+  [PaymentMethod.bankTransfer]: { label: "Chuyển khoản" },
+  [PaymentMethod.viettelpay]: { label: "ViettelPay" },
+  [PaymentMethod.vnpay]: { label: "VNPay" },
+  [PaymentMethod.shopeepay]: { label: "ShopeePay" },
+  [PaymentMethod.paypal]: { label: "PayPal" }
 }
 
 const paymentStatusConfig = {
-  paid: { label: "Đã thanh toán", color: "bg-green-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-red-500" },
-  partial_refund: { label: "Hoàn tiền một phần", color: "bg-yellow-500" }
+  [PaymentStatus.pending]: { label: "Chờ thanh toán", color: "bg-yellow-500" },
+  [PaymentStatus.processing]: { label: "Hoàn tiền một phần", color: "bg-yellow-500" },
+  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500" },
+  [PaymentStatus.failed]: { label: "Thanh toán thất bại", color: "bg-red-600" },
+  [PaymentStatus.cancelled]: { label: "Chưa thanh toán", color: "bg-gray-500" },
+  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-red-500" }
 }
 
 export default function OrderHistoryPage() {
@@ -311,8 +330,8 @@ export default function OrderHistoryPage() {
 
   // Calculations
   const totalOrders = orders.length
-  const completedOrders = orders.filter(order => order.status === "completed").length
-  const totalRevenue = orders.filter(order => order.paymentStatus === "paid")
+  const completedOrders = orders.filter(order => order.status === OrderStatus.completed).length
+  const totalRevenue = orders.filter(order => order.paymentStatus === PaymentStatus.completed)
     .reduce((sum, order) => sum + order.total, 0)
   const avgRating = orders.filter(order => order.rating)
     .reduce((sum, order) => sum + (order.rating || 0), 0) /
@@ -351,6 +370,11 @@ export default function OrderHistoryPage() {
     ))
   }
 
+  const getPaymentMethodLabel = (method: PaymentMethod, status: PaymentStatus) => {
+    if (status === PaymentStatus.cancelled) return "Chưa thanh toán"
+    return paymentMethodConfig[method].label
+  }
+
   const exportToCSV = () => {
     const csvData = filteredOrders.map(order => ({
       "Số đơn hàng": order.orderNumber,
@@ -359,7 +383,7 @@ export default function OrderHistoryPage() {
       "Trạng thái": statusConfig[order.status].label,
       "Ngày đặt": new Date(order.orderDate).toLocaleDateString('vi-VN'),
       "Tổng tiền": order.total,
-      "Phương thức thanh toán": order.paymentMethod,
+      "Phương thức thanh toán": getPaymentMethodLabel(order.paymentMethod, order.paymentStatus),
       "Đánh giá": order.rating || "Chưa đánh giá"
     }))
 
@@ -492,7 +516,9 @@ export default function OrderHistoryPage() {
       accessorKey: "paymentMethod",
       header: "Thanh toán",
       cell: ({ row }) => (
-        <div className="text-sm">{row.getValue("paymentMethod")}</div>
+        <div className="text-sm">
+          {getPaymentMethodLabel(row.original.paymentMethod, row.original.paymentStatus)}
+        </div>
       ),
     },
     {
@@ -536,7 +562,7 @@ export default function OrderHistoryPage() {
                 <Printer className="mr-2 h-4 w-4" />
                 In hóa đơn
               </DropdownMenuItem>
-              {order.status === "completed" && order.paymentStatus === "paid" && (
+              {order.status === OrderStatus.completed && order.paymentStatus === PaymentStatus.completed && (
                 <DropdownMenuItem className="text-red-600">
                   <RefreshCw className="mr-2 h-4 w-4" />
                   Hoàn tiền
@@ -710,9 +736,8 @@ export default function OrderHistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                  <SelectItem value="completed">Hoàn thành</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
-                  <SelectItem value="refunded">Đã hoàn tiền</SelectItem>
+                  <SelectItem value={OrderStatus.completed}>Hoàn thành</SelectItem>
+                  <SelectItem value={OrderStatus.cancelled}>Đã hủy</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -722,10 +747,9 @@ export default function OrderHistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả loại</SelectItem>
-                  <SelectItem value="dine_in">Tại chỗ</SelectItem>
-                  <SelectItem value="takeaway">Mang về</SelectItem>
-                  <SelectItem value="delivery">Giao hàng</SelectItem>
-                  <SelectItem value="online">Online</SelectItem>
+                  <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
+                  <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                  <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -735,11 +759,11 @@ export default function OrderHistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả phương thức</SelectItem>
-                  <SelectItem value="Tiền mặt">Tiền mặt</SelectItem>
-                  <SelectItem value="Thẻ tín dụng">Thẻ tín dụng</SelectItem>
-                  <SelectItem value="Momo">Momo</SelectItem>
-                  <SelectItem value="ZaloPay">ZaloPay</SelectItem>
-                  <SelectItem value="Banking">Banking</SelectItem>
+                  <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                  <SelectItem value={PaymentMethod.card}>Thẻ tín dụng</SelectItem>
+                  <SelectItem value={PaymentMethod.momo}>MoMo</SelectItem>
+                  <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                  <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -809,7 +833,7 @@ export default function OrderHistoryPage() {
               )}
 
               {/* Refund Info */}
-              {selectedOrder.status === "refunded" && (
+              {selectedOrder.paymentStatus === PaymentStatus.refunded && (
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <strong>Thông tin hoàn tiền:</strong>
                   <div className="mt-2 space-y-1 text-sm">
@@ -860,7 +884,7 @@ export default function OrderHistoryPage() {
                     </div>
                     <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Thanh toán:</span>
-                      <span>{selectedOrder.paymentMethod}</span>
+                      <span>{getPaymentMethodLabel(selectedOrder.paymentMethod, selectedOrder.paymentStatus)}</span>
                     </div>
                   </div>
                 </div>

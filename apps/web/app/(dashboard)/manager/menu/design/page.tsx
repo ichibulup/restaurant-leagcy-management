@@ -58,23 +58,39 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import Image from 'next/image';
+// import { MenuDesign, MenuDesignLayoutType, MenuDesignTemplateType } from '@/lib/interfaces';
 
-interface MenuDesign {
+export enum MenuDesignTemplateType {
+  classic = 'classic',
+  modern = 'modern',
+  minimal = 'minimal',
+  premium = 'premium',
+  mobile = 'mobile',
+}
+
+export enum MenuDesignLayoutType {
+  singleColumn = 'singleColumn',
+  twoColumn = 'twoColumn',
+  grid = 'grid',
+  categoryTabs = 'categoryTabs',
+}
+
+export interface MenuDesign {
   id: string;
   name: string;
   description: string;
-  template_type: 'classic' | 'modern' | 'minimal' | 'premium' | 'mobile';
-  layout: 'single_column' | 'two_column' | 'grid' | 'category_tabs';
-  color_scheme: string;
-  font_family: string;
-  logo_url?: string;
-  background_image?: string;
-  is_active: boolean;
-  menu_id: string;
-  menu_name: string;
-  last_exported: string;
-  created_at: string;
-  updated_at: string;
+  templateType: MenuDesignTemplateType;
+  layout: MenuDesignLayoutType;
+  colorScheme: string;
+  fontFamily: string;
+  logoUrl?: string | null;
+  backgroundImage?: string | null;
+  isActive: boolean;
+  menuId: string;
+  menuName: string;
+  lastExported: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Mock data for menu designs
@@ -83,82 +99,82 @@ const mockDesigns: MenuDesign[] = [
     id: '1',
     name: 'Thiết kế thực đơn chính - Phong cách cổ điển',
     description: 'Thiết kế sang trọng với màu sắc ấm áp cho thực đơn chính',
-    template_type: 'classic',
-    layout: 'two_column',
-    color_scheme: '#8B4513,#F5DEB3,#FFE4B5',
-    font_family: 'Times New Roman',
-    logo_url: '/images/logo-classic.png',
-    background_image: '/images/bg-classic.jpg',
-    is_active: true,
-    menu_id: '1',
-    menu_name: 'Thực đơn chính',
-    last_exported: '2024-01-15T10:00:00Z',
-    created_at: '2024-01-10T10:00:00Z',
-    updated_at: '2024-01-15T10:00:00Z'
+    templateType: MenuDesignTemplateType.classic,
+    layout: MenuDesignLayoutType.twoColumn,
+    colorScheme: '#8B4513,#F5DEB3,#FFE4B5',
+    fontFamily: 'Times New Roman',
+    logoUrl: '/images/logo-classic.png',
+    backgroundImage: '/images/bg-classic.jpg',
+    isActive: true,
+    menuId: '1',
+    menuName: 'Thực đơn chính',
+    lastExported: '2024-01-15T10:00:00Z',
+    createdAt: '2024-01-10T10:00:00Z',
+    updatedAt: '2024-01-15T10:00:00Z'
   },
   {
     id: '2',
     name: 'Thiết kế thực đơn đồ uống - Phong cách hiện đại',
     description: 'Thiết kế trẻ trung, năng động cho thực đơn đồ uống',
-    template_type: 'modern',
-    layout: 'grid',
-    color_scheme: '#2196F3,#FFFFFF,#E3F2FD',
-    font_family: 'Arial',
-    logo_url: '/images/logo-modern.png',
-    is_active: true,
-    menu_id: '4',
-    menu_name: 'Thực đơn đồ uống',
-    last_exported: '2024-01-20T10:00:00Z',
-    created_at: '2024-01-15T10:00:00Z',
-    updated_at: '2024-01-20T10:00:00Z'
+    templateType: MenuDesignTemplateType.modern,
+    layout: MenuDesignLayoutType.grid,
+    colorScheme: '#2196F3,#FFFFFF,#E3F2FD',
+    fontFamily: 'Arial',
+    logoUrl: '/images/logo-modern.png',
+    isActive: true,
+    menuId: '4',
+    menuName: 'Thực đơn đồ uống',
+    lastExported: '2024-01-20T10:00:00Z',
+    createdAt: '2024-01-15T10:00:00Z',
+    updatedAt: '2024-01-20T10:00:00Z'
   },
   {
     id: '3',
     name: 'Thiết kế thực đơn mobile - Tối giản',
     description: 'Thiết kế tối giản dành riêng cho thiết bị di động',
-    template_type: 'minimal',
-    layout: 'single_column',
-    color_scheme: '#000000,#FFFFFF,#F5F5F5',
-    font_family: 'Roboto',
-    is_active: false,
-    menu_id: '2',
-    menu_name: 'Thực đơn trưa',
-    last_exported: '2024-01-10T10:00:00Z',
-    created_at: '2024-01-05T10:00:00Z',
-    updated_at: '2024-01-10T10:00:00Z'
+    templateType: MenuDesignTemplateType.minimal,
+    layout: MenuDesignLayoutType.singleColumn,
+    colorScheme: '#000000,#FFFFFF,#F5F5F5',
+    fontFamily: 'Roboto',
+    isActive: false,
+    menuId: '2',
+    menuName: 'Thực đơn trưa',
+    lastExported: '2024-01-10T10:00:00Z',
+    createdAt: '2024-01-05T10:00:00Z',
+    updatedAt: '2024-01-10T10:00:00Z'
   },
   {
     id: '4',
     name: 'Thiết kế thực đơn cao cấp - Premium',
     description: 'Thiết kế cao cấp với hiệu ứng và màu sắc đặc biệt',
-    template_type: 'premium',
-    layout: 'category_tabs',
-    color_scheme: '#FFD700,#000000,#FFFFFF',
-    font_family: 'Playfair Display',
-    logo_url: '/images/logo-premium.png',
-    background_image: '/images/bg-premium.jpg',
-    is_active: true,
-    menu_id: '3',
-    menu_name: 'Thực đơn tối',
-    last_exported: '2024-02-01T10:00:00Z',
-    created_at: '2024-01-25T10:00:00Z',
-    updated_at: '2024-02-01T10:00:00Z'
+    templateType: MenuDesignTemplateType.premium,
+    layout: MenuDesignLayoutType.categoryTabs,
+    colorScheme: '#FFD700,#000000,#FFFFFF',
+    fontFamily: 'Playfair Display',
+    logoUrl: '/images/logo-premium.png',
+    backgroundImage: '/images/bg-premium.jpg',
+    isActive: true,
+    menuId: '3',
+    menuName: 'Thực đơn tối',
+    lastExported: '2024-02-01T10:00:00Z',
+    createdAt: '2024-01-25T10:00:00Z',
+    updatedAt: '2024-02-01T10:00:00Z'
   }
 ];
 
 const templateTypes = [
-  { value: 'classic', label: 'Cổ điển', icon: Layout },
-  { value: 'modern', label: 'Hiện đại', icon: Smartphone },
-  { value: 'minimal', label: 'Tối giản', icon: FileImage },
-  { value: 'premium', label: 'Cao cấp', icon: Palette },
-  { value: 'mobile', label: 'Di động', icon: Smartphone }
+  { value: MenuDesignTemplateType.classic, label: 'Cổ điển', icon: Layout },
+  { value: MenuDesignTemplateType.modern, label: 'Hiện đại', icon: Smartphone },
+  { value: MenuDesignTemplateType.minimal, label: 'Tối giản', icon: FileImage },
+  { value: MenuDesignTemplateType.premium, label: 'Cao cấp', icon: Palette },
+  { value: MenuDesignTemplateType.mobile, label: 'Di động', icon: Smartphone }
 ];
 
 const layoutTypes = [
-  { value: 'single_column', label: 'Một cột' },
-  { value: 'two_column', label: 'Hai cột' },
-  { value: 'grid', label: 'Lưới' },
-  { value: 'category_tabs', label: 'Tab danh mục' }
+  { value: MenuDesignLayoutType.singleColumn, label: 'Một cột' },
+  { value: MenuDesignLayoutType.twoColumn, label: 'Hai cột' },
+  { value: MenuDesignLayoutType.grid, label: 'Lưới' },
+  { value: MenuDesignLayoutType.categoryTabs, label: 'Tab danh mục' }
 ];
 
 const fontFamilies = [
@@ -179,7 +195,7 @@ const availableMenus = [
 export default function DesignPage() {
   const [designs, setDesigns] = useState<MenuDesign[]>(mockDesigns);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState('all');
+  const [selectedTemplate, setSelectedTemplate] = useState<MenuDesignTemplateType | 'all'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingDesign, setEditingDesign] = useState<MenuDesign | null>(null);
   const [previewDesign, setPreviewDesign] = useState<MenuDesign | null>(null);
@@ -188,28 +204,28 @@ export default function DesignPage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    template_type: 'classic' as const,
-    layout: 'two_column' as const,
-    color_scheme: '#8B4513,#F5DEB3,#FFE4B5',
-    font_family: 'Times New Roman',
+    templateType: MenuDesignTemplateType.classic,
+    layout: MenuDesignLayoutType.twoColumn,
+    colorScheme: '#8B4513,#F5DEB3,#FFE4B5',
+    fontFamily: 'Times New Roman',
     logo_url: '',
     background_image: '',
-    is_active: true,
-    menu_id: ''
+    isActive: true,
+    menuId: ''
   });
 
   const filteredDesigns = designs.filter(design => {
     const matchesSearch = design.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          design.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesTemplate = selectedTemplate === 'all' || design.template_type === selectedTemplate;
+    const matchesTemplate = selectedTemplate === 'all' || design.templateType === selectedTemplate;
     return matchesSearch && matchesTemplate;
   });
 
   const getDesignStats = () => {
-    const active = designs.filter(d => d.is_active).length;
-    const inactive = designs.filter(d => !d.is_active).length;
+    const active = designs.filter(d => d.isActive).length;
+    const inactive = designs.filter(d => !d.isActive).length;
     const recentlyExported = designs.filter(d => {
-      const exportDate = new Date(d.last_exported);
+      const exportDate = new Date(d.lastExported);
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
       return exportDate > weekAgo;
@@ -237,10 +253,10 @@ export default function DesignPage() {
     const newDesign: MenuDesign = {
       id: Date.now().toString(),
       ...formData,
-      menu_name: availableMenus.find(m => m.id === formData.menu_id)?.name || '',
-      last_exported: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      menuName: availableMenus.find(m => m.id === formData.menuId)?.name || '',
+      lastExported: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
     
     setDesigns([...designs, newDesign]);
@@ -257,8 +273,8 @@ export default function DesignPage() {
         ? { 
             ...design, 
             ...formData, 
-            menu_name: availableMenus.find(m => m.id === formData.menu_id)?.name || design.menu_name,
-            updated_at: new Date().toISOString() 
+            menuName: availableMenus.find(m => m.id === formData.menuId)?.name || design.menuName,
+            updatedAt: new Date().toISOString() 
           }
         : design
     ));
@@ -276,7 +292,7 @@ export default function DesignPage() {
     // TODO: Implement export functionality
     const updatedDesigns = designs.map(d => 
       d.id === design.id 
-        ? { ...d, last_exported: new Date().toISOString() }
+        ? { ...d, lastExported: new Date().toISOString() }
         : d
     );
     setDesigns(updatedDesigns);
@@ -288,9 +304,9 @@ export default function DesignPage() {
       ...design,
       id: Date.now().toString(),
       name: design.name + ' (Sao chép)',
-      is_active: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      isActive: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
     
     setDesigns([...designs, duplicatedDesign]);
@@ -306,14 +322,14 @@ export default function DesignPage() {
     setFormData({
       name: '',
       description: '',
-      template_type: 'classic',
-      layout: 'two_column',
-      color_scheme: '#8B4513,#F5DEB3,#FFE4B5',
-      font_family: 'Times New Roman',
+      templateType: MenuDesignTemplateType.classic,
+      layout: MenuDesignLayoutType.twoColumn,
+      colorScheme: '#8B4513,#F5DEB3,#FFE4B5',
+      fontFamily: 'Times New Roman',
       logo_url: '',
       background_image: '',
-      is_active: true,
-      menu_id: ''
+      isActive: true,
+      menuId: ''
     });
     setEditingDesign(null);
   };
@@ -328,23 +344,23 @@ export default function DesignPage() {
     setFormData({
       name: design.name,
       description: design.description,
-      template_type: design.template_type,
+      templateType: design.templateType,
       layout: design.layout,
-      color_scheme: design.color_scheme,
-      font_family: design.font_family,
-      logo_url: design.logo_url || '',
-      background_image: design.background_image || '',
-      is_active: design.is_active,
-      menu_id: design.menu_id
+      colorScheme: design.colorScheme,
+      fontFamily: design.fontFamily,
+      logo_url: design.logoUrl || '',
+      background_image: design.backgroundImage || '',
+      isActive: design.isActive,
+      menuId: design.menuId
     });
     setIsDialogOpen(true);
   };
 
-  const getTemplateTypeLabel = (type: string) => {
+  const getTemplateTypeLabel = (type: MenuDesignTemplateType) => {
     return templateTypes.find(t => t.value === type)?.label || type;
   };
 
-  const getLayoutLabel = (layout: string) => {
+  const getLayoutLabel = (layout: MenuDesignLayoutType) => {
     return layoutTypes.find(l => l.value === layout)?.label || layout;
   };
 
@@ -391,10 +407,10 @@ export default function DesignPage() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="menu_id" className="text-right">
+                <Label htmlFor="menuId" className="text-right">
                   Thực đơn
                 </Label>
-                <Select value={formData.menu_id} onValueChange={(value) => setFormData({...formData, menu_id: value})}>
+                <Select value={formData.menuId} onValueChange={(value) => setFormData({...formData, menuId: value})}>
                   <SelectTrigger className="col-span-3">
                     <SelectValue placeholder="Chọn thực đơn" />
                   </SelectTrigger>
@@ -408,10 +424,15 @@ export default function DesignPage() {
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="template_type" className="text-right">
+                <Label htmlFor="templateType" className="text-right">
                   Kiểu template
                 </Label>
-                <Select value={formData.template_type} onValueChange={(value: any) => setFormData({...formData, template_type: value})}>
+                <Select
+                  value={formData.templateType}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, templateType: value as MenuDesignTemplateType })
+                  }
+                >
                   <SelectTrigger className="col-span-3">
                     <SelectValue />
                   </SelectTrigger>
@@ -428,7 +449,12 @@ export default function DesignPage() {
                 <Label htmlFor="layout" className="text-right">
                   Bố cục
                 </Label>
-                <Select value={formData.layout} onValueChange={(value: any) => setFormData({...formData, layout: value})}>
+                <Select
+                  value={formData.layout}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, layout: value as MenuDesignLayoutType })
+                  }
+                >
                   <SelectTrigger className="col-span-3">
                     <SelectValue />
                   </SelectTrigger>
@@ -442,10 +468,10 @@ export default function DesignPage() {
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="font_family" className="text-right">
+                <Label htmlFor="fontFamily" className="text-right">
                   Font chữ
                 </Label>
-                <Select value={formData.font_family} onValueChange={(value) => setFormData({...formData, font_family: value})}>
+                <Select value={formData.fontFamily} onValueChange={(value) => setFormData({...formData, fontFamily: value})}>
                   <SelectTrigger className="col-span-3">
                     <SelectValue />
                   </SelectTrigger>
@@ -459,13 +485,13 @@ export default function DesignPage() {
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="color_scheme" className="text-right">
+                <Label htmlFor="colorScheme" className="text-right">
                   Bảng màu
                 </Label>
                 <Input
-                  id="color_scheme"
-                  value={formData.color_scheme}
-                  onChange={(e) => setFormData({...formData, color_scheme: e.target.value})}
+                  id="colorScheme"
+                  value={formData.colorScheme}
+                  onChange={(e) => setFormData({...formData, colorScheme: e.target.value})}
                   className="col-span-3"
                   placeholder="VD: #8B4513,#F5DEB3,#FFE4B5"
                 />
@@ -507,13 +533,13 @@ export default function DesignPage() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="is_active" className="text-right">
+                <Label htmlFor="isActive" className="text-right">
                   Kích hoạt
                 </Label>
                 <Switch
-                  id="is_active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData({...formData, is_active: checked})}
+                  id="isActive"
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => setFormData({...formData, isActive: checked})}
                 />
               </div>
             </div>
@@ -544,16 +570,16 @@ export default function DesignPage() {
                 <div className="text-center space-y-4">
                   <div className="flex items-center justify-center gap-2">
                     <Layout className="w-8 h-8 text-primary" />
-                    <h3 className="text-2xl font-bold" style={{ fontFamily: previewDesign.font_family }}>
-                      {previewDesign.menu_name}
+                    <h3 className="text-2xl font-bold" style={{ fontFamily: previewDesign.fontFamily }}>
+                      {previewDesign.menuName}
                     </h3>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    Template: {getTemplateTypeLabel(previewDesign.template_type)} | 
+                    Template: {getTemplateTypeLabel(previewDesign.templateType)} | 
                     Bố cục: {getLayoutLabel(previewDesign.layout)}
                   </div>
                   <div className="flex justify-center">
-                    {getColorPreview(previewDesign.color_scheme)}
+                    {getColorPreview(previewDesign.colorScheme)}
                   </div>
                   <div className="text-center py-8">
                     <p className="text-muted-foreground">
@@ -665,7 +691,10 @@ export default function DesignPage() {
                 className="pl-8"
               />
             </div>
-            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+            <Select
+              value={selectedTemplate}
+              onValueChange={(value) => setSelectedTemplate(value as MenuDesignTemplateType | 'all')}
+            >
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Lọc theo template" />
               </SelectTrigger>
@@ -694,7 +723,7 @@ export default function DesignPage() {
             </TableHeader>
             <TableBody>
               {filteredDesigns.map((design) => {
-                const TemplateIcon = templateTypes.find(t => t.value === design.template_type)?.icon || Layout;
+                const TemplateIcon = templateTypes.find(t => t.value === design.templateType)?.icon || Layout;
                 
                 return (
                   <TableRow key={design.id}>
@@ -717,7 +746,7 @@ export default function DesignPage() {
                     <TableCell>
                       <div className="space-y-1">
                         <Badge variant="outline">
-                          {getTemplateTypeLabel(design.template_type)}
+                          {getTemplateTypeLabel(design.templateType)}
                         </Badge>
                         <div className="text-sm text-muted-foreground">
                           {getLayoutLabel(design.layout)}
@@ -726,26 +755,26 @@ export default function DesignPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-2">
-                        {getColorPreview(design.color_scheme)}
-                        <div className="text-xs text-muted-foreground" style={{ fontFamily: design.font_family }}>
-                          {design.font_family}
+                        {getColorPreview(design.colorScheme)}
+                        <div className="text-xs text-muted-foreground" style={{ fontFamily: design.fontFamily }}>
+                          {design.fontFamily}
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <FileImage className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-medium">{design.menu_name}</span>
+                        <span className="font-medium">{design.menuName}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={design.is_active ? 'default' : 'secondary'}>
-                        {design.is_active ? 'Đang sử dụng' : 'Tạm dừng'}
+                      <Badge variant={design.isActive ? 'default' : 'secondary'}>
+                        {design.isActive ? 'Đang sử dụng' : 'Tạm dừng'}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="text-sm text-muted-foreground">
-                        {new Date(design.last_exported).toLocaleDateString('vi-VN')}
+                        {new Date(design.lastExported).toLocaleDateString('vi-VN')}
                       </div>
                     </TableCell>
                     <TableCell>

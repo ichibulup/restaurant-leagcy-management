@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { DataTable } from "@/components/elements/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Plus, Edit, Trash2, Package, CheckCircle, Clock, XCircle, Search, Download, TrendingDown, ShoppingCart, AlertTriangle } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
+import { WarehouseIssueStatus } from "@/lib/interfaces"
 
 // Types
 interface IssuingRecord {
@@ -23,7 +24,7 @@ interface IssuingRecord {
   department: string
   requestDate: string
   issuedDate?: string
-  status: "pending" | "approved" | "issued" | "cancelled"
+  status: WarehouseIssueStatus
   totalItems: number
   totalValue: number
   purpose: string
@@ -55,7 +56,7 @@ const mockIssuingRecords: IssuingRecord[] = [
     department: "Bếp chính",
     requestDate: "2024-01-20",
     issuedDate: "2024-01-20",
-    status: "issued",
+    status: WarehouseIssueStatus.issued,
     totalItems: 3,
     totalValue: 1850000,
     purpose: "Chuẩn bị cho ca tối",
@@ -94,7 +95,7 @@ const mockIssuingRecords: IssuingRecord[] = [
     requestedBy: "Trần Thị B",
     department: "Bếp bánh",
     requestDate: "2024-01-20",
-    status: "pending",
+    status: WarehouseIssueStatus.pending,
     totalItems: 4,
     totalValue: 520000,
     purpose: "Làm bánh ngọt",
@@ -132,7 +133,7 @@ const mockIssuingRecords: IssuingRecord[] = [
     requestedBy: "Lê Văn C",
     department: "Bar",
     requestDate: "2024-01-19",
-    status: "approved",
+    status: WarehouseIssueStatus.approved,
     totalItems: 2,
     totalValue: 450000,
     purpose: "Pha chế đồ uống",
@@ -169,10 +170,12 @@ const mockIssuingRecords: IssuingRecord[] = [
 
 // Status configuration
 const statusConfig = {
-  pending: { label: "Chờ duyệt", color: "bg-gray-500", icon: Clock },
-  approved: { label: "Đã duyệt", color: "bg-blue-500", icon: CheckCircle },
-  issued: { label: "Đã xuất", color: "bg-green-500", icon: Package },
-  cancelled: { label: "Đã hủy", color: "bg-red-500", icon: XCircle }
+  [WarehouseIssueStatus.pending]: { label: "Chờ duyệt", color: "bg-gray-500", icon: Clock },
+  [WarehouseIssueStatus.approved]: { label: "Đã duyệt", color: "bg-blue-500", icon: CheckCircle },
+  [WarehouseIssueStatus.issued]: { label: "Đã xuất", color: "bg-green-500", icon: Package },
+  [WarehouseIssueStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
+  [WarehouseIssueStatus.draft]: { label: "Nháp", color: "bg-slate-500", icon: Clock },
+  [WarehouseIssueStatus.completed]: { label: "Hoàn tất", color: "bg-green-700", icon: CheckCircle }
 }
 
 // Department options
@@ -198,8 +201,8 @@ export default function InventoryIssuingPage() {
   // Calculations
   const totalRecords = records.length
   const totalValue = records.reduce((sum, record) => sum + record.totalValue, 0)
-  const pendingRecords = records.filter(record => record.status === "pending").length
-  const approvedRecords = records.filter(record => record.status === "approved").length
+  const pendingRecords = records.filter(record => record.status === WarehouseIssueStatus.pending).length
+  const approvedRecords = records.filter(record => record.status === WarehouseIssueStatus.approved).length
 
   // Filtered records
   const filteredRecords = useMemo(() => {
@@ -242,7 +245,7 @@ export default function InventoryIssuingPage() {
       requestedBy: formData.requestedBy,
       department: formData.department,
       requestDate: new Date().toISOString().split('T')[0],
-      status: "pending",
+      status: WarehouseIssueStatus.pending,
       totalItems: formData.items.length,
       totalValue: formData.items.reduce((sum, item) => sum + item.totalPrice, 0),
       purpose: formData.purpose,
@@ -281,7 +284,7 @@ export default function InventoryIssuingPage() {
   const handleApprove = (id: string) => {
     setRecords(records.map(record =>
       record.id === id
-        ? { ...record, status: "approved" as const, approvedBy: "Quản lý hiện tại" }
+        ? { ...record, status: WarehouseIssueStatus.approved, approvedBy: "Quản lý hiện tại" }
         : record
     ))
   }
@@ -294,7 +297,7 @@ export default function InventoryIssuingPage() {
   const handleCancel = (id: string) => {
     setRecords(records.map(record =>
       record.id === id
-        ? { ...record, status: "cancelled" as const }
+        ? { ...record, status: WarehouseIssueStatus.cancelled }
         : record
     ))
   }
@@ -309,7 +312,7 @@ export default function InventoryIssuingPage() {
     const updatedRecord = {
       ...selectedRecord,
       items: updatedItems,
-      status: "issued" as const,
+      status: WarehouseIssueStatus.issued,
       issuedDate: new Date().toISOString().split('T')[0]
     }
 
@@ -438,7 +441,7 @@ export default function InventoryIssuingPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {record.status === "pending" && (
+              {record.status === WarehouseIssueStatus.pending && (
                 <>
                   <DropdownMenuItem onClick={() => handleApprove(record.id)}>
                     <CheckCircle className="mr-2 h-4 w-4" />
@@ -453,7 +456,7 @@ export default function InventoryIssuingPage() {
                   </DropdownMenuItem>
                 </>
               )}
-              {record.status === "approved" && (
+              {record.status === WarehouseIssueStatus.approved && (
                 <DropdownMenuItem onClick={() => handleIssue(record)}>
                   <Package className="mr-2 h-4 w-4" />
                   Xuất kho
@@ -752,10 +755,10 @@ export default function InventoryIssuingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="pending">Chờ duyệt</SelectItem>
-                <SelectItem value="approved">Đã duyệt</SelectItem>
-                <SelectItem value="issued">Đã xuất</SelectItem>
-                <SelectItem value="cancelled">Đã hủy</SelectItem>
+                <SelectItem value={WarehouseIssueStatus.pending}>Chờ duyệt</SelectItem>
+                <SelectItem value={WarehouseIssueStatus.approved}>Đã duyệt</SelectItem>
+                <SelectItem value={WarehouseIssueStatus.issued}>Đã xuất</SelectItem>
+                <SelectItem value={WarehouseIssueStatus.cancelled}>Đã hủy</SelectItem>
               </SelectContent>
             </Select>
             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>

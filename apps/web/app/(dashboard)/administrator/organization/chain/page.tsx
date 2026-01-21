@@ -234,9 +234,9 @@ export default function RestaurantChainListPage() {
           onChange={() => {}}
           onReload={refetch}
           onDownload={() => {}}
-          onUpdate={(chain: ChainRow) => {
-            router.push(`/administrator/organization/chains/edit/${chain.id}`);
-          }}
+          // onUpdate={(chain: ChainRow) => {
+          //   router.push(`/administrator/organization/chains/edit/${chain.id}`);
+          // }}
         />
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
