@@ -19,9 +19,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 export default function CustomerProfile() {
-  const { user } = useAuth();
+  const { user } = useUser();
 
   const customerStats = {
     totalReservations: 24,
@@ -52,7 +53,7 @@ export default function CustomerProfile() {
                   <Avatar className="user-profile-img block h-[138px] w-[138px] mx-auto sm:mx-0 sm:ms-6 rounded-2xl">
                     {/*<Avatar className="user-profile-img block h-auto ms-0 sm:ms-6 rounded-2xl">*/}
                     <AvatarImage
-                      src={user?.imageUrl}
+                      src={user?.imageUrl!}
                       // src="/avatar/waddles.jpeg"
                       alt="user image"
                       width={128}

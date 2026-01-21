@@ -260,9 +260,9 @@ export default function OrganizationListPage() {
           onChange={() => {}}
           onReload={refetchOrganizations}
           onDownload={() => {}}
-          onUpdate={(organization: Organization) => {
-            router.push(`/administrator/organization/${organization.id}`);
-          }}
+          // onUpdate={(organization: Organization) => {
+          //   router.push(`/administrator/organization/${organization.id}`);
+          // }}
         />
 
         <Card>

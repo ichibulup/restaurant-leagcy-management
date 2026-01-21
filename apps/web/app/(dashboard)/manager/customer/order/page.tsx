@@ -35,10 +35,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { 
-  Search, 
-  MoreHorizontal, 
-  Eye, 
+import {
+  Search,
+  MoreHorizontal,
+  Eye,
   ShoppingBag,
   Calendar,
   Clock,
@@ -65,7 +65,7 @@ import {
   FileText,
   BarChart3,
   PieChart,
-  Activity
+  Activity, MapPin
 } from 'lucide-react';
 import { toast } from 'sonner';
 

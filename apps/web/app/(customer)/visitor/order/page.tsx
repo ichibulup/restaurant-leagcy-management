@@ -27,6 +27,7 @@ import {
 } from "lucide-react"
 import { useGetMyOrdersQuery, useGetCurrentOrderQuery } from "@/state/api"
 import { formatCurrency } from "@/lib/utils/formatters"
+import { OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 import { toast } from "sonner"
 
 interface OrderItem {
@@ -42,7 +43,7 @@ interface OrderItem {
 interface Order {
   id: string
   orderCode: string
-  status: string
+  status: OrderStatus
   totalAmount: number
   items: OrderItem[]
   restaurant: {
@@ -55,32 +56,33 @@ interface Order {
   orderDate: string
   estimatedDelivery?: string
   notes?: string
-  paymentMethod: string
-  paymentStatus: string
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
 }
 
 const statusConfig = {
-  pending: { label: "Chờ xác nhận", color: "bg-yellow-500", icon: Clock },
-  confirmed: { label: "Đã xác nhận", color: "bg-blue-500", icon: CheckCircle },
-  preparing: { label: "Đang chuẩn bị", color: "bg-purple-500", icon: Package },
-  ready: { label: "Sẵn sàng", color: "bg-green-500", icon: CheckCircle },
-  delivering: { label: "Đang giao", color: "bg-orange-500", icon: Truck },
-  delivered: { label: "Đã giao", color: "bg-green-600", icon: CheckCircle },
-  completed: { label: "Hoàn thành", color: "bg-green-700", icon: CheckCircle },
-  cancelled: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
+  [OrderStatus.pending]: { label: "Chờ xác nhận", color: "bg-yellow-500", icon: Clock },
+  [OrderStatus.confirmed]: { label: "Đã xác nhận", color: "bg-blue-500", icon: CheckCircle },
+  [OrderStatus.preparing]: { label: "Đang chuẩn bị", color: "bg-purple-500", icon: Package },
+  [OrderStatus.ready]: { label: "Sẵn sàng", color: "bg-green-500", icon: CheckCircle },
+  [OrderStatus.served]: { label: "Đã giao", color: "bg-green-600", icon: CheckCircle },
+  [OrderStatus.completed]: { label: "Hoàn thành", color: "bg-green-700", icon: CheckCircle },
+  [OrderStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
 }
 
 const paymentStatusConfig = {
-  pending: { label: "Chờ thanh toán", color: "bg-yellow-500" },
-  paid: { label: "Đã thanh toán", color: "bg-green-500" },
-  failed: { label: "Thất bại", color: "bg-red-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-blue-500" },
+  [PaymentStatus.pending]: { label: "Chờ thanh toán", color: "bg-yellow-500" },
+  [PaymentStatus.processing]: { label: "Đang xử lý", color: "bg-orange-500" },
+  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500" },
+  [PaymentStatus.failed]: { label: "Thất bại", color: "bg-red-500" },
+  [PaymentStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-500" },
+  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-blue-500" },
 }
 
 export default function VisitorOrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all")
   const [dialogOpen, setDialogOpen] = useState(false)
 
   // API Hooks
@@ -89,7 +91,7 @@ export default function VisitorOrdersPage() {
     isLoading, 
     error, 
     refetch 
-  } = useGetMyOrdersQuery()
+  } = useGetMyOrdersQuery({})
   
   const { 
     data: currentOrder 
@@ -105,11 +107,11 @@ export default function VisitorOrdersPage() {
 
   // Separate active and history orders
   const activeOrders = filteredOrders.filter((order: any) => 
-    ['pending', 'confirmed', 'preparing', 'ready', 'delivering'].includes(order.status)
+    [OrderStatus.pending, OrderStatus.confirmed, OrderStatus.preparing, OrderStatus.ready].includes(order.status)
   )
   
   const historyOrders = filteredOrders.filter((order: any) => 
-    ['delivered', 'completed', 'cancelled'].includes(order.status)
+    [OrderStatus.served, OrderStatus.completed, OrderStatus.cancelled].includes(order.status)
   )
 
   const handleRefresh = () => {
@@ -130,9 +132,10 @@ export default function VisitorOrdersPage() {
 
   // Render order card
   const OrderCard = ({ order }: { order: any }) => {
-    const StatusIcon = statusConfig[order.status as keyof typeof statusConfig]?.icon || Clock
-    const statusInfo = statusConfig[order.status as keyof typeof statusConfig] || statusConfig.pending
-    const paymentInfo = paymentStatusConfig[order.paymentStatus as keyof typeof paymentStatusConfig] || paymentStatusConfig.pending
+    const StatusIcon = statusConfig[order.status as OrderStatus]?.icon || Clock
+    const statusInfo = statusConfig[order.status as OrderStatus] || statusConfig[OrderStatus.pending]
+    const paymentInfo =
+      paymentStatusConfig[order.paymentStatus as PaymentStatus] || paymentStatusConfig[PaymentStatus.pending]
 
     return (
       <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleViewDetails(order)}>
@@ -170,7 +173,7 @@ export default function VisitorOrdersPage() {
             {order.items?.slice(0, 2).map((item: any, index: number) => (
               <div key={index} className="flex justify-between text-sm">
                 <span>{item.quantity}x {item.name}</span>
-                <span className="font-medium">{formatCurrency(item.price * item.quantity)}</span>
+                <span className="font-medium">{formatCurrency({ value: item.price * item.quantity })}</span>
               </div>
             ))}
             {order.items?.length > 2 && (
@@ -185,7 +188,7 @@ export default function VisitorOrdersPage() {
           <div className="flex justify-between items-center">
             <span className="font-semibold">Tổng cộng</span>
             <span className="text-lg font-bold text-primary">
-              {formatCurrency(order.totalAmount)}
+              {formatCurrency({ value: order.totalAmount })}
             </span>
           </div>
 
@@ -201,7 +204,7 @@ export default function VisitorOrdersPage() {
               <Eye className="h-4 w-4 mr-2" />
               Chi tiết
             </Button>
-            {['delivered', 'completed'].includes(order.status) && (
+            {[OrderStatus.served, OrderStatus.completed].includes(order.status) && (
               <Button 
                 variant="default"
                 className="flex-1"
@@ -263,7 +266,7 @@ export default function VisitorOrdersPage() {
               <div>
                 <h3 className="font-semibold">Đơn hàng đang hoạt động</h3>
                 <p className="text-sm text-muted-foreground">
-                  Đơn #{currentOrder.orderCode} - {statusConfig[currentOrder.status as keyof typeof statusConfig]?.label}
+                  Đơn #{currentOrder.orderCode} - {statusConfig[currentOrder.status as OrderStatus]?.label}
                 </p>
               </div>
             </div>
@@ -286,18 +289,19 @@ export default function VisitorOrdersPage() {
             className="pl-10"
           />
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as OrderStatus | "all")}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Lọc theo trạng thái" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tất cả</SelectItem>
-            <SelectItem value="pending">Chờ xác nhận</SelectItem>
-            <SelectItem value="confirmed">Đã xác nhận</SelectItem>
-            <SelectItem value="preparing">Đang chuẩn bị</SelectItem>
-            <SelectItem value="delivering">Đang giao</SelectItem>
-            <SelectItem value="completed">Hoàn thành</SelectItem>
-            <SelectItem value="cancelled">Đã hủy</SelectItem>
+            <SelectItem value={OrderStatus.pending}>Chờ xác nhận</SelectItem>
+            <SelectItem value={OrderStatus.confirmed}>Đã xác nhận</SelectItem>
+            <SelectItem value={OrderStatus.preparing}>Đang chuẩn bị</SelectItem>
+            <SelectItem value={OrderStatus.ready}>Sẵn sàng</SelectItem>
+            <SelectItem value={OrderStatus.served}>Đã giao</SelectItem>
+            <SelectItem value={OrderStatus.completed}>Hoàn thành</SelectItem>
+            <SelectItem value={OrderStatus.cancelled}>Đã hủy</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -418,20 +422,20 @@ export default function VisitorOrdersPage() {
               <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
                 <div className="flex items-center gap-3">
                   {React.createElement(
-                    statusConfig[selectedOrder.status as keyof typeof statusConfig]?.icon || Clock,
+                    statusConfig[selectedOrder.status]?.icon || Clock,
                     { className: "h-8 w-8" }
                   )}
                   <div>
                     <p className="font-semibold">
-                      {statusConfig[selectedOrder.status as keyof typeof statusConfig]?.label}
+                      {statusConfig[selectedOrder.status]?.label}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {new Date(selectedOrder.orderDate).toLocaleString('vi-VN')}
                     </p>
                   </div>
                 </div>
-                <Badge className={paymentStatusConfig[selectedOrder.paymentStatus as keyof typeof paymentStatusConfig]?.color || "bg-gray-500"}>
-                  {paymentStatusConfig[selectedOrder.paymentStatus as keyof typeof paymentStatusConfig]?.label}
+                <Badge className={paymentStatusConfig[selectedOrder.paymentStatus]?.color || "bg-gray-500"}>
+                  {paymentStatusConfig[selectedOrder.paymentStatus]?.label}
                 </Badge>
               </div>
 
@@ -474,7 +478,7 @@ export default function VisitorOrdersPage() {
                             <div className="flex-1">
                               <p className="font-medium">{item.name}</p>
                               <p className="text-sm text-muted-foreground">
-                                {formatCurrency(item.price)} x {item.quantity}
+                                {formatCurrency({ value: item.price })} x {item.quantity}
                               </p>
                               {item.note && (
                                 <p className="text-xs text-muted-foreground italic mt-1">
@@ -484,7 +488,7 @@ export default function VisitorOrdersPage() {
                             </div>
                           </div>
                           <p className="font-medium">
-                            {formatCurrency(item.price * item.quantity)}
+                            {formatCurrency({ value: item.price * item.quantity })}
                           </p>
                         </div>
                       ))}
@@ -495,16 +499,16 @@ export default function VisitorOrdersPage() {
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span>Tạm tính</span>
-                        <span>{formatCurrency(selectedOrder.totalAmount)}</span>
+                        <span>{formatCurrency({ value: selectedOrder.totalAmount})}</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span>Phí giao hàng</span>
-                        <span>{formatCurrency(0)}</span>
+                        <span>{formatCurrency({ value: 0})}</span>
                       </div>
                       <Separator />
                       <div className="flex justify-between font-bold text-lg">
                         <span>Tổng cộng</span>
-                        <span className="text-primary">{formatCurrency(selectedOrder.totalAmount)}</span>
+                        <span className="text-primary">{formatCurrency({ value: selectedOrder.totalAmount})}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -540,7 +544,7 @@ export default function VisitorOrdersPage() {
 
               {/* Actions */}
               <div className="flex gap-2 pt-4">
-                {['delivered', 'completed'].includes(selectedOrder.status) && (
+                {[OrderStatus.served, OrderStatus.completed].includes(selectedOrder.status) && (
                   <Button 
                     className="flex-1" 
                     onClick={() => {

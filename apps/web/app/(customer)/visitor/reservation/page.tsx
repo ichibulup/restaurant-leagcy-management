@@ -34,11 +34,12 @@ import {
 } from "@/state/api"
 import { toast } from "sonner"
 import { formatCurrency } from "@/lib/utils/formatters"
+import { ReservationStatus } from "@/lib/interfaces"
 
 interface Reservation {
   id: string
   reservationCode: string
-  status: string
+  status: ReservationStatus
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -61,12 +62,12 @@ interface Reservation {
 }
 
 const statusConfig = {
-  pending: { label: "Chờ xác nhận", color: "bg-yellow-500", icon: Clock },
-  confirmed: { label: "Đã xác nhận", color: "bg-green-500", icon: CheckCircle },
-  seated: { label: "Đã nhận bàn", color: "bg-blue-500", icon: CheckCircle },
-  completed: { label: "Hoàn thành", color: "bg-green-700", icon: CheckCircle },
-  cancelled: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
-  no_show: { label: "Không đến", color: "bg-gray-500", icon: XCircle },
+  [ReservationStatus.pending]: { label: "Chờ xác nhận", color: "bg-yellow-500", icon: Clock },
+  [ReservationStatus.confirmed]: { label: "Đã xác nhận", color: "bg-green-500", icon: CheckCircle },
+  [ReservationStatus.seated]: { label: "Đã nhận bàn", color: "bg-blue-500", icon: CheckCircle },
+  [ReservationStatus.completed]: { label: "Hoàn thành", color: "bg-green-700", icon: CheckCircle },
+  [ReservationStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
+  [ReservationStatus.noShow]: { label: "Không đến", color: "bg-gray-500", icon: XCircle },
 }
 
 export default function VisitorReservationsPage() {
@@ -100,12 +101,12 @@ export default function VisitorReservationsPage() {
   const now = new Date()
   const upcomingReservations = filteredReservations.filter((reservation: any) => {
     const reservationDate = new Date(reservation.reservationDate)
-    return reservationDate >= now && !['completed', 'cancelled', 'no_show'].includes(reservation.status)
+    return reservationDate >= now && ![ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
   })
 
   const pastReservations = filteredReservations.filter((reservation: any) => {
     const reservationDate = new Date(reservation.reservationDate)
-    return reservationDate < now || ['completed', 'cancelled', 'no_show'].includes(reservation.status)
+    return reservationDate < now || [ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
   })
 
   const handleRefresh = () => {
@@ -122,7 +123,7 @@ export default function VisitorReservationsPage() {
     try {
       await updateStatus({ 
         id: reservationId, 
-        data: 'cancelled' 
+        data: ReservationStatus.cancelled 
       }).unwrap()
       toast.success("Đã hủy đặt bàn thành công")
       setDeleteDialogOpen(false)
@@ -147,11 +148,11 @@ export default function VisitorReservationsPage() {
 
   // Render reservation card
   const ReservationCard = ({ reservation }: { reservation: any }) => {
-    const StatusIcon = statusConfig[reservation.status as keyof typeof statusConfig]?.icon || Clock
-    const statusInfo = statusConfig[reservation.status as keyof typeof statusConfig] || statusConfig.pending
+    const StatusIcon = statusConfig[reservation.status as ReservationStatus]?.icon || Clock
+    const statusInfo = statusConfig[reservation.status as ReservationStatus] || statusConfig[ReservationStatus.pending]
     const reservationDateTime = new Date(`${reservation.reservationDate}T${reservation.reservationTime}`)
     const isUpcoming = reservationDateTime >= new Date()
-    const canCancel = ['pending', 'confirmed'].includes(reservation.status) && isUpcoming
+    const canCancel = [ReservationStatus.pending, ReservationStatus.confirmed].includes(reservation.status) && isUpcoming
 
     return (
       <Card className="hover:shadow-lg transition-shadow">
@@ -439,12 +440,12 @@ export default function VisitorReservationsPage() {
               <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
                 <div className="flex items-center gap-3">
                   {React.createElement(
-                    statusConfig[selectedReservation.status as keyof typeof statusConfig]?.icon || Clock,
+                    statusConfig[selectedReservation.status]?.icon || Clock,
                     { className: "h-8 w-8" }
                   )}
                   <div>
                     <p className="font-semibold">
-                      {statusConfig[selectedReservation.status as keyof typeof statusConfig]?.label}
+                      {statusConfig[selectedReservation.status]?.label}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Đặt ngày {new Date(selectedReservation.createdAt).toLocaleDateString('vi-VN')}
@@ -537,7 +538,7 @@ export default function VisitorReservationsPage() {
               )}
 
               {/* Actions */}
-              {['pending', 'confirmed'].includes(selectedReservation.status) && (
+              {[ReservationStatus.pending, ReservationStatus.confirmed].includes(selectedReservation.status) && (
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>

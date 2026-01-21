@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { DataTable } from "@/components/elements/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Plus, Edit, Trash2, Truck, CheckCircle, Clock, XCircle, Search, Filter, Download, Upload, Package, TrendingUp } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -21,6 +21,7 @@ import { CalendarIcon } from "lucide-react"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
 import { useGetAllInventoryItemsQuery } from "@/state/api"
+import { PurchaseOrderStatus } from "@/lib/interfaces"
 
 // Types
 interface ReceivingRecord {
@@ -31,7 +32,7 @@ interface ReceivingRecord {
   orderDate: string
   expectedDate: string
   receivedDate?: string
-  status: "pending" | "in_transit" | "received" | "partially_received" | "cancelled"
+  status: PurchaseOrderStatus
   totalItems: number
   totalValue: number
   notes: string
@@ -65,7 +66,7 @@ const mockReceivingRecords: ReceivingRecord[] = [
     orderDate: "2024-01-18",
     expectedDate: "2024-01-20",
     receivedDate: "2024-01-20",
-    status: "received",
+    status: PurchaseOrderStatus.received,
     totalItems: 3,
     totalValue: 12500000,
     notes: "Hàng đầy đủ, chất lượng tốt",
@@ -108,7 +109,7 @@ const mockReceivingRecords: ReceivingRecord[] = [
     supplierContact: "0987654321",
     orderDate: "2024-01-19",
     expectedDate: "2024-01-21",
-    status: "in_transit",
+    status: PurchaseOrderStatus.sent,
     totalItems: 5,
     totalValue: 2850000,
     notes: "Đang vận chuyển",
@@ -152,7 +153,7 @@ const mockReceivingRecords: ReceivingRecord[] = [
     orderDate: "2024-01-17",
     expectedDate: "2024-01-19",
     receivedDate: "2024-01-19",
-    status: "partially_received",
+    status: PurchaseOrderStatus.partiallyReceived,
     totalItems: 2,
     totalValue: 18750000,
     notes: "Thiếu 5kg tôm hùm",
@@ -178,11 +179,12 @@ const mockReceivingRecords: ReceivingRecord[] = [
 
 // Status configuration
 const statusConfig = {
-  pending: { label: "Chờ xử lý", color: "bg-gray-500", icon: Clock },
-  in_transit: { label: "Đang vận chuyển", color: "bg-blue-500", icon: Truck },
-  received: { label: "Đã nhận", color: "bg-green-500", icon: CheckCircle },
-  partially_received: { label: "Nhận một phần", color: "bg-yellow-500", icon: Package },
-  cancelled: { label: "Đã hủy", color: "bg-red-500", icon: XCircle }
+  [PurchaseOrderStatus.draft]: { label: "Chờ xử lý", color: "bg-gray-500", icon: Clock },
+  [PurchaseOrderStatus.sent]: { label: "Đang vận chuyển", color: "bg-blue-500", icon: Truck },
+  [PurchaseOrderStatus.received]: { label: "Đã nhận", color: "bg-green-500", icon: CheckCircle },
+  [PurchaseOrderStatus.partiallyReceived]: { label: "Nhận một phần", color: "bg-yellow-500", icon: Package },
+  [PurchaseOrderStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500", icon: XCircle },
+  [PurchaseOrderStatus.confirmed]: { label: "Đã xác nhận", color: "bg-indigo-500", icon: CheckCircle }
 }
 
 const qualityConfig = {
@@ -280,8 +282,8 @@ export default function InventoryReceivingPage() {
   // Calculations
   const totalRecords = records.length
   const totalValue = records.reduce((sum, record) => sum + record.totalValue, 0)
-  const pendingRecords = records.filter(record => record.status === "pending").length
-  const inTransitRecords = records.filter(record => record.status === "in_transit").length
+  const pendingRecords = records.filter(record => record.status === PurchaseOrderStatus.draft).length
+  const inTransitRecords = records.filter(record => record.status === PurchaseOrderStatus.sent).length
 
   // Filtered records
   const filteredRecords = useMemo(() => {
@@ -332,7 +334,7 @@ export default function InventoryReceivingPage() {
       supplierContact: formData.supplierContact,
       orderDate: formData.orderDate,
       expectedDate: formData.expectedDate,
-      status: "pending",
+      status: PurchaseOrderStatus.draft,
       totalItems: formData.items.length,
       totalValue: formData.items.reduce((sum, item) => sum + item.totalPrice, 0),
       notes: formData.notes,
@@ -386,10 +388,10 @@ export default function InventoryReceivingPage() {
     const partiallyReceived = updatedItems.some(item => item.receivedQuantity > 0 && item.receivedQuantity < item.orderedQuantity)
 
     if (allReceived) {
-      updatedRecord.status = "received"
+      updatedRecord.status = PurchaseOrderStatus.received
       updatedRecord.receivedDate = new Date().toISOString().split('T')[0]
     } else if (partiallyReceived || updatedItems.some(item => item.receivedQuantity > 0)) {
-      updatedRecord.status = "partially_received"
+      updatedRecord.status = PurchaseOrderStatus.partiallyReceived
       updatedRecord.receivedDate = new Date().toISOString().split('T')[0]
     }
 
@@ -513,7 +515,7 @@ export default function InventoryReceivingPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {(record.status === "pending" || record.status === "in_transit") && (
+              {(record.status === PurchaseOrderStatus.draft || record.status === PurchaseOrderStatus.sent) && (
                 <DropdownMenuItem onClick={() => handleReceive(record)}>
                   <CheckCircle className="mr-2 h-4 w-4" />
                   Nhận hàng
@@ -935,11 +937,11 @@ export default function InventoryReceivingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="pending">Chờ xử lý</SelectItem>
-                <SelectItem value="in_transit">Đang vận chuyển</SelectItem>
-                <SelectItem value="received">Đã nhận</SelectItem>
-                <SelectItem value="partially_received">Nhận một phần</SelectItem>
-                <SelectItem value="cancelled">Đã hủy</SelectItem>
+                <SelectItem value={PurchaseOrderStatus.draft}>Chờ xử lý</SelectItem>
+                <SelectItem value={PurchaseOrderStatus.sent}>Đang vận chuyển</SelectItem>
+                <SelectItem value={PurchaseOrderStatus.received}>Đã nhận</SelectItem>
+                <SelectItem value={PurchaseOrderStatus.partiallyReceived}>Nhận một phần</SelectItem>
+                <SelectItem value={PurchaseOrderStatus.cancelled}>Đã hủy</SelectItem>
               </SelectContent>
             </Select>
           </div>

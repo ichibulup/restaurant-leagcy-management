@@ -15,26 +15,20 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
+import { CookingStatus, Order, OrderItem, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 
 // Types
-interface OrderHistoryItem {
-  id: string
+type OrderItemRow = OrderItem & {
   name: string
   category: string
-  quantity: number
-  unitPrice: number
-  totalPrice: number
   notes?: string
 }
 
-interface OrderHistory {
-  id: string
+type OrderRow = Order & {
   orderNumber: string
   customerName?: string
   customerPhone?: string
   tableNumber?: string
-  orderType: "dine_in" | "takeaway" | "delivery" | "online"
-  status: "completed" | "cancelled" | "refunded"
   orderDate: string
   completedDate?: string
   totalItems: number
@@ -42,27 +36,34 @@ interface OrderHistory {
   discount: number
   tax: number
   total: number
-  paymentMethod: string
-  paymentStatus: "paid" | "refunded" | "partial_refund"
-  notes: string
+  paymentMethod: PaymentMethod
+  paymentMethodLabel?: string
   rating?: number
   feedback?: string
-  items: OrderHistoryItem[]
+  items: OrderItemRow[]
   assignedStaff?: string
   refundAmount?: number
   refundReason?: string
+  orderChannel?: "online"
 }
 
+type StatusFilter = OrderStatus | "refunded" | "all"
+type OrderTypeFilter = OrderType | "online" | "all"
+type PaymentMethodFilter = PaymentMethod | "all"
+
 // Mock data
-const mockOrderHistory: OrderHistory[] = [
+const mockOrderHistory: OrderRow[] = [
   {
     id: "1",
     orderNumber: "ORD-2024-001",
+    orderCode: "ORD-2024-001",
+    restaurantId: "rest-001",
+    customerId: "cust-001",
     customerName: "Nguyễn Văn Nam",
     customerPhone: "0123456789",
     tableNumber: "A01",
-    orderType: "dine_in",
-    status: "completed",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.completed,
     orderDate: "2024-01-20T17:30:00Z",
     completedDate: "2024-01-20T18:45:00Z",
     totalItems: 3,
@@ -70,47 +71,72 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 0,
     tax: 48500,
     total: 533500,
-    paymentMethod: "Tiền mặt",
-    paymentStatus: "paid",
+    totalAmount: "485000",
+    discountAmount: "0",
+    taxAmount: "48500",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "533500",
+    currency: "VND",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.completed,
     notes: "Khách hàng hài lòng",
     rating: 5,
     feedback: "Món ăn ngon, phục vụ tốt",
     assignedStaff: "Nguyễn Văn A",
+    createdAt: new Date("2024-01-20T17:30:00Z"),
+    updatedAt: new Date("2024-01-20T18:45:00Z"),
     items: [
       {
         id: "1",
+        orderId: "1",
+        menuItemId: "menu-1",
         name: "Bò bít tết",
         category: "Món chính",
         quantity: 1,
-        unitPrice: 280000,
-        totalPrice: 280000,
+        unitPrice: "280000",
+        totalPrice: "280000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-20T17:30:00Z"),
         notes: "Tái"
       },
       {
-        id: "2", 
+        id: "2",
+        orderId: "1",
+        menuItemId: "menu-2",
         name: "Salad Caesar",
         category: "Khai vị",
         quantity: 1,
-        unitPrice: 120000,
-        totalPrice: 120000
+        unitPrice: "120000",
+        totalPrice: "120000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-20T17:30:00Z")
       },
       {
         id: "3",
+        orderId: "1",
+        menuItemId: "menu-3",
         name: "Nước cam",
         category: "Đồ uống",
         quantity: 2,
-        unitPrice: 42500,
-        totalPrice: 85000
+        unitPrice: "42500",
+        totalPrice: "85000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-20T17:30:00Z")
       }
     ]
   },
   {
     id: "2",
     orderNumber: "ORD-2024-002",
+    orderCode: "ORD-2024-002",
+    restaurantId: "rest-001",
+    customerId: "cust-002",
     customerName: "Trần Thị Lan",
     customerPhone: "0987654321",
-    orderType: "takeaway",
-    status: "completed",
+    orderType: OrderType.takeaway,
+    status: OrderStatus.completed,
     orderDate: "2024-01-20T18:15:00Z",
     completedDate: "2024-01-20T18:30:00Z",
     totalItems: 2,
@@ -118,38 +144,59 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 34000,
     tax: 30600,
     total: 336600,
-    paymentMethod: "Thẻ tín dụng",
-    paymentStatus: "paid",
+    totalAmount: "340000",
+    discountAmount: "34000",
+    taxAmount: "30600",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "336600",
+    currency: "VND",
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.completed,
     notes: "Khách VIP - giảm 10%",
     rating: 4,
     feedback: "Nhanh gọn, tiện lợi",
     assignedStaff: "Trần Thị B",
+    createdAt: new Date("2024-01-20T18:15:00Z"),
+    updatedAt: new Date("2024-01-20T18:30:00Z"),
     items: [
       {
         id: "4",
+        orderId: "2",
+        menuItemId: "menu-4",
         name: "Phở bò đặc biệt",
         category: "Món chính",
         quantity: 2,
-        unitPrice: 85000,
-        totalPrice: 170000
+        unitPrice: "85000",
+        totalPrice: "170000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-20T18:15:00Z")
       },
       {
         id: "5",
+        orderId: "2",
+        menuItemId: "menu-5",
         name: "Chả cá Lả Vọng",
-        category: "Món chính", 
+        category: "Món chính",
         quantity: 1,
-        unitPrice: 170000,
-        totalPrice: 170000
+        unitPrice: "170000",
+        totalPrice: "170000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-20T18:15:00Z")
       }
     ]
   },
   {
     id: "3",
     orderNumber: "ORD-2024-003",
+    orderCode: "ORD-2024-003",
+    restaurantId: "rest-001",
+    customerId: "cust-003",
     customerName: "Lê Văn Hùng",
     customerPhone: "0369852147",
-    orderType: "delivery",
-    status: "completed",
+    orderType: OrderType.delivery,
+    status: OrderStatus.completed,
     orderDate: "2024-01-19T19:45:00Z",
     completedDate: "2024-01-19T21:15:00Z",
     totalItems: 4,
@@ -157,153 +204,264 @@ const mockOrderHistory: OrderHistory[] = [
     discount: 0,
     tax: 68000,
     total: 748000,
-    paymentMethod: "Momo",
-    paymentStatus: "paid",
+    totalAmount: "680000",
+    discountAmount: "0",
+    taxAmount: "68000",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "748000",
+    currency: "VND",
+    paymentMethod: PaymentMethod.momo,
+    paymentStatus: PaymentStatus.completed,
     notes: "Giao đến 123 Đường ABC, Quận 1",
     rating: 4,
     feedback: "Đồ ăn còn nóng khi giao",
     assignedStaff: "Lê Văn C",
+    createdAt: new Date("2024-01-19T19:45:00Z"),
+    updatedAt: new Date("2024-01-19T21:15:00Z"),
     items: [
       {
         id: "6",
+        orderId: "3",
+        menuItemId: "menu-6",
         name: "Lẩu Thái hải sản",
         category: "Lẩu",
         quantity: 1,
-        unitPrice: 450000,
-        totalPrice: 450000
+        unitPrice: "450000",
+        totalPrice: "450000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-19T19:45:00Z")
       },
       {
         id: "7",
+        orderId: "3",
+        menuItemId: "menu-7",
         name: "Bánh tráng nướng",
         category: "Khai vị",
         quantity: 2,
-        unitPrice: 65000,
-        totalPrice: 130000
+        unitPrice: "65000",
+        totalPrice: "130000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-19T19:45:00Z")
       },
       {
         id: "8",
+        orderId: "3",
+        menuItemId: "menu-8",
         name: "Trà đá",
         category: "Đồ uống",
         quantity: 4,
-        unitPrice: 25000,
-        totalPrice: 100000
+        unitPrice: "25000",
+        totalPrice: "100000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-19T19:45:00Z")
       }
     ]
   },
   {
     id: "4",
     orderNumber: "ORD-2024-004",
+    orderCode: "ORD-2024-004",
+    restaurantId: "rest-001",
+    customerId: "cust-004",
     customerName: "Hoàng Thị Mai",
     customerPhone: "0258741963",
     tableNumber: "B05",
-    orderType: "dine_in",
-    status: "cancelled",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.cancelled,
     orderDate: "2024-01-19T16:20:00Z",
     totalItems: 2,
     subtotal: 350000,
     discount: 0,
     tax: 35000,
     total: 385000,
-    paymentMethod: "Chưa thanh toán",
-    paymentStatus: "refunded",
+    totalAmount: "350000",
+    discountAmount: "0",
+    taxAmount: "35000",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "385000",
+    currency: "VND",
+    paymentMethod: PaymentMethod.cash,
+    paymentMethodLabel: "Chưa thanh toán",
+    paymentStatus: PaymentStatus.cancelled,
     notes: "Khách hủy do chờ quá lâu",
     assignedStaff: "Phạm Thị D",
+    createdAt: new Date("2024-01-19T16:20:00Z"),
+    updatedAt: new Date("2024-01-19T16:20:00Z"),
     items: [
       {
         id: "9",
+        orderId: "4",
+        menuItemId: "menu-9",
         name: "Cơm niêu Singapore",
         category: "Cơm",
         quantity: 1,
-        unitPrice: 180000,
-        totalPrice: 180000
+        unitPrice: "180000",
+        totalPrice: "180000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-19T16:20:00Z")
       },
       {
         id: "10",
+        orderId: "4",
+        menuItemId: "menu-10",
         name: "Canh chua cá basa",
         category: "Canh",
         quantity: 1,
-        unitPrice: 120000,
-        totalPrice: 120000
+        unitPrice: "120000",
+        totalPrice: "120000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-19T16:20:00Z")
       }
     ]
   },
   {
     id: "5",
     orderNumber: "ORD-2024-005",
+    orderCode: "ORD-2024-005",
+    restaurantId: "rest-001",
+    customerId: "cust-005",
     customerName: "Đinh Văn Quốc",
     customerPhone: "0741852963",
-    orderType: "online",
-    status: "refunded",
+    orderType: OrderType.delivery,
+    orderChannel: "online",
+    status: OrderStatus.completed,
     orderDate: "2024-01-18T20:30:00Z",
     totalItems: 3,
     subtotal: 560000,
     discount: 50000,
     tax: 51000,
     total: 561000,
-    paymentMethod: "ZaloPay",
-    paymentStatus: "refunded",
+    totalAmount: "560000",
+    discountAmount: "50000",
+    taxAmount: "51000",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "561000",
+    currency: "VND",
+    paymentMethod: PaymentMethod.zalopay,
+    paymentStatus: PaymentStatus.refunded,
     refundAmount: 561000,
     refundReason: "Món ăn không đúng yêu cầu",
     notes: "Khách yêu cầu hoàn tiền",
     rating: 2,
     feedback: "Không hài lòng về chất lượng",
     assignedStaff: "Vũ Thị E",
+    createdAt: new Date("2024-01-18T20:30:00Z"),
+    updatedAt: new Date("2024-01-18T20:30:00Z"),
     items: [
       {
         id: "11",
+        orderId: "5",
+        menuItemId: "menu-11",
         name: "Pizza hải sản",
         category: "Pizza",
         quantity: 1,
-        unitPrice: 320000,
-        totalPrice: 320000
+        unitPrice: "320000",
+        totalPrice: "320000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-18T20:30:00Z")
       },
       {
         id: "12",
+        orderId: "5",
+        menuItemId: "menu-12",
         name: "Gà rán giòn",
         category: "Món chính",
         quantity: 1,
-        unitPrice: 150000,
-        totalPrice: 150000
+        unitPrice: "150000",
+        totalPrice: "150000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-18T20:30:00Z")
       },
       {
         id: "13",
+        orderId: "5",
+        menuItemId: "menu-13",
         name: "Coca Cola",
         category: "Đồ uống",
         quantity: 2,
-        unitPrice: 45000,
-        totalPrice: 90000
+        unitPrice: "45000",
+        totalPrice: "90000",
+        cookingStatus: CookingStatus.served,
+        createdAt: new Date("2024-01-18T20:30:00Z")
       }
     ]
   }
 ]
 
 // Status configuration
-const statusConfig = {
-  completed: { label: "Hoàn thành", color: "bg-green-500" },
-  cancelled: { label: "Đã hủy", color: "bg-red-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-orange-500" }
+const statusConfig: Record<OrderStatus, { label: string; color: string }> = {
+  [OrderStatus.completed]: { label: "Hoàn thành", color: "bg-green-500" },
+  [OrderStatus.cancelled]: { label: "Đã hủy", color: "bg-red-500" },
+  [OrderStatus.confirmed]: { label: "Đã xác nhận", color: "bg-blue-500" },
+  [OrderStatus.pending]: { label: "Chờ xác nhận", color: "bg-yellow-500" },
+  [OrderStatus.preparing]: { label: "Đang chuẩn bị", color: "bg-purple-500" },
+  [OrderStatus.ready]: { label: "Sẵn sàng", color: "bg-indigo-500" },
+  [OrderStatus.served]: { label: "Đã phục vụ", color: "bg-teal-500" }
 }
 
-const orderTypeConfig = {
-  dine_in: { label: "Tại chỗ", color: "bg-blue-500" },
-  takeaway: { label: "Mang về", color: "bg-green-500" },
-  delivery: { label: "Giao hàng", color: "bg-purple-500" },
+const refundStatusConfig = { label: "Đã hoàn tiền", color: "bg-orange-500" }
+
+const orderTypeConfig: Record<OrderType, { label: string; color: string }> = {
+  [OrderType.dineIn]: { label: "Tại chỗ", color: "bg-blue-500" },
+  [OrderType.takeaway]: { label: "Mang về", color: "bg-green-500" },
+  [OrderType.delivery]: { label: "Giao hàng", color: "bg-purple-500" }
+}
+
+const orderChannelConfig = {
   online: { label: "Online", color: "bg-orange-500" }
 }
 
-const paymentStatusConfig = {
-  paid: { label: "Đã thanh toán", color: "bg-green-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-red-500" },
-  partial_refund: { label: "Hoàn tiền một phần", color: "bg-yellow-500" }
+const paymentStatusConfig: Record<PaymentStatus, { label: string; color: string }> = {
+  [PaymentStatus.pending]: { label: "Chờ thanh toán", color: "bg-yellow-500" },
+  [PaymentStatus.processing]: { label: "Đang xử lý", color: "bg-orange-500" },
+  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500" },
+  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-red-500" },
+  [PaymentStatus.failed]: { label: "Thất bại", color: "bg-gray-500" },
+  [PaymentStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-400" }
 }
 
+const paymentMethodLabels: Record<PaymentMethod, string> = {
+  [PaymentMethod.cash]: "Tiền mặt",
+  [PaymentMethod.card]: "Thẻ tín dụng",
+  [PaymentMethod.bankTransfer]: "Banking",
+  [PaymentMethod.momo]: "Momo",
+  [PaymentMethod.zalopay]: "ZaloPay",
+  [PaymentMethod.viettelpay]: "ViettelPay",
+  [PaymentMethod.vnpay]: "VNPay",
+  [PaymentMethod.shopeepay]: "ShopeePay",
+  [PaymentMethod.paypal]: "PayPal"
+}
+
+const getOrderTypeDisplay = (order: OrderRow) => {
+  if (order.orderChannel === "online") {
+    return orderChannelConfig.online
+  }
+  return orderTypeConfig[order.orderType]
+}
+
+const getOrderStatusDisplay = (order: OrderRow) => {
+  if (order.paymentStatus === PaymentStatus.refunded) {
+    return refundStatusConfig
+  }
+  return statusConfig[order.status]
+}
+
+const getPaymentMethodLabel = (order: OrderRow) =>
+  order.paymentMethodLabel || paymentMethodLabels[order.paymentMethod]
+
 export default function OrderHistoryPage() {
-  const [orders, setOrders] = useState<OrderHistory[]>(mockOrderHistory)
-  const [selectedOrder, setSelectedOrder] = useState<OrderHistory | null>(null)
+  const [orders, setOrders] = useState<OrderRow[]>(mockOrderHistory)
+  const [selectedOrder, setSelectedOrder] = useState<OrderRow | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [orderTypeFilter, setOrderTypeFilter] = useState("all")
-  const [paymentMethodFilter, setPaymentMethodFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+  const [orderTypeFilter, setOrderTypeFilter] = useState<OrderTypeFilter>("all")
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<PaymentMethodFilter>("all")
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
     to: new Date()
@@ -311,8 +469,8 @@ export default function OrderHistoryPage() {
 
   // Calculations
   const totalOrders = orders.length
-  const completedOrders = orders.filter(order => order.status === "completed").length
-  const totalRevenue = orders.filter(order => order.paymentStatus === "paid")
+  const completedOrders = orders.filter(order => order.status === OrderStatus.completed).length
+  const totalRevenue = orders.filter(order => order.paymentStatus === PaymentStatus.completed)
     .reduce((sum, order) => sum + order.total, 0)
   const avgRating = orders.filter(order => order.rating)
     .reduce((sum, order) => sum + (order.rating || 0), 0) / 
@@ -325,8 +483,16 @@ export default function OrderHistoryPage() {
                            order.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            order.customerPhone?.includes(searchQuery) ||
                            order.tableNumber?.toLowerCase().includes(searchQuery.toLowerCase())
-      const matchesStatus = statusFilter === "all" || order.status === statusFilter
-      const matchesOrderType = orderTypeFilter === "all" || order.orderType === orderTypeFilter
+      const matchesStatus = statusFilter === "all" || (
+        statusFilter === "refunded"
+          ? order.paymentStatus === PaymentStatus.refunded
+          : order.status === statusFilter
+      )
+      const matchesOrderType = orderTypeFilter === "all" || (
+        orderTypeFilter === "online"
+          ? order.orderChannel === "online"
+          : order.orderType === orderTypeFilter
+      )
       const matchesPaymentMethod = paymentMethodFilter === "all" || order.paymentMethod === paymentMethodFilter
       
       let matchesDate = true
@@ -356,11 +522,11 @@ export default function OrderHistoryPage() {
     const csvData = filteredOrders.map(order => ({
       "Số đơn hàng": order.orderNumber,
       "Khách hàng": order.customerName || "Khách vãng lai",
-      "Loại đơn": orderTypeConfig[order.orderType].label,
-      "Trạng thái": statusConfig[order.status].label,
+      "Loại đơn": getOrderTypeDisplay(order).label,
+      "Trạng thái": getOrderStatusDisplay(order).label,
       "Ngày đặt": new Date(order.orderDate).toLocaleDateString('vi-VN'),
       "Tổng tiền": order.total,
-      "Phương thức thanh toán": order.paymentMethod,
+      "Phương thức thanh toán": getPaymentMethodLabel(order),
       "Đánh giá": order.rating || "Chưa đánh giá"
     }))
     
@@ -368,7 +534,7 @@ export default function OrderHistoryPage() {
     console.log("Xuất CSV:", csvData)
   }
 
-  const columns: ColumnDef<OrderHistory>[] = [
+  const columns: ColumnDef<OrderRow>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -404,7 +570,7 @@ export default function OrderHistoryPage() {
           <div>
             <div className="font-medium">{order.orderNumber}</div>
             <div className="text-sm text-muted-foreground">
-              {order.tableNumber ? `Bàn ${order.tableNumber}` : orderTypeConfig[order.orderType].label}
+              {order.tableNumber ? `Bàn ${order.tableNumber}` : getOrderTypeDisplay(order).label}
             </div>
           </div>
         )
@@ -429,8 +595,7 @@ export default function OrderHistoryPage() {
       accessorKey: "orderType",
       header: "Loại đơn",
       cell: ({ row }) => {
-        const orderType = row.getValue("orderType") as keyof typeof orderTypeConfig
-        const config = orderTypeConfig[orderType]
+        const config = getOrderTypeDisplay(row.original)
         return (
           <Badge className={`${config.color} text-white`}>
             {config.label}
@@ -457,8 +622,7 @@ export default function OrderHistoryPage() {
       accessorKey: "status",
       header: "Trạng thái",
       cell: ({ row }) => {
-        const status = row.getValue("status") as keyof typeof statusConfig
-        const config = statusConfig[status]
+        const config = getOrderStatusDisplay(row.original)
         return (
           <Badge className={`${config.color} text-white`}>
             {config.label}
@@ -479,8 +643,8 @@ export default function OrderHistoryPage() {
                 currency: 'VND'
               }).format(order.total)}
             </div>
-            <Badge 
-              variant="outline" 
+            <Badge
+              variant="outline"
               className={paymentStatusConfig[order.paymentStatus].color + " text-white"}
             >
               {paymentStatusConfig[order.paymentStatus].label}
@@ -493,7 +657,7 @@ export default function OrderHistoryPage() {
       accessorKey: "paymentMethod",
       header: "Thanh toán",
       cell: ({ row }) => (
-        <div className="text-sm">{row.getValue("paymentMethod")}</div>
+        <div className="text-sm">{getPaymentMethodLabel(row.original)}</div>
       ),
     },
     {
@@ -537,7 +701,7 @@ export default function OrderHistoryPage() {
                 <Printer className="mr-2 h-4 w-4" />
                 In hóa đơn
               </DropdownMenuItem>
-              {order.status === "completed" && order.paymentStatus === "paid" && (
+              {order.status === OrderStatus.completed && order.paymentStatus === PaymentStatus.completed && (
                 <DropdownMenuItem className="text-red-600">
                   <RefreshCw className="mr-2 h-4 w-4" />
                   Hoàn tiền
@@ -550,7 +714,7 @@ export default function OrderHistoryPage() {
     },
   ]
 
-  const itemColumns: ColumnDef<OrderHistoryItem>[] = [
+  const itemColumns: ColumnDef<OrderItemRow>[] = [
     {
       accessorKey: "name",
       header: "Món ăn",
@@ -705,42 +869,45 @@ export default function OrderHistoryPage() {
             </div>
             
             <div className="flex flex-col space-y-4 md:flex-row md:space-y-0 md:space-x-4">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                  <SelectItem value="completed">Hoàn thành</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
+                  <SelectItem value={OrderStatus.completed}>Hoàn thành</SelectItem>
+                  <SelectItem value={OrderStatus.cancelled}>Đã hủy</SelectItem>
                   <SelectItem value="refunded">Đã hoàn tiền</SelectItem>
                 </SelectContent>
               </Select>
               
-              <Select value={orderTypeFilter} onValueChange={setOrderTypeFilter}>
+              <Select value={orderTypeFilter} onValueChange={(value) => setOrderTypeFilter(value as OrderTypeFilter)}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Loại đơn" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả loại</SelectItem>
-                  <SelectItem value="dine_in">Tại chỗ</SelectItem>
-                  <SelectItem value="takeaway">Mang về</SelectItem>
-                  <SelectItem value="delivery">Giao hàng</SelectItem>
+                  <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
+                  <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                  <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
                   <SelectItem value="online">Online</SelectItem>
                 </SelectContent>
               </Select>
               
-              <Select value={paymentMethodFilter} onValueChange={setPaymentMethodFilter}>
+              <Select
+                value={paymentMethodFilter}
+                onValueChange={(value) => setPaymentMethodFilter(value as PaymentMethodFilter)}
+              >
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Thanh toán" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả phương thức</SelectItem>
-                  <SelectItem value="Tiền mặt">Tiền mặt</SelectItem>
-                  <SelectItem value="Thẻ tín dụng">Thẻ tín dụng</SelectItem>
-                  <SelectItem value="Momo">Momo</SelectItem>
-                  <SelectItem value="ZaloPay">ZaloPay</SelectItem>
-                  <SelectItem value="Banking">Banking</SelectItem>
+                  <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                  <SelectItem value={PaymentMethod.card}>Thẻ tín dụng</SelectItem>
+                  <SelectItem value={PaymentMethod.momo}>Momo</SelectItem>
+                  <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                  <SelectItem value={PaymentMethod.bankTransfer}>Banking</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -758,7 +925,7 @@ export default function OrderHistoryPage() {
         </CardHeader>
         <CardContent>
           <DataTable
-            columns={columns}
+            columns={columns as ColumnDef<unknown, unknown>[]}
             data={filteredOrders}
             searchKey="orderNumber"
           />
@@ -783,7 +950,7 @@ export default function OrderHistoryPage() {
                   <strong>Khách hàng:</strong> {selectedOrder.customerName || "Khách vãng lai"}
                 </div>
                 <div>
-                  <strong>Loại đơn:</strong> {orderTypeConfig[selectedOrder.orderType].label}
+                  <strong>Loại đơn:</strong> {getOrderTypeDisplay(selectedOrder).label}
                 </div>
                 <div>
                   <strong>Ngày đặt:</strong> {new Date(selectedOrder.orderDate).toLocaleString('vi-VN')}
@@ -810,7 +977,7 @@ export default function OrderHistoryPage() {
               )}
 
               {/* Refund Info */}
-              {selectedOrder.status === "refunded" && (
+              {selectedOrder.paymentStatus === PaymentStatus.refunded && (
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <strong>Thông tin hoàn tiền:</strong>
                   <div className="mt-2 space-y-1 text-sm">
@@ -830,7 +997,7 @@ export default function OrderHistoryPage() {
               <div>
                 <h3 className="text-lg font-semibold mb-3">Chi tiết món ăn</h3>
                 <DataTable
-                  columns={itemColumns}
+                  columns={itemColumns as ColumnDef<unknown, unknown>[]}
                   data={selectedOrder.items}
                   searchKey="name"
                 />
@@ -861,7 +1028,7 @@ export default function OrderHistoryPage() {
                     </div>
                     <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Thanh toán:</span>
-                      <span>{selectedOrder.paymentMethod}</span>
+                      <span>{getPaymentMethodLabel(selectedOrder)}</span>
                     </div>
                   </div>
                 </div>

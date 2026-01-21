@@ -1,6 +1,6 @@
 "use client"
 
-import React, { JSX, useEffect } from "react";
+import React, { JSX, ReactNode, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { appGlobal, administratorSidebar } from "@/lib/constants";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/element/sidebar";
@@ -13,7 +13,7 @@ import { useUser } from "@/hooks/use-user";
 export default function AdministratorLayout({
   children
 }: {
-  children: JSX.Element
+  children: ReactNode
 }) {
   const { isLoading } = useAuth()
   const { user } = useUser()

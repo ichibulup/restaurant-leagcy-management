@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DataTable } from "@/components/elements/data-table"
+import { DataTable } from "@/components/element/data-table"
 import { ColumnDef } from "@tanstack/react-table"
 import { MoreHorizontal, Eye, Search, MapPin, Truck, Clock, CheckCircle, Navigation, Phone, Timer, AlertTriangle, RefreshCw } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DeliveryStatus, OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 
 // Types
 interface TrackingStep {
@@ -32,8 +33,8 @@ interface DeliveryTracking {
   customerPhone: string
   deliveryAddress: string
   customerCoordinates?: { lat: number; lng: number }
-  orderType: "delivery" | "takeaway" | "dine_in"
-  status: "preparing" | "ready" | "out_for_delivery" | "delivered" | "failed"
+  orderType: OrderType
+  status: DeliveryStatus
   orderTime: string
   estimatedTime: string
   actualDeliveryTime?: string
@@ -41,8 +42,8 @@ interface DeliveryTracking {
   driverPhone?: string
   vehicleInfo?: string
   totalAmount: number
-  paymentMethod: string
-  paymentStatus: "paid" | "pending" | "cash_on_delivery"
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
   specialInstructions?: string
   items: Array<{
     name: string
@@ -64,16 +65,16 @@ const mockTrackingData: DeliveryTracking[] = [
     customerPhone: "0123456789",
     deliveryAddress: "123 Đường Nguyễn Huệ, Quận 1, TP.HCM",
     customerCoordinates: { lat: 10.7769, lng: 106.7009 },
-    orderType: "delivery",
-    status: "out_for_delivery",
+    orderType: OrderType.delivery,
+    status: DeliveryStatus.inTransit,
     orderTime: "2024-01-20T18:30:00Z",
     estimatedTime: "45 phút",
     driverName: "Trần Văn Tài",
     driverPhone: "0987654321",
     vehicleInfo: "Honda Wave - 59F1-12345",
     totalAmount: 350000,
-    paymentMethod: "Tiền mặt",
-    paymentStatus: "cash_on_delivery",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.pending,
     specialInstructions: "Gọi trước khi đến, cổng màu xanh",
     currentLocation: { lat: 10.7751, lng: 106.6957, address: "Đường Lê Lợi, Quận 1" },
     distanceRemaining: 1.2,
@@ -133,13 +134,13 @@ const mockTrackingData: DeliveryTracking[] = [
     customerName: "Trần Thị Lan",
     customerPhone: "0987654321",
     deliveryAddress: "456 Đường Cách Mạng Tháng 8, Quận 3, TP.HCM",
-    orderType: "delivery",
-    status: "preparing",
+    orderType: OrderType.delivery,
+    status: DeliveryStatus.accepted,
     orderTime: "2024-01-20T19:15:00Z",
     estimatedTime: "50 phút",
     totalAmount: 480000,
-    paymentMethod: "MoMo",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.momo,
+    paymentStatus: PaymentStatus.completed,
     specialInstructions: "Tầng 3, căn hộ 301",
     items: [
       { name: "Bún bò Huế", quantity: 2 },
@@ -189,13 +190,13 @@ const mockTrackingData: DeliveryTracking[] = [
     customerName: "Lê Văn Hùng",
     customerPhone: "0369852147",
     deliveryAddress: "789 Đường Điện Biên Phủ, Quận Bình Thạnh, TP.HCM",
-    orderType: "takeaway",
-    status: "ready",
+    orderType: OrderType.takeaway,
+    status: DeliveryStatus.pickedUp,
     orderTime: "2024-01-20T19:45:00Z",
     estimatedTime: "20 phút",
     totalAmount: 280000,
-    paymentMethod: "ZaloPay",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.zalopay,
+    paymentStatus: PaymentStatus.completed,
     items: [
       { name: "Cơm tấm sườn bì", quantity: 1 },
       { name: "Chè ba màu", quantity: 1 }
@@ -230,8 +231,8 @@ const mockTrackingData: DeliveryTracking[] = [
     customerName: "Hoàng Thị Mai",
     customerPhone: "0258741963",
     deliveryAddress: "321 Đường Nguyễn Thị Minh Khai, Quận 1, TP.HCM",
-    orderType: "delivery",
-    status: "delivered",
+    orderType: OrderType.delivery,
+    status: DeliveryStatus.delivered,
     orderTime: "2024-01-20T17:30:00Z",
     estimatedTime: "40 phút",
     actualDeliveryTime: "2024-01-20T18:05:00Z",
@@ -239,8 +240,8 @@ const mockTrackingData: DeliveryTracking[] = [
     driverPhone: "0741852963",
     vehicleInfo: "Yamaha Sirius - 59G1-67890",
     totalAmount: 520000,
-    paymentMethod: "Tiền mặt",
-    paymentStatus: "paid",
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.completed,
     items: [
       { name: "Lẩu Thái hải sản", quantity: 1 },
       { name: "Bánh tráng nướng", quantity: 2 }
@@ -295,23 +296,39 @@ const mockTrackingData: DeliveryTracking[] = [
 
 // Status configuration
 const statusConfig = {
-  preparing: { label: "Đang chuẩn bị", color: "bg-yellow-500", icon: Clock },
-  ready: { label: "Sẵn sàng", color: "bg-blue-500", icon: CheckCircle },
-  out_for_delivery: { label: "Đang giao", color: "bg-purple-500", icon: Truck },
-  delivered: { label: "Đã giao", color: "bg-green-500", icon: CheckCircle },
-  failed: { label: "Giao thất bại", color: "bg-red-500", icon: AlertTriangle }
+  [DeliveryStatus.accepted]: { label: "Đang chuẩn bị", color: "bg-yellow-500", icon: Clock },
+  [DeliveryStatus.pickedUp]: { label: "Sẵn sàng", color: "bg-blue-500", icon: CheckCircle },
+  [DeliveryStatus.inTransit]: { label: "Đang giao", color: "bg-purple-500", icon: Truck },
+  [DeliveryStatus.delivered]: { label: "Đã giao", color: "bg-green-500", icon: CheckCircle },
+  [DeliveryStatus.failed]: { label: "Giao thất bại", color: "bg-red-500", icon: AlertTriangle },
+  [DeliveryStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-500", icon: AlertTriangle }
 }
 
 const orderTypeConfig = {
-  delivery: { label: "Giao hàng", color: "bg-purple-500" },
-  takeaway: { label: "Mang về", color: "bg-green-500" },
-  dine_in: { label: "Tại chỗ", color: "bg-blue-500" }
+  [OrderType.delivery]: { label: "Giao hàng", color: "bg-purple-500" },
+  [OrderType.takeaway]: { label: "Mang về", color: "bg-green-500" },
+  [OrderType.dineIn]: { label: "Tại chỗ", color: "bg-blue-500" }
+}
+
+const paymentMethodConfig = {
+  [PaymentMethod.cash]: { label: "Tiền mặt" },
+  [PaymentMethod.card]: { label: "Thẻ" },
+  [PaymentMethod.momo]: { label: "MoMo" },
+  [PaymentMethod.zalopay]: { label: "ZaloPay" },
+  [PaymentMethod.bankTransfer]: { label: "Chuyển khoản" },
+  [PaymentMethod.viettelpay]: { label: "ViettelPay" },
+  [PaymentMethod.vnpay]: { label: "VNPay" },
+  [PaymentMethod.shopeepay]: { label: "ShopeePay" },
+  [PaymentMethod.paypal]: { label: "PayPal" }
 }
 
 const paymentStatusConfig = {
-  paid: { label: "Đã thanh toán", color: "bg-green-500" },
-  pending: { label: "Chờ thanh toán", color: "bg-yellow-500" },
-  cash_on_delivery: { label: "COD", color: "bg-blue-500" }
+  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500" },
+  [PaymentStatus.pending]: { label: "COD", color: "bg-blue-500" },
+  [PaymentStatus.processing]: { label: "Đang xử lý", color: "bg-yellow-500" },
+  [PaymentStatus.failed]: { label: "Thanh toán thất bại", color: "bg-red-500" },
+  [PaymentStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-500" },
+  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-orange-500" }
 }
 
 export default function OrderTrackingPage() {
@@ -336,8 +353,8 @@ export default function OrderTrackingPage() {
 
   // Calculations
   const totalOrders = orders.length
-  const deliveringOrders = orders.filter(order => order.status === "out_for_delivery").length
-  const preparingOrders = orders.filter(order => order.status === "preparing").length
+  const deliveringOrders = orders.filter(order => order.status === DeliveryStatus.inTransit).length
+  const preparingOrders = orders.filter(order => order.status === DeliveryStatus.accepted).length
   const avgDeliveryTime = orders.filter(order => order.actualDeliveryTime)
     .reduce((sum, order) => {
       const orderTime = new Date(order.orderTime)
@@ -360,7 +377,7 @@ export default function OrderTrackingPage() {
   }, [orders, searchQuery, statusFilter, orderTypeFilter])
 
   const getEstimatedTimeRemaining = (order: DeliveryTracking) => {
-    if (order.status === "delivered") return null
+    if (order.status === DeliveryStatus.delivered) return null
     
     const orderTime = new Date(order.orderTime)
     const estimatedMinutes = parseInt(order.estimatedTime.replace(' phút', ''))
@@ -432,7 +449,7 @@ export default function OrderTrackingPage() {
               <Phone className="mr-1 h-3 w-3" />
               {order.customerPhone}
             </div>
-            {order.orderType === "delivery" && (
+            {order.orderType === OrderType.delivery && (
               <div className="flex items-start text-xs text-muted-foreground max-w-[200px]">
                 <MapPin className="mr-1 h-3 w-3 mt-0.5 flex-shrink-0" />
                 <span className="truncate">{order.deliveryAddress}</span>
@@ -472,7 +489,7 @@ export default function OrderTrackingPage() {
               <Icon className="mr-1 h-3 w-3" />
               {config.label}
             </Badge>
-            {order.status !== "delivered" && (
+            {order.status !== DeliveryStatus.delivered && (
               <div className="space-y-1">
                 <Progress value={progress} className="h-2" />
                 {timeRemaining !== null && (
@@ -537,7 +554,7 @@ export default function OrderTrackingPage() {
       header: "Khoảng cách",
       cell: ({ row }) => {
         const order = row.original
-        if (order.status !== "out_for_delivery" || !order.distanceRemaining) {
+        if (order.status !== DeliveryStatus.inTransit || !order.distanceRemaining) {
           return <span className="text-muted-foreground">—</span>
         }
         return (
@@ -569,7 +586,7 @@ export default function OrderTrackingPage() {
                 <Eye className="mr-2 h-4 w-4" />
                 Theo dõi chi tiết
               </DropdownMenuItem>
-              {order.orderType === "delivery" && order.currentLocation && (
+              {order.orderType === OrderType.delivery && order.currentLocation && (
                 <DropdownMenuItem>
                   <Navigation className="mr-2 h-4 w-4" />
                   Xem bản đồ
@@ -693,11 +710,11 @@ export default function OrderTrackingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="preparing">Đang chuẩn bị</SelectItem>
-                <SelectItem value="ready">Sẵn sàng</SelectItem>
-                <SelectItem value="out_for_delivery">Đang giao</SelectItem>
-                <SelectItem value="delivered">Đã giao</SelectItem>
-                <SelectItem value="failed">Giao thất bại</SelectItem>
+                <SelectItem value={DeliveryStatus.accepted}>Đang chuẩn bị</SelectItem>
+                <SelectItem value={DeliveryStatus.pickedUp}>Sẵn sàng</SelectItem>
+                <SelectItem value={DeliveryStatus.inTransit}>Đang giao</SelectItem>
+                <SelectItem value={DeliveryStatus.delivered}>Đã giao</SelectItem>
+                <SelectItem value={DeliveryStatus.failed}>Giao thất bại</SelectItem>
               </SelectContent>
             </Select>
             <Select value={orderTypeFilter} onValueChange={setOrderTypeFilter}>
@@ -706,9 +723,9 @@ export default function OrderTrackingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả loại</SelectItem>
-                <SelectItem value="delivery">Giao hàng</SelectItem>
-                <SelectItem value="takeaway">Mang về</SelectItem>
-                <SelectItem value="dine_in">Tại chỗ</SelectItem>
+                <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
+                <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -758,7 +775,7 @@ export default function OrderTrackingPage() {
                   <div>
                     <strong>Số điện thoại:</strong> {selectedOrder.customerPhone}
                   </div>
-                  {selectedOrder.orderType === "delivery" && (
+                  {selectedOrder.orderType === OrderType.delivery && (
                     <div className="col-span-2">
                       <strong>Địa chỉ:</strong> {selectedOrder.deliveryAddress}
                     </div>
@@ -888,7 +905,7 @@ export default function OrderTrackingPage() {
                     }).format(selectedOrder.totalAmount)}
                   </div>
                   <div>
-                    <strong>Phương thức:</strong> {selectedOrder.paymentMethod}
+                    <strong>Phương thức:</strong> {paymentMethodConfig[selectedOrder.paymentMethod].label}
                   </div>
                   <div>
                     <strong>Trạng thái:</strong> {paymentStatusConfig[selectedOrder.paymentStatus].label}
