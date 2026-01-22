@@ -1,4 +1,4 @@
-import pc from 'picocolors'
+// import pc from 'picocolors'
 
 export function Logging(
   log: string,
@@ -13,5 +13,6 @@ export function Logging(
     continue: '→',
   } as const;
 
-  return `${pc[color](`${icon[type]}`)} ${log}`
+  return `${icon[type]} ${log}`
+  // return `${pc[color](`${icon[type]}`)} ${log}`
 }

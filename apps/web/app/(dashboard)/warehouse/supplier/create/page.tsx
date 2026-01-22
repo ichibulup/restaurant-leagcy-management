@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { SupplierForm } from "../_components/supplier-form"
+import { SupplierForm } from "@/components/form/mock/supply"
 import { Supplier, SupplierStatus } from "@/lib/interfaces"
 import { toast } from "sonner"
 
