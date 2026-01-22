@@ -254,14 +254,14 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
-const directory = path.join(process.cwd(), "api");
-app.use(express.static(directory!));
+// const directory = path.join(process.cwd(), "api");
+// app.use(express.static(directory!));
 
 app.get("/favicon.ico", (
   req: Request,
   res: Response
 ) => {
-  res.sendFile("../api/favicon.ico"));
+  res.sendFile("../api/favicon.ico");
 });
 
 app.get('/', (
@@ -269,7 +269,7 @@ app.get('/', (
   res: Response
 ) => {
   // res.send('Professor Synapse API is running');
-  res.sendFile("../api/index.html"));
+  res.sendFile("../api/index.html");
 });
 
 app.get('/api', (
