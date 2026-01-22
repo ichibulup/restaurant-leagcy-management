@@ -154,11 +154,10 @@ app.use(session({
 // app.use(cors());
 app.use(cors({
   origin: [
-    process.env.EXPRESS_PUBLIC_CLIENT_URL!,
-    process.env.EXPRESS_PUBLIC_MOBILE_URL!,
-    process.env.EXPRESS_PUBLIC_LOCAL_URL!,
-  ],
-  // .filter((value): value is string => Boolean(value)),
+    process.env.EXPRESS_PUBLIC_CLIENT_URL,
+    process.env.EXPRESS_PUBLIC_MOBILE_URL,
+    process.env.EXPRESS_PUBLIC_LOCAL_URL,
+  ].filter((value): value is string => Boolean(value)),
   // origin: "*",
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
