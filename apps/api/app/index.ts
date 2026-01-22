@@ -257,21 +257,21 @@ app.use("/analytics", analyticsRoutes)
 // const directory = path.join(process.cwd(), "api");
 // app.use(express.static(directory!));
 
-app.get("/favicon.ico", (
-  req: Request,
-  res: Response
-) => {
-  // res.sendFile("../api/favicon.ico");
-  res.sendFile("favicon.ico", { root: path.resolve(process.cwd(), "api") });
-});
+// app.get("/favicon.ico", (
+//   req: Request,
+//   res: Response
+// ) => {
+//   // res.sendFile("../api/favicon.ico");
+//   res.sendFile("favicon.ico", { root: path.resolve(process.cwd(), "api") });
+// });
 
-app.get('/', (
-  req: Request,
-  res: Response
-) => {
-  // res.send('Professor Synapse API is running');
-  res.sendFile("index.html", { root: path.resolve(process.cwd(), "api") });
-});
+// app.get('/', (
+//   req: Request,
+//   res: Response
+// ) => {
+//   // res.send('Professor Synapse API is running');
+//   res.sendFile("index.html", { root: path.resolve(process.cwd(), "api") });
+// });
 
 app.get('/api', (
   req: Request,
