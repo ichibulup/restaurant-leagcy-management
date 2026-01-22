@@ -156,7 +156,7 @@ export default function CustomerDetailPage() {
   } = useGetUserByIdQuery(customerId, {
     skip: !customerId,
   })
-  const { data: allOrders = [] } = useGetAllOrdersQuery()
+  const { data: allOrders = [] } = useGetAllOrdersQuery(undefined)
 
   // State
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)

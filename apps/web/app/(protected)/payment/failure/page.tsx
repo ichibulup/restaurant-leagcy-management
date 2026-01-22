@@ -17,10 +17,15 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
 export default function PaymentFailurePage() {
-  const searchParams = useSearchParams()
-  const error = searchParams.get('error') || 'unknown'
-  const orderId = searchParams.get('orderId') || `ORD${Date.now()}`
-  const amount = searchParams.get('amount') || '248000'
+  // const searchParams = useSearchParams()
+  // const orderId = searchParams.get('orderId') || `ORD${Date.now()}`
+  const orderId = `ORD${Date.now()}`
+  // const amount = searchParams.get('amount') || '248000'
+  let error
+  // const error = searchParams.get('error') || 'unknown'
+  const amount = '248000'
+  // const method = searchParams.get('method') || 'VNPay'
+  const method = 'VNPay'
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -72,7 +77,7 @@ export default function PaymentFailurePage() {
     return errorMap[errorCode as keyof typeof errorMap] || errorMap.unknown
   }
 
-  const errorInfo = getErrorInfo(error)
+  const errorInfo = getErrorInfo(error!)
   const IconComponent = errorInfo.icon
 
   return (

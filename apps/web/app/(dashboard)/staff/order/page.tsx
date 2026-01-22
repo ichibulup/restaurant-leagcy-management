@@ -69,14 +69,14 @@ const getCustomerMeta = (order: OrderRow) =>
   order.customer?.phoneNumber || order.customerPhone || order.customer?.email || order.customerEmail
 
 const getTableLabel = (order: OrderRow) =>
-  order.table?.tableNumber || order.table?.tableNumber || order.tableName || order.tableId || "—"
+  order.table?.tableNumber || order.tableName || "—"
 
 const getTotalAmount = (order: OrderRow) =>
   Number(order.totalAmount ?? order.finalAmount ?? order.total ?? 0)
 
 export default function StaffOrdersPage() {
   const router = useRouter()
-  const { data, isLoading, error, refetch } = useGetAllOrdersQuery()
+  const { data, isLoading, error, refetch } = useGetAllOrdersQuery(undefined)
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation()
 
   const orders = useMemo(() => unwrapApiData<OrderRow[]>(data) ?? [], [data])

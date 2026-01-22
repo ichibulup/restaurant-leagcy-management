@@ -712,7 +712,10 @@ export default function OrderPaymentsPage() {
           <DataTable
             columns={columns}
             data={filteredPayments}
-            searchKey="orderNumber"
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm thanh toán...",
+            }}
           />
         </CardContent>
       </Card>
@@ -959,7 +962,10 @@ export default function OrderPaymentsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="payment-method">Phương thức thanh toán</Label>
-                <Select value={selectedPaymentMethod} onValueChange={setSelectedPaymentMethod}>
+                <Select
+                  value={selectedPaymentMethod}
+                  onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod | "")}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn phương thức" />
                   </SelectTrigger>

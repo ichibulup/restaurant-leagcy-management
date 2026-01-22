@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
-import { TableDataColumn, TableStatus, StatsBoxProps } from "@/lib/interfaces";
+import { Table, TableDataColumn, TableStatus, StatsBoxProps } from "@/lib/interfaces";
 import { TableForm } from "@/components/form/mock/restaurant";
 import {
   useCreateTableMutation,
@@ -173,7 +173,12 @@ export default function TablesPage() {
       cell: ({ row }) => (
         <div className="text-right">
           {row.original.createdAt
-            ? formatDateTime({ date: row.original.createdAt })
+            ? formatDateTime({
+                date:
+                  typeof row.original.createdAt === "number"
+                    ? new Date(row.original.createdAt)
+                    : row.original.createdAt,
+              })
             : "—"}
         </div>
       ),
@@ -214,6 +219,21 @@ export default function TablesPage() {
       ),
     },
   ];
+
+  const tableInitialValues: Partial<Table> | undefined = editingTable
+    ? {
+        id: editingTable.id,
+        restaurantId: editingTable.restaurantId,
+        tableNumber: editingTable.tableNumber,
+        capacity: editingTable.capacity ?? undefined,
+        location: editingTable.location ?? undefined,
+        status: (editingTable.status ?? TableStatus.available) as TableStatus,
+        qrCode:
+          typeof editingTable.qrCode === "number"
+            ? String(editingTable.qrCode)
+            : editingTable.qrCode ?? undefined,
+      }
+    : undefined;
 
   const handleCreate = () => {
     setEditingTable(null);
@@ -290,7 +310,7 @@ export default function TablesPage() {
           </DialogHeader>
           <TableForm
             mode={editingTable ? "update" : "create"}
-            initialValues={editingTable ?? undefined}
+            initialValues={tableInitialValues}
             onCancel={() => setIsFormOpen(false)}
             onSuccess={handleSubmitTable}
             isLoading={isCreating || isUpdating}

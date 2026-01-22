@@ -1,10 +1,11 @@
 'use client';
 
+import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { OrganizationMembershipForm } from '@/components/form/mock/organization';
 import { OrganizationMembership } from '@/lib/interfaces';
 
-export default function OrganizationMembershipCreatePage() {
+function OrganizationMembershipCreateContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const organizationId = searchParams.get('organizationId') || undefined;
@@ -35,5 +36,13 @@ export default function OrganizationMembershipCreatePage() {
         />
       </div>
     </div>
+  );
+}
+
+export default function OrganizationMembershipCreatePage() {
+  return (
+    <Suspense fallback={<div className="p-6">Đang tải...</div>}>
+      <OrganizationMembershipCreateContent />
+    </Suspense>
   );
 }

@@ -64,20 +64,20 @@ import { toast } from 'sonner';
 
 interface RecipeCosting {
   id: string;
-  recipe_id: string;
-  recipe_name: string;
-  portion_size: number;
-  ingredient_cost: number;
-  labor_cost: number;
-  overhead_cost: number;
-  total_cost: number;
-  selling_price: number;
-  profit_margin: number;
-  profit_amount: number;
-  cost_per_portion: number;
-  markup_percentage: number;
-  break_even_price: number;
-  last_updated: string;
+  recipeId: string;
+  recipeName: string;
+  portionSize: number;
+  ingredientCost: number;
+  laborCost: number;
+  overheadCost: number;
+  totalCost: number;
+  sellingPrice: number;
+  profitMargin: number;
+  profitAmount: number;
+  costPerPortion: number;
+  markupPercentage: number;
+  breakEvenPrice: number;
+  lastUpdated: string;
   notes?: string;
   status: 'active' | 'draft' | 'archived';
 }
@@ -86,96 +86,96 @@ interface RecipeCosting {
 const mockCostings: RecipeCosting[] = [
   {
     id: '1',
-    recipe_id: '1',
-    recipe_name: 'Phở Bò Đặc Biệt',
-    portion_size: 1,
-    ingredient_cost: 65000,
-    labor_cost: 25000,
-    overhead_cost: 15000,
-    total_cost: 105000,
-    selling_price: 180000,
-    profit_margin: 41.67,
-    profit_amount: 75000,
-    cost_per_portion: 105000,
-    markup_percentage: 71.43,
-    break_even_price: 120000,
-    last_updated: '2024-01-15T10:00:00Z',
+    recipeId: '1',
+    recipeName: 'Phở Bò Đặc Biệt',
+    portionSize: 1,
+    ingredientCost: 65000,
+    laborCost: 25000,
+    overheadCost: 15000,
+    totalCost: 105000,
+    sellingPrice: 180000,
+    profitMargin: 41.67,
+    profitAmount: 75000,
+    costPerPortion: 105000,
+    markupPercentage: 71.43,
+    breakEvenPrice: 120000,
+    lastUpdated: '2024-01-15T10:00:00Z',
     status: 'active',
     notes: 'Giá nguyên liệu có xu hướng tăng, cần theo dõi'
   },
   {
     id: '2',
-    recipe_id: '2',
-    recipe_name: 'Cơm Gà Nướng Mật Ong',
-    portion_size: 1,
-    ingredient_cost: 45000,
-    labor_cost: 20000,
-    overhead_cost: 12000,
-    total_cost: 77000,
-    selling_price: 150000,
-    profit_margin: 48.67,
-    profit_amount: 73000,
-    cost_per_portion: 77000,
-    markup_percentage: 94.81,
-    break_even_price: 88000,
-    last_updated: '2024-01-18T10:00:00Z',
+    recipeId: '2',
+    recipeName: 'Cơm Gà Nướng Mật Ong',
+    portionSize: 1,
+    ingredientCost: 45000,
+    laborCost: 20000,
+    overheadCost: 12000,
+    totalCost: 77000,
+    sellingPrice: 150000,
+    profitMargin: 48.67,
+    profitAmount: 73000,
+    costPerPortion: 77000,
+    markupPercentage: 94.81,
+    breakEvenPrice: 88000,
+    lastUpdated: '2024-01-18T10:00:00Z',
     status: 'active',
     notes: 'Margin tốt, có thể xem xét khuyến mãi'
   },
   {
     id: '3',
-    recipe_id: '3',
-    recipe_name: 'Trà Đá Chanh Tươi',
-    portion_size: 1,
-    ingredient_cost: 8000,
-    labor_cost: 5000,
-    overhead_cost: 3000,
-    total_cost: 16000,
-    selling_price: 35000,
-    profit_margin: 54.29,
-    profit_amount: 19000,
-    cost_per_portion: 16000,
-    markup_percentage: 118.75,
-    break_even_price: 18000,
-    last_updated: '2024-01-20T10:00:00Z',
+    recipeId: '3',
+    recipeName: 'Trà Đá Chanh Tươi',
+    portionSize: 1,
+    ingredientCost: 8000,
+    laborCost: 5000,
+    overheadCost: 3000,
+    totalCost: 16000,
+    sellingPrice: 35000,
+    profitMargin: 54.29,
+    profitAmount: 19000,
+    costPerPortion: 16000,
+    markupPercentage: 118.75,
+    breakEvenPrice: 18000,
+    lastUpdated: '2024-01-20T10:00:00Z',
     status: 'active',
     notes: 'Margin cao nhất trong menu đồ uống'
   },
   {
     id: '4',
-    recipe_id: '4',
-    recipe_name: 'Bánh Tiramisu',
-    portion_size: 1,
-    ingredient_cost: 25000,
-    labor_cost: 15000,
-    overhead_cost: 8000,
-    total_cost: 48000,
-    selling_price: 85000,
-    profit_margin: 43.53,
-    profit_amount: 37000,
-    cost_per_portion: 48000,
-    markup_percentage: 77.08,
-    break_even_price: 55000,
-    last_updated: '2024-01-22T10:00:00Z',
+    recipeId: '4',
+    recipeName: 'Bánh Tiramisu',
+    portionSize: 1,
+    ingredientCost: 25000,
+    laborCost: 15000,
+    overheadCost: 8000,
+    totalCost: 48000,
+    sellingPrice: 85000,
+    profitMargin: 43.53,
+    profitAmount: 37000,
+    costPerPortion: 48000,
+    markupPercentage: 77.08,
+    breakEvenPrice: 55000,
+    lastUpdated: '2024-01-22T10:00:00Z',
     status: 'active',
     notes: 'Thời gian chế biến lâu, cần tối ưu'
   },
   {
     id: '5',
-    recipe_id: '5',
-    recipe_name: 'Salad Caesar',
-    portion_size: 1,
-    ingredient_cost: 35000,
-    labor_cost: 12000,
-    overhead_cost: 8000,
-    total_cost: 55000,
-    selling_price: 120000,
-    profit_margin: 54.17,
-    profit_amount: 65000,
-    cost_per_portion: 55000,
-    markup_percentage: 118.18,
-    break_even_price: 63000,
-    last_updated: '2024-01-25T10:00:00Z',
+    recipeId: '5',
+    recipeName: 'Salad Caesar',
+    portionSize: 1,
+    ingredientCost: 35000,
+    laborCost: 12000,
+    overheadCost: 8000,
+    totalCost: 55000,
+    sellingPrice: 120000,
+    profitMargin: 54.17,
+    profitAmount: 65000,
+    costPerPortion: 55000,
+    markupPercentage: 118.18,
+    breakEvenPrice: 63000,
+    lastUpdated: '2024-01-25T10:00:00Z',
     status: 'draft',
     notes: 'Đang xem xét điều chỉnh giá bán'
   }
@@ -198,19 +198,28 @@ export default function CostingPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCosting, setEditingCosting] = useState<RecipeCosting | null>(null);
   
-  const [formData, setFormData] = useState({
-    recipe_id: '',
-    portion_size: 1,
-    ingredient_cost: 0,
-    labor_cost: 0,
-    overhead_cost: 0,
-    selling_price: 0,
+  const [formData, setFormData] = useState<{
+    recipeId: string;
+    portionSize: number;
+    ingredientCost: number;
+    laborCost: number;
+    overheadCost: number;
+    sellingPrice: number;
+    notes: string;
+    status: RecipeCosting['status'];
+  }>({
+    recipeId: '',
+    portionSize: 1,
+    ingredientCost: 0,
+    laborCost: 0,
+    overheadCost: 0,
+    sellingPrice: 0,
     notes: '',
-    status: 'draft' as const
+    status: 'draft'
   });
 
   const filteredCostings = costings.filter(costing => {
-    const matchesSearch = costing.recipe_name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = costing.recipeName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = selectedStatus === 'all' || costing.status === selectedStatus;
     return matchesSearch && matchesStatus;
   });
@@ -235,11 +244,11 @@ export default function CostingPage() {
     const activeCostings = costings.filter(c => c.status === 'active');
     const totalRecipes = activeCostings.length;
     const avgProfitMargin = totalRecipes > 0 
-      ? activeCostings.reduce((sum, c) => sum + c.profit_margin, 0) / totalRecipes 
+      ? activeCostings.reduce((sum, c) => sum + c.profitMargin, 0) / totalRecipes 
       : 0;
-    const totalRevenue = activeCostings.reduce((sum, c) => sum + c.selling_price, 0);
-    const totalCost = activeCostings.reduce((sum, c) => sum + c.total_cost, 0);
-    const highMarginCount = activeCostings.filter(c => c.profit_margin >= 50).length;
+    const totalRevenue = activeCostings.reduce((sum, c) => sum + c.sellingPrice, 0);
+    const totalCost = activeCostings.reduce((sum, c) => sum + c.totalCost, 0);
+    const highMarginCount = activeCostings.filter(c => c.profitMargin >= 50).length;
     
     return { totalRecipes, avgProfitMargin, totalRevenue, totalCost, highMarginCount };
   };
@@ -260,7 +269,7 @@ export default function CostingPage() {
   };
 
   const handleCreate = () => {
-    const recipe = availableRecipes.find(r => r.id === formData.recipe_id);
+    const recipe = availableRecipes.find(r => r.id === formData.recipeId);
     
     if (!recipe) {
       toast.error('Vui lòng chọn công thức!');
@@ -268,19 +277,19 @@ export default function CostingPage() {
     }
 
     const metrics = calculateMetrics(
-      formData.ingredient_cost,
-      formData.labor_cost,
-      formData.overhead_cost,
-      formData.selling_price
+      formData.ingredientCost,
+      formData.laborCost,
+      formData.overheadCost,
+      formData.sellingPrice
     );
 
     const newCosting: RecipeCosting = {
       id: Date.now().toString(),
-      recipe_name: recipe.name,
-      cost_per_portion: metrics.totalCost / formData.portion_size,
+      recipeName: recipe.name,
+      costPerPortion: metrics.totalCost / formData.portionSize,
       ...formData,
       ...metrics,
-      last_updated: new Date().toISOString()
+      lastUpdated: new Date().toISOString()
     };
     
     setCostings([...costings, newCosting]);
@@ -292,7 +301,7 @@ export default function CostingPage() {
   const handleUpdate = () => {
     if (!editingCosting) return;
     
-    const recipe = availableRecipes.find(r => r.id === formData.recipe_id);
+    const recipe = availableRecipes.find(r => r.id === formData.recipeId);
     
     if (!recipe) {
       toast.error('Vui lòng chọn công thức!');
@@ -300,10 +309,10 @@ export default function CostingPage() {
     }
 
     const metrics = calculateMetrics(
-      formData.ingredient_cost,
-      formData.labor_cost,
-      formData.overhead_cost,
-      formData.selling_price
+      formData.ingredientCost,
+      formData.laborCost,
+      formData.overheadCost,
+      formData.sellingPrice
     );
     
     setCostings(costings.map(costing => 
@@ -311,10 +320,10 @@ export default function CostingPage() {
         ? { 
             ...costing, 
             ...formData,
-            recipe_name: recipe.name,
-            cost_per_portion: metrics.totalCost / formData.portion_size,
+            recipeName: recipe.name,
+            costPerPortion: metrics.totalCost / formData.portionSize,
             ...metrics,
-            last_updated: new Date().toISOString() 
+            lastUpdated: new Date().toISOString() 
           }
         : costing
     ));
@@ -331,7 +340,7 @@ export default function CostingPage() {
   const handleUpdateStatus = (id: string, status: RecipeCosting['status']) => {
     setCostings(costings.map(costing => 
       costing.id === id 
-        ? { ...costing, status, last_updated: new Date().toISOString() }
+        ? { ...costing, status, lastUpdated: new Date().toISOString() }
         : costing
     ));
     toast.success(`Trạng thái đã được cập nhật thành ${status}!`);
@@ -339,12 +348,12 @@ export default function CostingPage() {
 
   const resetForm = () => {
     setFormData({
-      recipe_id: '',
-      portion_size: 1,
-      ingredient_cost: 0,
-      labor_cost: 0,
-      overhead_cost: 0,
-      selling_price: 0,
+      recipeId: '',
+      portionSize: 1,
+      ingredientCost: 0,
+      laborCost: 0,
+      overheadCost: 0,
+      sellingPrice: 0,
       notes: '',
       status: 'draft'
     });
@@ -359,12 +368,12 @@ export default function CostingPage() {
   const openEditDialog = (costing: RecipeCosting) => {
     setEditingCosting(costing);
     setFormData({
-      recipe_id: costing.recipe_id,
-      portion_size: costing.portion_size,
-      ingredient_cost: costing.ingredient_cost,
-      labor_cost: costing.labor_cost,
-      overhead_cost: costing.overhead_cost,
-      selling_price: costing.selling_price,
+      recipeId: costing.recipeId,
+      portionSize: costing.portionSize,
+      ingredientCost: costing.ingredientCost,
+      laborCost: costing.laborCost,
+      overheadCost: costing.overheadCost,
+      sellingPrice: costing.sellingPrice,
       notes: costing.notes || '',
       status: costing.status
     });
@@ -372,10 +381,10 @@ export default function CostingPage() {
   };
 
   const previewMetrics = calculateMetrics(
-    formData.ingredient_cost,
-    formData.labor_cost,
-    formData.overhead_cost,
-    formData.selling_price
+    formData.ingredientCost,
+    formData.laborCost,
+    formData.overheadCost,
+    formData.sellingPrice
   );
 
   const stats = getCostingStats();
@@ -410,10 +419,10 @@ export default function CostingPage() {
             </DialogHeader>
             <div className="grid gap-4 py-4 max-h-[500px] overflow-y-auto">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="recipe_id" className="text-right">
+                <Label htmlFor="recipeId" className="text-right">
                   Công thức
                 </Label>
-                <Select value={formData.recipe_id} onValueChange={(value) => setFormData({...formData, recipe_id: value})}>
+                <Select value={formData.recipeId} onValueChange={(value) => setFormData({...formData, recipeId: value})}>
                   <SelectTrigger className="col-span-3">
                     <SelectValue placeholder="Chọn công thức" />
                   </SelectTrigger>
@@ -427,15 +436,15 @@ export default function CostingPage() {
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="portion_size" className="text-right">
+                <Label htmlFor="portionSize" className="text-right">
                   Khẩu phần
                 </Label>
                 <Input
-                  id="portion_size"
+                  id="portionSize"
                   type="number"
                   min="1"
-                  value={formData.portion_size}
-                  onChange={(e) => setFormData({...formData, portion_size: parseInt(e.target.value)})}
+                  value={formData.portionSize}
+                  onChange={(e) => setFormData({...formData, portionSize: parseInt(e.target.value)})}
                   className="col-span-3"
                 />
               </div>
@@ -444,38 +453,38 @@ export default function CostingPage() {
                 <h4 className="font-semibold mb-4">Chi phí (VND)</h4>
                 <div className="space-y-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="ingredient_cost" className="text-right">
+                    <Label htmlFor="ingredientCost" className="text-right">
                       Nguyên liệu
                     </Label>
                     <Input
-                      id="ingredient_cost"
+                      id="ingredientCost"
                       type="number"
-                      value={formData.ingredient_cost}
-                      onChange={(e) => setFormData({...formData, ingredient_cost: parseInt(e.target.value)})}
+                      value={formData.ingredientCost}
+                      onChange={(e) => setFormData({...formData, ingredientCost: parseInt(e.target.value)})}
                       className="col-span-3"
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="labor_cost" className="text-right">
+                    <Label htmlFor="laborCost" className="text-right">
                       Nhân công
                     </Label>
                     <Input
-                      id="labor_cost"
+                      id="laborCost"
                       type="number"
-                      value={formData.labor_cost}
-                      onChange={(e) => setFormData({...formData, labor_cost: parseInt(e.target.value)})}
+                      value={formData.laborCost}
+                      onChange={(e) => setFormData({...formData, laborCost: parseInt(e.target.value)})}
                       className="col-span-3"
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="overhead_cost" className="text-right">
+                    <Label htmlFor="overheadCost" className="text-right">
                       Chi phí chung
                     </Label>
                     <Input
-                      id="overhead_cost"
+                      id="overheadCost"
                       type="number"
-                      value={formData.overhead_cost}
-                      onChange={(e) => setFormData({...formData, overhead_cost: parseInt(e.target.value)})}
+                      value={formData.overheadCost}
+                      onChange={(e) => setFormData({...formData, overheadCost: parseInt(e.target.value)})}
                       className="col-span-3"
                     />
                   </div>
@@ -486,14 +495,14 @@ export default function CostingPage() {
                 <h4 className="font-semibold mb-4">Giá bán & Trạng thái</h4>
                 <div className="space-y-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="selling_price" className="text-right">
+                    <Label htmlFor="sellingPrice" className="text-right">
                       Giá bán
                     </Label>
                     <Input
-                      id="selling_price"
+                      id="sellingPrice"
                       type="number"
-                      value={formData.selling_price}
-                      onChange={(e) => setFormData({...formData, selling_price: parseInt(e.target.value)})}
+                      value={formData.sellingPrice}
+                      onChange={(e) => setFormData({...formData, sellingPrice: parseInt(e.target.value)})}
                       className="col-span-3"
                     />
                   </div>
@@ -515,7 +524,7 @@ export default function CostingPage() {
                 </div>
               </div>
 
-              {(formData.ingredient_cost > 0 || formData.labor_cost > 0 || formData.selling_price > 0) && (
+              {(formData.ingredientCost > 0 || formData.laborCost > 0 || formData.sellingPrice > 0) && (
                 <div className="border-t pt-4">
                   <h4 className="font-semibold mb-4">Xem trước kết quả</h4>
                   <div className="grid grid-cols-2 gap-4 text-sm">
@@ -689,7 +698,7 @@ export default function CostingPage() {
             </TableHeader>
             <TableBody>
               {filteredCostings.map((costing) => {
-                const marginStatus = getMarginStatus(costing.profit_margin);
+                const marginStatus = getMarginStatus(costing.profitMargin);
                 return (
                   <TableRow key={costing.id}>
                     <TableCell className="font-medium">
@@ -698,20 +707,20 @@ export default function CostingPage() {
                           <ShoppingCart className="w-5 h-5 text-primary" />
                         </div>
                         <div>
-                          <div className="font-semibold">{costing.recipe_name}</div>
+                          <div className="font-semibold">{costing.recipeName}</div>
                           <div className="text-sm text-muted-foreground">
-                            {costing.portion_size} phần
+                            {costing.portionSize} phần
                           </div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="font-medium">{formatCurrency(costing.total_cost)}</div>
+                        <div className="font-medium">{formatCurrency(costing.totalCost)}</div>
                         <div className="text-xs text-muted-foreground">
-                          NL: {formatCurrency(costing.ingredient_cost)} •&nbsp;
-                          NC: {formatCurrency(costing.labor_cost)} •&nbsp;
-                          CC: {formatCurrency(costing.overhead_cost)}
+                          NL: {formatCurrency(costing.ingredientCost)} •&nbsp;
+                          NC: {formatCurrency(costing.laborCost)} •&nbsp;
+                          CC: {formatCurrency(costing.overheadCost)}
                         </div>
                       </div>
                     </TableCell>
@@ -719,7 +728,7 @@ export default function CostingPage() {
                       <div className="flex items-center gap-1">
                         <Banknote className="w-4 h-4 text-muted-foreground" />
                         <span className="font-semibold text-green-600">
-                          {formatCurrency(costing.selling_price)}
+                          {formatCurrency(costing.sellingPrice)}
                         </span>
                       </div>
                     </TableCell>
@@ -727,18 +736,18 @@ export default function CostingPage() {
                       <div className="flex items-center gap-1">
                         <DollarSign className="w-4 h-4 text-green-600" />
                         <span className="font-semibold text-green-600">
-                          {formatCurrency(costing.profit_amount)}
+                          {formatCurrency(costing.profitAmount)}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className={`font-semibold ${marginStatus.color}`}>
-                        {costing.profit_margin.toFixed(1)}%
+                        {costing.profitMargin.toFixed(1)}%
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">
-                        {costing.markup_percentage.toFixed(1)}%
+                        {costing.markupPercentage.toFixed(1)}%
                       </div>
                     </TableCell>
                     <TableCell>
@@ -760,7 +769,7 @@ export default function CostingPage() {
                     </TableCell>
                     <TableCell>
                       <div className="text-sm text-muted-foreground">
-                        {new Date(costing.last_updated).toLocaleDateString('vi-VN')}
+                        {new Date(costing.lastUpdated).toLocaleDateString('vi-VN')}
                       </div>
                     </TableCell>
                     <TableCell>

@@ -173,9 +173,10 @@ app.use(cors({
 /* STATIC FILES */
 /* UPLOAD MULTER CONFIG */
 
-const directory = path.resolve(__dirname, "..", "public");
-if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
-app.use("@/public", express.static(directory));
+// const directory = path.resolve(__dirname, "..", "public");
+// if (!fs.existsSync(directory)) fs.mkdirSync(directory, { recursive: true });
+// app.use("@/public", express.static(directory));
+
 // app.use("@/public", express.static(directory, {
 //   maxAge: '1d',
 //   etag: true,
@@ -252,7 +253,25 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
+const directory = path.join(process.cwd(), "api");
+app.use(express.static(directory));
+
+app.get("/favicon.ico", (
+  req: Request,
+  res: Response
+) => {
+  res.sendFile(path.join(directory, "favicon.ico"));
+});
+
 app.get('/', (
+  req: Request,
+  res: Response
+) => {
+  // res.send('Professor Synapse API is running');
+  res.sendFile(path.join(directory, "index.html"));
+});
+
+app.get('/api', (
   req: Request,
   res: Response
 ) => {

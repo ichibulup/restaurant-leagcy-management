@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card"
 const mockSuppliers: Supplier[] = [
   {
     id: "1",
+    organizationId: "org-1",
     restaurantId: "rest-1",
     name: "Fresh Meat Co.",
     contactPerson: "Nguyễn Văn Thịnh",
@@ -26,6 +27,7 @@ const mockSuppliers: Supplier[] = [
   },
   {
     id: "2",
+    organizationId: "org-1",
     restaurantId: "rest-1",
     name: "Green Farm",
     contactPerson: "Trần Thị Xanh",

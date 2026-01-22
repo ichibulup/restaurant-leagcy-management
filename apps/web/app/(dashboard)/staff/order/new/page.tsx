@@ -288,7 +288,7 @@ export default function NewOrderPage() {
                       onClick={() => setSelectedTableId(table.id)}
                       className="h-16 flex flex-col"
                     >
-                      <span className="font-bold">Bàn {table.table_number}</span>
+                      <span className="font-bold">Bàn {table.tableNumber}</span>
                       <span className="text-xs">
                         {table.status === 'available' ? 'Trống' :
                          table.status === 'occupied' ? 'Có khách' : 'Đã đặt'}
@@ -437,7 +437,7 @@ export default function NewOrderPage() {
                 </div>
                 {selectedTable && (
                   <div className="text-sm">
-                    <strong>Bàn:</strong> {selectedTable.table_number} ({selectedTable.capacity} chỗ)
+                    <strong>Bàn:</strong> {selectedTable.tableNumber} ({selectedTable.capacity} chỗ)
                   </div>
                 )}
                 <div className="flex items-center gap-2 text-sm">

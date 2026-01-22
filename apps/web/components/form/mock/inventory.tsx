@@ -360,7 +360,7 @@ export function InventoryBalanceForm({
   const { data: inventoryItems = [] } = useGetAllInventoryItemsQuery()
 
   const form = useForm<z.infer<typeof CreateInventoryBalanceSchema>>({
-    resolver: zodResolver(CreateInventoryBalanceSchema),
+    resolver: zodResolver(CreateInventoryBalanceSchema as any),
     defaultValues: {
       restaurantId: initialValues?.restaurantId || "5dc89877-8c0b-482d-a71d-609d6e14cb9e",
       warehouseId: initialValues?.warehouseId || "",

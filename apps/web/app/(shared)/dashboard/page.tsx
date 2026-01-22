@@ -15,22 +15,14 @@ import {
   Settings,
   Bell
 } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
 
   if (!user) {
     return null;
   }
-
-  const getDisplayName = () => {
-    const firstName = user.user_metadata?.firstName || "";
-    const lastName = user.user_metadata?.lastName || "";
-    if (firstName && lastName) {
-      return `${firstName} ${lastName}`;
-    }
-    return user.email || "Người dùng";
-  };
 
   return (
     <AuthGuard>
@@ -42,7 +34,7 @@ export default function DashboardPage() {
               <div>
                 <h1 className="text-2xl font-bold">Dashboard</h1>
                 <p className="text-muted-foreground">
-                  Chào mừng trở lại, {getDisplayName()}!
+                  Chào mừng trở lại, {user.fullName}!
                 </p>
               </div>
               <div className="flex items-center space-x-4">
@@ -138,7 +130,7 @@ export default function DashboardPage() {
                     <label className="text-sm font-medium text-muted-foreground">
                       Tên hiển thị
                     </label>
-                    <p className="text-sm">{getDisplayName()}</p>
+                    <p className="text-sm">{user.fullName}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">

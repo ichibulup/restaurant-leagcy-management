@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -16,16 +17,17 @@ export function AuthGuard({
   fallback,
   redirectTo = "/sign-in" 
 }: AuthGuardProps) {
-  const { user, loading } = useAuth();
+  const { isLoading } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
 
   React.useEffect(() => {
-    if (!loading && !user) {
+    if (!isLoading && !user) {
       router.push(redirectTo);
     }
-  }, [user, loading, router, redirectTo]);
+  }, [user, isLoading, router, redirectTo]);
 
-  if (loading) {
+  if (isLoading) {
     return (
       fallback || (
         <div className="flex items-center justify-center min-h-screen">

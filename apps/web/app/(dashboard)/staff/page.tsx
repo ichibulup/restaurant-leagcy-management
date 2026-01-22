@@ -11,6 +11,7 @@ import {
   // useGetAllOrdersQuery,
   useGetAllTablesQuery,
 } from "@/state/api"
+import { Order } from "@/lib/interfaces"
 import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
 
@@ -56,7 +57,7 @@ export default function StaffDashboard() {
   // const { isLoading } = useAuthContext()
   const { user } = useUser()
   // const { data: ordersData, isLoading: isLoadingOrders, error: ordersError, refetch: refetchOrders } = useGetAllOrdersQuery()
-  const ordersData = [] // Placeholder until API is ready
+  const ordersData: Order[] = [] // Placeholder until API is ready
   const isLoadingOrders = false
   const ordersError = null
   const refetchOrders = () => {}

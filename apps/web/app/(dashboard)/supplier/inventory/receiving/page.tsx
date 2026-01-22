@@ -960,6 +960,10 @@ export default function InventoryReceivingPage() {
           <DataTable
             columns={columns}
             data={filteredRecords}
+            search={{
+              column: "receiptNumber",
+              placeholder: "Tìm kiếm phiếu nhập...",
+            }}
           />
         </CardContent>
       </Card>
@@ -988,6 +992,10 @@ export default function InventoryReceivingPage() {
               <DataTable
                 columns={itemColumns}
                 data={selectedRecord.items}
+                search={{
+                  column: "productName",
+                  placeholder: "Tìm kiếm sản phẩm...",
+                }}
               />
             </div>
           )}

@@ -60,11 +60,11 @@ import { InventoryItemForm } from "@/components/form/mock/inventory"
 import { IngredientDataColumn, InventoryItem, StatsBoxProps } from '@/lib/interfaces'
 import {
   useGetAllInventoryItemsQuery,
+  useGetMeQuery,
   useCreateInventoryItemMutation,
   useUpdateInventoryItemMutation,
   // useUpdateStatusInventoryItemMutation,
   useDeleteInventoryItemMutation,
-  // useGetMeQuery,
   // useDeleteHardInventoryItemMutation
 } from "@/state/api"
 import {
@@ -99,6 +99,14 @@ import {
 } from "lucide-react"
 import { toast } from 'sonner'
 import { formatCurrency } from "@/lib/utils/formatters"
+
+type InventoryItemRecord = InventoryItem & {
+  status?: "in-stock" | "low-stock" | "out-of-stock" | "expired";
+  currentStock?: number;
+  maxThreshold?: number;
+  totalValue?: number;
+  location?: string | null;
+}
 
 export default function InventoryDashboardPage() {
   const router = useRouter()
@@ -237,13 +245,16 @@ export default function InventoryDashboardPage() {
 
 
 export function InventoryXPage() {
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<InventoryItemRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [selectedStatus, setSelectedStatus] = useState<string>("all")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [editingIngredient, setEditingIngredient] = useState<IngredientDataColumn | null>(null)
-  const [deletingIngredient, setDeletingIngredient] = useState<IngredientDataColumn | null>(null)
+  const [editingIngredient, setEditingIngredient] = useState<IngredientDataColumn | InventoryItemRecord | null>(null)
+  const [deletingIngredient, setDeletingIngredient] = useState<IngredientDataColumn | InventoryItemRecord | null>(null)
+
+  const { data: meData } = useGetMeQuery()
+  const organizationId = meData?.dbUser?.organizationId
 
   const {
     data: ingredients = [],
@@ -489,11 +500,12 @@ export function InventoryXPage() {
 
   }, []);
 
-  const filteredItems = inventoryItems.filter((item: InventoryItem) => {
+  const filteredItems = inventoryItems.filter((item: InventoryItemRecord) => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+      item.supplierName?.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesCategory = selectedCategory === "all" || item.category === selectedCategory
-    const matchesStatus = selectedStatus === "all" || item.status === selectedStatus
+    const normalizedStatus = item.status ?? "in-stock"
+    const matchesStatus = selectedStatus === "all" || normalizedStatus === selectedStatus
     return matchesSearch && matchesCategory && matchesStatus
   })
 
@@ -561,7 +573,7 @@ export function InventoryXPage() {
     },
   ], [stats])
 
-  const getStatusBadge = (status: InventoryItem['status']) => {
+  const getStatusBadge = (status: InventoryItemRecord['status']) => {
     switch (status) {
       case 'in-stock':
         return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Còn hàng</Badge>
@@ -661,6 +673,15 @@ export function InventoryXPage() {
     }
   }
 
+  const openEditDialog = (item: InventoryItemRecord) => {
+    setEditingIngredient(item)
+    setIsDialogOpen(true)
+  }
+
+  const openDeleteDialog = (item: InventoryItemRecord) => {
+    setDeletingIngredient(item)
+  }
+
   // if (isLoading) {
   //   return (
   //     <div className="flex items-center justify-center h-64">
@@ -689,11 +710,7 @@ export function InventoryXPage() {
           </DialogHeader>
           <InventoryItemForm
             mode={editingIngredient ? "update" : "create"}
-            organizationId={
-              editingIngredient?.organizationId ||
-              editingIngredient?.organization_id ||
-              organizationId
-            }
+            organizationId={organizationId}
             initialValues={editingIngredient || undefined}
             onSuccess={handleFormSuccess}
             onCancel={() => {
@@ -873,7 +890,14 @@ export function InventoryXPage() {
                     </div>
 
                     <div className="grid gap-4">
-                      {filteredItems.map((item: InventoryItem) => (
+                      {filteredItems.map((item: InventoryItemRecord) => {
+                        const currentStock = item.currentStock ?? 0
+                        const maxThreshold = item.maxThreshold ?? 1
+                        const unitCost = typeof item.unitCost === "string"
+                          ? Number(item.unitCost)
+                          : item.unitCost ?? 0
+                        const totalValue = item.totalValue ?? 0
+                        return (
                         <Card key={item.id} className="p-4">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -881,27 +905,27 @@ export function InventoryXPage() {
                                 {getCategoryIcon(item.category)}
                                 <div>
                                   <h3 className="font-semibold">{item.name}</h3>
-                                  <p className="text-sm text-muted-foreground">{item.supplier}</p>
+                                  <p className="text-sm text-muted-foreground">{item.supplierName}</p>
                                 </div>
                               </div>
                               <div className="text-center">
-                                <div className="text-lg font-bold">{item.currentStock} {item.unit}</div>
+                                <div className="text-lg font-bold">{currentStock} {item.unit}</div>
                                 <div className="text-xs text-muted-foreground">Hiện tại</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-sm font-medium">{formatCurrency({ value: item.unitCost, currency: "VND" })}</div>
+                                <div className="text-sm font-medium">{formatCurrency({ value: unitCost, currency: "VND" })}</div>
                                 <div className="text-xs text-muted-foreground">Đơn giá</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-sm font-medium">{formatCurrency({ value: item.totalValue, currency: "VND" })}</div>
+                                <div className="text-sm font-medium">{formatCurrency({ value: totalValue, currency: "VND" })}</div>
                                 <div className="text-xs text-muted-foreground">Tổng giá trị</div>
                               </div>
                               <div className="text-center">
-                                <div className="text-sm">{item.location}</div>
+                                <div className="text-sm">{item.location ?? "—"}</div>
                                 <div className="text-xs text-muted-foreground">Vị trí</div>
                               </div>
                               <div>
-                                {getStatusBadge(item.status)}
+                                {getStatusBadge(item.status ?? "in-stock")}
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -919,15 +943,15 @@ export function InventoryXPage() {
                           <div className="mt-4">
                             <div className="flex justify-between text-sm mb-1">
                               <span>Mức tồn kho</span>
-                              <span>{item.currentStock} / {item.maxThreshold} {item.unit}</span>
+                              <span>{currentStock} / {maxThreshold} {item.unit}</span>
                             </div>
                             <Progress
-                              value={(item.currentStock / item.maxThreshold) * 100}
+                              value={(currentStock / maxThreshold) * 100}
                               className="h-2"
                             />
                           </div>
                         </Card>
-                      ))}
+                      )})}
                     </div>
                   </CardContent>
                 </Card>

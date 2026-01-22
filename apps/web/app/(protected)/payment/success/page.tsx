@@ -15,19 +15,16 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { formatCurrency } from "@/lib/utils/formatters";
 
 export default function PaymentSuccessPage() {
-  const searchParams = useSearchParams()
-  const orderId = searchParams.get('orderId') || `ORD${Date.now()}`
-  const amount = searchParams.get('amount') || '248000'
-  const method = searchParams.get('method') || 'VNPay'
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount)
-  }
+  // const searchParams = useSearchParams()
+  // const orderId = searchParams.get('orderId') || `ORD${Date.now()}`
+  const orderId = `ORD${Date.now()}`
+  // const amount = searchParams.get('amount') || '248000'
+  const amount = '248000'
+  // const method = searchParams.get('method') || 'VNPay'
+  const method = 'VNPay'
 
   const orderDetails = {
     orderId,
@@ -109,7 +106,7 @@ export default function PaymentSuccessPage() {
                 <div>
                   <p className="text-sm text-muted-foreground">Tổng tiền</p>
                   <p className="text-2xl font-bold text-green-600">
-                    {formatCurrency(orderDetails.amount)}
+                    {formatCurrency({ value: orderDetails.amount })}
                   </p>
                 </div>
               </CardContent>

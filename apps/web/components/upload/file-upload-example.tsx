@@ -125,7 +125,7 @@ export function FileUploadExample() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(file.data.publicUrl, '_blank')}
+                        onClick={() => window.open(file.data?.publicUrl, '_blank')}
                       >
                         View
                       </Button>

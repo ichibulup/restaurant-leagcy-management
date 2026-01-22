@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ColumnDef } from '@tanstack/react-table';
 import {
@@ -48,7 +48,7 @@ type MembershipRow = OrganizationMembership & {
   };
 };
 
-export default function OrganizationMembershipListPage() {
+function OrganizationMembershipListContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const organizationId = searchParams.get('organizationId') || undefined;
@@ -264,5 +264,13 @@ export default function OrganizationMembershipListPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function OrganizationMembershipListPage() {
+  return (
+    <Suspense fallback={<div className="p-6">Đang tải...</div>}>
+      <OrganizationMembershipListContent />
+    </Suspense>
   );
 }
