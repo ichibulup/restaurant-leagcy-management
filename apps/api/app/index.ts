@@ -151,22 +151,22 @@ app.use(session({
   }
 }));
 // Configure CORS
-// app.use(cors());
-app.use(cors({
-  origin: [
-    process.env.EXPRESS_PUBLIC_CLIENT_URL!,
-    process.env.EXPRESS_PUBLIC_MOBILE_URL!,
-    process.env.EXPRESS_PUBLIC_LOCAL_URL!,
-  ],
-  // origin: "*",
-  credentials: true,
-  // methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  // allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  // exposedHeaders: ['Set-Cookie'],
-  // maxAge: 86400, // 24 hours
-  // preflightContinue: false,
-  // optionsSuccessStatus: 204,
-}));
+app.use(cors());
+// app.use(cors({
+//   origin: [
+//     process.env.EXPRESS_PUBLIC_CLIENT_URL!,
+//     process.env.EXPRESS_PUBLIC_MOBILE_URL!,
+//     process.env.EXPRESS_PUBLIC_LOCAL_URL!,
+//   ],
+//   // origin: "*",
+//   credentials: true,
+//   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+//   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+//   exposedHeaders: ['Set-Cookie'],
+//   maxAge: 86400, // 24 hours
+//   // preflightContinue: false,
+//   optionsSuccessStatus: 204,
+// }));
 
 // const server = createServer(app);
 // const io = initializeRealtimeChat(server);
