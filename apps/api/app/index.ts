@@ -156,6 +156,7 @@ app.use(cors({
   origin: [
     process.env.EXPRESS_PUBLIC_CLIENT_URL!,
     process.env.EXPRESS_PUBLIC_MOBILE_URL!,
+    process.env.EXPRESS_PUBLIC_LOCAL_URL!,
   ],
   // origin: "*",
   credentials: true,
@@ -253,40 +254,14 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
-const resolveStaticDir = () => {
-  const candidates = [
-    path.join(process.cwd(), "api"),
-    path.join(process.cwd(), "apps", "api", "api"),
-    path.join(process.cwd(), ".express", "api"),
-    path.join(process.cwd(), "apps", "api", ".express", "api"),
-  ];
-
-  for (const candidate of candidates) {
-    if (fs.existsSync(path.join(candidate, "index.html"))) {
-      return candidate;
-    }
-  }
-
-  return candidates[0];
-};
-
-const directory = resolveStaticDir();
-const indexPath = path.join(directory!, "index.html");
-const faviconPath = path.join(directory!, "favicon.ico");
-const hasIndex = fs.existsSync(indexPath);
-const hasFavicon = fs.existsSync(faviconPath);
-
-if (!hasIndex) {
-  console.warn(`[static] index.html missing at ${indexPath}`);
-}
-
+const directory = path.join(process.cwd(), "api");
 app.use(express.static(directory!));
 
 app.get("/favicon.ico", (
   req: Request,
   res: Response
 ) => {
-  res.sendFile(path.join(directory, "favicon.ico"));
+  res.sendFile("../api/favicon.ico"));
 });
 
 app.get('/', (
@@ -294,7 +269,7 @@ app.get('/', (
   res: Response
 ) => {
   // res.send('Professor Synapse API is running');
-  res.sendFile(path.join(directory, "index.html"));
+  res.sendFile("../api/index.html"));
 });
 
 app.get('/api', (
