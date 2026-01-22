@@ -262,7 +262,7 @@ app.get("/favicon.ico", (
   res: Response
 ) => {
   // res.sendFile("../api/favicon.ico");
-  res.sendFile(path.resolve(__dirname, "..", "api", "favicon.ico"));
+  res.sendFile("favicon.ico", { root: path.resolve(process.cwd(), "api") });
 });
 
 app.get('/', (
@@ -270,7 +270,7 @@ app.get('/', (
   res: Response
 ) => {
   // res.send('Professor Synapse API is running');
-  res.sendFile(path.resolve(__dirname, "..", "api", "index.html"));
+  res.sendFile("index.html", { root: path.resolve(process.cwd(), "api") });
 });
 
 app.get('/api', (
