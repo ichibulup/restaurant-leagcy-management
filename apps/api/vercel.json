@@ -1,6 +1,8 @@
 {
   "version": 2,
   "builds": [
+    { "src": "api/index.html", "use": "@vercel/static" },
+    { "src": "api/favicon.ico", "use": "@vercel/static" },
     {
       "src": "api/index.js",
       "use": "@vercel/node",
@@ -9,16 +11,14 @@
           ".express/**",
         ]
       }
-    },
-    { "src": "api/index.html", "use": "@vercel/static" },
-    { "src": "api/favicon.ico", "use": "@vercel/static" },
+    }
   ],
   "routes": [
+    { "src": "/", "dest": "/api/index.html" },
+    { "src": "/favicon.ico", "dest": "/api/favicon.ico" },
     {
       "src": "/(.*)",
       "dest": "/api/index.js"
-    },
-    { "src": "/", "dest": "/api/index.html" },
-    { "src": "/favicon.ico", "dest": "/api/favicon.ico" },
+    }
   ]
 }
