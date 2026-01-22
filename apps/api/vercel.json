@@ -7,15 +7,18 @@
       "config": {
         "includeFiles": [
           ".express/**",
-          "api/**"
         ]
       }
-    }
+    },
+    { "src": "api/index.html", "use": "@vercel/static" },
+    { "src": "api/favicon.ico", "use": "@vercel/static" },
   ],
   "routes": [
     {
       "src": "/(.*)",
       "dest": "/api/index.js"
-    }
+    },
+    { "src": "/", "dest": "/api/index.html" },
+    { "src": "/favicon.ico", "dest": "/api/favicon.ico" },
   ]
 }
