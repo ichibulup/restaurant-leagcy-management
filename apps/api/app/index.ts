@@ -253,8 +253,34 @@ app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
 
-const directory = path.join(process.cwd(), "api");
-app.use(express.static(directory));
+const resolveStaticDir = () => {
+  const candidates = [
+    path.join(process.cwd(), "api"),
+    path.join(process.cwd(), "apps", "api", "api"),
+    path.join(process.cwd(), ".express", "api"),
+    path.join(process.cwd(), "apps", "api", ".express", "api"),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "index.html"))) {
+      return candidate;
+    }
+  }
+
+  return candidates[0];
+};
+
+const directory = resolveStaticDir();
+const indexPath = path.join(directory!, "index.html");
+const faviconPath = path.join(directory!, "favicon.ico");
+const hasIndex = fs.existsSync(indexPath);
+const hasFavicon = fs.existsSync(faviconPath);
+
+if (!hasIndex) {
+  console.warn(`[static] index.html missing at ${indexPath}`);
+}
+
+app.use(express.static(directory!));
 
 app.get("/favicon.ico", (
   req: Request,
