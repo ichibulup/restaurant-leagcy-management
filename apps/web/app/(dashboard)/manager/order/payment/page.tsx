@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
+import { formatCurrency } from "@/lib/utils/formatters"
 
 // Types
 interface PaymentRecord {
@@ -236,6 +237,8 @@ export default function OrderPaymentsPage() {
   const [transactionId, setTransactionId] = useState("")
   const [autoRefresh, setAutoRefresh] = useState(true)
 
+  const formatVnd = (value: number | string) => formatCurrency({ value })
+
   // Calculations
   const totalPayments = payments.length
   const totalRevenue = payments.filter(p => p.paymentStatus === PaymentStatus.completed).reduce((sum, p) => sum + p.paidAmount, 0)
@@ -385,17 +388,11 @@ export default function OrderPaymentsPage() {
         return (
           <div className="text-right space-y-1">
             <div className="font-medium">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND'
-              }).format(payment.totalAmount)}
+              {formatVnd(payment.totalAmount)}
             </div>
             {payment.discountAmount && payment.discountAmount > 0 && (
               <div className="text-xs text-green-600">
-                Giảm: {new Intl.NumberFormat('vi-VN', {
-                  style: 'currency',
-                  currency: 'VND'
-                }).format(payment.discountAmount)}
+                Giảm: {formatVnd(payment.discountAmount)}
               </div>
             )}
           </div>
@@ -410,17 +407,11 @@ export default function OrderPaymentsPage() {
         return (
           <div className="text-right space-y-1">
             <div className="font-medium text-green-600">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND'
-              }).format(payment.paidAmount)}
+              {formatVnd(payment.paidAmount)}
             </div>
             {payment.remainingAmount > 0 && (
               <div className="text-xs text-orange-600">
-                Còn: {new Intl.NumberFormat('vi-VN', {
-                  style: 'currency',
-                  currency: 'VND'
-                }).format(payment.remainingAmount)}
+                Còn: {formatVnd(payment.remainingAmount)}
               </div>
             )}
           </div>
@@ -709,10 +700,13 @@ export default function OrderPaymentsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <DataTable
+          <DataTable<PaymentRecord, unknown>
             columns={columns}
             data={filteredPayments}
-            searchKey="orderNumber"
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm đơn thanh toán"
+            }}
           />
         </CardContent>
       </Card>
@@ -764,26 +758,26 @@ export default function OrderPaymentsPage() {
                     <div>
                       <div className="flex justify-between py-1">
                         <span>Tổng tiền hàng:</span>
-                        <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                        <span>{formatVnd(
                           selectedPayment.items.reduce((sum, item) => sum + item.totalPrice, 0)
                         )}</span>
                       </div>
                       {selectedPayment.discountAmount && selectedPayment.discountAmount > 0 && (
                         <div className="flex justify-between py-1 text-green-600">
                           <span>Giảm giá:</span>
-                          <span>-{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.discountAmount)}</span>
+                          <span>-{formatVnd(selectedPayment.discountAmount)}</span>
                         </div>
                       )}
                       {selectedPayment.taxAmount && selectedPayment.taxAmount > 0 && (
                         <div className="flex justify-between py-1">
                           <span>Thuế VAT:</span>
-                          <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.taxAmount)}</span>
+                          <span>{formatVnd(selectedPayment.taxAmount)}</span>
                         </div>
                       )}
                       {selectedPayment.serviceCharge && selectedPayment.serviceCharge > 0 && (
                         <div className="flex justify-between py-1">
                           <span>Phí dịch vụ:</span>
-                          <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.serviceCharge)}</span>
+                          <span>{formatVnd(selectedPayment.serviceCharge)}</span>
                         </div>
                       )}
                     </div>
@@ -791,22 +785,22 @@ export default function OrderPaymentsPage() {
                     <div>
                       <div className="flex justify-between py-1 font-semibold text-base border-t">
                         <span>Tổng cộng:</span>
-                        <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.totalAmount)}</span>
+                        <span>{formatVnd(selectedPayment.totalAmount)}</span>
                       </div>
                       <div className="flex justify-between py-1 text-green-600">
                         <span>Đã thanh toán:</span>
-                        <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.paidAmount)}</span>
+                        <span>{formatVnd(selectedPayment.paidAmount)}</span>
                       </div>
                       {selectedPayment.remainingAmount > 0 && (
                         <div className="flex justify-between py-1 text-orange-600">
                           <span>Còn lại:</span>
-                          <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.remainingAmount)}</span>
+                          <span>{formatVnd(selectedPayment.remainingAmount)}</span>
                         </div>
                       )}
                       {selectedPayment.refundAmount && selectedPayment.refundAmount > 0 && (
                         <div className="flex justify-between py-1 text-blue-600">
                           <span>Đã hoàn:</span>
-                          <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.refundAmount)}</span>
+                          <span>{formatVnd(selectedPayment.refundAmount)}</span>
                         </div>
                       )}
                     </div>
@@ -842,17 +836,17 @@ export default function OrderPaymentsPage() {
                       <div className="flex-1">
                         <div className="font-medium">{item.name}</div>
                         <div className="text-sm text-muted-foreground">
-                          {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.unitPrice)} x {item.quantity}
+                          {formatVnd(item.unitPrice)} x {item.quantity}
                         </div>
                         {item.discount && item.discount > 0 && (
                           <div className="text-sm text-green-600">
-                            Giảm: {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.discount)}
+                            Giảm: {formatVnd(item.discount)}
                           </div>
                         )}
                       </div>
                       <div className="text-right">
                         <div className="font-medium">
-                          {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.totalPrice)}
+                          {formatVnd(item.totalPrice)}
                         </div>
                       </div>
                     </div>
@@ -874,7 +868,7 @@ export default function OrderPaymentsPage() {
                         </div>
                         <div className="text-right">
                           <div className="font-medium">
-                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(payment.amount)}
+                            {formatVnd(payment.amount)}
                           </div>
                           <Badge className={payment.status === PaymentStatus.completed ? "bg-green-500" : "bg-yellow-500"}>
                             {payment.status === PaymentStatus.completed ? "Đã thanh toán" : "Chờ thanh toán"}
@@ -899,7 +893,7 @@ export default function OrderPaymentsPage() {
                       </div>
                       <div className="text-right">
                         <div className="font-medium">
-                          {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.paidAmount)}
+                          {formatVnd(selectedPayment.paidAmount)}
                         </div>
                         <Badge className={paymentStatusConfig[selectedPayment.paymentStatus].color}>
                           {paymentStatusConfig[selectedPayment.paymentStatus].label}
@@ -940,9 +934,9 @@ export default function OrderPaymentsPage() {
             <div className="space-y-4">
               <div className="p-4 bg-gray-50 border rounded-lg">
                 <div className="text-sm space-y-1">
-                  <div>Tổng tiền: <strong>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.totalAmount)}</strong></div>
-                  <div>Đã thanh toán: <strong>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.paidAmount)}</strong></div>
-                  <div>Còn lại: <strong className="text-orange-600">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.remainingAmount)}</strong></div>
+                  <div>Tổng tiền: <strong>{formatVnd(selectedPayment.totalAmount)}</strong></div>
+                  <div>Đã thanh toán: <strong>{formatVnd(selectedPayment.paidAmount)}</strong></div>
+                  <div>Còn lại: <strong className="text-orange-600">{formatVnd(selectedPayment.remainingAmount)}</strong></div>
                 </div>
               </div>
 
@@ -959,7 +953,10 @@ export default function OrderPaymentsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="payment-method">Phương thức thanh toán</Label>
-                <Select value={selectedPaymentMethod} onValueChange={setSelectedPaymentMethod}>
+                <Select
+                  value={selectedPaymentMethod}
+                  onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod)}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn phương thức" />
                   </SelectTrigger>
@@ -1010,8 +1007,8 @@ export default function OrderPaymentsPage() {
             <div className="space-y-4">
               <div className="p-4 bg-gray-50 border rounded-lg">
                 <div className="text-sm space-y-1">
-                  <div>Đã thanh toán: <strong>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.paidAmount)}</strong></div>
-                  <div>Có thể hoàn: <strong className="text-green-600">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedPayment.paidAmount)}</strong></div>
+                  <div>Đã thanh toán: <strong>{formatVnd(selectedPayment.paidAmount)}</strong></div>
+                  <div>Có thể hoàn: <strong className="text-green-600">{formatVnd(selectedPayment.paidAmount)}</strong></div>
                 </div>
               </div>
 

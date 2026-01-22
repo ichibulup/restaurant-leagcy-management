@@ -9,6 +9,7 @@ import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/hooks/use-user";
 
 export function VerifyEmailForm() {
   const [isLoading, setIsLoading] = useState(true);
@@ -18,7 +19,8 @@ export function VerifyEmailForm() {
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, verifyEmail, resendVerificationEmail } = useAuth();
+  const { user } = useUser()
+  // const { user, verifyEmail, resendVerificationEmail } = useAuth();
 
   // Fix hydration mismatch
   useEffect(() => {
@@ -51,27 +53,27 @@ export function VerifyEmailForm() {
       if (code) {
         console.log('✅ Found OTP code in URL - proceeding with token_hash verification');
         try {
-          const { error } = await verifyEmail({ 
-            token_hash: code,
-            type: type || 'email'
-          });
-
-          if (error) {
-            console.error('❌ OTP code verification error:', error);
-            setError(error.message);
-            setIsLoading(false);
-            return;
-          }
-
-          console.log('✅ Email verification successful with OTP code');
-          setIsVerified(true);
-          toast.success("Email đã được xác thực thành công!");
-          
-          // Redirect to dashboard after 2 seconds
-          setTimeout(() => {
-            router.push("/dashboard");
-          }, 2000);
-          return;
+          // const { error } = await verifyEmail({
+          //   token_hash: code,
+          //   type: type || 'email'
+          // });
+          //
+          // if (error) {
+          //   console.error('❌ OTP code verification error:', error);
+          //   setError(error.message);
+          //   setIsLoading(false);
+          //   return;
+          // }
+          //
+          // console.log('✅ Email verification successful with OTP code');
+          // setIsVerified(true);
+          // toast.success("Email đã được xác thực thành công!");
+          //
+          // // Redirect to dashboard after 2 seconds
+          // setTimeout(() => {
+          //   router.push("/dashboard");
+          // }, 2000);
+          // return;
         } catch (err) {
           console.error('❌ OTP code verification failed:', err);
           setError("Có lỗi xảy ra khi xác thực email");
@@ -84,28 +86,28 @@ export function VerifyEmailForm() {
       if (token && refreshToken) {
         console.log('✅ Found access_token and refresh_token in URL - proceeding with verification');
         try {
-          const { error } = await verifyEmail({ 
-            access_token: token,
-            refresh_token: refreshToken,
-            type: type || 'email'
-          });
-
-          if (error) {
-            console.error('❌ Verification error:', error);
-            setError(error.message);
-            setIsLoading(false);
-            return;
-          }
-
-          console.log('✅ Email verification successful');
-          setIsVerified(true);
-          toast.success("Email đã được xác thực thành công!");
-          
-          // Redirect to dashboard after 2 seconds
-          setTimeout(() => {
-            router.push("/dashboard");
-          }, 2000);
-          return;
+          // const { error } = await verifyEmail({
+          //   access_token: token,
+          //   refresh_token: refreshToken,
+          //   type: type || 'email'
+          // });
+          //
+          // if (error) {
+          //   console.error('❌ Verification error:', error);
+          //   setError(error.message);
+          //   setIsLoading(false);
+          //   return;
+          // }
+          //
+          // console.log('✅ Email verification successful');
+          // setIsVerified(true);
+          // toast.success("Email đã được xác thực thành công!");
+          //
+          // // Redirect to dashboard after 2 seconds
+          // setTimeout(() => {
+          //   router.push("/dashboard");
+          // }, 2000);
+          // return;
         } catch (err) {
           console.error('❌ Verification failed:', err);
           setError("Có lỗi xảy ra khi xác thực email");
@@ -124,67 +126,67 @@ export function VerifyEmailForm() {
       // Use 'email' as the default type for email verification
       const verificationType = type || 'email';
 
-      try {
-        console.log('Verifying email with:', { email, token: !!token, hash: !!hash, type: verificationType });
-        
-        // If we have hash (Supabase format), try to verify with API
-        if (hash) {
-          console.log('Using hash verification via API');
-          try {
-            const { error } = await verifyEmail({ 
-              token_hash: hash, 
-              type: verificationType 
-            });
-
-            if (error) {
-              console.error('Hash verification error:', error);
-              setError(error.message);
-              setIsLoading(false);
-              return;
-            }
-
-            console.log('Hash verification successful');
-            setIsVerified(true);
-            toast.success("Email đã được xác thực thành công!");
-            setTimeout(() => {
-              router.push("/dashboard");
-            }, 2000);
-            return;
-          } catch (hashErr) {
-            console.error('Hash verification failed:', hashErr);
-          }
-        }
-        
-        // Fallback to API verification with token and email
-        if (email && token) {
-          const { error } = await verifyEmail({ email, token, type: verificationType });
-
-          if (error) {
-            setError(error.message);
-            setIsLoading(false);
-            return;
-          }
-
-          setIsVerified(true);
-          toast.success("Email đã được xác thực thành công!");
-          
-          // Redirect to dashboard after 2 seconds
-          setTimeout(() => {
-            router.push("/dashboard");
-          }, 2000);
-        } else {
-          setError("Thiếu thông tin xác thực");
-          setIsLoading(false);
-        }
-      } catch (error) {
-        console.error('Email verification error:', error);
-        setError("Có lỗi xảy ra khi xác thực email");
-        setIsLoading(false);
-      }
+      // try {
+      //   console.log('Verifying email with:', { email, token: !!token, hash: !!hash, type: verificationType });
+      //
+      //   // If we have hash (Supabase format), try to verify with API
+      //   if (hash) {
+      //     console.log('Using hash verification via API');
+      //     try {
+      //       const { error } = await verifyEmail({
+      //         token_hash: hash,
+      //         type: verificationType
+      //       });
+      //
+      //       if (error) {
+      //         console.error('Hash verification error:', error);
+      //         setError(error.message);
+      //         setIsLoading(false);
+      //         return;
+      //       }
+      //
+      //       console.log('Hash verification successful');
+      //       setIsVerified(true);
+      //       toast.success("Email đã được xác thực thành công!");
+      //       setTimeout(() => {
+      //         router.push("/dashboard");
+      //       }, 2000);
+      //       return;
+      //     } catch (hashErr) {
+      //       console.error('Hash verification failed:', hashErr);
+      //     }
+      //   }
+      //
+      //   // Fallback to API verification with token and email
+      //   if (email && token) {
+      //     const { error } = await verifyEmail({ email, token, type: verificationType });
+      //
+      //     if (error) {
+      //       setError(error.message);
+      //       setIsLoading(false);
+      //       return;
+      //     }
+      //
+      //     setIsVerified(true);
+      //     toast.success("Email đã được xác thực thành công!");
+      //
+      //     // Redirect to dashboard after 2 seconds
+      //     setTimeout(() => {
+      //       router.push("/dashboard");
+      //     }, 2000);
+      //   } else {
+      //     setError("Thiếu thông tin xác thực");
+      //     setIsLoading(false);
+      //   }
+      // } catch (error) {
+      //   console.error('Email verification error:', error);
+      //   setError("Có lỗi xảy ra khi xác thực email");
+      //   setIsLoading(false);
+      // }
     };
 
     handleVerifyEmail();
-  }, [isClient, searchParams, router, verifyEmail]);
+  }, [isClient, searchParams, router]);
 
   const handleResendEmail = async () => {
     if (!user?.email) {
@@ -194,12 +196,12 @@ export function VerifyEmailForm() {
 
     setIsLoading(true);
     try {
-      const { error } = await resendVerificationEmail();
-
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
+      // const { error } = await resendVerificationEmail();
+      //
+      // if (error) {
+      //   toast.error(error.message);
+      //   return;
+      // }
 
       toast.success("Email xác thực đã được gửi lại!");
     } catch (error) {

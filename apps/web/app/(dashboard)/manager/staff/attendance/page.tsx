@@ -66,139 +66,144 @@ import {
   Target
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { StaffAttendance } from '@/lib/interfaces';
 
-interface Attendance {
-  id: string;
-  staff_id: string;
-  staff_name: string;
-  staff_position: string;
-  date: string;
-  check_in_time?: string;
-  check_out_time?: string;
-  break_start_time?: string;
-  break_end_time?: string;
-  total_hours: number;
-  overtime_hours: number;
-  status: 'present' | 'absent' | 'late' | 'early_leave' | 'half_day';
-  location_check_in?: string;
-  location_check_out?: string;
-  notes?: string;
-  approved_by?: string;
-  created_at: string;
-  updated_at: string;
-}
+type AttendanceStatus = 'present' | 'absent' | 'late' | 'earlyLeave' | 'halfDay';
+
+type AttendanceRecord = StaffAttendance & {
+  staffName: string;
+  staffPosition: string;
+  status: AttendanceStatus;
+  locationCheckIn?: string;
+  locationCheckOut?: string;
+  breakStartTime?: string;
+  breakEndTime?: string;
+  totalHours: string;
+  overtimeHours: string;
+  approvedBy?: string;
+};
 
 // Mock data cho chấm công
-const mockAttendance: Attendance[] = [
+const mockAttendance: AttendanceRecord[] = [
   {
     id: '1',
-    staff_id: 'EMP001',
-    staff_name: 'Nguyễn Văn An',
-    staff_position: 'Đầu bếp trưởng',
-    date: '2024-01-26',
-    check_in_time: '05:45',
-    check_out_time: '14:30',
-    break_start_time: '12:00',
-    break_end_time: '13:00',
-    total_hours: 7.75,
-    overtime_hours: 0.75,
+    staffId: 'EMP001',
+    restaurantId: 'REST001',
+    staffName: 'Nguyễn Văn An',
+    staffPosition: 'Đầu bếp trưởng',
+    workDate: new Date('2024-01-26'),
+    checkInTime: new Date('2024-01-26T05:45:00'),
+    checkOutTime: new Date('2024-01-26T14:30:00'),
+    breakStartTime: '12:00',
+    breakEndTime: '13:00',
+    breakMinutes: 60,
+    totalHours: '7.75',
+    overtimeHours: '0.75',
     status: 'present',
-    location_check_in: 'Nhà hàng chính',
-    location_check_out: 'Nhà hàng chính',
+    locationCheckIn: 'Nhà hàng chính',
+    locationCheckOut: 'Nhà hàng chính',
     notes: 'Đến sớm để chuẩn bị menu đặc biệt',
-    approved_by: 'Quản lý',
-    created_at: '2024-01-26T05:45:00Z',
-    updated_at: '2024-01-26T14:30:00Z'
+    approvedBy: 'Quản lý',
+    createdAt: new Date('2024-01-26T05:45:00Z'),
+    updatedAt: new Date('2024-01-26T14:30:00Z')
   },
   {
     id: '2',
-    staff_id: 'EMP002',
-    staff_name: 'Trần Thị Mai',
-    staff_position: 'Quản lý ca',
-    date: '2024-01-26',
-    check_in_time: '13:55',
-    check_out_time: '22:15',
-    break_start_time: '18:30',
-    break_end_time: '19:15',
-    total_hours: 7.5,
-    overtime_hours: 0.25,
+    staffId: 'EMP002',
+    restaurantId: 'REST001',
+    staffName: 'Trần Thị Mai',
+    staffPosition: 'Quản lý ca',
+    workDate: new Date('2024-01-26'),
+    checkInTime: new Date('2024-01-26T13:55:00'),
+    checkOutTime: new Date('2024-01-26T22:15:00'),
+    breakStartTime: '18:30',
+    breakEndTime: '19:15',
+    breakMinutes: 45,
+    totalHours: '7.50',
+    overtimeHours: '0.25',
     status: 'late',
-    location_check_in: 'Nhà hàng chính',
-    location_check_out: 'Nhà hàng chính',
+    locationCheckIn: 'Nhà hàng chính',
+    locationCheckOut: 'Nhà hàng chính',
     notes: 'Muộn 5 phút do kẹt xe',
-    created_at: '2024-01-26T13:55:00Z',
-    updated_at: '2024-01-26T22:15:00Z'
+    createdAt: new Date('2024-01-26T13:55:00Z'),
+    updatedAt: new Date('2024-01-26T22:15:00Z')
   },
   {
     id: '3',
-    staff_id: 'EMP003',
-    staff_name: 'Lê Hoàng Nam',
-    staff_position: 'Thu ngân',
-    date: '2024-01-26',
-    check_in_time: '08:00',
-    check_out_time: '17:30',
-    break_start_time: '12:30',
-    break_end_time: '14:00',
-    total_hours: 8.0,
-    overtime_hours: 0,
-    status: 'early_leave',
-    location_check_in: 'Nhà hàng chính',
-    location_check_out: 'Nhà hàng chính',
+    staffId: 'EMP003',
+    restaurantId: 'REST001',
+    staffName: 'Lê Hoàng Nam',
+    staffPosition: 'Thu ngân',
+    workDate: new Date('2024-01-26'),
+    checkInTime: new Date('2024-01-26T08:00:00'),
+    checkOutTime: new Date('2024-01-26T17:30:00'),
+    breakStartTime: '12:30',
+    breakEndTime: '14:00',
+    breakMinutes: 90,
+    totalHours: '8.00',
+    overtimeHours: '0.00',
+    status: 'earlyLeave',
+    locationCheckIn: 'Nhà hàng chính',
+    locationCheckOut: 'Nhà hàng chính',
     notes: 'Nghỉ sớm 30 phút do việc gia đình',
-    approved_by: 'Quản lý ca',
-    created_at: '2024-01-26T08:00:00Z',
-    updated_at: '2024-01-26T17:30:00Z'
+    approvedBy: 'Quản lý ca',
+    createdAt: new Date('2024-01-26T08:00:00Z'),
+    updatedAt: new Date('2024-01-26T17:30:00Z')
   },
   {
     id: '4',
-    staff_id: 'EMP004',
-    staff_name: 'Phạm Minh Tuấn',
-    staff_position: 'Bồi bàn',
-    date: '2024-01-26',
-    total_hours: 0,
-    overtime_hours: 0,
+    staffId: 'EMP004',
+    restaurantId: 'REST001',
+    staffName: 'Phạm Minh Tuấn',
+    staffPosition: 'Bồi bàn',
+    workDate: new Date('2024-01-26'),
+    totalHours: '0.00',
+    overtimeHours: '0.00',
     status: 'absent',
     notes: 'Nghỉ ốm có giấy bác sĩ',
-    approved_by: 'Quản lý',
-    created_at: '2024-01-26T08:00:00Z',
-    updated_at: '2024-01-26T08:00:00Z'
+    approvedBy: 'Quản lý',
+    createdAt: new Date('2024-01-26T08:00:00Z'),
+    updatedAt: new Date('2024-01-26T08:00:00Z')
   },
   {
     id: '5',
-    staff_id: 'EMP005',
-    staff_name: 'Vũ Thành Long',
-    staff_position: 'Bảo vệ',
-    date: '2024-01-26',
-    check_in_time: '22:00',
-    check_out_time: '06:00',
-    break_start_time: '02:00',
-    break_end_time: '03:00',
-    total_hours: 7.0,
-    overtime_hours: 0,
+    staffId: 'EMP005',
+    restaurantId: 'REST001',
+    staffName: 'Vũ Thành Long',
+    staffPosition: 'Bảo vệ',
+    workDate: new Date('2024-01-26'),
+    checkInTime: new Date('2024-01-26T22:00:00'),
+    checkOutTime: new Date('2024-01-27T06:00:00'),
+    breakStartTime: '02:00',
+    breakEndTime: '03:00',
+    breakMinutes: 60,
+    totalHours: '7.00',
+    overtimeHours: '0.00',
     status: 'present',
-    location_check_in: 'Nhà hàng chính',
-    location_check_out: 'Nhà hàng chính',
+    locationCheckIn: 'Nhà hàng chính',
+    locationCheckOut: 'Nhà hàng chính',
     notes: 'Ca đêm bình thường',
-    created_at: '2024-01-26T22:00:00Z',
-    updated_at: '2024-01-27T06:00:00Z'
+    createdAt: new Date('2024-01-26T22:00:00Z'),
+    updatedAt: new Date('2024-01-27T06:00:00Z')
   },
   {
     id: '6',
-    staff_id: 'EMP006',
-    staff_name: 'Hoàng Thị Linh',
-    staff_position: 'Kế toán',
-    date: '2024-01-26',
-    check_in_time: '09:00',
-    check_out_time: '13:00',
-    total_hours: 4.0,
-    overtime_hours: 0,
-    status: 'half_day',
-    location_check_in: 'Nhà hàng chính',
-    location_check_out: 'Nhà hàng chính',
+    staffId: 'EMP006',
+    restaurantId: 'REST001',
+    staffName: 'Hoàng Thị Linh',
+    staffPosition: 'Kế toán',
+    workDate: new Date('2024-01-26'),
+    checkInTime: new Date('2024-01-26T09:00:00'),
+    checkOutTime: new Date('2024-01-26T13:00:00'),
+    totalHours: '4.00',
+    overtimeHours: '0.00',
+    status: 'halfDay',
+    locationCheckIn: 'Nhà hàng chính',
+    locationCheckOut: 'Nhà hàng chính',
     notes: 'Chỉ làm nửa ngày theo yêu cầu',
-    approved_by: 'Quản lý',
-    created_at: '2024-01-26T09:00:00Z',
-    updated_at: '2024-01-26T13:00:00Z'
+    approvedBy: 'Quản lý',
+    createdAt: new Date('2024-01-26T09:00:00Z'),
+    updatedAt: new Date('2024-01-26T13:00:00Z')
   }
 ];
 
@@ -212,47 +217,66 @@ const mockStaff = [
 ];
 
 export default function AttendancePage() {
-  const [attendance, setAttendance] = useState<Attendance[]>(mockAttendance);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>(mockAttendance);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingAttendance, setEditingAttendance] = useState<Attendance | null>(null);
+  const [editingAttendance, setEditingAttendance] = useState<AttendanceRecord | null>(null);
   
-  const [formData, setFormData] = useState({
-    staff_id: '',
-    date: '',
-    check_in_time: '',
-    check_out_time: '',
-    break_start_time: '',
-    break_end_time: '',
-    status: 'present' as const,
-    location_check_in: '',
-    location_check_out: '',
+  const [formData, setFormData] = useState<{
+    staffId: string;
+    workDate: string;
+    checkInTime: string;
+    checkOutTime: string;
+    breakStartTime: string;
+    breakEndTime: string;
+    status: AttendanceStatus;
+    locationCheckIn: string;
+    locationCheckOut: string;
+    notes: string;
+  }>({
+    staffId: '',
+    workDate: '',
+    checkInTime: '',
+    checkOutTime: '',
+    breakStartTime: '',
+    breakEndTime: '',
+    status: 'present',
+    locationCheckIn: '',
+    locationCheckOut: '',
     notes: ''
   });
 
   const filteredAttendance = attendance.filter(record => {
-    const matchesSearch = record.staff_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         record.staff_position.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesDate = record.date === selectedDate;
+    const matchesSearch = record.staffName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         record.staffPosition.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesDate = record.workDate.toISOString().split('T')[0] === selectedDate;
     const matchesStatus = selectedStatus === 'all' || record.status === selectedStatus;
     return matchesSearch && matchesDate && matchesStatus;
   });
 
+  const parseHours = (value?: string | null) => {
+    if (!value) return 0;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : 0;
+  };
+
   const getAttendanceStats = () => {
-    const todayRecords = attendance.filter(r => r.date === selectedDate);
+    const todayRecords = attendance.filter(
+      (r) => r.workDate.toISOString().split('T')[0] === selectedDate
+    );
     const totalStaff = todayRecords.length;
-    const presentCount = todayRecords.filter(r => ['present', 'late', 'early_leave', 'half_day'].includes(r.status)).length;
+    const presentCount = todayRecords.filter(r => ['present', 'late', 'earlyLeave', 'halfDay'].includes(r.status)).length;
     const absentCount = todayRecords.filter(r => r.status === 'absent').length;
     const lateCount = todayRecords.filter(r => r.status === 'late').length;
-    const totalHours = todayRecords.reduce((sum, r) => sum + r.total_hours, 0);
-    const overtimeHours = todayRecords.reduce((sum, r) => sum + r.overtime_hours, 0);
+    const totalHours = todayRecords.reduce((sum, r) => sum + parseHours(r.totalHours), 0);
+    const overtimeHours = todayRecords.reduce((sum, r) => sum + parseHours(r.overtimeHours), 0);
     
     return { totalStaff, presentCount, absentCount, lateCount, totalHours, overtimeHours };
   };
 
-  const getStatusBadge = (status: Attendance['status']) => {
+  const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
       case 'present':
         return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Có mặt</Badge>;
@@ -260,18 +284,28 @@ export default function AttendancePage() {
         return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Vắng mặt</Badge>;
       case 'late':
         return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800"><AlertCircle className="w-3 h-3 mr-1" />Muộn</Badge>;
-      case 'early_leave':
+      case 'earlyLeave':
         return <Badge variant="outline" className="bg-orange-100 text-orange-800"><Clock className="w-3 h-3 mr-1" />Về sớm</Badge>;
-      case 'half_day':
+      case 'halfDay':
         return <Badge variant="secondary"><Timer className="w-3 h-3 mr-1" />Nửa ngày</Badge>;
       default:
         return <Badge variant="outline">Không xác định</Badge>;
     }
   };
 
-  const formatTime = (time?: string) => {
+  const formatTime = (time?: string | Date | null) => {
     if (!time) return '-';
-    return time.substring(0, 5); // HH:MM format
+    if (typeof time === 'string') return time.substring(0, 5);
+    const hours = time.getHours().toString().padStart(2, '0');
+    const minutes = time.getMinutes().toString().padStart(2, '0');
+    return `${hours}:${minutes}`;
+  };
+
+  const formatTimeInputValue = (time?: Date | null) => {
+    if (!time) return '';
+    const hours = time.getHours().toString().padStart(2, '0');
+    const minutes = time.getMinutes().toString().padStart(2, '0');
+    return `${hours}:${minutes}`;
   };
 
   const calculateTotalHours = (checkIn?: string, checkOut?: string, breakStart?: string, breakEnd?: string) => {
@@ -294,8 +328,21 @@ export default function AttendancePage() {
     return totalMinutes / 60;
   };
 
+  const calculateBreakMinutes = (breakStart?: string, breakEnd?: string) => {
+    if (!breakStart || !breakEnd) return null;
+    const start = new Date(`2024-01-01T${breakStart}`);
+    const end = new Date(`2024-01-01T${breakEnd}`);
+    if (end < start) end.setDate(end.getDate() + 1);
+    return (end.getTime() - start.getTime()) / (1000 * 60);
+  };
+
+  const buildDateTime = (date: string, time?: string) => {
+    if (!time) return null;
+    return new Date(`${date}T${time}`);
+  };
+
   const handleCreate = () => {
-    const staff = mockStaff.find(s => s.id === formData.staff_id);
+    const staff = mockStaff.find(s => s.id === formData.staffId);
     
     if (!staff) {
       toast.error('Vui lòng chọn nhân viên!');
@@ -303,21 +350,39 @@ export default function AttendancePage() {
     }
 
     const totalHours = calculateTotalHours(
-      formData.check_in_time,
-      formData.check_out_time,
-      formData.break_start_time,
-      formData.break_end_time
+      formData.checkInTime,
+      formData.checkOutTime,
+      formData.breakStartTime,
+      formData.breakEndTime
     );
+    const overtimeHours = Math.max(0, totalHours - 8);
+    const breakMinutes = calculateBreakMinutes(formData.breakStartTime, formData.breakEndTime);
+    const checkInTime = buildDateTime(formData.workDate, formData.checkInTime);
+    let checkOutTime = buildDateTime(formData.workDate, formData.checkOutTime);
+    if (checkInTime && checkOutTime && checkOutTime < checkInTime) {
+      checkOutTime = new Date(checkOutTime.getTime() + 24 * 60 * 60 * 1000);
+    }
 
-    const newAttendance: Attendance = {
+    const newAttendance: AttendanceRecord = {
       id: Date.now().toString(),
-      staff_name: staff.name,
-      staff_position: staff.position,
-      total_hours: totalHours,
-      overtime_hours: Math.max(0, totalHours - 8),
-      ...formData,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      staffId: formData.staffId,
+      restaurantId: 'REST001',
+      staffName: staff.name,
+      staffPosition: staff.position,
+      workDate: new Date(formData.workDate),
+      checkInTime,
+      checkOutTime,
+      breakMinutes,
+      totalHours: totalHours.toFixed(2),
+      overtimeHours: overtimeHours.toFixed(2),
+      status: formData.status,
+      locationCheckIn: formData.locationCheckIn,
+      locationCheckOut: formData.locationCheckOut,
+      notes: formData.notes,
+      breakStartTime: formData.breakStartTime,
+      breakEndTime: formData.breakEndTime,
+      createdAt: new Date(),
+      updatedAt: new Date()
     };
     
     setAttendance([...attendance, newAttendance]);
@@ -329,7 +394,7 @@ export default function AttendancePage() {
   const handleUpdate = () => {
     if (!editingAttendance) return;
     
-    const staff = mockStaff.find(s => s.id === formData.staff_id);
+    const staff = mockStaff.find(s => s.id === formData.staffId);
     
     if (!staff) {
       toast.error('Vui lòng chọn nhân viên!');
@@ -337,22 +402,39 @@ export default function AttendancePage() {
     }
 
     const totalHours = calculateTotalHours(
-      formData.check_in_time,
-      formData.check_out_time,
-      formData.break_start_time,
-      formData.break_end_time
+      formData.checkInTime,
+      formData.checkOutTime,
+      formData.breakStartTime,
+      formData.breakEndTime
     );
+    const overtimeHours = Math.max(0, totalHours - 8);
+    const breakMinutes = calculateBreakMinutes(formData.breakStartTime, formData.breakEndTime);
+    const checkInTime = buildDateTime(formData.workDate, formData.checkInTime);
+    let checkOutTime = buildDateTime(formData.workDate, formData.checkOutTime);
+    if (checkInTime && checkOutTime && checkOutTime < checkInTime) {
+      checkOutTime = new Date(checkOutTime.getTime() + 24 * 60 * 60 * 1000);
+    }
     
     setAttendance(attendance.map(record => 
       record.id === editingAttendance.id 
         ? { 
             ...record, 
-            ...formData,
-            staff_name: staff.name,
-            staff_position: staff.position,
-            total_hours: totalHours,
-            overtime_hours: Math.max(0, totalHours - 8),
-            updated_at: new Date().toISOString() 
+            staffId: formData.staffId,
+            staffName: staff.name,
+            staffPosition: staff.position,
+            workDate: new Date(formData.workDate),
+            checkInTime,
+            checkOutTime,
+            breakMinutes,
+            totalHours: totalHours.toFixed(2),
+            overtimeHours: overtimeHours.toFixed(2),
+            status: formData.status,
+            locationCheckIn: formData.locationCheckIn,
+            locationCheckOut: formData.locationCheckOut,
+            notes: formData.notes,
+            breakStartTime: formData.breakStartTime,
+            breakEndTime: formData.breakEndTime,
+            updatedAt: new Date() 
           }
         : record
     ));
@@ -373,19 +455,20 @@ export default function AttendancePage() {
     const now = new Date();
     const timeString = now.toTimeString().substring(0, 5);
     
-    const newAttendance: Attendance = {
+    const newAttendance: AttendanceRecord = {
       id: Date.now().toString(),
-      staff_id: staffId,
-      staff_name: staff.name,
-      staff_position: staff.position,
-      date: selectedDate,
-      check_in_time: timeString,
-      total_hours: 0,
-      overtime_hours: 0,
+      staffId,
+      restaurantId: 'REST001',
+      staffName: staff.name,
+      staffPosition: staff.position,
+      workDate: new Date(selectedDate),
+      checkInTime: new Date(`${selectedDate}T${timeString}`),
+      totalHours: '0.00',
+      overtimeHours: '0.00',
       status: 'present',
-      location_check_in: 'Nhà hàng chính',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      locationCheckIn: 'Nhà hàng chính',
+      createdAt: new Date(),
+      updatedAt: new Date()
     };
     
     setAttendance([...attendance, newAttendance]);
@@ -400,15 +483,15 @@ export default function AttendancePage() {
 
   const resetForm = () => {
     setFormData({
-      staff_id: '',
-      date: '',
-      check_in_time: '',
-      check_out_time: '',
-      break_start_time: '',
-      break_end_time: '',
+      staffId: '',
+      workDate: '',
+      checkInTime: '',
+      checkOutTime: '',
+      breakStartTime: '',
+      breakEndTime: '',
       status: 'present',
-      location_check_in: '',
-      location_check_out: '',
+      locationCheckIn: '',
+      locationCheckOut: '',
       notes: ''
     });
     setEditingAttendance(null);
@@ -416,22 +499,22 @@ export default function AttendancePage() {
 
   const openCreateDialog = () => {
     resetForm();
-    setFormData(prev => ({ ...prev, date: selectedDate }));
+    setFormData(prev => ({ ...prev, workDate: selectedDate }));
     setIsDialogOpen(true);
   };
 
-  const openEditDialog = (record: Attendance) => {
+  const openEditDialog = (record: AttendanceRecord) => {
     setEditingAttendance(record);
     setFormData({
-      staff_id: record.staff_id,
-      date: record.date,
-      check_in_time: record.check_in_time || '',
-      check_out_time: record.check_out_time || '',
-      break_start_time: record.break_start_time || '',
-      break_end_time: record.break_end_time || '',
+      staffId: record.staffId,
+      workDate: record.workDate.toISOString().split('T')[0],
+      checkInTime: formatTimeInputValue(record.checkInTime),
+      checkOutTime: formatTimeInputValue(record.checkOutTime),
+      breakStartTime: record.breakStartTime || '',
+      breakEndTime: record.breakEndTime || '',
       status: record.status,
-      location_check_in: record.location_check_in || '',
-      location_check_out: record.location_check_out || '',
+      locationCheckIn: record.locationCheckIn || '',
+      locationCheckOut: record.locationCheckOut || '',
       notes: record.notes || ''
     });
     setIsDialogOpen(true);
@@ -475,10 +558,10 @@ export default function AttendancePage() {
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="staff_id" className="text-right">
+                    <Label htmlFor="staffId" className="text-right">
                       Nhân viên
                     </Label>
-                    <Select value={formData.staff_id} onValueChange={(value) => setFormData({...formData, staff_id: value})}>
+                    <Select value={formData.staffId} onValueChange={(value) => setFormData({...formData, staffId: value})}>
                       <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Chọn nhân viên" />
                       </SelectTrigger>
@@ -492,14 +575,14 @@ export default function AttendancePage() {
                     </Select>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="date" className="text-right">
+                    <Label htmlFor="workDate" className="text-right">
                       Ngày
                     </Label>
                     <Input
-                      id="date"
+                      id="workDate"
                       type="date"
-                      value={formData.date}
-                      onChange={(e) => setFormData({...formData, date: e.target.value})}
+                      value={formData.workDate}
+                      onChange={(e) => setFormData({...formData, workDate: e.target.value})}
                       className="col-span-3"
                     />
                   </div>
@@ -507,26 +590,26 @@ export default function AttendancePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="check_in_time" className="text-right">
+                    <Label htmlFor="checkInTime" className="text-right">
                       Giờ vào
                     </Label>
                     <Input
-                      id="check_in_time"
+                      id="checkInTime"
                       type="time"
-                      value={formData.check_in_time}
-                      onChange={(e) => setFormData({...formData, check_in_time: e.target.value})}
+                      value={formData.checkInTime}
+                      onChange={(e) => setFormData({...formData, checkInTime: e.target.value})}
                       className="col-span-3"
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="check_out_time" className="text-right">
+                    <Label htmlFor="checkOutTime" className="text-right">
                       Giờ ra
                     </Label>
                     <Input
-                      id="check_out_time"
+                      id="checkOutTime"
                       type="time"
-                      value={formData.check_out_time}
-                      onChange={(e) => setFormData({...formData, check_out_time: e.target.value})}
+                      value={formData.checkOutTime}
+                      onChange={(e) => setFormData({...formData, checkOutTime: e.target.value})}
                       className="col-span-3"
                     />
                   </div>
@@ -534,26 +617,26 @@ export default function AttendancePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="break_start_time" className="text-right">
+                    <Label htmlFor="breakStartTime" className="text-right">
                       Bắt đầu nghỉ
                     </Label>
                     <Input
-                      id="break_start_time"
+                      id="breakStartTime"
                       type="time"
-                      value={formData.break_start_time}
-                      onChange={(e) => setFormData({...formData, break_start_time: e.target.value})}
+                      value={formData.breakStartTime}
+                      onChange={(e) => setFormData({...formData, breakStartTime: e.target.value})}
                       className="col-span-3"
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="break_end_time" className="text-right">
+                    <Label htmlFor="breakEndTime" className="text-right">
                       Kết thúc nghỉ
                     </Label>
                     <Input
-                      id="break_end_time"
+                      id="breakEndTime"
                       type="time"
-                      value={formData.break_end_time}
-                      onChange={(e) => setFormData({...formData, break_end_time: e.target.value})}
+                      value={formData.breakEndTime}
+                      onChange={(e) => setFormData({...formData, breakEndTime: e.target.value})}
                       className="col-span-3"
                     />
                   </div>
@@ -564,7 +647,7 @@ export default function AttendancePage() {
                     <Label htmlFor="status" className="text-right">
                       Trạng thái
                     </Label>
-                    <Select value={formData.status} onValueChange={(value: Attendance['status']) => setFormData({...formData, status: value})}>
+                    <Select value={formData.status} onValueChange={(value: AttendanceStatus) => setFormData({...formData, status: value})}>
                       <SelectTrigger className="col-span-3">
                         <SelectValue />
                       </SelectTrigger>
@@ -572,19 +655,19 @@ export default function AttendancePage() {
                         <SelectItem value="present">Có mặt</SelectItem>
                         <SelectItem value="absent">Vắng mặt</SelectItem>
                         <SelectItem value="late">Muộn</SelectItem>
-                        <SelectItem value="early_leave">Về sớm</SelectItem>
-                        <SelectItem value="half_day">Nửa ngày</SelectItem>
+                        <SelectItem value="earlyLeave">Về sớm</SelectItem>
+                        <SelectItem value="halfDay">Nửa ngày</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="location_check_in" className="text-right">
+                    <Label htmlFor="locationCheckIn" className="text-right">
                       Vị trí check-in
                     </Label>
                     <Input
-                      id="location_check_in"
-                      value={formData.location_check_in}
-                      onChange={(e) => setFormData({...formData, location_check_in: e.target.value})}
+                      id="locationCheckIn"
+                      value={formData.locationCheckIn}
+                      onChange={(e) => setFormData({...formData, locationCheckIn: e.target.value})}
                       className="col-span-3"
                       placeholder="VD: Nhà hàng chính"
                     />
@@ -605,14 +688,14 @@ export default function AttendancePage() {
                   />
                 </div>
 
-                {formData.check_in_time && formData.check_out_time && (
+                {formData.checkInTime && formData.checkOutTime && (
                   <div className="border-t pt-4">
                     <div className="text-sm text-muted-foreground">
                       <strong>Tổng giờ làm:</strong> {calculateTotalHours(
-                        formData.check_in_time,
-                        formData.check_out_time,
-                        formData.break_start_time,
-                        formData.break_end_time
+                        formData.checkInTime,
+                        formData.checkOutTime,
+                        formData.breakStartTime,
+                        formData.breakEndTime
                       ).toFixed(1)} giờ
                     </div>
                   </div>
@@ -736,8 +819,8 @@ export default function AttendancePage() {
                 <SelectItem value="present">Có mặt</SelectItem>
                 <SelectItem value="absent">Vắng mặt</SelectItem>
                 <SelectItem value="late">Muộn</SelectItem>
-                <SelectItem value="early_leave">Về sớm</SelectItem>
-                <SelectItem value="half_day">Nửa ngày</SelectItem>
+                <SelectItem value="earlyLeave">Về sớm</SelectItem>
+                <SelectItem value="halfDay">Nửa ngày</SelectItem>
               </SelectContent>
             </Select>
 
@@ -769,33 +852,33 @@ export default function AttendancePage() {
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarFallback>
-                          {record.staff_name.split(' ').map(n => n.charAt(0)).join('')}
+                          {record.staffName.split(' ').map(n => n.charAt(0)).join('')}
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-semibold">{record.staff_name}</div>
-                        <div className="text-sm text-muted-foreground">{record.staff_position}</div>
+                        <div className="font-semibold">{record.staffName}</div>
+                        <div className="text-sm text-muted-foreground">{record.staffPosition}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <Clock className="w-4 h-4 text-green-600" />
-                      <span className="font-medium">{formatTime(record.check_in_time)}</span>
+                      <span className="font-medium">{formatTime(record.checkInTime)}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <Clock className="w-4 h-4 text-red-600" />
-                      <span className="font-medium">{formatTime(record.check_out_time)}</span>
+                      <span className="font-medium">{formatTime(record.checkOutTime)}</span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    {record.break_start_time && record.break_end_time ? (
+                    {record.breakStartTime && record.breakEndTime ? (
                       <div className="flex items-center gap-1">
                         <Coffee className="w-4 h-4 text-muted-foreground" />
                         <span className="text-sm">
-                          {formatTime(record.break_start_time)} - {formatTime(record.break_end_time)}
+                          {record.breakStartTime} - {record.breakEndTime}
                         </span>
                       </div>
                     ) : (
@@ -805,15 +888,15 @@ export default function AttendancePage() {
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <Timer className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-medium">{record.total_hours.toFixed(1)}h</span>
+                      <span className="font-medium">{parseHours(record.totalHours).toFixed(1)}h</span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    {record.overtime_hours > 0 ? (
+                    {parseHours(record.overtimeHours) > 0 ? (
                       <div className="flex items-center gap-1">
                         <TrendingUp className="w-4 h-4 text-orange-600" />
                         <span className="font-medium text-orange-600">
-                          +{record.overtime_hours.toFixed(1)}h
+                          +{parseHours(record.overtimeHours).toFixed(1)}h
                         </span>
                       </div>
                     ) : (
@@ -827,7 +910,7 @@ export default function AttendancePage() {
                     <div className="flex items-center gap-1">
                       <MapPin className="w-4 h-4 text-muted-foreground" />
                       <span className="text-sm">
-                        {record.location_check_in || '-'}
+                        {record.locationCheckIn || '-'}
                       </span>
                     </div>
                   </TableCell>
@@ -860,9 +943,9 @@ export default function AttendancePage() {
                           <Smartphone className="mr-2 h-4 w-4" />
                           Gửi thông báo
                         </DropdownMenuItem>
-                        {!record.check_in_time && (
+                        {!record.checkInTime && (
                           <DropdownMenuItem 
-                            onClick={() => handleQuickCheckIn(record.staff_id)}
+                            onClick={() => handleQuickCheckIn(record.staffId)}
                             className="text-green-600"
                           >
                             <UserCheck className="mr-2 h-4 w-4" />

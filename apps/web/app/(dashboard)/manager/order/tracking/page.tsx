@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DeliveryStatus, OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
+import { formatCurrency } from "@/lib/utils/formatters"
 
 // Types
 interface TrackingStep {
@@ -339,6 +340,8 @@ export default function OrderTrackingPage() {
   const [orderTypeFilter, setOrderTypeFilter] = useState("all")
   const [autoRefresh, setAutoRefresh] = useState(true)
 
+  const formatVnd = (value: number | string) => formatCurrency({ value })
+
   // Auto refresh every 30 seconds
   useEffect(() => {
     if (!autoRefresh) return
@@ -534,10 +537,7 @@ export default function OrderTrackingPage() {
         return (
           <div className="space-y-1">
             <div className="font-medium text-right">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND'
-              }).format(order.totalAmount)}
+              {formatVnd(order.totalAmount)}
             </div>
             <Badge 
               variant="outline" 
@@ -741,10 +741,13 @@ export default function OrderTrackingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <DataTable
+          <DataTable<DeliveryTracking, unknown>
             columns={columns}
             data={filteredOrders}
-            searchKey="orderNumber"
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm đơn giao hàng"
+            }}
           />
         </CardContent>
       </Card>
@@ -899,10 +902,7 @@ export default function OrderTrackingPage() {
                 {/* Payment Info */}
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <strong>Tổng tiền:</strong> {new Intl.NumberFormat('vi-VN', {
-                      style: 'currency',
-                      currency: 'VND'
-                    }).format(selectedOrder.totalAmount)}
+                    <strong>Tổng tiền:</strong> {formatVnd(selectedOrder.totalAmount)}
                   </div>
                   <div>
                     <strong>Phương thức:</strong> {paymentMethodConfig[selectedOrder.paymentMethod].label}

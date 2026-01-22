@@ -47,18 +47,34 @@ import {
   normalizeOrderStatus,
 } from "@/lib/utils/renderers"
 
+type OrderRow = Order & {
+  orderNumber?: string | null
+  customerName?: string | null
+  customer?: { name?: string | null; fullName?: string | null } | null
+  tableName?: string | null
+  table?: string | null
+  orderTime?: string | Date | null
+  specialRequests?: string | null
+  paymentMethod?: string | null
+  items?: Array<any>
+  orderItems?: Array<any>
+  total?: number | string | null
+}
+
 export default function OrderPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
 
-  const { data: orders = [], isLoading, error, refetch } = useGetAllOrdersQuery()
+  const { data: orders = [], isLoading, error, refetch } = useGetAllOrdersQuery(undefined)
   const { data: stats, isLoading: isLoadingStats } = useGetOrderStatsQuery()
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation()
   const [deleteOrder, { isLoading: isDeleting }] = useDeleteOrderMutation()
   const [cancelOrder, { isLoading: isCancelling }] = useCancelOrderMutation()
 
   // Filter orders
-  const filteredOrders = orders.filter((order: Order) => {
+  const ordersData = orders as OrderRow[]
+
+  const filteredOrders = ordersData.filter((order: OrderRow) => {
     const matchesSearch = searchQuery === "" ||
       (order.orderNumber || order.orderCode || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (order.customerName || order.customer?.name || "").toLowerCase().includes(searchQuery.toLowerCase())
@@ -69,7 +85,10 @@ export default function OrderPage() {
   })
   const totalRevenue =
     stats?.totalRevenue ??
-    orders.reduce((sum: number, order: Order) => sum + (order.totalAmount || order.total || 0), 0)
+    ordersData.reduce(
+      (sum: number, order: OrderRow) => sum + Number(order.totalAmount ?? order.total ?? 0),
+      0
+    )
   const averageOrderValue =
     stats?.averageOrderValue ?? (orders.length > 0 ? totalRevenue / orders.length : 0)
   // Filter orders
@@ -119,7 +138,33 @@ export default function OrderPage() {
   const renderOrderStatusBadge = (status?: string) => {
     const normalized = normalizeOrderStatus(status)
     const label = getOrderStatusLabel(normalized, status ? String(status) : "Đang xử lý")
-    return <Badge variant={getOrderStatusVariant(normalized)}>{label}</Badge>
+    const resolvedVariant: "default" | "secondary" | "outline" | "destructive" = (() => {
+      const variant = getOrderStatusVariant(normalized)
+      switch (variant) {
+        case "success":
+        case "primary-1":
+        case "primary-2":
+        case "primary-3":
+        case "primary-4":
+        case "primary-5":
+          return "default"
+        case "warning":
+          return "secondary"
+        case "danger":
+          return "destructive"
+        case "info":
+          return "outline"
+        case "secondary":
+        case "outline":
+        case "destructive":
+        case "default":
+          return variant
+        default:
+          return "default"
+      }
+    })()
+
+    return <Badge variant={resolvedVariant}>{label}</Badge>
   }
 
   const getPaymentMethodBadge = (method?: string) => {
@@ -319,7 +364,7 @@ export default function OrderPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredOrders.map((order: Order) => {
+              {filteredOrders.map((order: OrderRow) => {
                 const orderItems = order.items || order.orderItems || []
                 const customerName = order.customerName || order.customer?.name || "Khách hàng"
                 const tableName = order.table || order.tableName || "N/A"
@@ -349,7 +394,7 @@ export default function OrderPage() {
                         )}
                         <div className="flex items-center gap-2 mt-1">
                           {renderOrderStatusBadge(order.status)}
-                          {getPaymentMethodBadge(order.paymentMethod)}
+                          {getPaymentMethodBadge(order.paymentMethod ?? undefined)}
                           {notes && (
                             <Badge variant="outline" className="text-xs">
                               Có ghi chú

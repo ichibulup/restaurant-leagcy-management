@@ -790,7 +790,10 @@ export default function InventoryIssuingPage() {
           <DataTable
             columns={columns}
             data={filteredRecords}
-            searchKey="issueNumber"
+            search={{
+              column: "issueNumber",
+              placeholder: "Tìm kiếm theo số phiếu...",
+            }}
           />
         </CardContent>
       </Card>
@@ -822,7 +825,10 @@ export default function InventoryIssuingPage() {
               <DataTable
                 columns={itemColumns}
                 data={selectedRecord.items}
-                searchKey="productName"
+                search={{
+                  column: "productName",
+                  placeholder: "Tìm kiếm sản phẩm...",
+                }}
               />
             </div>
           )}

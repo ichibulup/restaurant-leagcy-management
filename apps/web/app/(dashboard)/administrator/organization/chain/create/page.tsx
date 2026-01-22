@@ -1,10 +1,11 @@
 'use client';
 
+import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { RestaurantChainForm } from '@/components/form/mock/organization';
 import { RestaurantChain } from '@/lib/interfaces';
 
-export default function RestaurantChainCreatePage() {
+function RestaurantChainCreateContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const organizationId = searchParams.get('organizationId') || undefined;
@@ -35,5 +36,13 @@ export default function RestaurantChainCreatePage() {
         />
       </div>
     </div>
+  );
+}
+
+export default function RestaurantChainCreatePage() {
+  return (
+    <Suspense fallback={<div className="p-6">Đang tải...</div>}>
+      <RestaurantChainCreateContent />
+    </Suspense>
   );
 }

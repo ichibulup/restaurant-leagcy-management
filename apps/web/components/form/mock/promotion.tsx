@@ -433,7 +433,7 @@ export function VoucherForm({
     try {
       const processedData = {
         ...data,
-        restaurantId: data.restaurantId || restaurantId,
+        // restaurantId: data.restaurantId || restaurantId,
         startDate: data.startDate,
         endDate: data.endDate,
       };

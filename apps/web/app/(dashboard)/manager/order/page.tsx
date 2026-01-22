@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@/components/element/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Plus,
@@ -39,7 +39,7 @@ import {
 import { toast } from "sonner"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
-import { Order } from "@/lib/interfaces"
+import { Order, OrderItem } from "@/lib/interfaces"
 import { formatCurrency } from "@/lib/utils/formatters"
 import {
   getOrderStatusLabel,
@@ -47,18 +47,34 @@ import {
   normalizeOrderStatus,
 } from "@/lib/utils/renderers"
 
+type OrderListItem = Order & {
+  orderNumber?: string
+  customerName?: string
+  customer?: { name?: string }
+  table?: string
+  tableName?: string
+  items?: OrderItem[]
+  orderItems?: OrderItem[]
+  orderTime?: string | Date
+  specialRequests?: string
+  total?: number
+  paymentMethod?: string
+}
+
 export default function OrderPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
 
-  const { data: orders = [], isLoading, error, refetch } = useGetAllOrdersQuery()
+  const { data: orders = [], isLoading, error, refetch } = useGetAllOrdersQuery(undefined)
   const { data: stats, isLoading: isLoadingStats } = useGetOrderStatsQuery()
   const [updateOrder, { isLoading: isUpdating }] = useUpdateOrderMutation()
   const [deleteOrder, { isLoading: isDeleting }] = useDeleteOrderMutation()
   const [cancelOrder, { isLoading: isCancelling }] = useCancelOrderMutation()
 
+  const ordersData: OrderListItem[] = Array.isArray(orders) ? (orders as OrderListItem[]) : []
+
   // Filter orders
-  const filteredOrders = orders.filter((order: Order) => {
+  const filteredOrders = ordersData.filter((order) => {
     const matchesSearch = searchQuery === "" ||
       (order.orderNumber || order.orderCode || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (order.customerName || order.customer?.name || "").toLowerCase().includes(searchQuery.toLowerCase())
@@ -69,9 +85,16 @@ export default function OrderPage() {
   })
   const totalRevenue =
     stats?.totalRevenue ??
-    orders.reduce((sum: number, order: Order) => sum + (order.totalAmount || order.total || 0), 0)
+    ordersData.reduce((sum, order) => {
+      const numericTotal =
+        typeof order.total === "number"
+          ? order.total
+          : Number(order.totalAmount ?? 0)
+
+      return sum + (Number.isFinite(numericTotal) ? numericTotal : 0)
+    }, 0)
   const averageOrderValue =
-    stats?.averageOrderValue ?? (orders.length > 0 ? totalRevenue / orders.length : 0)
+    stats?.averageOrderValue ?? (ordersData.length > 0 ? totalRevenue / ordersData.length : 0)
 
   // Handler functions
   const handleUpdateOrderStatus = async (orderId: string, newStatus: string) => {
@@ -237,7 +260,7 @@ export default function OrderPage() {
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalOrders || orders.length}</div>
+            <div className="text-2xl font-bold">{stats?.totalOrders || ordersData.length}</div>
             <p className="text-xs text-muted-foreground">
               {stats?.growth ? `${stats.growth > 0 ? '+' : ''}${stats.growth}%` : '+15%'} so với hôm qua
             </p>
@@ -250,7 +273,7 @@ export default function OrderPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats?.preparingOrders || orders.filter((o: Order) => o.status === "preparing" || o.status === "confirmed").length}
+              {stats?.preparingOrders || ordersData.filter((o) => o.status === "preparing" || o.status === "confirmed").length}
             </div>
             <p className="text-xs text-muted-foreground">
               Cần theo dõi
@@ -309,8 +332,8 @@ export default function OrderPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredOrders.map((order: Order) => {
-                const orderItems = order.items || order.orderItems || []
+              {filteredOrders.map((order) => {
+                const orderItems = order.items ?? order.orderItems ?? []
                 const customerName = order.customerName || order.customer?.name || "Khách hàng"
                 const tableName = order.table || order.tableName || "N/A"
                 const orderCode = order.orderNumber || order.orderCode || `#${order.id}`

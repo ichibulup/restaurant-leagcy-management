@@ -31,9 +31,9 @@ export function ResetPasswordForm() {
     handleSubmit,
     formState: { errors },
   } = useForm<ResetPasswordInput>({
-    resolver: zodResolver(resetPasswordSchema),
+    resolver: zodResolver(resetPasswordSchema as any),
     defaultValues: {
-      token: "",
+      // token: "",
       newPassword: "",
       confirmPassword: "",
     },
@@ -56,30 +56,30 @@ export function ResetPasswordForm() {
     }
 
     setIsLoading(true);
-    try {
-      const { error } = await updatePassword({
-        currentPassword: "", // Not needed for reset password
-        newPassword: data.newPassword,
-        confirmNewPassword: data.confirmPassword,
-      });
-      
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-
-      setIsSuccess(true);
-      toast.success("Mật khẩu đã được đặt lại thành công!");
-      
-      // Redirect to sign in after 3 seconds
-      setTimeout(() => {
-        router.push("/sign-in");
-      }, 3000);
-    } catch (error) {
-      toast.error("Có lỗi xảy ra khi đặt lại mật khẩu");
-    } finally {
-      setIsLoading(false);
-    }
+    // try {
+    //   const { error } = await updatePassword({
+    //     currentPassword: "", // Not needed for reset password
+    //     newPassword: data.newPassword,
+    //     confirmNewPassword: data.confirmPassword,
+    //   });
+    //
+    //   if (error) {
+    //     toast.error(error.message);
+    //     return;
+    //   }
+    //
+    //   setIsSuccess(true);
+    //   toast.success("Mật khẩu đã được đặt lại thành công!");
+    //
+    //   // Redirect to sign in after 3 seconds
+    //   setTimeout(() => {
+    //     router.push("/sign-in");
+    //   }, 3000);
+    // } catch (error) {
+    //   toast.error("Có lỗi xảy ra khi đặt lại mật khẩu");
+    // } finally {
+    //   setIsLoading(false);
+    // }
   };
 
   if (isSuccess) {

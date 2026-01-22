@@ -70,8 +70,8 @@ export default function RecipesPage() {
     const r = recipe as RecipeDataColumn | undefined
     const total = menuItems.length ?? 0
     const totalIngredients = r?.ingredients?.length ?? 0
-    const avgCookTime = r?.cook_time ?? 0
-    const avgServing = r?.serving_size ?? 0
+    const avgCookTime = r?.cookTime ?? 0
+    const avgServing = r?.servingSize ?? 0
     return { total, totalIngredients, avgCookTime, avgServing }
   }, [recipe])
 
@@ -304,11 +304,11 @@ export default function RecipesPage() {
                       <div className="grid grid-cols-3 gap-3 text-sm">
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4" />
-                          <span>Thời gian: {selectedRecipe?.cook_time ? `${selectedRecipe.cook_time} phút` : "—"}</span>
+                          <span>Thời gian: {selectedRecipe?.cookTime ? `${selectedRecipe.cookTime} phút` : "—"}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Users2 className="h-4 w-4" />
-                          <span>Khẩu phần: {selectedRecipe?.serving_size ?? "—"}</span>
+                          <span>Khẩu phần: {selectedRecipe?.servingSize ?? "—"}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline">{selectedRecipe?.ingredients?.length ?? 0} nguyên liệu</Badge>
@@ -331,8 +331,8 @@ export default function RecipesPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  {selectedRecipe?.menu_items?.name && (
-                    <div className="text-sm text-muted-foreground">Công thức của: <span className="font-medium text-foreground">{selectedRecipe.menu_items.name}</span></div>
+                  {selectedRecipe?.menuItems?.name && (
+                    <div className="text-sm text-muted-foreground">Công thức của: <span className="font-medium text-foreground">{selectedRecipe.menuItems.name}</span></div>
                   )}
                 </div>
               </div>

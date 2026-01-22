@@ -759,7 +759,10 @@ export default function OrderHistoryPage() {
           <DataTable
             columns={columns}
             data={filteredOrders}
-            searchKey="orderNumber"
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm đơn hàng...",
+            }}
           />
         </CardContent>
       </Card>
@@ -831,7 +834,10 @@ export default function OrderHistoryPage() {
                 <DataTable
                   columns={itemColumns}
                   data={selectedOrder.items}
-                  searchKey="name"
+                  search={{
+                    column: "name",
+                    placeholder: "Tìm kiếm món ăn...",
+                  }}
                 />
               </div>
 

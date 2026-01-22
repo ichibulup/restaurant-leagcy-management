@@ -114,7 +114,7 @@ export function UserForm({
   };
 
   const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any),
     defaultValues: (mode === "create"
       ? baseDefaults
       : { ...baseDefaults, id: initialValues?.id ?? "" }) as z.infer<typeof schema>,

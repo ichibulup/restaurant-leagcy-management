@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ColumnDef } from '@tanstack/react-table';
 import {
@@ -43,7 +43,7 @@ type ChainRow = RestaurantChain & {
   };
 };
 
-export default function RestaurantChainListPage() {
+function RestaurantChainListContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const organizationId = searchParams.get('organizationId') || undefined;
@@ -245,5 +245,13 @@ export default function RestaurantChainListPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function RestaurantChainListPage() {
+  return (
+    <Suspense fallback={<div className="p-6">Đang tải...</div>}>
+      <RestaurantChainListContent />
+    </Suspense>
   );
 }

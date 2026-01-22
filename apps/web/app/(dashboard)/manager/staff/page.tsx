@@ -36,6 +36,8 @@ import {
   RestaurantUserRole,
   StaffStatus,
   StatsBoxProps,
+  User,
+  Restaurant,
 } from "@/lib/interfaces";
 import { RestaurantUserRoleForm } from "@/components/form/mock/staff";
 import {
@@ -62,18 +64,8 @@ const roleLabels: Record<RestaurantStaffRole, string> = {
 };
 
 type StaffRow = RestaurantUserRole & {
-  user?: {
-    id: string;
-    fullName?: string | null;
-    email?: string | null;
-    avatarUrl?: string | null;
-  };
-  restaurant?: {
-    id: string;
-    name?: string | null;
-    code?: string | null;
-    logoUrl?: string | null;
-  };
+  user?: Partial<User> | null;
+  restaurant?: Partial<Restaurant> | null;
   userName?: string;
 };
 

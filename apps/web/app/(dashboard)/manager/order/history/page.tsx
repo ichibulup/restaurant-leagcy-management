@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
+import { formatCurrency } from "@/lib/utils/formatters"
 import { CookingStatus, Order, OrderItem, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
 
 // Types
@@ -638,10 +639,7 @@ export default function OrderHistoryPage() {
         return (
           <div className="space-y-1">
             <div className="font-medium text-right">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND'
-              }).format(order.total)}
+              {formatCurrency({ value: order.total })}
             </div>
             <Badge
               variant="outline"
@@ -743,10 +741,7 @@ export default function OrderHistoryPage() {
       header: "Đơn giá",
       cell: ({ row }) => (
         <div className="text-right">
-          {new Intl.NumberFormat('vi-VN', {
-            style: 'currency',
-            currency: 'VND'
-          }).format(row.getValue("unitPrice"))}
+          {formatCurrency({ value: row.getValue("unitPrice") })}
         </div>
       ),
     },
@@ -755,10 +750,7 @@ export default function OrderHistoryPage() {
       header: "Thành tiền",
       cell: ({ row }) => (
         <div className="text-right font-medium">
-          {new Intl.NumberFormat('vi-VN', {
-            style: 'currency',
-            currency: 'VND'
-          }).format(row.getValue("totalPrice"))}
+          {formatCurrency({ value: row.getValue("totalPrice") })}
         </div>
       ),
     },
@@ -927,7 +919,10 @@ export default function OrderHistoryPage() {
           <DataTable
             columns={columns as ColumnDef<unknown, unknown>[]}
             data={filteredOrders}
-            searchKey="orderNumber"
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm đơn hàng"
+            }}
           />
         </CardContent>
       </Card>
@@ -981,7 +976,7 @@ export default function OrderHistoryPage() {
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <strong>Thông tin hoàn tiền:</strong>
                   <div className="mt-2 space-y-1 text-sm">
-                    <div>Số tiền hoàn: {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.refundAmount || selectedOrder.total)}</div>
+                    <div>Số tiền hoàn: {formatCurrency({ value: selectedOrder.refundAmount || selectedOrder.total })}</div>
                     <div>Lý do: {selectedOrder.refundReason}</div>
                   </div>
                 </div>
@@ -999,7 +994,10 @@ export default function OrderHistoryPage() {
                 <DataTable
                   columns={itemColumns as ColumnDef<unknown, unknown>[]}
                   data={selectedOrder.items}
-                  searchKey="name"
+                  search={{
+                    column: "name",
+                    placeholder: "Tìm kiếm món ăn"
+                  }}
                 />
               </div>
 
@@ -1010,21 +1008,21 @@ export default function OrderHistoryPage() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Tạm tính:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.subtotal)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.subtotal })}</span>
                     </div>
                     {selectedOrder.discount > 0 && (
                       <div className="flex justify-between text-red-600">
                         <span>Giảm giá:</span>
-                        <span>-{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.discount)}</span>
+                        <span>-{formatCurrency({ value: selectedOrder.discount })}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
                       <span>Thuế:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.tax)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.tax })}</span>
                     </div>
                     <div className="flex justify-between font-bold text-lg border-t pt-2">
                       <span>Tổng cộng:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.total)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.total })}</span>
                     </div>
                     <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Thanh toán:</span>

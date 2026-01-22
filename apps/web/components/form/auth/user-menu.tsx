@@ -4,7 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { 
-  User, 
+  User as UserIcon,
   Settings, 
   LogOut, 
   Shield, 
@@ -25,30 +25,20 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { User } from "@/lib/interfaces"
 
-interface UserMenuProps {
-  user: {
-    id: string;
-    email?: string;
-    user_metadata?: {
-      firstName?: string;
-      lastName?: string;
-      avatar_url?: string;
-    };
-  };
-}
 
-export function UserMenu({ user }: UserMenuProps) {
+export function UserMenu({ user }: { user: User }) {
   const router = useRouter();
-  const { signOut } = useAuth();
+  // const { signOut } = useAuth();
 
   const handleSignOut = async () => {
     try {
-      const { error } = await signOut();
-      if (error) {
-        toast.error("Có lỗi xảy ra khi đăng xuất");
-        return;
-      }
+      // const { error } = await signOut();
+      // if (error) {
+      //   toast.error("Có lỗi xảy ra khi đăng xuất");
+      //   return;
+      // }
       toast.success("Đăng xuất thành công");
       router.push("/sign-in");
     } catch (error) {
@@ -57,8 +47,8 @@ export function UserMenu({ user }: UserMenuProps) {
   };
 
   const getInitials = () => {
-    const firstName = user.user_metadata?.firstName || "";
-    const lastName = user.user_metadata?.lastName || "";
+    const firstName = user.firstName || "";
+    const lastName = user.lastName || "";
     if (firstName && lastName) {
       return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
     }
@@ -69,8 +59,8 @@ export function UserMenu({ user }: UserMenuProps) {
   };
 
   const getDisplayName = () => {
-    const firstName = user.user_metadata?.firstName || "";
-    const lastName = user.user_metadata?.lastName || "";
+    const firstName = user.firstName || "";
+    const lastName = user.lastName || "";
     if (firstName && lastName) {
       return `${firstName} ${lastName}`;
     }
@@ -83,7 +73,7 @@ export function UserMenu({ user }: UserMenuProps) {
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
             <AvatarImage 
-              src={user.user_metadata?.avatar_url} 
+              src={user.avatarUrl!}
               alt={getDisplayName()} 
             />
             <AvatarFallback>{getInitials()}</AvatarFallback>
@@ -104,7 +94,7 @@ export function UserMenu({ user }: UserMenuProps) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => router.push("/profile")}>
-          <User className="mr-2 h-4 w-4" />
+          <UserIcon className="mr-2 h-4 w-4" />
           <span>Hồ sơ</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/setting")}>

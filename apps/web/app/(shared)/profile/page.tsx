@@ -19,34 +19,14 @@ import {
   Bell,
   Settings
 } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user } = useUser();
 
   if (!user) {
     return null;
   }
-
-  const getDisplayName = () => {
-    const firstName = user.user_metadata?.firstName || "";
-    const lastName = user.user_metadata?.lastName || "";
-    if (firstName && lastName) {
-      return `${firstName} ${lastName}`;
-    }
-    return user.email || "Người dùng";
-  };
-
-  const getInitials = () => {
-    const firstName = user.user_metadata?.firstName || "";
-    const lastName = user.user_metadata?.lastName || "";
-    if (firstName && lastName) {
-      return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-    }
-    if (user.email) {
-      return user.email.charAt(0).toUpperCase();
-    }
-    return "U";
-  };
 
   return (
     <AuthGuard>
@@ -84,15 +64,15 @@ export default function ProfilePage() {
                   <div className="flex justify-center mb-4">
                     <Avatar className="h-24 w-24">
                       <AvatarImage 
-                        src={user.user_metadata?.avatar_url} 
-                        alt={getDisplayName()} 
+                        src={user.avatarUrl!}
+                        alt={user.fullName!}
                       />
                       <AvatarFallback className="text-2xl">
-                        {getInitials()}
+                        {user.fullName}
                       </AvatarFallback>
                     </Avatar>
                   </div>
-                  <CardTitle className="text-xl">{getDisplayName()}</CardTitle>
+                  <CardTitle className="text-xl">{user.fullName}</CardTitle>
                   <CardDescription>
                     <Badge variant="secondary">Khách hàng</Badge>
                   </CardDescription>
@@ -129,7 +109,7 @@ export default function ProfilePage() {
                       <label className="text-sm font-medium text-muted-foreground">
                         Họ và tên
                       </label>
-                      <p className="text-sm">{getDisplayName()}</p>
+                      <p className="text-sm">{user.fullName}</p>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">
@@ -146,7 +126,7 @@ export default function ProfilePage() {
                       </label>
                       <p className="text-sm flex items-center">
                         <Phone className="mr-2 h-4 w-4" />
-                        {user.user_metadata?.phoneNumber || "Chưa cập nhật"}
+                        {user.phoneNumber || "Chưa cập nhật"}
                       </p>
                     </div>
                     <div>
@@ -155,7 +135,7 @@ export default function ProfilePage() {
                       </label>
                       <p className="text-sm flex items-center">
                         <Calendar className="mr-2 h-4 w-4" />
-                        {new Date(user.created_at).toLocaleDateString('vi-VN')}
+                        {new Date(user.createdAt).toLocaleDateString('vi-VN')}
                       </p>
                     </div>
                   </div>
@@ -188,8 +168,8 @@ export default function ProfilePage() {
                         Trạng thái email
                       </label>
                       <p className="text-sm">
-                        <Badge variant={user.email_confirmed_at ? "default" : "secondary"}>
-                          {user.email_confirmed_at ? "Đã xác thực" : "Chưa xác thực"}
+                        <Badge variant={user.emailVerifiedAt ? "default" : "secondary"}>
+                          {user.emailVerifiedAt ? "Đã xác thực" : "Chưa xác thực"}
                         </Badge>
                       </p>
                     </div>
@@ -198,8 +178,8 @@ export default function ProfilePage() {
                         Lần đăng nhập cuối
                       </label>
                       <p className="text-sm">
-                        {user.last_sign_in_at 
-                          ? new Date(user.last_sign_in_at).toLocaleString('vi-VN')
+                        {user.lastSignInAt
+                          ? new Date(user.lastSignInAt).toLocaleString('vi-VN')
                           : "Chưa có"
                         }
                       </p>

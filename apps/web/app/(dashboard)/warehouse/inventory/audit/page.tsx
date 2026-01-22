@@ -3,7 +3,6 @@
 import { ColumnDef } from "@tanstack/react-table"
 import {
   DataTable,
-  DataTableColumnHeader,
   DataTableSortButton
 } from "@/components/element/data-table"
 import { InventoryBalance } from "@/lib/interfaces"
@@ -34,14 +33,14 @@ export default function InventoryAuditPage() {
       },
     },
     {
-      accessorKey: "warehouse.name",
+      accessorKey: "warehouseId",
       header: "Kho",
-      cell: ({ row }) => row.original.warehouse?.name || row.original.warehouseId || "N/A",
+      cell: ({ row }) => row.original.warehouseId || "N/A",
     },
     {
-      accessorKey: "inventoryItem.name",
+      accessorKey: "inventoryItemId",
       header: "Nguyên liệu",
-      cell: ({ row }) => row.original.item?.name || row.original.inventoryItemId || "N/A",
+      cell: ({ row }) => row.original.inventoryItemId || "N/A",
     },
     {
       accessorKey: "openingBalance",
@@ -89,7 +88,7 @@ export default function InventoryAuditPage() {
         columns={columns}
         data={balances}
         search={{
-          column: "inventoryItem.name", // Assuming we can search by item name if flattened or handled by table
+          column: "inventoryItemId",
           placeholder: "Tìm kiếm..."
         }}
         // isLoading={isLoading}
