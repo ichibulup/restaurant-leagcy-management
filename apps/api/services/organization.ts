@@ -812,13 +812,7 @@ export const getRestaurantById = async (id: string) => {
       where: { id },
       include: {
         manager: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            avatarUrl: true,
-          },
+          select: UserShortly,
         },
         chain: {
           select: {
@@ -832,21 +826,15 @@ export const getRestaurantById = async (id: string) => {
         staffRoles: {
           include: {
             user: {
-              select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                avatarUrl: true,
-              },
+              select: UserShortly,
             },
           },
         },
-        _count: {
-          select: {
-            // memberships: true,
-          },
-        },
+        // _count: {
+        //   select: {
+        //     // memberships: true,
+        //   },
+        // },
       },
     });
 
@@ -937,6 +925,7 @@ export const updateRestaurant = async (id: string, data: UpdateRestaurant, userI
         phoneNumber: data.phoneNumber,
         email: data.email,
         description: data.description !== undefined ? data.description || null : undefined,
+        managerId: data.managerId ?? undefined,
         coverUrl: data.coverUrl,
         logoUrl: data.logoUrl !== undefined ? data.logoUrl || null : undefined,
         status: data.status,

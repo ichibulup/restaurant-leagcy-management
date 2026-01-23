@@ -38,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/element/badge';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 

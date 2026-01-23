@@ -21,7 +21,7 @@ export const CategorySchema = z.object({
   name: z.string().min(1).max(100),
   slug: z.string().min(1).max(120),
   description: z.string().optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().nullable(),
   displayOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
   createdAt: z.date(),
@@ -38,7 +38,7 @@ export const CreateCategorySchema = z.object({
   slug: z.string().min(1, "Slug is required").max(120, "Slug must be less than 120 characters")
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens only"),
   description: z.string().optional(),
-  imageUrl: z.string().url("Invalid URL format").optional(),
+  imageUrl: z.string().url("Invalid URL format").optional().nullable(),
   displayOrder: z.number().int().min(0).default(0).optional(),
   isActive: z.boolean().default(true).optional(),
 }).refine(async (data) => {
@@ -55,7 +55,7 @@ export const UpdateCategorySchema = z.object({
   slug: z.string().min(1).max(120)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens only").optional(),
   description: z.string().optional(),
-  imageUrl: z.string().url("Invalid URL format").optional(),
+  imageUrl: z.string().url("Invalid URL format").optional().nullable(),
   displayOrder: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
@@ -87,7 +87,7 @@ export const CategoryTreeNodeSchema: z.ZodType<CategoryTreeNode> = z.object({
   name: z.string(),
   slug: z.string(),
   description: z.string().optional(),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().optional().nullable(),
   displayOrder: z.number().int(),
   isActive: z.boolean(),
   children: z.array(z.lazy(() => CategoryTreeNodeSchema)).optional(),
@@ -100,7 +100,7 @@ export type CategoryTreeNode = {
   name: string;
   slug: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   displayOrder: number;
   isActive: boolean;
   children?: CategoryTreeNode[];

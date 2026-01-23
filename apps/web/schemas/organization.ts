@@ -55,7 +55,7 @@ export const UpdateOrganizationSchema = z.object({
   name: z.string().min(1, 'Organization name is required').max(100, 'Organization name too long').optional(),
   code: z.string().min(1, 'Organization code is required').max(50, 'Organization code too long').regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens').optional(),
   description: z.string().max(500, 'Description too long').optional(),
-  logoUrl: z.string().url('Invalid logo URL').optional(),
+  logoUrl: z.string().url('Invalid logo URL').optional().nullable(),
 });
 
 export type UpdateOrganization = z.infer<typeof UpdateOrganizationSchema>;
@@ -149,16 +149,31 @@ export type Restaurant = z.infer<typeof RestaurantSchema>;
 
 export const CreateRestaurantSchema = z.object({
   organizationId: z.string().uuid('Invalid organization ID'),
-  chainId: z.string().uuid('Invalid chain ID').optional(),
+  chainId: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().uuid('Invalid chain ID').optional().nullable()
+  ),
   name: z.string().min(1, 'Restaurant name is required').max(100, 'Restaurant name too long'),
   code: z.string().min(1, 'Restaurant code is required').max(50, 'Restaurant code too long').regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens'),
   address: z.string().max(250, "Address is too long"),
-  phoneNumber: z.string().min(10).max(10).optional(),
-  email: z.email().optional(),
+  phoneNumber: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(10).max(10).optional().nullable()
+  ),
+  email: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.email().optional().nullable()
+  ),
   description: z.string().max(500, 'Description too long').optional(),
   managerId: z.string().uuid('Invalid manager ID'),
-  coverUrl: z.string().url('Invalid cover URL').optional(),
-  logoUrl: z.string().url('Invalid logo URL').optional(),
+  coverUrl: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().url('Invalid cover URL').optional()
+  ),
+  logoUrl: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().url('Invalid logo URL').optional()
+  ),
   status: RestaurantStatus,
   timezone: z.string().nullable(),
 });
@@ -166,16 +181,16 @@ export const CreateRestaurantSchema = z.object({
 export type CreateRestaurant = z.infer<typeof CreateRestaurantSchema>;
 
 export const UpdateRestaurantSchema = z.object({
-  chainId: z.string().uuid('Invalid chain ID').optional(),
+  chainId: z.string().uuid('Invalid chain ID').optional().nullable(),
   name: z.string().min(1, 'Restaurant name is required').max(100, 'Restaurant name too long'),
   code: z.string().min(1, 'Restaurant code is required').max(50, 'Restaurant code too long').regex(/^[A-Z0-9_-]+$/, 'Code must contain only uppercase letters, numbers, underscores, and hyphens'),
   address: z.string().max(250, "Address is too long"),
-  phoneNumber: z.string().min(10).max(10).optional(),
-  email: z.email().optional(),
-  description: z.string().max(500, 'Description too long').optional(),
-  // managerId: z.string().uuid('Invalid manager ID'),
-  coverUrl: z.string().url('Invalid cover URL').optional(),
-  logoUrl: z.string().url('Invalid logo URL').optional(),
+  phoneNumber: z.string().min(10).max(10).optional().nullable(),
+  email: z.email().optional().nullable(),
+  description: z.string().max(500, 'Description too long').optional().nullable(),
+  managerId: z.string().uuid('Invalid manager ID').optional(),
+  coverUrl: z.string().url('Invalid cover URL').optional().nullable(),
+  logoUrl: z.string().url('Invalid logo URL').optional().nullable(),
   status: RestaurantStatus,
   timezone: z.string().nullable(),
 });

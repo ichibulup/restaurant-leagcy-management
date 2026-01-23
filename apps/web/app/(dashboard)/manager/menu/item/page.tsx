@@ -672,6 +672,7 @@ export default function MenuItemsPage() {
               }}
               max="name"
               onCreate={() => router.push('/manager/menu/item/create')}
+              onReload={refetchMenuItems}
               // isLoading={isLoading}
               filter={[
                 {

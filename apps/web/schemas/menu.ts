@@ -28,7 +28,7 @@ export const CreateMenuSchema = z.object({
   description: z.string().max(500, 'Description too long').optional(),
   isActive: z.boolean().default(true),
   displayOrder: z.number().int().min(0).default(0),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().nullable(),
 });
 
 // Update Menu schema
@@ -37,7 +37,7 @@ export const UpdateMenuSchema = z.object({
   description: z.string().max(500, 'Description too long').optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().min(0).optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().nullable(),
 });
 
 // Menu Query schema
@@ -88,7 +88,7 @@ export const CreateMenuItemSchema = z.object({
   name: z.string().min(1, 'Item name is required').max(100, 'Item name too long'),
   description: z.string().max(500, 'Description too long').optional(),
   price: z.number().positive('Price must be positive'),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().nullable(),
   isAvailable: z.boolean().default(true),
   displayOrder: z.number().int().min(0).default(0),
   isFeatured: z.boolean().default(false),
@@ -105,7 +105,7 @@ export const UpdateMenuItemSchema = z.object({
   name: z.string().min(1, 'Item name is required').max(100, 'Item name too long').optional(),
   description: z.string().max(500, 'Description too long').optional(),
   price: z.number().positive('Price must be positive').optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().nullable(),
   isAvailable: z.boolean().optional(),
   displayOrder: z.number().int().min(0).optional(),
   isFeatured: z.boolean().optional(),

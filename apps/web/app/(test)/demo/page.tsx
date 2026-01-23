@@ -5,7 +5,7 @@ import { Dropzone as DR } from "@/components/io/dropzone";
 import { useDemo } from "@/hooks/use-demo";
 import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/element/dropzone'
 import { Button } from "@/components/ui/button";
-import { useSupabaseUpload } from "@/hooks/use-supabase-upload";
+import { FileUploadDemo } from "@/components/form/upload/default"
 
 export default function Page() {
   const [sendMessage] = useDemo();
@@ -38,23 +38,4 @@ export default function Page() {
       </Button>
     </>
   );
-}
-
-const FileUploadDemo = () => {
-  const props = useSupabaseUpload({
-    bucketName: 'demo',
-    path: 'demo',
-    allowedMimeTypes: ['image/*'],
-    maxFiles: 2,
-    maxFileSize: 1000 * 1000 * 10, // 10MB,
-  })
- 
-  return (
-    <div className="w-[500px]">
-      <Dropzone {...props}>
-        <DropzoneEmptyState />
-        <DropzoneContent />
-      </Dropzone>
-    </div>
-  )
 }

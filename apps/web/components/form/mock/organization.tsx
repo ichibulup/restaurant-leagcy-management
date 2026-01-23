@@ -6,7 +6,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { vi } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
-import { Label } from "@/components/ui/label";
 import { unwrapApiData } from "@/lib/utils/formatters";
 
 import { useForm } from 'react-hook-form';
@@ -15,7 +14,9 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from '@/components/ui/textarea';
+import { FileUploadDemo } from "@/components/form/upload/demo";
 import {
   Form,
   FormControl,
@@ -29,6 +30,7 @@ import {
   useCreateOrganizationMutation, 
   useUpdateOrganizationMutation,
   useGetAllRestaurantsQuery,
+  useGetAllUsersQuery,
   useCreateRestaurantMutation,
   useUpdateRestaurantMutation,
   useCreateOrganizationMembershipMutation,
@@ -56,8 +58,9 @@ import {
   CreateRestaurantChain,
   UpdateRestaurantChain,
 } from '@/schemas/organization'; // Organization
-import { Organization, Restaurant, OrganizationMembership, RestaurantChain } from "@/lib/interfaces";
+import { Organization, Restaurant, OrganizationMembership, RestaurantChain, User } from "@/lib/interfaces";
 import { toast } from 'sonner';
+import { NavAvatar, NavName } from "@/components/dashboard/nav-user";
 
 interface OrganizationFormProps {
   mode?: 'create' | 'update';
@@ -93,16 +96,22 @@ export function OrganizationForm({
           code: initialValues?.code || '',
           description: initialValues?.description || '',
           ownerId: initialValues?.ownerId || '',
-          logoUrl: initialValues?.logoUrl || '',
+          logoUrl: initialValues?.logoUrl || undefined,
         }
       : {
           name: initialValues?.name,
           code: initialValues?.code,
           description: initialValues?.description,
-          logoUrl: initialValues?.logoUrl,
+          logoUrl: initialValues?.logoUrl || undefined,
         }) as any,
     mode: 'onBlur',
   });
+
+  React.useEffect(() => {
+    if (!initialValues?.logoUrl && mode === 'create') {
+      form.setValue("logoUrl" as any, undefined);
+    }
+  }, [form, initialValues?.logoUrl, mode]);
 
   const onSubmit = async (data: OrganizationFormValues) => {
     try {
@@ -135,20 +144,111 @@ export function OrganizationForm({
   };
 
   const isProcessing = isLoading || isSubmitting || isCreatingOrganization || isUpdatingOrganization;
+  const orgNameValue = form.watch("name" as any) || initialValues?.name || "";
+  const logoUrlValue = form.watch("logoUrl" as any) || "";
+  const getInitials = (value: string) => {
+    if (!value) return "TC";
+    const words = value.trim().split(/\s+/);
+    const initials = words.slice(0, 2).map((part) => part[0]).join("");
+    return initials.toUpperCase();
+  };
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Card>
-          <CardHeader>
-            <CardTitle>
-              {mode === 'create' ? 'Tạo tổ chức mới' : 'Cập nhật tổ chức'}
-            </CardTitle>
-            <CardDescription>
-              {mode === 'create'
-                ? 'Vui lòng điền đầy đủ thông tin để tạo tổ chức mới'
-                : 'Cập nhật thông tin chi tiết của tổ chức'}
-            </CardDescription>
+          <CardHeader className="flex flex-col gap-4 rounded-md items-start justify-start sm:flex-row sm:items-center sm:gap-6">
+            {/*<CardTitle>*/}
+            {/*  {mode === 'create' ? 'Tạo tổ chức mới' : 'Cập nhật tổ chức'}*/}
+            {/*</CardTitle>*/}
+            {/*<CardDescription>*/}
+            {/*  {mode === 'create'*/}
+            {/*    ? 'Vui lòng điền đầy đủ thông tin để tạo tổ chức mới'*/}
+            {/*    : 'Cập nhật thông tin chi tiết của tổ chức'}*/}
+            {/*</CardDescription>*/}
+            <Avatar className="h-24 w-24 rounded-md border">
+              <AvatarImage className="object-cover" src={logoUrlValue || undefined} alt={orgNameValue || "Organization"} />
+              <AvatarFallback className="rounded-md text-lg">
+                {getInitials(orgNameValue)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              {/*<div className="space-y-1">*/}
+              {/*  <p className="text-sm font-medium">Logo tổ chức</p>*/}
+              {/*  <p className="text-xs text-muted-foreground">*/}
+              {/*    Ảnh sẽ hiển thị dạng avatar như mẫu tài khoản.*/}
+              {/*  </p>*/}
+              {/*</div>*/}
+              <FileUploadDemo
+                bucketName="demo"
+                path="organization"
+                allowedMimeTypes={['image/*']}
+                maxFiles={1}
+                maxFileSize={1000 * 1000 * 10}
+                className="w-full"
+                autoUpload
+                onUploadComplete={(publicUrls) => {
+                  const [publicUrl] = publicUrls;
+                  if (publicUrl) {
+                    form.setValue("logoUrl" as any, publicUrl, { shouldDirty: true, shouldValidate: true });
+                  }
+                }}
+                render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        onClick={open}
+                        disabled={isProcessing || loading}
+                      >
+                        Tải ảnh lên
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setFiles([]);
+                          setErrors([]);
+                          form.setValue("logoUrl" as any, mode === 'create' ? undefined : null, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                        }}
+                        disabled={isProcessing || loading || !logoUrlValue}
+                      >
+                        Xóa ảnh
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Chấp nhận JPG, PNG, WEBP. Tối đa 10MB.
+                    </p>
+                    {files.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                    )}
+                    {loading && (
+                      <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                    )}
+                    {errors.length > 0 && (
+                      <p className="text-xs text-destructive">
+                        Failed to upload: {errors[0]?.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="logoUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input type="hidden" {...field} value={field.value || ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-6">
@@ -214,30 +314,6 @@ export function OrganizationForm({
                   </FormControl>
                   <FormDescription>
                     Mô tả chi tiết về tổ chức của bạn, tối đa 500 ký tự
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Logo URL */}
-            <FormField
-              control={form.control}
-              name="logoUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Logo URL</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="https://example.com/logo.png"
-                      type="url"
-                      {...field}
-                      value={field.value || ''}
-                      disabled={isProcessing}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    URL của logo tổ chức
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -320,6 +396,7 @@ export function RestaurantForm({
   isLoading = false,
 }: RestaurantFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isEditingManager, setIsEditingManager] = useState(mode === 'create');
 
   type RestaurantFormValues = CreateRestaurant | UpdateRestaurant;
 
@@ -328,6 +405,7 @@ export function RestaurantForm({
   // RTK Query hooks
   const [createRestaurant, { isLoading: isCreatingRestaurant }] = useCreateRestaurantMutation?.() || [null, { isLoading: false }];
   const [updateRestaurantMut, { isLoading: isUpdatingRestaurant }] = useUpdateRestaurantMutation?.() || [null, { isLoading: false }];
+  const { data: users = [], isLoading: isLoadingUsers } = useGetAllUsersQuery();
 
   const form = useForm<RestaurantFormValues>({
     resolver: zodResolver(schema as any),
@@ -340,8 +418,8 @@ export function RestaurantForm({
         phoneNumber: initialValues?.phoneNumber || '',
         email: initialValues?.email || '',
         managerId: initialValues?.managerId || '',
-        logoUrl: initialValues?.logoUrl || '',
-        coverUrl: initialValues?.coverUrl || '',
+        logoUrl: initialValues?.logoUrl || undefined,
+        coverUrl: initialValues?.coverUrl || undefined,
         organizationId: initialValues?.organizationId || '',
         chainId: initialValues?.chainId || '',
         status: initialValues?.status || 'active',
@@ -354,8 +432,9 @@ export function RestaurantForm({
         description: initialValues?.description,
         phoneNumber: initialValues?.phoneNumber,
         email: initialValues?.email,
-        logoUrl: initialValues?.logoUrl,
-        coverUrl: initialValues?.coverUrl,
+        managerId: initialValues?.managerId || '',
+        logoUrl: initialValues?.logoUrl || undefined,
+        coverUrl: initialValues?.coverUrl || undefined,
         chainId: initialValues?.chainId,
         status: initialValues?.status,
         timezone: initialValues?.timezone,
@@ -394,148 +473,398 @@ export function RestaurantForm({
   };
 
   const isProcessing = isLoading || isSubmitting || isCreatingRestaurant || isUpdatingRestaurant;
+  const managerIdValue = form.watch("managerId" as any);
+  const managerUser = React.useMemo(
+    () => users.find((user: User) => user.id === managerIdValue),
+    [users, managerIdValue]
+  );
+  const managerLabel = managerUser?.fullName || managerUser?.email || managerIdValue || "Chưa chọn quản lý";
+  const restaurantNameValue = form.watch("name" as any) || initialValues?.name || "";
+  const logoUrlValue = form.watch("logoUrl" as any) || "";
+  const coverUrlValue = form.watch("coverUrl" as any) || "";
+  const getInitials = (value: string) => {
+    if (!value) return "NH";
+    const words = value.trim().split(/\s+/);
+    const initials = words.slice(0, 2).map((part) => part[0]).join("");
+    return initials.toUpperCase();
+  };
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>
-              {mode === 'create' ? 'Tạo nhà hàng mới' : 'Cập nhật nhà hàng'}
-            </CardTitle>
-            <CardDescription>
-              {mode === 'create'
-                ? 'Vui lòng điền đầy đủ thông tin để tạo nhà hàng mới'
-                : 'Cập nhật thông tin chi tiết của nhà hàng'}
-            </CardDescription>
+            {/*<CardTitle>*/}
+            {/*  {mode === 'create' ? 'Tạo nhà hàng mới' : 'Cập nhật nhà hàng'}*/}
+            {/*</CardTitle>*/}
+            {/*<CardDescription>*/}
+            {/*  {mode === 'create'*/}
+            {/*    ? 'Vui lòng điền đầy đủ thông tin để tạo nhà hàng mới'*/}
+            {/*    : 'Cập nhật thông tin chi tiết của nhà hàng'}*/}
+            {/*</CardDescription>*/}
+
+            <div className="space-y-2">
+              <div className="flex flex-col gap-4 rounded-md border border-dashed p-4 sm:flex-row sm:items-center sm:gap-6">
+                <Avatar className="h-24 w-24 rounded-md border">
+                  <AvatarImage src={logoUrlValue || undefined} alt={restaurantNameValue || "Restaurant"} />
+                  <AvatarFallback className="rounded-md text-lg">
+                    {getInitials(restaurantNameValue)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex flex-1 flex-col gap-3">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">Logo nhà hàng</p>
+                    <p className="text-xs text-muted-foreground">
+                      Ảnh sẽ hiển thị dạng avatar trên các màn hình quản lý.
+                    </p>
+                  </div>
+                  <FileUploadDemo
+                    bucketName="demo"
+                    path="restaurant/logo"
+                    allowedMimeTypes={['image/*']}
+                    maxFiles={1}
+                    maxFileSize={1000 * 1000 * 10}
+                    className="w-full"
+                    autoUpload
+                    onUploadComplete={(publicUrls) => {
+                      const [publicUrl] = publicUrls;
+                      if (publicUrl) {
+                        form.setValue("logoUrl" as any, publicUrl, { shouldDirty: true, shouldValidate: true });
+                      }
+                    }}
+                    render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Button
+                            type="button"
+                            onClick={open}
+                            disabled={isProcessing || loading}
+                          >
+                            Tải ảnh lên
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setFiles([]);
+                              setErrors([]);
+                              form.setValue("logoUrl" as any, mode === 'create' ? undefined : null, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                            }}
+                            disabled={isProcessing || loading || !logoUrlValue}
+                          >
+                            Xóa ảnh
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Chấp nhận JPG, PNG, WEBP. Tối đa 10MB.
+                        </p>
+                        {files.length > 0 && (
+                          <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                        )}
+                        {loading && (
+                          <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                        )}
+                        {errors.length > 0 && (
+                          <p className="text-xs text-destructive">
+                            Failed to upload: {errors[0]?.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="logoUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input type="hidden" {...field} value={field.value || ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            {/* Tên nhà hàng */}
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tên nhà hàng *</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Nhập tên nhà hàng"
-                      {...field}
-                      disabled={isProcessing}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Tên nhà hàng của bạn, tối đa 100 ký tự
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-4 gap-6">
+              {/* Tên nhà hàng */}
+              <div className="grid col-span-3">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tên nhà hàng *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập tên nhà hàng"
+                          {...field}
+                          disabled={isProcessing}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Tên nhà hàng của bạn, tối đa 100 ký tự
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-            {/* Mã nhà hàng */}
-            <FormField
-              control={form.control}
-              name="code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Mã nhà hàng *</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="VD: REST-001"
-                      {...field}
-                      disabled={mode === 'update' || isProcessing}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Mã định danh nhà hàng. Không thể thay đổi sau khi tạo.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              {/* Địa chỉ */}
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Địa chỉ *</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập địa chỉ"
-                        {...field}
-                        disabled={isProcessing}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Số điện thoại */}
-              <FormField
-                control={form.control}
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Số điện thoại</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập số điện thoại"
-                        {...field}
-                        value={field.value || ''}
-                        disabled={isProcessing}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Mã nhà hàng */}
+              <div className="grid col-span-1">
+                <FormField
+                  control={form.control}
+                  name="code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mã nhà hàng *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="VD: REST-001"
+                          {...field}
+                          disabled={mode === 'update' || isProcessing}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Mã định danh nhà hàng.
+                        {/*Không thể thay đổi sau khi tạo.*/}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              {/* Email */}
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập email"
-                        type="email"
-                        {...field}
-                        value={field.value || ''}
-                        disabled={isProcessing}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className="grid grid-cols-6 gap-4">
+              {/* Địa chỉ */}
+              <div className="grid col-span-3">
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Địa chỉ *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập địa chỉ"
+                          {...field}
+                          disabled={isProcessing}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-              {/* Quản lý */}
-              <FormField
-                control={form.control}
-                name="managerId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ID Quản lý {mode === 'create' && '*'}</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập UUID quản lý"
-                        {...field}
-                        disabled={isProcessing || mode === 'update'}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+              {/* Email */}
+              <div className="grid col-span-2">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập email"
+                          type="email"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isProcessing}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Số điện thoại */}
+              <div className="grid col-span-1">
+                <FormField
+                  control={form.control}
+                  name="phoneNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Số điện thoại</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Nhập số điện thoại"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isProcessing}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-4">
+              <div className="grid col-span-3">
+                {/* Quản lý */}
+                {mode === 'create' ? (
+                  <FormField
+                    control={form.control}
+                    name="managerId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quản lý *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="w-full" disabled={isProcessing}>
+                              <SelectValue placeholder="Chọn quản lý" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="w-full">
+                            {isLoadingUsers ? (
+                              <SelectItem value="loading" disabled>
+                                Đang tải...
+                              </SelectItem>
+                            ) : users.length === 0 ? (
+                              <SelectItem value="empty" disabled>
+                                Không có người dùng
+                              </SelectItem>
+                            ) : (
+                              users.map((user: User) => (
+                                <SelectItem key={user.id} value={user.id}>
+                                  {/*<div className="flex items-center gap-2">*/}
+                                  {/*  <Avatar className="h-6 w-6 rounded-md">*/}
+                                  {/*    <AvatarImage src={user.avatarUrl || undefined} alt={user.fullName || user.email} />*/}
+                                  {/*    <AvatarFallback className="rounded-md text-[10px]">*/}
+                                  {/*      {getInitials(user.fullName || user.email || "QL")}*/}
+                                  {/*    </AvatarFallback>*/}
+                                  {/*  </Avatar>*/}
+                                  {/*  <div className="flex flex-col">*/}
+                                  {/*    <span className="text-sm font-medium">{user.fullName || "Chưa có tên"}</span>*/}
+                                  {/*    <span className="text-xs text-muted-foreground">{user.email}</span>*/}
+                                  {/*  </div>*/}
+                                  {/*</div>*/}
+                                  {user.fullName || "Chưa có tên"}
+                                  {" | "}
+                                  {user.email || "Email"}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : (
+                  <div className="grid grid-cols-5 gap-4">
+                    <div className="grid col-span-4 space-y-2">
+                      <FormLabel>Quản lý</FormLabel>
+                      {!isEditingManager && (
+                        <div className="flex items-center gap-2">
+                          <Input value={managerLabel} readOnly />
+                        </div>
+                      )}
+                      {isEditingManager && (
+                        <FormField
+                          control={form.control}
+                          name="managerId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="w-full" disabled={isProcessing}>
+                                    <SelectValue placeholder="Chọn quản lý" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent className="w-full">
+                                  {isLoadingUsers ? (
+                                    <SelectItem value="loading" disabled>
+                                      Đang tải...
+                                    </SelectItem>
+                                  ) : users.length === 0 ? (
+                                    <SelectItem value="empty" disabled>
+                                      Không có người dùng
+                                    </SelectItem>
+                                  ) : (
+                                    users.map((user: User) => (
+                                      <SelectItem key={user.id} value={user.id}>
+                                        {/*<div className="flex items-center gap-2">*/}
+                                        {/*  <Avatar className="h-6 w-6 rounded-md">*/}
+                                        {/*    <AvatarImage src={user.avatarUrl || undefined} alt={user.fullName || user.email} />*/}
+                                        {/*    <AvatarFallback className="rounded-md text-[10px]">*/}
+                                        {/*      {getInitials(user.fullName || user.email || "QL")}*/}
+                                        {/*    </AvatarFallback>*/}
+                                        {/*  </Avatar>*/}
+                                        {/*  <div className="flex flex-col">*/}
+                                        {/*    <span className="text-sm font-medium">{user.fullName || "Chưa có tên"}</span>*/}
+                                        {/*    <span className="text-xs text-muted-foreground">{user.email}</span>*/}
+                                        {/*  </div>*/}
+                                        {/*</div>*/}
+                                        {user.fullName || "Chưa có tên"}
+                                        {" | "}
+                                        {user.email || "Email"}
+                                        {/*<NavAvatar user={user} />*/}
+                                        {/*<NavName user={user} />*/}
+                                      </SelectItem>
+                                    ))
+                                  )}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                    </div>
+                    <div className="grid col-span-1 items-end">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setIsEditingManager((prev) => !prev)}
+                        disabled={isProcessing}
+                      >
+                        {isEditingManager ? "Hủy" : "Thay đổi"}
+                      </Button>
+                    </div>
+                  </div>
                 )}
-              />
+              </div>
+              <div className="grid col-span-1">
+                {/* Trạng thái */}
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trạng thái</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange} disabled={isProcessing}>
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Chọn trạng thái" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="w-full">
+                          <SelectItem value="active">Hoạt động</SelectItem>
+                          <SelectItem value="inactive">Không hoạt động</SelectItem>
+                          <SelectItem value="maintenance">Bảo trì</SelectItem>
+                          <SelectItem value="closed">Đóng cửa</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
 
             {/* Mô tả */}
@@ -562,43 +891,90 @@ export function RestaurantForm({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              {/* Logo URL */}
-              <FormField
-                control={form.control}
-                name="logoUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Logo URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://example.com/logo.png"
-                        type="url"
-                        {...field}
-                        value={field.value || ''}
-                        disabled={isProcessing}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Ảnh cover</p>
+                <p className="text-xs text-muted-foreground">
+                  Ảnh bìa hiển thị trên trang giới thiệu nhà hàng.
+                </p>
+              </div>
+              <div className="h-40 w-full overflow-hidden rounded-md border bg-muted">
+                {coverUrlValue ? (
+                  <img
+                    src={coverUrlValue}
+                    alt={restaurantNameValue || "Restaurant cover"}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                    Chưa có ảnh cover
+                  </div>
+                )}
+              </div>
+              <FileUploadDemo
+                bucketName="demo"
+                path="restaurant/cover"
+                allowedMimeTypes={['image/*']}
+                maxFiles={1}
+                maxFileSize={1000 * 1000 * 10}
+                className="w-full"
+                autoUpload
+                onUploadComplete={(publicUrls) => {
+                  const [publicUrl] = publicUrls;
+                  if (publicUrl) {
+                    form.setValue("coverUrl" as any, publicUrl, { shouldDirty: true, shouldValidate: true });
+                  }
+                }}
+                render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        onClick={open}
+                        disabled={isProcessing || loading}
+                      >
+                        Tải ảnh lên
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setFiles([]);
+                          setErrors([]);
+                          form.setValue("coverUrl" as any, mode === 'create' ? undefined : null, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                        }}
+                        disabled={isProcessing || loading || !coverUrlValue}
+                      >
+                        Xóa ảnh
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Chấp nhận JPG, PNG, WEBP. Tối đa 10MB.
+                    </p>
+                    {files.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                    )}
+                    {loading && (
+                      <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                    )}
+                    {errors.length > 0 && (
+                      <p className="text-xs text-destructive">
+                        Failed to upload: {errors[0]?.message}
+                      </p>
+                    )}
+                  </div>
                 )}
               />
-
-              {/* Cover URL */}
               <FormField
                 control={form.control}
                 name="coverUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Cover URL</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="https://example.com/cover.png"
-                        type="url"
-                        {...field}
-                        value={field.value || ''}
-                        disabled={isProcessing}
-                      />
+                      <Input type="hidden" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -607,30 +983,6 @@ export function RestaurantForm({
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {/* Trạng thái */}
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trạng thái</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange} disabled={isProcessing}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Chọn trạng thái" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="active">Hoạt động</SelectItem>
-                        <SelectItem value="inactive">Không hoạt động</SelectItem>
-                        <SelectItem value="maintenance">Bảo trì</SelectItem>
-                        <SelectItem value="closed">Đóng cửa</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
               {/* Timezone */}
               <FormField

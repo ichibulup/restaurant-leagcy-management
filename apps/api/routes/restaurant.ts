@@ -73,7 +73,7 @@ import {  } from "@supabase/supabase-js"
 
 const router = Router();
 
-router.use(requireAuth());
+// router.use(requireAuth());
 
 // =========================
 // BULK OPERATION ROUTES
@@ -150,10 +150,10 @@ router.get('/reservation', getReservations);
 router.get('/reservation/:id', getReservationById);
 
 // Update reservation
-router.put('/reservation/:id', updateReservation);
+router.put('/reservation/:id', requireAuth(), updateReservation);
 
 // Delete reservation
-router.delete('/reservation/:id', deleteReservation);
+router.delete('/reservation/:id', requireAuth(), deleteReservation);
 
 // =========================
 // TABLE ORDER ROUTES
@@ -217,19 +217,19 @@ router.delete('/chain/:id', deleteRestaurantChain);
 // =========================
 
 // Create restaurant user role
-router.post('/role', createRestaurantUserRole);
+router.post('/role', requireAuth(), createRestaurantUserRole);
 
 // Get all restaurant user roles with filtering
-router.get('/role', getRestaurantUserRoles);
+router.get('/role', requireAuth(), getRestaurantUserRoles);
 
 // Get restaurant user role by ID
-router.get('/role/:id', getRestaurantUserRoleById);
+router.get('/role/:id', requireAuth(), getRestaurantUserRoleById);
 
 // Update restaurant user role
-router.put('/role/:id', updateRestaurantUserRole);
+router.put('/role/:id', requireAuth(), updateRestaurantUserRole);
 
 // Delete restaurant user role
-router.delete('/role/:id', deleteRestaurantUserRole);
+router.delete('/role/:id', requireAuth(), deleteRestaurantUserRole);
 
 // Bulk add staff to restaurant
 router.post('/role/bulk-add', bulkAddStaff);
@@ -245,7 +245,7 @@ router.get('/role/restaurants/:restaurantId/statistics', getRestaurantStaffStati
 // =========================
 
 // Create restaurant
-router.post('/', createRestaurant);
+router.post('/', requireAuth(), createRestaurant);
 
 // Get all restaurant
 router.get('/', getRestaurants);
@@ -254,10 +254,10 @@ router.get('/', getRestaurants);
 router.get('/:id', getRestaurantById);
 
 // Update restaurant
-router.put('/:id', updateRestaurant);
+router.put('/:id', requireAuth(), updateRestaurant);
 
 // Delete restaurant
-router.delete('/:id', deleteRestaurant);
+router.delete('/:id', requireAuth(), deleteRestaurant);
 
 // Get restaurant staff statistics
 // router.get('/:restaurantId/statistics', getRestaurantStaffStatistics);

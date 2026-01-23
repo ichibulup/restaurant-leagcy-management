@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,18 +9,14 @@ import { OrganizationForm } from '@/components/form/mock/organization';
 import { Organization } from '@/lib/interfaces';
 import { useGetOrganizationByIdQuery } from '@/state/api';
 
-interface EditPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function OrganizationEditPage({ params }: EditPageProps) {
+export default function OrganizationEditPage() {
   const router = useRouter();
+  const params = useParams();
+  const id = params.id as string;
   const [isLoading, setIsLoading] = useState(false);
 
   // Fetch organization using RTK Query
-  const { data: organization, isLoading: isFetchingOrganization, error } = useGetOrganizationByIdQuery(params.id);
+  const { data: organization, isLoading: isFetchingOrganization, error } = useGetOrganizationByIdQuery(id);
 
   if (isFetchingOrganization) {
     return (
@@ -61,23 +57,23 @@ export default function OrganizationEditPage({ params }: EditPageProps) {
   };
 
   return (
-    <div className="container mx-auto py-10">
-      <div className="max-w-2xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold">Cập nhật tổ chức</h1>
-          <p className="text-gray-600 mt-2">
-            Chỉnh sửa thông tin của tổ chức: <strong>{organization.name}</strong>
-          </p>
-        </div>
+    <>
+      {/*<div className="max-w-2xl mx-auto">*/}
+      {/*  <div className="mb-6">*/}
+      {/*    <h1 className="text-3xl font-bold">Cập nhật tổ chức</h1>*/}
+      {/*    <p className="text-gray-600 mt-2">*/}
+      {/*      Chỉnh sửa thông tin của tổ chức: <strong>{organization.name}</strong>*/}
+      {/*    </p>*/}
+      {/*  </div>*/}
+      {/*</div>*/}
 
-        <OrganizationForm
-          mode="update"
-          initialValues={organization}
-          onSuccess={handleSuccess}
-          onCancel={handleCancel}
-          isLoading={isLoading}
-        />
-      </div>
-    </div>
+      <OrganizationForm
+        mode="update"
+        initialValues={organization}
+        onSuccess={handleSuccess}
+        onCancel={handleCancel}
+        isLoading={isLoading}
+      />
+    </>
   );
 }

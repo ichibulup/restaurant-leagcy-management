@@ -273,36 +273,37 @@ export function FileUploadServer({
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Dropzone */}
-      <Card>
-        <CardContent className="p-6">
-          <div
-            {...getRootProps()}
-            className={`
-              border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors
-              ${isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'}
-              ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-primary hover:bg-primary/5'}
-            `}
-          >
-            <input {...getInputProps()} />
-            <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            {isDragActive ? (
-              <p className="text-lg font-medium">Drop files here...</p>
-            ) : (
-              <div>
-                <p className="text-lg font-medium mb-2">
-                  Drag & drop files here, or click to select
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {multiple ? `Up to ${maxFiles} files` : 'Single file only'}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Max size: 10MB per file
-                </p>
-              </div>
-            )}
+      {/*<Card>*/}
+      {/*  <CardContent className="p-6">*/}
+      {/*    */}
+      {/*  </CardContent>*/}
+      {/*</Card>*/}
+      <div
+        {...getRootProps()}
+        className={`
+          border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors
+          ${isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'}
+          ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-primary hover:bg-primary/5'}
+        `}
+      >
+        <input {...getInputProps()} />
+        <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+        {isDragActive ? (
+          <p className="text-lg font-medium">Drop files here...</p>
+        ) : (
+          <div>
+            <p className="text-lg font-medium mb-2">
+              Drag & drop files here, or click to select
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {multiple ? `Up to ${maxFiles} files` : 'Single file only'}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Max size: 10MB per file
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </div>
 
       {/* File List */}
       {files.length > 0 && (
