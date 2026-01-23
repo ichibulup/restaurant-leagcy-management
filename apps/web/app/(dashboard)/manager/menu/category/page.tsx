@@ -260,7 +260,7 @@ export default function CategoriesPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => router.push(`/manager/menu/category/${r.id}`)}
+                onClick={() => router.push(`/manager/menu/category/edit/${r.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa

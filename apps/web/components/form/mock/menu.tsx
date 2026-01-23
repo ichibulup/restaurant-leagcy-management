@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useDropzone } from "react-dropzone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -22,8 +21,6 @@ import {
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle
 } from "@/components/ui/card";
@@ -35,19 +32,12 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/element/pill-tabs";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { z } from "zod";
 import {
@@ -55,10 +45,6 @@ import {
   X,
   Plus,
   CalendarIcon,
-  Upload,
-  Loader2,
-  Users,
-  MapPin,
   DollarSign
 } from "lucide-react";
 
@@ -95,7 +81,7 @@ import {
   CategoryDataColumn,
   IngredientDataColumn
 } from "@/lib/interfaces";
-import { FileUploadServer } from "@/components/upload/file-upload-server";
+import { FileUploadDemo } from "@/components/form/upload/demo";
 import {
   useGetAllTablesQuery,
   useGetTablesQuery,
@@ -159,27 +145,6 @@ export function MenuItemForm({
   const [newAllergen, setNewAllergen] = useState("");
   const [newDietaryInfo, setNewDietaryInfo] = useState("");
 
-  const onDrop = (acceptedFiles: File[]) => {
-    // Handle file upload here
-    console.log('Files dropped:', acceptedFiles);
-  };
-
-  const accept = {
-    'image/*': ['.jpeg', '.jpg', '.png', '.gif', '.webp']
-  };
-
-  const multiple = false;
-  const maxFiles = 1;
-  const disabled = false;
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept,
-    multiple,
-    maxFiles,
-    disabled
-  });
-
   const schema = mode === "create" ? CreateMenuItemSchema : UpdateMenuItemSchema;
   const form = useForm({
     resolver: zodResolver(schema),
@@ -202,6 +167,10 @@ export function MenuItemForm({
     },
     mode: "onBlur"
   });
+
+  const isProcessing = isLoading || form.formState.isSubmitting;
+  const imageUrlValue = form.watch("imageUrl") || "";
+  const menuItemNameValue = form.watch("name") || "";
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
@@ -253,7 +222,7 @@ export function MenuItemForm({
               type="button"
               variant="outline"
               onClick={onCancel}
-              disabled={isLoading}
+              disabled={isProcessing}
             >
               <ArrowLeft className="h-4 w-4" />
               Quay lại
@@ -261,10 +230,10 @@ export function MenuItemForm({
             </Button>
             <Button
               type="submit"
-              disabled={isLoading}
+              disabled={isProcessing}
               className="min-w-[120px]"
             >
-              {isLoading ? (
+              {isProcessing ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                   Đang xử lý...
@@ -405,48 +374,90 @@ export function MenuItemForm({
                 <CardHeader>
                   <CardTitle>Hình ảnh món ăn</CardTitle>
                 </CardHeader>
-                <CardContent className="">
-                  <div
-                    {...getRootProps()}
-                    className={`
-                      border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors
-                      ${isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/24'}
-                      ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-primary hover:bg-primary/5'}
-                    `}
-                  >
-                    <input {...getInputProps()} />
-                    <Badge className="h-9 w-9 p-0 bg-muted">
-                      <Upload style={{ width: 16, height: 16 }} className="h-4 w-4 text-foreground" />
-                    </Badge>
-                    {/* <Badge className="h-9 w-9 p-0 bg-professional-indigo/24">
-                      <Upload style={{ width: 16, height: 16 }} className="h-4 w-4 text-professional-indigo" />
-                    </Badge> */}
-                    {isDragActive ? (
-                      <p className="text-lg font-medium">Drop files here...</p>
-                    ) : (
-                      <div>
-                        <p className="text-lg font-medium">
-                          Drag & drop files here, or click to select
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {multiple ? `Up to ${maxFiles} files` : 'Single file only'}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Max size: 10MB per file
-                        </p>
-                      </div>
-                    )}
-
-                    {form.watch("imageUrl") && (
-                      <div className="mt-4">
-                        <Label className="text-sm font-medium">URL hình ảnh</Label>
-                        <Input
-                          value={form.watch("imageUrl")}
-                          readOnly
-                          className="mt-1"
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    <div className="h-28 w-28 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+                      {imageUrlValue ? (
+                        <img
+                          src={imageUrlValue}
+                          alt={menuItemNameValue || "Menu item image"}
+                          className="h-full w-full object-cover"
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        Ảnh hiển thị trên menu. Chấp nhận JPG, PNG, WEBP (tối đa 10MB).
+                      </p>
+                      <FileUploadDemo
+                        bucketName="demo"
+                        path="menu/item"
+                        allowedMimeTypes={['image/*']}
+                        maxFiles={1}
+                        maxFileSize={1000 * 1000 * 10}
+                        className="w-full"
+                        autoUpload
+                        onUploadComplete={(publicUrls) => {
+                          const [publicUrl] = publicUrls;
+                          if (publicUrl) {
+                            form.setValue("imageUrl", publicUrl, { shouldDirty: true, shouldValidate: true });
+                          }
+                        }}
+                        render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <Button
+                                type="button"
+                                onClick={open}
+                                disabled={isProcessing || loading}
+                              >
+                                Tải ảnh lên
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                  setFiles([]);
+                                  setErrors([]);
+                                  form.setValue("imageUrl", mode === "create" ? undefined : null, {
+                                    shouldDirty: true,
+                                    shouldValidate: true,
+                                  });
+                                }}
+                                disabled={isProcessing || loading || !imageUrlValue}
+                              >
+                                Xóa ảnh
+                              </Button>
+                            </div>
+                            {files.length > 0 && (
+                              <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                            )}
+                            {loading && (
+                              <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                            )}
+                            {errors.length > 0 && (
+                              <p className="text-xs text-destructive">
+                                Failed to upload: {errors[0]?.message}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="imageUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input type="hidden" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -662,6 +673,10 @@ export function MenuForm({
     },
     mode: "onBlur"
   });
+  
+  const isProcessing = isLoading || form.formState.isSubmitting;
+  const imageUrlValue = form.watch("imageUrl") || "";
+  const menuNameValue = form.watch("name") || "";
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
@@ -683,7 +698,7 @@ export function MenuForm({
             type="button"
             variant="outline"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isProcessing}
           >
             <ArrowLeft className="h-4 w-4" />
             Quay lại
@@ -691,10 +706,10 @@ export function MenuForm({
           </Button>
           <Button
             type="submit"
-            disabled={isLoading}
+            disabled={isProcessing}
             className="min-w-[120px]"
           >
-            {isLoading ? (
+            {isProcessing ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 Đang xử lý...
@@ -747,30 +762,97 @@ export function MenuForm({
                 />
               </CardContent>
             </Card>
-
-            {/*<Card>*/}
-            {/*  <CardHeader>*/}
-            {/*    <CardTitle>Hình ảnh menu</CardTitle>*/}
-            {/*  </CardHeader>*/}
-            {/*  <CardContent className="">*/}
-            {/*    <FormField*/}
-            {/*      control={form.control}*/}
-            {/*      name="image_url"*/}
-            {/*      render={({ field }) => (*/}
-            {/*        <FormItem>*/}
-            {/*          <FormLabel className="text-sm font-medium">URL hình ảnh</FormLabel>*/}
-            {/*          <FormControl>*/}
-            {/*            <Input*/}
-            {/*              placeholder="https://example.com/image.jpg"*/}
-            {/*              {...field}*/}
-            {/*            />*/}
-            {/*          </FormControl>*/}
-            {/*          <FormMessage />*/}
-            {/*        </FormItem>*/}
-            {/*      )}*/}
-            {/*    />*/}
-            {/*  </CardContent>*/}
-            {/*</Card>*/}
+            <Card>
+              <CardHeader>
+                <CardTitle>Hình ảnh menu</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <div className="h-28 w-28 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+                    {imageUrlValue ? (
+                      <img
+                        src={imageUrlValue}
+                        alt={menuNameValue || "Menu image"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Ảnh đại diện cho menu. Chấp nhận JPG, PNG, WEBP (tối đa 10MB).
+                    </p>
+                    <FileUploadDemo
+                      bucketName="demo"
+                      path="menu"
+                      allowedMimeTypes={['image/*']}
+                      maxFiles={1}
+                      maxFileSize={1000 * 1000 * 10}
+                      className="w-full"
+                      autoUpload
+                      onUploadComplete={(publicUrls) => {
+                        const [publicUrl] = publicUrls;
+                        if (publicUrl) {
+                          form.setValue("imageUrl", publicUrl, { shouldDirty: true, shouldValidate: true });
+                        }
+                      }}
+                      render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Button
+                              type="button"
+                              onClick={open}
+                              disabled={isProcessing || loading}
+                            >
+                              Tải ảnh lên
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setFiles([]);
+                                setErrors([]);
+                                form.setValue("imageUrl", mode === "create" ? undefined : null, {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                });
+                              }}
+                              disabled={isProcessing || loading || !imageUrlValue}
+                            >
+                              Xóa ảnh
+                            </Button>
+                          </div>
+                          {files.length > 0 && (
+                            <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                          )}
+                          {loading && (
+                            <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                          )}
+                          {errors.length > 0 && (
+                            <p className="text-xs text-destructive">
+                              Failed to upload: {errors[0]?.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input type="hidden" {...field} value={field.value || ""} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="col-span-1 flex flex-col gap-6">

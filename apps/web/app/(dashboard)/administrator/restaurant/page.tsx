@@ -37,7 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/element/badge';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
@@ -181,7 +181,7 @@ export default function RestaurantListPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => router.push(`/administrator/restaurant/${r.id}`)}
+                onClick={() => router.push(`/administrator/restaurant/edit/${r.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa

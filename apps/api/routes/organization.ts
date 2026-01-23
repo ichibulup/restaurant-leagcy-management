@@ -22,26 +22,26 @@ import { requireAuth } from "@/middlewares/auth";
 
 const router = Router();
 
-router.use(requireAuth());
+// router.use(requireAuth());
 
 // =========================
 // ORGANIZATION MEMBERSHIP ROUTES
 // =========================
 
 // Create organization membership
-router.post('/memberships', createOrganizationMembership);
+router.post('/memberships', requireAuth(), createOrganizationMembership);
 
 // Get all memberships with filtering
-router.get('/memberships', getOrganizationMemberships);
+router.get('/memberships', requireAuth(), getOrganizationMemberships);
 
 // Get membership by ID
-router.get('/memberships/:id', getOrganizationMembershipById);
+router.get('/memberships/:id', requireAuth(), getOrganizationMembershipById);
 
 // Update organization membership
-router.put('/memberships/:id', updateOrganizationMembership);
+router.put('/memberships/:id', requireAuth(), updateOrganizationMembership);
 
 // Delete organization membership
-router.delete('/memberships/:id', deleteOrganizationMembership);
+router.delete('/memberships/:id', requireAuth(), deleteOrganizationMembership);
 
 // Bulk add members to organization
 router.post('/memberships/bulk-add', bulkAddMembers);
@@ -54,7 +54,7 @@ router.patch('/memberships/bulk-update-roles', bulkUpdateMemberRoles);
 // =========================
 
 // Create a new organization
-router.post('/', createOrganization);
+router.post('/', requireAuth(), createOrganization);
 
 // Get organization by ID
 router.get('/:id', getOrganizationById);
@@ -63,10 +63,10 @@ router.get('/:id', getOrganizationById);
 router.get('/', getOrganizations);
 
 // Update organization
-router.put('/:id', updateOrganization);
+router.put('/:id', requireAuth(), updateOrganization);
 
 // Delete organization
-router.delete('/:id', deleteOrganization);
+router.delete('/:id', requireAuth(), deleteOrganization);
 
 // Transfer organization ownership
 router.post('/transfer-ownership', transferOwnership);

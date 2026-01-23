@@ -1,17 +1,71 @@
 "use client"
 
-// import { UserProfile } from "@clerk/nextjs";
-// import { useClerkTheme } from '@/hooks/use-clerk-theme';
-import { Skeleton } from "@/components/ui/skeleton";
+import React from "react"
+import { useParams, useRouter } from "next/navigation"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/element/pill-tabs"
+import {
+  BillingSettingsPanel,
+  ConnectionsSettingsPanel,
+  InformationForm,
+  NotificationsSettingsPanel,
+  SecuritySettingsPanel,
+} from "@/components/form/mock/user"
+import { Bell, CreditCard, Link2, Shield, User } from "lucide-react"
 
 export default function InformationPage() {
-  // const { mounted, clerkBaseTheme } = useClerkTheme();
+  const router = useRouter()
+  const params = useParams()
+  const informationParam = params?.information as string | string[] | undefined
+  const activeTab = Array.isArray(informationParam) ? informationParam[0] : informationParam
   const mounted = true
+
+  const tabs = [
+    { value: "account", label: "Tài khoản", icon: User },
+    { value: "security", label: "Bảo mật", icon: Shield },
+    { value: "billing", label: "Thanh toán", icon: CreditCard },
+    { value: "notification", label: "Thông báo", icon: Bell },
+    { value: "connection", label: "Kết nối", icon: Link2 },
+  ]
+
+  const currentTab = tabs.some((tab) => tab.value === activeTab) ? activeTab : "account"
+
+  const handleTabChange = (value: string) => {
+    const nextPath = value === "account" ? "/setting/information" : `/setting/information/${value}`
+    router.push(nextPath)
+  }
 
   return (
     <div className="w-full">
       {mounted ? (
-        <>
+        <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-6">
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-2 p-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon
+              return (
+                <TabsTrigger key={tab.value} value={tab.value} className="flex-none gap-2 px-4 py-2">
+                  <Icon className="h-4 w-4" />
+                  {tab.label}
+                </TabsTrigger>
+              )
+            })}
+          </TabsList>
+
+          <TabsContent value="account" className="space-y-6">
+            <InformationForm />
+          </TabsContent>
+          <TabsContent value="security" className="space-y-6">
+            <SecuritySettingsPanel />
+          </TabsContent>
+          <TabsContent value="billing" className="space-y-6">
+            <BillingSettingsPanel />
+          </TabsContent>
+          <TabsContent value="notification" className="space-y-6">
+            <NotificationsSettingsPanel />
+          </TabsContent>
+          <TabsContent value="connection" className="space-y-6">
+            <ConnectionsSettingsPanel />
+          </TabsContent>
         {/*  <UserProfile*/}
         {/*    path="/settings/information"*/}
         {/*    routing="path"*/}
@@ -46,7 +100,7 @@ export default function InformationPage() {
         {/*      </div>*/}
         {/*    </UserProfile.Page> *!/*/}
         {/*  </UserProfile>*/}
-        </>
+        </Tabs>
       ) : (
         <>
           <div className="animate-pulse">

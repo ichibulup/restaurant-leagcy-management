@@ -35,7 +35,7 @@ export default function EditMenuItemPage() {
     );
   }
 
-  if (!menuItemData?.data) {
+  if (!menuItemData) {
     return (
       <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
         <p className="text-muted-foreground">Không tìm thấy món ăn</p>
@@ -46,16 +46,16 @@ export default function EditMenuItemPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-2xl font-bold tracking-tight">Chỉnh sửa món ăn</h1>
-      </div>
+      {/*<div className="flex items-center gap-4">*/}
+      {/*  <Button variant="outline" size="icon" onClick={() => router.back()}>*/}
+      {/*    <ArrowLeft className="h-4 w-4" />*/}
+      {/*  </Button>*/}
+      {/*  <h1 className="text-2xl font-bold tracking-tight">Chỉnh sửa món ăn</h1>*/}
+      {/*</div>*/}
 
       <MenuItemForm
         mode="update"
-        initialValues={menuItemData.data}
+        initialValues={menuItemData}
         onSuccess={handleSuccess}
         onCancel={() => router.back()}
         isLoading={isUpdating}

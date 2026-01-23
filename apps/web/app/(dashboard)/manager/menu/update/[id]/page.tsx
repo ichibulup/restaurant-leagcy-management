@@ -35,7 +35,7 @@ export default function EditMenuPage() {
     );
   }
 
-  if (!menuData?.data) {
+  if (!menuData) {
     return (
       <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
         <p className="text-muted-foreground">Không tìm thấy menu</p>
@@ -55,7 +55,7 @@ export default function EditMenuPage() {
 
       <MenuForm 
         mode="update"
-        initialValues={menuData.data}
+        initialValues={menuData}
         onSuccess={handleSuccess} 
         onCancel={() => router.back()}
         isLoading={isUpdating} 

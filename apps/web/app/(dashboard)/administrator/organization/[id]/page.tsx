@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -36,15 +36,11 @@ type OrganizationDetail = Organization & {
   };
 };
 
-interface OrganizationDetailPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function OrganizationDetailPage({ params }: OrganizationDetailPageProps) {
+export default function OrganizationDetailPage() {
   const router = useRouter();
-  const { data, isLoading, error } = useGetOrganizationByIdQuery(params.id);
+  const params = useParams();
+  const id = params.id as string;
+  const { data, isLoading, error } = useGetOrganizationByIdQuery(id);
   const organization = unwrapApiData<OrganizationDetail | null>(data);
 
   if (isLoading) {
@@ -224,13 +220,13 @@ export default function OrganizationDetailPage({ params }: OrganizationDetailPag
             <CardContent className="space-y-4">
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase">ID</p>
-                <p className="text-xs font-mono bg-gray-100 p-2 rounded break-all">
+                <p className="text-xs font-mono bg-secondary p-2 rounded break-all">
                   {organization.id}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase">Chủ tổ chức</p>
-                <p className="text-xs font-mono bg-gray-100 p-2 rounded break-all">
+                <p className="text-xs font-mono bg-secondary p-2 rounded break-all">
                   {organization.owner?.email || organization.ownerId}
                 </p>
               </div>

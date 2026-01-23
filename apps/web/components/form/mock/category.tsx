@@ -1,15 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useDropzone } from "react-dropzone";
+import { useRouter } from 'next/navigation';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
@@ -34,12 +31,6 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/element/pill-tabs";
 import {
   Popover,
   PopoverContent,
@@ -85,7 +76,7 @@ import {
   CategoryDataColumn,
   IngredientDataColumn
 } from "@/lib/interfaces";
-import { FileUploadServer } from "@/components/upload/file-upload-server";
+import { FileUploadDemo } from "@/components/form/upload/demo";
 import {
   useGetAllTablesQuery,
   useGetTablesQuery,
@@ -113,7 +104,6 @@ export function CategoryForm({
   submitText,
   isLoading = false
 }: CategoryFormProps) {
-  const [imageTab, setImageTab] = useState<'upload' | 'url' | 'none'>(initialValues?.imageUrl ? 'url' : 'none');
   const { data: categories = [] } = useGetAllCategoriesQuery();
   const schema = mode === "create" ? CreateCategorySchema : UpdateCategorySchema;
   const form = useForm({
@@ -130,6 +120,9 @@ export function CategoryForm({
     },
     mode: "onBlur"
   });
+  const isProcessing = isLoading || form.formState.isSubmitting;
+  const categoryNameValue = form.watch("name") || initialValues?.name || "";
+  const imageUrlValue = form.watch("imageUrl") || "";
 
   // Watch name field to auto-generate slug
   // const watchedName = form.watch("name");
@@ -141,13 +134,6 @@ export function CategoryForm({
   //         form.setValue("slug", generatedSlug);
   //       }
   // }, [watchedName, form, mode]);
-
-  // Clear imageUrl when switching to 'none' tab
-  useEffect(() => {
-    if (imageTab === 'none') {
-      form.setValue("imageUrl", undefined);
-    }
-  }, [imageTab, form]);
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
@@ -174,7 +160,7 @@ export function CategoryForm({
             type="button"
             variant="outline"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isProcessing}
           >
             <ArrowLeft className="h-4 w-4" />
             Quay lại
@@ -182,10 +168,10 @@ export function CategoryForm({
           </Button>
           <Button
             type="submit"
-            disabled={isLoading}
+            disabled={isProcessing}
             className="min-w-[120px]"
           >
-            {isLoading ? (
+            {isProcessing ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 Đang xử lý...
@@ -263,46 +249,91 @@ export function CategoryForm({
               <CardHeader>
                 <CardTitle>Hình ảnh danh mục</CardTitle>
               </CardHeader>
-              <CardContent className="">
-                <Tabs value={imageTab} onValueChange={(value) => setImageTab(value as 'upload' | 'url' | 'none')}>
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="upload">Upload</TabsTrigger>
-                    <TabsTrigger value="url">URL</TabsTrigger>
-                    <TabsTrigger value="none">Không có</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="upload" className="mt-4">
-                    <FileUploadServer
-                      onUpload={(response) => {
-                        form.setValue("imageUrl", response.data?.publicUrl);
-                        setImageTab('url'); // Switch to URL tab to show the uploaded URL
-                      }}
+              <CardContent className="space-y-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <div className="h-28 w-28 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+                    {imageUrlValue ? (
+                      <img
+                        src={imageUrlValue}
+                        alt={categoryNameValue || "Category image"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Ảnh hiển thị cho danh mục trên menu. Chấp nhận JPG, PNG, WEBP (tối đa 10MB).
+                    </p>
+                    <FileUploadDemo
+                      bucketName="demo"
+                      path="category"
+                      allowedMimeTypes={['image/*']}
                       maxFiles={1}
-                      accept={{ 'image/*': ['.jpeg', '.jpg', '.png', '.gif', '.webp'] }}
+                      maxFileSize={1000 * 1000 * 10}
+                      className="w-full"
+                      autoUpload
+                      onUploadComplete={(publicUrls) => {
+                        const [publicUrl] = publicUrls;
+                        if (publicUrl) {
+                          form.setValue("imageUrl", publicUrl, { shouldDirty: true, shouldValidate: true });
+                        }
+                      }}
+                      render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Button
+                              type="button"
+                              onClick={open}
+                              disabled={isProcessing || loading}
+                            >
+                              Tải ảnh lên
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setFiles([]);
+                                setErrors([]);
+                                form.setValue("imageUrl", mode === "create" ? undefined : null, {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                });
+                              }}
+                              disabled={isProcessing || loading || !imageUrlValue}
+                            >
+                              Xóa ảnh
+                            </Button>
+                          </div>
+                          {files.length > 0 && (
+                            <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                          )}
+                          {loading && (
+                            <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                          )}
+                          {errors.length > 0 && (
+                            <p className="text-xs text-destructive">
+                              Failed to upload: {errors[0]?.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     />
-                  </TabsContent>
-                  <TabsContent value="url" className="mt-4">
                     <FormField
                       control={form.control}
                       name="imageUrl"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium">URL hình ảnh</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="https://example.com/image.jpg"
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(e.target.value === "" ? undefined : e.target.value)}
-                            />
+                            <Input type="hidden" {...field} value={field.value || ""} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </TabsContent>
-                  <TabsContent value="none" className="mt-4">
-                    <p className="text-sm text-muted-foreground">Không sử dụng hình ảnh cho danh mục này.</p>
-                  </TabsContent>
-                </Tabs>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -389,6 +420,196 @@ export function CategoryForm({
             {/*  </CardContent>*/}
             {/*</Card>*/}
           </div>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
+type CreateCategoryValues = z.infer<typeof CreateCategorySchema>;
+type UpdateCategoryValues = z.infer<typeof UpdateCategorySchema>;
+
+interface CategoryFormXProps {
+  initialData?: CategoryDataColumn;
+  onSubmit: (data: CreateCategoryValues | UpdateCategoryValues) => void;
+  isLoading?: boolean;
+  isEdit?: boolean;
+}
+
+export function CategoryFormX({ initialData, onSubmit, isLoading, isEdit = false }: CategoryFormXProps) {
+  const router = useRouter();
+  const { data: categories = [] } = useGetAllCategoriesQuery();
+
+  const form = useForm<CreateCategoryValues | UpdateCategoryValues>({
+    resolver: zodResolver(isEdit ? UpdateCategorySchema : CreateCategorySchema),
+    defaultValues: {
+      name: initialData?.name || '',
+      slug: initialData?.slug || '',
+      description: initialData?.description || '',
+      imageUrl: initialData?.imageUrl || '',
+      displayOrder: initialData?.displayOrder || 0,
+      isActive: initialData?.isActive ?? true,
+      parentId: initialData?.parentId || null,
+    },
+  });
+
+  const handleSubmit = (data: CreateCategoryValues | UpdateCategoryValues) => {
+    onSubmit(data);
+  };
+
+  // Filter out the current category from parent options to avoid circular reference
+  const parentOptions = categories.filter(c => c.id !== initialData?.id);
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Category name" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="slug"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Slug</FormLabel>
+                <FormControl>
+                  <Input placeholder="category-slug" {...field} />
+                </FormControl>
+                <FormDescription>
+                  URL-friendly version of the name.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="parentId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Parent Category</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(value === "root" ? null : value)}
+                  defaultValue={field.value || "root"}
+                  value={field.value || "root"}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a parent category" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="root">None (Root Category)</SelectItem>
+                    {parentOptions.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="displayOrder"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display Order</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    {...field}
+                    onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Category description"
+                  className="resize-none"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="imageUrl"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Image URL</FormLabel>
+              <FormControl>
+                {/* <Input placeholder="https://example.com/image.jpg" {...field} /> */}
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="isActive"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <FormLabel className="text-base">Active Status</FormLabel>
+                <FormDescription>
+                  Disable this category to hide it from the menu.
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <div className="flex justify-end gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.back()}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isLoading}>
+            {isLoading ? (isEdit ? 'Updating...' : 'Creating...') : (isEdit ? 'Update Category' : 'Create Category')}
+          </Button>
         </div>
       </form>
     </Form>

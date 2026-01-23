@@ -1000,6 +1000,16 @@ export const settingsSidebar = {
           url: "/setting/information/security",
         },
         {
+          title: "Thông báo",
+          describe: "Security settings",
+          url: "/setting/information/notification",
+        },
+        {
+          title: "Kết nối",
+          describe: "Security settings",
+          url: "/setting/information/connection",
+        },
+        {
           title: "Quyền riêng tư",
           describe: "Privacy settings",
           url: "/setting/privacy",
