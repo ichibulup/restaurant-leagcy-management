@@ -12,9 +12,9 @@ function OrganizationMembershipCreateContent() {
 
   const handleSuccess = (data: OrganizationMembership) => {
     if (organizationId) {
-      router.push(`/administrator/organization/memberships?organizationId=${organizationId}`);
+      router.push(`/administrator/organization/membership?organizationId=${organizationId}`);
     } else {
-      router.push('/administrator/organization/memberships');
+      router.push('/administrator/organization/membership');
     }
   };
 

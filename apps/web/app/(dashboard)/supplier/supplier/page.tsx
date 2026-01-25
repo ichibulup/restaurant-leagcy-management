@@ -29,7 +29,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "1",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Fresh Meat Co.",
     contactPerson: "Nguyễn Văn Thịnh",
     email: "thinh@freshmeat.com",
@@ -45,7 +44,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "2",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Green Farm",
     contactPerson: "Trần Thị Xanh",
     email: "xanh@greenfarm.vn",
@@ -61,7 +59,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "3",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Ocean Fresh",
     contactPerson: "Lê Văn Biển",
     email: "bien@oceanfresh.com",
@@ -77,7 +74,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "4",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Rice Wholesale",
     contactPerson: "Phạm Thị Gạo",
     email: "gao@ricewholesale.vn",
@@ -93,7 +89,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "5",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Dairy Co.",
     contactPerson: "Hoàng Văn Sữa",
     email: "sua@dairyco.vn",

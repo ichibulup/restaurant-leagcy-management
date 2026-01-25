@@ -12,7 +12,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "1",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Fresh Meat Co.",
     contactPerson: "Nguyễn Văn Thịnh",
     email: "thinh@freshmeat.com",
@@ -28,7 +27,6 @@ const mockSuppliers: Supplier[] = [
   {
     id: "2",
     organizationId: "org-1",
-    restaurantId: "rest-1",
     name: "Green Farm",
     contactPerson: "Trần Thị Xanh",
     email: "xanh@greenfarm.vn",
@@ -77,7 +75,7 @@ export default function UpdateSupplierPage() {
     setIsLoading(false)
   }, [id, router])
 
-  const handleSubmit = async (data: Omit<Supplier, 'id' | 'restaurantId' | 'createdAt' | 'updatedAt'>) => {
+  const handleSubmit = async (data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>) => {
     setIsSubmitting(true)
     try {
       // TODO: Replace with actual API call

@@ -849,7 +849,6 @@ model Restaurant {
   inventoryTransactions InventoryTransaction[]
   warehouses            Warehouse[]
   kpiMetrics            KpiMetric[]
-  suppliers             Supplier[]
   purchaseOrders        PurchaseOrder[]
   warehouseReceipts     WarehouseReceipt[]
   warehouseIssues       WarehouseIssue[]
@@ -1882,7 +1881,6 @@ model InventoryBalance {
 model Supplier {
   id             String         @id @default(uuid())
   organizationId String
-  restaurantId   String
   name           String
   contactPerson  String?
   email          String?
@@ -1899,7 +1897,6 @@ model Supplier {
   deletedById    String?
   deletedAt      DateTime?
 
-  restaurant        Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdBy         User?              @relation("suppliers_created_by", fields: [createdById], references: [id])
   updatedBy         User?              @relation("suppliers_updated_by", fields: [updatedById], references: [id])
@@ -1908,7 +1905,7 @@ model Supplier {
   purchaseOrders    PurchaseOrder[]
   warehouseReceipts WarehouseReceipt[]
 
-  @@index([restaurantId])
+  @@index([organizationId])
   @@index([status])
   @@index([name])
 }

@@ -21,7 +21,6 @@ export const SendMethod = z.enum(['email', 'fax', 'phone', 'portal']);
 export const SupplierSchema = z.object({
   id: z.string().uuid(),
   organizationId: z.string().uuid(),
-  restaurantId: z.string().uuid(),
   name: z.string(),
   contactPerson: z.string().nullable(),
   email: z.string().nullable(),
@@ -42,7 +41,6 @@ export const SupplierSchema = z.object({
 // Create Supplier schema
 export const CreateSupplierSchema = z.object({
   organizationId: z.string().uuid(),
-  restaurantId: z.string().uuid(),
   name: z.string().min(1, 'Supplier name is required').max(200, 'Supplier name too long'),
   contactPerson: z.string().max(100, 'Contact person name too long').optional(),
   email: z.string().email('Invalid email format').max(100, 'Email too long').optional(),
@@ -70,7 +68,6 @@ export const UpdateSupplierSchema = z.object({
 // Supplier Query schema
 export const SupplierQuerySchema = z.object({
   organizationId: z.string().uuid().optional(),
-  restaurantId: z.string().uuid().optional(),
   status: SupplierStatus.optional(),
   rating: z.number().min(0).max(5).optional(),
   search: z.string().optional(),

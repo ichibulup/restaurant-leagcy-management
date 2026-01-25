@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/element/badge";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
 import {

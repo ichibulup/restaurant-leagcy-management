@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { StatsBox } from "@/components/element/stats-box";
 import { useGetSuppliersQuery } from "@/state/api";
+import { useOrganization } from "@/hooks/use-organization";
 import { Supplier, SupplierStatus, StatsBoxProps } from "@/lib/interfaces";
 import { formatDateTime } from "@/lib/utils/formatters";
 import { toast } from "sonner";
@@ -28,7 +29,10 @@ const statusLabels: Record<SupplierStatus, { label: string; className: string }>
 };
 
 export default function ManagerSuppliersPage() {
-  const { data: suppliers = [], isLoading, refetch } = useGetSuppliersQuery();
+  const { organizationId } = useOrganization();
+  const { data: suppliers = [], isLoading, refetch } = useGetSuppliersQuery(
+    organizationId ? { organizationId } : undefined
+  );
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
 
   const stats = useMemo(() => {

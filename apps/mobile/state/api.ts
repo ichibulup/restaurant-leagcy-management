@@ -1001,6 +1001,15 @@ export const api = createApi({
       providesTags: ['Table'],
     }),
 
+    updateTable: build.mutation({
+      query: ({ id, data }) => ({
+        url: `/restaurant/table/${id}`,
+        method: 'PUT',
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Table', id }, 'Table'],
+    }),
+
     // ============= CATEGORIES =============
     getAllCategories: build.query({
       query: () => '/category',
@@ -1124,4 +1133,7 @@ export const {
   // Categories
   useGetAllCategoriesQuery,
   useGetCategoryByIdQuery,
+
+  // Tables
+  useUpdateTableMutation,
 } = api;

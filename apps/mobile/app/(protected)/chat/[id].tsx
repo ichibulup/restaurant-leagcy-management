@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, FlatList, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { AlertCircle, ArrowLeft, Info, MessageCircle, Paperclip, Phone, SendHorizonal } from 'lucide-react-native';
-import { useChatScroll } from '@/hooks/use-chat-scroll';
+import { useChatScrollCustom, useChatScroll } from '@/hooks/use-chat-scroll';
 import { useRealtimeChat } from '@/hooks/use-realtime-chat';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { useUser } from '@/hooks/use-user';
@@ -54,7 +54,13 @@ export default function ChatRoom() {
     handleContentSizeChange,
     handleLayout,
     suppressNextScroll,
-  } = useChatScroll();
+  } = useChatScrollCustom();
+  const { containerRef, scrollToBottom } = useChatScroll()
+
+  useEffect(() => {
+    // Scroll to bottom whenever messages change
+    scrollToBottom()
+  }, [messages, scrollToBottom])
 
   const currentUserId = user?.id ?? '';
 
@@ -164,24 +170,22 @@ export default function ChatRoom() {
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-    >
-      <View className="pt-16 pb-4 px-4 border-b border-border">
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}>
+      <View className="border-b border-border px-4 pb-4 pt-16">
         <View className="flex-row items-center justify-between gap-3">
           <Button
             onPress={() => router.back()}
             size="icon"
             variant="ghost"
-            className="bg-transparent active:bg-transparent hover:bg-transparent rounded-full p-4"
-          >
+            className="rounded-full bg-transparent p-4 hover:bg-transparent active:bg-transparent">
             <Icon as={ArrowLeft} size={24} />
           </Button>
-          <TouchableOpacity className="flex-1 flex-row gap-2 justify-start items-center">
+          <TouchableOpacity className="flex-1 flex-row items-center justify-start gap-2">
             <AvatarChat
               displayName={otherParty.name}
               avatarUrl={otherParty.avatar}
               showInfo={false}
-              avatarClassName="h-10 w-10 border-0"
+              // avatarClassName="h-10 w-10 border-0"
             />
             <View className="flex-1">
               <Text className="" numberOfLines={1}>
@@ -197,16 +201,14 @@ export default function ChatRoom() {
               variant="ghost"
               size="icon"
               onPress={() => router.push('/(settings)/general-setting')}
-              className="w-10 h-10 rounded-full items-center justify-center"
-            >
+              className="h-10 w-10 items-center justify-center rounded-full">
               <Icon as={Phone} className="size-6" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onPress={() => router.push('/(settings)/general-setting')}
-              className="w-10 h-10 rounded-full items-center justify-center"
-            >
+              className="h-10 w-10 items-center justify-center rounded-full">
               <Icon as={Info} className="size-6" />
             </Button>
           </View>
@@ -244,7 +246,8 @@ export default function ChatRoom() {
           />
         ) : (
           <FlatList
-            ref={flatListRef}
+            ref={containerRef}
+            // ref={flatListRef}
             data={messageGroups}
             keyExtractor={(item) => item.id}
             renderItem={renderMessage}
@@ -264,7 +267,9 @@ export default function ChatRoom() {
         )}
       </View>
 
-      <SafeAreaView edges={['bottom']} className="flex-row bg-background p-4 pb-0 gap-4 border-t border-border">
+      <SafeAreaView
+        edges={['bottom']}
+        className="flex-row gap-4 border-t border-border bg-background p-4 pb-0">
         <View className="items-center justify-between gap-4">
           <Button size="icon" variant="ghost">
             <Icon as={Paperclip} size={24} />
@@ -275,7 +280,7 @@ export default function ChatRoom() {
             value={inputText}
             placeholder="Nhập tin nhắn..."
             onChangeText={setInputText}
-            className="flex-1 h-9 border-muted-foreground"
+            className="h-9 flex-1 border-muted-foreground"
             onSubmitEditing={handleSend}
             editable={Boolean(conversationId)}
           />

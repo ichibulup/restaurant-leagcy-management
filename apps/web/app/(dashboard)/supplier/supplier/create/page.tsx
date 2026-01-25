@@ -10,7 +10,7 @@ export default function CreateSupplierPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = async (data: Omit<Supplier, 'id' | 'restaurantId' | 'createdAt' | 'updatedAt'>) => {
+  const handleSubmit = async (data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>) => {
     setIsLoading(true)
     try {
       // TODO: Replace with actual API call

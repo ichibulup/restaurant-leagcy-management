@@ -13,7 +13,7 @@ import { Supplier, SupplierStatus } from "@/lib/interfaces"
 interface SupplierFormProps {
   initialData?: Supplier
   organizationId?: string
-  onSubmit: (data: Omit<Supplier, 'id' | 'restaurantId' | 'createdAt' | 'updatedAt'>) => Promise<void>
+  onSubmit: (data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>
   isLoading?: boolean
   title: string
   description: string

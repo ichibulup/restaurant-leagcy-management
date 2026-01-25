@@ -33,8 +33,11 @@ import { SocialConnections } from "@/components/form/auth/social-connections";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
+import { useCreateUserMutation, useUpdateUserMutation } from "@/state/api";
 
 export function RegisterForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
+  const [createUser, { isLoading: isCreating }] = useCreateUserMutation();
+  const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   // const [email, setEmail] = useState('')
@@ -80,26 +83,32 @@ export function RegisterForm({ className, ...props }: React.ComponentPropsWithou
       return
     }
 
+    console.log(data)
+
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data: session, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         phone: data.phoneNumber,
         options: {
           emailRedirectTo: `${window.location.origin}/protected`,
-          data: {
-            first_name: data.firstName,
-            last_name: data.lastName,
-            full_name: `${data.firstName} ${data.lastName}`,
-            username: data.username,
-            role: 'customer',
-          },
+          // data: {
+          //   first_name: data.firstName,
+          //   last_name: data.lastName,
+          //   full_name: `${data.firstName} ${data.lastName}`,
+          //   username: data.username,
+          // },
         },
       });
-      if (error) throw error
+
+      const { updateError } = await updateUser({ id: session?.user?.id!, data }).unwrap();
+      // const { createError } = await createUser(data).unwrap();
+
+      if (error || updateError) throw error // || createError
 
       // await sync.refetch();
-      router.push('/sign-up/success')
+      router.push('/')
+      // router.push('/sign-up/success')
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {

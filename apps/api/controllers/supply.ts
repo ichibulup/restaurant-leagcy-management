@@ -92,28 +92,12 @@ export const createSupplierController = async (req: Request, res: Response) => {
       });
     }
 
-    if (!validate(validatedData.restaurantId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid restaurant ID format',
-      });
-    }
-
     // Check if organization exists
     const organizationExists = await checkOrganizationExists(validatedData.organizationId);
     if (!organizationExists) {
       return res.status(404).json({
         success: false,
         message: 'Organization not found',
-      });
-    }
-
-    // Check if restaurant exists
-    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
-    if (!restaurantExists) {
-      return res.status(404).json({
-        success: false,
-        message: 'Restaurant not found',
       });
     }
 
@@ -140,21 +124,6 @@ export const createSupplierController = async (req: Request, res: Response) => {
 export const registerSupplierController = async (req: Request, res: Response) => {
   try {
     const validatedData = SupplierRegistrationSchema.parse(req.body);
-
-    if (!validate(validatedData.restaurantId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid restaurant ID format',
-      });
-    }
-
-    const restaurantExists = await checkRestaurantExists(validatedData.restaurantId);
-    if (!restaurantExists) {
-      return res.status(404).json({
-        success: false,
-        message: 'Restaurant not found',
-      });
-    }
 
     const userId = getUserIdFromRequest(req);
     const result = await registerSupplier(validatedData, userId);
@@ -223,13 +192,6 @@ export const getSuppliersController = async (req: Request, res: Response) => {
       return res.status(400).json({
         success: false,
         message: 'Invalid organization ID format',
-      });
-    }
-
-    if (query.restaurantId && !validate(query.restaurantId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid restaurant ID format',
       });
     }
 

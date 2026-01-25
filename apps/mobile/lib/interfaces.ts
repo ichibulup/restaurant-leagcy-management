@@ -1461,7 +1461,6 @@ export interface InventoryBalance {
 export interface Supplier {
   id: string;
   organizationId: string;
-  restaurantId: string;
   name: string;
   contactPerson?: string | null;
   email?: string | null;

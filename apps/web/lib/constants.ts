@@ -901,28 +901,28 @@ export const administratorSidebar = {
   navMain: [
     {
       title: "Quản trị hệ thống",
-      describe: "System administration tasks",
+      describe: "System administration task",
       url: "#",
       icon: ShieldCheck,
       items: [
         {
           title: "Chỉnh sửa nhà hàng",
-          describe: "Edit restaurant details",
+          describe: "Edit restaurant detail",
           url: "/administrator/restaurant",
         },
         {
           title: "Chỉnh sửa tổ chức",
-          describe: "Manage organizations",
+          describe: "Manage organization",
           url: "/administrator/organization",
         },
         {
           title: "Thành viên tổ chức",
-          describe: "Organization memberships",
-          url: "/administrator/organization/memberships",
+          describe: "Organization membership",
+          url: "/administrator/organization/membership",
         },
         {
           title: "Chuỗi nhà hàng",
-          describe: "Restaurant chains",
+          describe: "Restaurant chain",
           url: "/administrator/organization/chains",
         },
         {
@@ -1198,12 +1198,12 @@ export const customerSidebar = {
         {
           title: "Danh sách đặt bàn",
           describe: "Reservation list",
-          url: "/customer/reservations",
+          url: "/customer/reservation",
         },
         {
           title: "Lịch sử đặt bàn",
           describe: "Reservation history",
-          url: "/customer/reservations/history",
+          url: "/customer/reservation/history",
         },
       ],
     },
@@ -1216,7 +1216,7 @@ export const customerSidebar = {
         {
           title: "Đơn hàng của tôi",
           describe: "Order history",
-          url: "/customer/orders",
+          url: "/customer/order",
         },
       ],
     },
@@ -1224,12 +1224,12 @@ export const customerSidebar = {
   projects: [
     {
       name: "Đặt bàn",
-      url: "/customer/reservations",
+      url: "/customer/reservation",
       icon: QrCode,
     },
     {
       name: "Đơn hàng",
-      url: "/customer/orders",
+      url: "/customer/order",
       icon: ClipboardList,
     },
   ],
@@ -1680,6 +1680,7 @@ export const PUBLIC_ROUTES = [
   '/loading',
   '/not-authorized',
   '/under-maintenance',
+  '/restaurant',
   '/menu',
   '/demo',
   '/upload',
@@ -1693,6 +1694,7 @@ export const PROTECTED_ROUTES = [
   '/setting',
   '/dashboard',
   '/profile',
+  '/message',
 ];
 
 // Master role - full access to all routes
@@ -1702,8 +1704,8 @@ export const MASTER_ROUTES = ['*'];
 export const ADMIN_ROUTES = [
   '/administrator',
   '/manager',
-  '/staff',
-  '/customer',
+  // '/staff',
+  // '/customer',
   '/deliver',
 ];
 

@@ -48,7 +48,7 @@ export default function OrganizationMembershipEditPage({ params }: EditPageProps
   }
 
   const handleSuccess = () => {
-    router.push('/administrator/organization/memberships');
+    router.push('/administrator/organization/membership');
   };
 
   return (

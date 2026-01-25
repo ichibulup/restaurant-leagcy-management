@@ -24,11 +24,11 @@
     "@paypal/paypal-server-sdk": "^2.2.0",
     "@prisma/adapter-pg": "^7.3.0",
     "@prisma/client": "^7.3.0",
-    "@stripe/stripe-js": "^8.6.3",
-    "@supabase/postgrest-js": "^2.91.0",
+    "@stripe/stripe-js": "^8.6.4",
+    "@supabase/postgrest-js": "^2.91.1",
     "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.91.0",
-    "@vercel/node": "^5.5.26",
+    "@supabase/supabase-js": "^2.91.1",
+    "@vercel/node": "^5.5.27",
     "axios": "^1.13.2",
     "body-parser": "^2.2.2",
     "cookie-parser": "^1.4.7",
@@ -59,7 +59,7 @@
     "tsconfig-paths": "^4.2.0",
     "uuid": "^13.0.0",
     "ws": "^8.19.0",
-    "zod": "^4.3.5"
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/body-parser": "^1.19.6",

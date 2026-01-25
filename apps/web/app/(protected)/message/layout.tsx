@@ -33,30 +33,6 @@ export default function MessageLayout({ children }: { children: React.ReactNode 
     >
       <MessSidebar />
       <SidebarInset>
-        {/* <header className="flex h-14 bg-background sticky top-0 shrink-0 items-center gap-2 border-b p-4 ease-linear">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
-          />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbLink href="#">Tin nhắn</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem>
-                <BreadcrumbPage>Hộp thư đến</BreadcrumbPage>
-              </BreadcrumbItem>
-
-            </BreadcrumbList>
-          </Breadcrumb>
-          <div className="items-center px-6">
-            <div className="ml-auto flex items-center space-x-2">
-              <ModeToggle />
-            </div>
-          </div>
-        </header> */}
         <header className="flex h-14 shrink-0 border-b items-center gap-2 ease-linear">
           <div className="flex flex-1 items-center justify-between gap-2 px-6">
             <div className="container flex h-14 items-center gap-2 md:gap-4">

@@ -249,6 +249,8 @@ export const api = createApi({
     "Analytics",
     "Delivery",
     "Feedback",
+    "Conversation",
+    "Message",
     "Finance",
     "Marketplace",
     "Cart",
@@ -1777,6 +1779,19 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
+    getSupplierItems: build.query<any[], Record<string, any> | void>({
+      query: (params) => ({ url: "/supply/item", params: params ?? {} }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Supply"],
+    }),
+    createSupplierItem: build.mutation<any, any>({
+      query: (data) => ({
+        url: "/supply/item",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
     getPurchaseOrders: build.query<any[], Record<string, any> | void>({
       query: (params) => ({ url: "/purchase/order", params: params ?? {} }),
       transformResponse: (response: any) => response?.data ?? response,
@@ -1991,6 +2006,36 @@ export const api = createApi({
         body: { response },
       }),
       invalidatesTags: ["Feedback"],
+    }),
+    getConversations: build.query({
+      query: (params) => ({
+        url: "/feedback/conversations",
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Conversation"],
+    }),
+    getConversationById: build.query({
+      query: (id) => `/feedback/conversations/${id}`,
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: (_result, _error, id) => [{ type: "Conversation", id }],
+    }),
+    createMessage: build.mutation({
+      query: (data) => ({
+        url: "/feedback/messages",
+        method: "POST",
+        body: data,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ["Conversation", "Message"],
+    }),
+    getMessages: build.query({
+      query: (params) => ({
+        url: "/feedback/messages",
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Message"],
     }),
 
     // ========== FINANCE API ENDPOINTS ==========
@@ -2478,6 +2523,8 @@ export const {
   useRegisterSupplierMutation,
   useUpdateSupplierMutation,
   useDeleteSupplierMutation,
+  useGetSupplierItemsQuery,
+  useCreateSupplierItemMutation,
   useGetPurchaseOrdersQuery,
   useGetPurchaseOrderByIdQuery,
   useCreatePurchaseOrderMutation,
@@ -2518,6 +2565,11 @@ export const {
   useGetRestaurantFeedbacksQuery,
   useGetMenuItemFeedbacksQuery,
   useRespondToFeedbackMutation,
+  useGetConversationsQuery,
+  useGetConversationByIdQuery,
+  useCreateMessageMutation,
+  useGetMessagesQuery,
+  useLazyGetMessagesQuery,
 
   // Finance API Hooks
   useGetAllTransactionsQuery,

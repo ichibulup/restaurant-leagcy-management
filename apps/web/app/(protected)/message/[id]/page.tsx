@@ -1,15 +1,13 @@
 "use client"
 
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useParams } from "next/navigation"
-import { MessageApp } from "@/components/element/message"
 import { ModeToggle } from "@/components/element/mode-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import {
@@ -18,6 +16,16 @@ import {
   AvatarImage
 } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useConversationChat } from "@/hooks/use-realtime-chat";
+import { useChatScroll } from "@/hooks/use-chat-scroll";
+import { useUser } from "@/hooks/use-user";
+import { formatMessageTime } from "@/lib/utils/formatters";
+import {
+  type ConversationWithRelations,
+  type UserLite,
+} from "@/components/element/message";
 import {
   BellOff,
   EllipsisVertical,
@@ -25,111 +33,105 @@ import {
   MessageCircleWarning,
   MessageCircleX,
   Phone,
+  Send,
   User,
   Video
 } from "lucide-react";
-
-// Sample conversation data - should be fetched from API
-const conversations = [
-  {
-    id: 1,
-    name: "William Smith",
-    email: "williamsmith@example.com",
-    avatar: "/avatar/william.jpg",
-    isOnline: true,
-    subject: "Meeting Tomorrow",
-  },
-  {
-    id: 2,
-    name: "Alice Smith",
-    email: "alicesmith@example.com",
-    avatar: "/avatar/alice.jpg",
-    isOnline: false,
-    subject: "Re: Project Update",
-  },
-  {
-    id: 3,
-    name: "Bob Johnson",
-    email: "bobjohnson@example.com",
-    avatar: "/avatar/bob.jpg",
-    isOnline: true,
-    subject: "Weekend Plans",
-  },
-  {
-    id: 4,
-    name: "Emily Davis",
-    email: "emilydavis@example.com",
-    avatar: "/avatar/emily.jpg",
-    isOnline: false,
-    subject: "Re: Question about Budget",
-  },
-  {
-    id: 5,
-    name: "Michael Wilson",
-    email: "michaelwilson@example.com",
-    avatar: "/avatar/michael.jpg",
-    isOnline: true,
-    subject: "Important Announcement",
-  },
-  {
-    id: 6,
-    name: "Sarah Brown",
-    email: "sarahbrown@example.com",
-    avatar: "/avatar/sarah.jpg",
-    isOnline: false,
-    subject: "Re: Feedback on Proposal",
-  },
-  {
-    id: 7,
-    name: "David Lee",
-    email: "davidlee@example.com",
-    avatar: "/avatar/david.jpg",
-    isOnline: true,
-    subject: "New Project Idea",
-  },
-  {
-    id: 8,
-    name: "Olivia Wilson",
-    email: "oliviawilson@example.com",
-    avatar: "/avatar/olivia.jpg",
-    isOnline: false,
-    subject: "Vacation Plans",
-  },
-  {
-    id: 9,
-    name: "James Martin",
-    email: "jamesmartin@example.com",
-    avatar: "/avatar/james.jpg",
-    isOnline: true,
-    subject: "Re: Conference Registration",
-  },
-  {
-    id: 10,
-    name: "Sophia White",
-    email: "sophiawhite@example.com",
-    avatar: "/avatar/sophia.jpg",
-    isOnline: false,
-    subject: "Team Dinner",
-  },
-]
+import { AvatarDefault, AvatarDetail } from "@/components/element/avatar";
 
 export default function MessageDetailPage() {
+  const { containerRef, scrollToBottom } = useChatScroll()
   const params = useParams()
-  const id = params.id as string
+  const rawId = params.id as string | string[] | undefined
+  const id = Array.isArray(rawId) ? rawId[0] : rawId ?? ""
+  const { user } = useUser()
+  const currentUserId = user?.id ?? ""
+  const [inputText, setInputText] = useState("")
 
-  console.log("Conversation ID:", id);
-  
-  // Find the conversation by ID
-  const conversation = conversations.find(conv => conv.id === parseInt(id))
-  
-  // Fallback to default if not found
-  const displayData = conversation || {
-    name: "Japtor Gorthenburg",
-    email: "japtor@gorth.org",
-    avatar: "/avatar/waddles.jpeg",
-    isOnline: true,
-    subject: "Conversation"
+
+  const getUserDisplayName = (profile?: UserLite | null) => {
+    if (!profile) return "Người dùng"
+    const fullName =
+      profile.fullName ||
+      [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim() ||
+      profile.email ||
+      "Người dùng"
+    return fullName
   }
+
+  const getParticipant = (conversation?: ConversationWithRelations | null) => {
+    if (!conversation) {
+      return {
+        name: "Cuộc trò chuyện",
+        avatarUrl: "/avatar/waddles.jpeg",
+        isOnline: false,
+      }
+    }
+
+    const isCustomer = conversation.customerId === currentUserId
+
+    if (isCustomer) {
+      if (conversation.staff) {
+        return {
+          name: getUserDisplayName(conversation.staff),
+          avatarUrl: conversation.staff.avatarUrl ?? null,
+          isOnline: conversation.staff.isOnline,
+        }
+      }
+      if (conversation.restaurant) {
+        return {
+          name: conversation.restaurant.name || "Nhà hàng",
+          avatarUrl: conversation.restaurant.logoUrl ?? null,
+          isOnline: true,
+        }
+      }
+    } else {
+      if (conversation.customer) {
+        return {
+          name: getUserDisplayName(conversation.customer),
+          avatarUrl: conversation.customer.avatarUrl ?? null,
+          isOnline: conversation.customer.isOnline,
+        }
+      }
+      if (conversation.staff) {
+        return {
+          name: getUserDisplayName(conversation.staff),
+          avatarUrl: conversation.staff.avatarUrl ?? null,
+          isOnline: conversation.staff.isOnline,
+        }
+      }
+    }
+
+    return {
+      name: conversation.title || "Cuộc trò chuyện",
+      avatarUrl: "/avatar/waddles.jpeg",
+      isOnline: false,
+    }
+  }
+
+
+  const {
+    conversation,
+    messages,
+    isLoading,
+    error,
+    isSending,
+    sendMessage,
+    refresh,
+  } = useConversationChat({
+    conversationId: id || null,
+    userId: currentUserId || null,
+  })
+
+  useEffect(() => {
+    // Scroll to bottom whenever messages change
+    scrollToBottom()
+  }, [messages, scrollToBottom])
+
+  const displayData = useMemo(
+    () => getParticipant(conversation as ConversationWithRelations | null),
+    [conversation, currentUserId]
+  )
   
   // Get initials for avatar fallback
   const getInitials = (name: string) => {
@@ -141,6 +143,17 @@ export default function MessageDetailPage() {
       .slice(0, 2)
   }
 
+  const handleSend = useCallback(async () => {
+    const content = inputText.trim()
+    if (!content || !id) return
+    const success = await sendMessage(content)
+    if (success) {
+      setInputText("")
+    }
+  }, [id, inputText, sendMessage])
+
+  const canSend = inputText.trim().length > 0 && Boolean(id) && !isSending
+
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 border-b items-center gap-2 ease-linear">
@@ -150,25 +163,17 @@ export default function MessageDetailPage() {
             size="icon"
             className="h-9 w-9 p-0 relative cursor-pointer"
           >
-            <Avatar className="h-9 w-9 rounded-md">
-              <AvatarImage src={displayData.avatar} alt={getInitials(displayData.name)} />
-              <AvatarFallback className="rounded-md">{getInitials(displayData.name)}</AvatarFallback>
-            </Avatar>
-            {displayData.isOnline && (
-              <div className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-background bg-green-500"></div>
-            )}
-          </Button>
+            <AvatarDefault title={getInitials(displayData.name)} image={displayData.avatarUrl}/>
 
-          <div className="h-9 flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <h4 className="font-medium text-sm truncate">{displayData.name}</h4>
-            </div>
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-gray-600 truncate">
-                {displayData.isOnline ? "Hoạt động" : "Ngoại tuyến"}
-              </p>
-            </div>
-          </div>
+            {/*<Avatar className="h-9 w-9 rounded-md">*/}
+            {/*  <AvatarImage src={displayData.avatarUrl || undefined} alt={getInitials(displayData.name)} />*/}
+            {/*  <AvatarFallback className="rounded-md">{getInitials(displayData.name)}</AvatarFallback>*/}
+            {/*</Avatar>*/}
+            {displayData.isOnline ? (
+              <div className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-background bg-green-500"></div>
+            ) : null}
+          </Button>
+          <AvatarDetail title={displayData.name} description={displayData.isOnline ? "Hoạt động" : "Ngoại tuyến"}/>
 
           {/* <div className={`flex gap-2 mb-4 ${isOwn ? 'justify-end' : 'justify-start'}`}>
             {!isOwn && (
@@ -269,7 +274,6 @@ export default function MessageDetailPage() {
 
           <div className="items-center">
             <div className="ml-auto flex items-center space-x-2">
-              <ModeToggle />
               <Button variant="ghost" size="icon" className="relative">
                 <Phone className="h-6 w-6" />
               </Button>
@@ -313,7 +317,89 @@ export default function MessageDetailPage() {
         </div>
       </header>
       <main className="flex-grow p-0">
-        <MessageApp initialConversationId={id} />
+        <div className="flex h-[calc(100vh-173px)] flex-col">
+          <div ref={containerRef} className="flex-1 overflow-y-auto p-6">
+            {!id ? (
+              <div className="text-center text-sm text-muted-foreground">
+                Không tìm thấy cuộc trò chuyện.
+              </div>
+            ) : isLoading && messages.length === 0 ? (
+              <div className="text-center text-sm text-muted-foreground">
+                Đang tải tin nhắn...
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center gap-2 text-sm text-destructive">
+                <p>{error}</p>
+                <Button size="sm" variant="outline" onClick={refresh}>
+                  Thử lại
+                </Button>
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="text-center text-sm text-muted-foreground">
+                Chưa có tin nhắn. Hãy bắt đầu cuộc trò chuyện!
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {messages.map((message) => {
+                  const isOwn = message.senderId === currentUserId
+                  return (
+                    <div
+                      key={message.id}
+                      className={`flex gap-2 mb-4 ${isOwn ? "justify-end" : "justify-start"}`}
+                    >
+                      {!isOwn && (
+                        <AvatarDefault title={getInitials(displayData.name)} image={displayData.avatarUrl}/>
+                      )}
+
+                      <div className={`max-w-xs lg:max-w-md ${isOwn ? "order-1" : "order-2"}`}>
+                        <div
+                          className={`px-4 py-2 rounded-2xl ${
+                            isOwn
+                              ? "bg-professional-main text-white rounded-br-md"
+                              : "bg-foreground text-background rounded-bl-md"
+                          }`}
+                        >
+                          <p className="text-sm">{message.content}</p>
+                        </div>
+                        <div className={`flex items-center gap-2 mt-1 ${isOwn ? "justify-end" : "justify-start"}`}>
+                          <span className="text-xs text-gray-500">
+                            {formatMessageTime(message.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {isOwn && (
+                        <AvatarDefault title={getInitials(user?.fullName!)} image={user?.avatarUrl} className="order-2"/>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="border-t px-6 py-2">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Input
+                  value={inputText}
+                  onChange={(event) => setInputText(event.target.value)}
+                  placeholder="Nhập tin nhắn..."
+                  disabled={!id || isSending}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault()
+                      void handleSend()
+                    }
+                  }}
+                />
+              </div>
+              <Button onClick={() => void handleSend()} disabled={!canSend}>
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );

@@ -100,7 +100,7 @@ export default function ManagerPage() {
             <CardTitle>Tổng quan</CardTitle>
           </CardHeader>
           <CardContent className="pl-2">
-            {/* <Overview /> */}
+             <Overview />
           </CardContent>
         </Card>
         

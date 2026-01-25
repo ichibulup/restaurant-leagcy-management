@@ -352,7 +352,7 @@ export default function ReservationHistory() {
             <RefreshCcw className="h-4 w-4 mr-2" />
             Làm mới
           </Button>
-          <Button onClick={() => router.push('/customer/reservations')}>
+          <Button onClick={() => router.push('/booking')}>
             <CalendarDays className="h-4 w-4 mr-2" />
             Đặt bàn mới
           </Button>

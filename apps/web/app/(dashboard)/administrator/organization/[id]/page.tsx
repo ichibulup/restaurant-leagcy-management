@@ -271,7 +271,7 @@ export default function OrganizationDetailPage() {
                 className="w-full"
                 variant="outline"
                 onClick={() =>
-                  router.push(`/administrator/organization/memberships/create?organizationId=${organization.id}`)
+                  router.push(`/administrator/organization/membership/create?organizationId=${organization.id}`)
                 }
               >
                 Thêm thành viên
@@ -280,7 +280,7 @@ export default function OrganizationDetailPage() {
                 className="w-full"
                 variant="outline"
                 onClick={() =>
-                  router.push(`/administrator/organization/chains/create?organizationId=${organization.id}`)
+                  router.push(`/administrator/organization/chain/create?organizationId=${organization.id}`)
                 }
               >
                 Tạo chuỗi nhà hàng
