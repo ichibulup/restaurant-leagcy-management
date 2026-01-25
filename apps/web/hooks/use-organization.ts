@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
-import { useGetOrganizationByIdQuery, useGetRestaurantByIdQuery } from '@/state/api';
-import type { Organization, Restaurant } from '@/lib/interfaces';
+import {
+  useGetOrganizationByIdQuery,
+  useGetRestaurantByIdQuery,
+  useGetSupplyByIdQuery
+} from '@/state/api';
+import type { Organization, Restaurant, Supplier } from '@/lib/interfaces';
 import { getMetadataId, unwrapApiData } from '@/lib/utils/formatters';
-import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
 
 export function useOrganization() {
@@ -56,6 +59,35 @@ export function useRestaurant() {
   return {
     restaurantId,
     restaurant,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useSupply() {
+  const { raw: user } = useUser();
+  const appMeta = (user?.app_metadata ?? {}) as Record<string, any>;
+  const supplierId = getMetadataId(
+    appMeta,
+    'supplier_id',
+    'supplierId',
+    'supplier'
+  );
+
+  const query = useGetSupplyByIdQuery(supplierId ?? '', {
+    skip: !supplierId,
+  });
+
+  const supplier = useMemo(
+    () => unwrapApiData<Supplier>(query.data),
+    [query.data]
+  );
+
+  return {
+    supplierId,
+    supplier,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     error: query.error,

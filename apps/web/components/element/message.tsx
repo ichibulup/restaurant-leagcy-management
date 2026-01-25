@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -29,8 +29,14 @@ import { cn } from '@/lib/utils'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
 import {
   type ChatMessage,
+  useConversationChat,
+  useConversationList,
   useRealtimeChat,
 } from '@/hooks/use-realtime-chat'
+import { useUser } from '@/hooks/use-user'
+import type { Conversation, Message } from '@/lib/interfaces'
+import { UserRole } from '@/lib/interfaces'
+import { formatMessageTime, formatTime } from '@/lib/utils/formatters'
 
 interface RealtimeChatProps {
   roomName: string
@@ -178,11 +184,7 @@ export function ChatMessageItem({ message, isOwnMessage, showHeader }: ChatMessa
           >
             <span className={'font-medium'}>{message.user.name}</span>
             <span className="text-foreground/50 text-xs">
-              {new Date(message.createdAt).toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true,
-              })}
+              {formatMessageTime(message.createdAt, { locales: 'en-US', hour12: true })}
             </span>
           </div>
         )}
@@ -199,303 +201,177 @@ export function ChatMessageItem({ message, isOwnMessage, showHeader }: ChatMessa
   )
 }
 
-
-
-// Types
-interface User {
-  id: string
+export type ConversationHeader = {
+  conversationId?: string | null
   name: string
-  avatar: string
-  status: 'online' | 'offline' | 'away'
-  lastSeen?: string
+  avatarUrl?: string | null
+  isOnline?: boolean
 }
 
-interface Message {
-  id: string
-  senderId: string
-  content: string
-  timestamp: Date
-  type: 'text' | 'image' | 'file'
-  isRead?: boolean
+export type UserLite = {
+  id?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  fullName?: string | null
+  email?: string | null
+  avatarUrl?: string | null
+  imageUrl?: string | null
+  isOnline?: boolean
 }
 
-interface ChatConversation {
-  id: string
-  participants: User[]
-  lastMessage: Message
-  unreadCount: number
+export type MessageRecord = Message & {
+  sender?: UserLite | null
 }
 
-// Sample Data
-const currentUser: User = {
-  id: 'current-user',
-  name: 'Bạn',
-  avatar: '/avatar/shadcn.jpg',
-  status: 'online'
+export type ConversationWithRelations = Conversation & {
+  customer?: UserLite | null
+  staff?: UserLite | null
+  restaurant?: {
+    id?: string | null
+    name?: string | null
+    logoUrl?: string | null
+  } | null
+  messages?: MessageRecord[]
 }
 
-const users: User[] = [
-  {
-    id: 'user-1',
-    name: 'Nguyễn Văn A',
-    avatar: '/avatar/suit-black.jpeg',
-    status: 'online'
-  },
-  {
-    id: 'user-2', 
-    name: 'Trần Thị B',
-    avatar: '/avatar/suit-colorful.jpeg',
-    status: 'offline',
-    lastSeen: '2 giờ trước'
-  },
-  {
-    id: 'user-3',
-    name: 'Lê Văn C',
-    avatar: '/avatar/suit-gradient.jpeg',
-    status: 'away'
-  },
-  {
-    id: 'user-4',
-    name: 'Phạm Thị D',
-    avatar: '/avatar/suit-white.jpeg',
-    status: 'online'
+export type ChatParticipant = {
+  id?: string | null
+  name: string
+  avatarUrl?: string | null
+  isOnline?: boolean
+}
+
+const getUserDisplayName = (user?: UserLite | null) => {
+  if (!user) return 'Người dùng'
+  const fullName =
+    user.fullName ||
+    [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+    user.email ||
+    'Người dùng'
+  return fullName
+}
+
+export const getConversationParticipant = (
+  conversation: ConversationWithRelations | null,
+  currentUserId: string
+) => {
+  if (!conversation) return null
+  const isCustomer = conversation.customerId === currentUserId
+
+  if (isCustomer) {
+    if (conversation.staff) {
+      return {
+        id: conversation.staff.id ?? null,
+        name: getUserDisplayName(conversation.staff),
+        avatarUrl: conversation.staff.avatarUrl ?? null,
+        isOnline: conversation.staff.isOnline,
+      }
+    }
+    if (conversation.restaurant) {
+      return {
+        id: conversation.restaurant.id ?? null,
+        name: conversation.restaurant.name || 'Nhà hàng',
+        avatarUrl: conversation.restaurant.logoUrl ?? null,
+        isOnline: true,
+      }
+    }
+  } else {
+    if (conversation.customer) {
+      return {
+        id: conversation.customer.id ?? null,
+        name: getUserDisplayName(conversation.customer),
+        avatarUrl: conversation.customer.avatarUrl ?? null,
+        isOnline: conversation.customer.isOnline,
+      }
+    }
+    if (conversation.staff) {
+      return {
+        id: conversation.staff.id ?? null,
+        name: getUserDisplayName(conversation.staff),
+        avatarUrl: conversation.staff.avatarUrl ?? null,
+        isOnline: conversation.staff.isOnline,
+      }
+    }
   }
-]
 
-const conversations: ChatConversation[] = [
-  {
-    id: 'conv-1',
-    participants: [currentUser, users[0]],
-    lastMessage: {
-      id: 'msg-1',
-      senderId: 'user-1',
-      content: 'Chào bạn! Có khỏe không?',
-      timestamp: new Date(Date.now() - 10 * 60 * 1000),
-      type: 'text'
-    },
-    unreadCount: 2
-  },
-  {
-    id: 'conv-2',
-    participants: [currentUser, users[1]],
-    lastMessage: {
-      id: 'msg-2',
-      senderId: 'current-user',
-      content: 'Cảm ơn bạn nhé!',
-      timestamp: new Date(Date.now() - 60 * 60 * 1000),
-      type: 'text'
-    },
-    unreadCount: 0
-  },
-  {
-    id: 'conv-3',
-    participants: [currentUser, users[2]],
-    lastMessage: {
-      id: 'msg-3',
-      senderId: 'user-3',
-      content: 'Hẹn gặp lại sau nhé!',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      type: 'text'
-    },
-    unreadCount: 0
-  },
-  {
-    id: 'conv-4',
-    participants: [currentUser, users[3]],
-    lastMessage: {
-      id: 'msg-4',
-      senderId: 'user-4',
-      content: 'Bạn có rảnh không?',
-      timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000),
-      type: 'text'
-    },
-    unreadCount: 1
+  return {
+    id: null,
+    name: conversation.title || 'Cuộc trò chuyện',
+    avatarUrl: null,
+    isOnline: false,
   }
-]
-
-const chatMessages: { [key: string]: Message[] } = {
-  'conv-1': [
-    {
-      id: 'msg-1-1',
-      senderId: 'user-1',
-      content: 'Xin chào! Bạn có khỏe không?',
-      timestamp: new Date(Date.now() - 60 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-1-2',
-      senderId: 'current-user',
-      content: 'Chào bạn! Mình khỏe, cảm ơn bạn đã hỏi thăm.',
-      timestamp: new Date(Date.now() - 58 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-1-3',
-      senderId: 'user-1',
-      content: 'Tuyệt quá! Hôm nay bạn có kế hoạch gì không?',
-      timestamp: new Date(Date.now() - 55 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-1-4',
-      senderId: 'current-user',
-      content: 'Mình đang làm việc ở văn phòng. Còn bạn thì sao?',
-      timestamp: new Date(Date.now() - 50 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-1-5',
-      senderId: 'user-1',
-      content: 'Mình cũng vậy. Chiều nay có muốn đi cà phê không?',
-      timestamp: new Date(Date.now() - 10 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-1-6',
-      senderId: 'current-user',
-      content: 'Được rồi! Mình rảnh sau 5 giờ chiều. Hẹn gặp bạn ở quán cũ nhé?',
-      timestamp: new Date(Date.now() - 5 * 60 * 1000),
-      type: 'text'
-    }
-  ],
-  'conv-2': [
-    {
-      id: 'msg-2-1',
-      senderId: 'user-2',
-      content: 'Bạn ơi, hôm qua cảm ơn bạn đã giúp mình nhé!',
-      timestamp: new Date(Date.now() - 120 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-2-2',
-      senderId: 'current-user',
-      content: 'Không có gì đâu! Chúng ta là bạn mà.',
-      timestamp: new Date(Date.now() - 118 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-2-3',
-      senderId: 'current-user',
-      content: 'Cảm ơn bạn nhé! 😊',
-      timestamp: new Date(Date.now() - 60 * 60 * 1000),
-      type: 'text'
-    }
-  ],
-  'conv-3': [
-    {
-      id: 'msg-3-1',
-      senderId: 'user-3',
-      content: 'Project của chúng ta đã hoàn thành rồi đấy!',
-      timestamp: new Date(Date.now() - 180 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-3-2',
-      senderId: 'current-user',
-      content: 'Tuyệt vời! Khi nào demo cho khách hàng?',
-      timestamp: new Date(Date.now() - 175 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-3-3',
-      senderId: 'user-3',
-      content: 'Có lẽ là thứ 5 tuần sau. Mình sẽ chuẩn bị presentation.',
-      timestamp: new Date(Date.now() - 170 * 60 * 1000),
-      type: 'text'
-    },
-    {
-      id: 'msg-3-4',
-      senderId: 'user-3',
-      content: 'Hẹn gặp lại sau nhé!',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      type: 'text'
-    }
-  ],
-  'conv-4': [
-    {
-      id: 'msg-4-1',
-      senderId: 'user-4',
-      content: 'Bạn có rảnh không? Mình muốn hỏi về công việc.',
-      timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000),
-      type: 'text'
-    }
-  ]
 }
 
-// Helper Functions
-const formatTime = (date: Date) => {
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-  const hours = Math.floor(diff / (1000 * 60 * 60))
-  const minutes = Math.floor(diff / (1000 * 60))
-  
-  if (minutes < 1) return 'Vừa xong'
-  if (minutes < 60) return `${minutes} phút trước`
-  if (hours < 24) return `${hours} giờ trước`
-  return date.toLocaleDateString('vi-VN')
+export const getConversationLabel = (
+  conversation: ConversationWithRelations,
+  currentUserId: string
+) => {
+  const participant = getConversationParticipant(conversation, currentUserId)
+  return participant?.name ?? 'Cuộc trò chuyện'
 }
 
-const formatMessageTime = (date: Date) => {
-  return date.toLocaleTimeString('vi-VN', { 
-    hour: '2-digit', 
-    minute: '2-digit' 
-  })
-}
 
-// Components
-const StatusIndicator = ({ status }: { status: User['status'] }) => {
-  const colors = {
-    online: 'bg-green-500',
-    offline: 'bg-gray-400',
-    away: 'bg-yellow-500'
-  }
-  
+const StatusIndicator = ({ isOnline }: { isOnline?: boolean }) => {
+  const color = isOnline ? 'bg-green-500' : 'bg-gray-400'
+
   return (
-    <div className={`w-3 h-3 rounded-full ${colors[status]} border-2 border-white absolute -bottom-0.5 -right-0.5`} />
+    <div className={`w-3 h-3 rounded-full ${color} border-2 border-white absolute -bottom-0.5 -right-0.5`} />
   )
 }
 
-const ConversationItem = ({ 
-  conversation, 
-  isActive, 
-  onClick 
-}: { 
-  conversation: ChatConversation
+export const ConversationItem = ({
+  conversation,
+  isActive,
+  action,
+  currentUserId,
+}: {
+  conversation: ConversationWithRelations
   isActive: boolean
-  onClick: () => void 
+  action: () => void
+  currentUserId: string
 }) => {
-  const otherUser = conversation.participants.find(p => p.id !== currentUser.id)
-  
+  const otherParty = getConversationParticipant(conversation, currentUserId)
+  const messages = conversation.messages ?? []
+  const lastMessage = messages[messages.length - 1]
+  const lastMessageText = lastMessage?.content || conversation.title || 'Chưa có tin nhắn'
+  const lastTime =
+    conversation.lastMessageAt ||
+    (lastMessage ? (lastMessage.createdAt as unknown as Date) : null)
+  const unreadCount = messages.filter(
+    (message) => !message.isRead && message.senderId !== currentUserId
+  ).length
+
   return (
     <div
-      className={`flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-        isActive ? 'bg-blue-50 border-r-2 border-blue-500' : ''
-      }`}
-      onClick={onClick}
+      className={cn(
+        'flex items-center gap-2 p-2 mx-2 rounded-md cursor-pointer transition-colors',
+        isActive ? 'bg-professional-main/24' : 'hover:bg-sidebar-accent'
+      )}
+      onClick={action}
     >
       <div className="relative">
         <Avatar className="w-12 h-12">
-          <AvatarImage src={otherUser?.avatar} alt={otherUser?.name} />
-          <AvatarFallback>{otherUser?.name.charAt(0)}</AvatarFallback>
+          <AvatarImage src={otherParty?.avatarUrl || undefined} alt={otherParty?.name} />
+          <AvatarFallback>{otherParty?.name?.charAt(0) ?? 'U'}</AvatarFallback>
         </Avatar>
-        <StatusIndicator status={otherUser?.status || 'offline'} />
+        <StatusIndicator isOnline={otherParty?.isOnline} />
       </div>
-      
+
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between">
-          <h4 className="font-medium text-sm truncate">{otherUser?.name}</h4>
+          <h4 className="font-medium text-sm truncate">{otherParty?.name ?? 'Cuộc trò chuyện'}</h4>
           <span className="text-xs text-gray-500">
-            {formatTime(conversation.lastMessage.timestamp)}
+            {formatTime(lastTime)}
           </span>
         </div>
         <div className="flex items-center justify-between mt-1">
           <p className="text-sm text-gray-600 truncate">
-            {conversation.lastMessage.senderId === currentUser.id ? 'Bạn: ' : ''}
-            {conversation.lastMessage.content}
+            {lastMessage?.senderId === currentUserId ? 'Bạn: ' : ''}
+            {lastMessageText}
           </p>
-          {conversation.unreadCount > 0 && (
+          {unreadCount > 0 && (
             <Badge variant="default" className="ml-2 px-2 py-0.5 text-xs">
-              {conversation.unreadCount}
+              {unreadCount}
             </Badge>
           )}
         </div>
@@ -504,24 +380,26 @@ const ConversationItem = ({
   )
 }
 
-const MessageBubble = ({ 
-  message, 
-  isOwn, 
-  user 
-}: { 
-  message: Message
+const MessageBubble = ({
+  message,
+  isOwn,
+  otherParty,
+  currentUser,
+}: {
+  message: MessageRecord
   isOwn: boolean
-  user?: User 
+  otherParty: ChatParticipant
+  currentUser: ChatParticipant
 }) => {
   return (
     <div className={`flex gap-2 mb-4 ${isOwn ? 'justify-end' : 'justify-start'}`}>
       {!isOwn && (
         <Avatar className="w-8 h-8 mt-1">
-          <AvatarImage src={user?.avatar} alt={user?.name} />
-          <AvatarFallback>{user?.name.charAt(0)}</AvatarFallback>
+          <AvatarImage src={otherParty.avatarUrl || undefined} alt={otherParty.name} />
+          <AvatarFallback>{otherParty.name.charAt(0)}</AvatarFallback>
         </Avatar>
       )}
-      
+
       <div className={`max-w-xs lg:max-w-md ${isOwn ? 'order-1' : 'order-2'}`}>
         <div
           className={`px-4 py-2 rounded-2xl ${
@@ -534,7 +412,7 @@ const MessageBubble = ({
         </div>
         <div className={`flex items-center gap-2 mt-1 ${isOwn ? 'justify-end' : 'justify-start'}`}>
           <span className="text-xs text-gray-500">
-            {formatMessageTime(message.timestamp)}
+            {formatMessageTime(message.createdAt)}
           </span>
           {isOwn && (
             <div className="flex">
@@ -547,10 +425,10 @@ const MessageBubble = ({
           )}
         </div>
       </div>
-      
+
       {isOwn && (
         <Avatar className="w-8 h-8 mt-1 order-2">
-          <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+          <AvatarImage src={currentUser.avatarUrl || undefined} alt={currentUser.name} />
           <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
         </Avatar>
       )}
@@ -558,27 +436,27 @@ const MessageBubble = ({
   )
 }
 
-const ChatHeader = ({ user }: { user?: User }) => {
+const ChatHeader = ({ user }: { user?: ChatParticipant | null }) => {
   if (!user) return null
-  
+
   return (
     <div className="flex items-center justify-between p-4 border-b bg-white">
       <div className="flex items-center gap-3">
         <div className="relative">
           <Avatar className="w-10 h-10">
-            <AvatarImage src={user.avatar} alt={user.name} />
+            <AvatarImage src={user.avatarUrl || undefined} alt={user.name} />
             <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
           </Avatar>
-          <StatusIndicator status={user.status} />
+          <StatusIndicator isOnline={user.isOnline} />
         </div>
         <div>
           <h3 className="font-medium">{user.name}</h3>
           <p className="text-sm text-gray-500">
-            {user.status === 'online' ? 'Đang hoạt động' : user.lastSeen || 'Không hoạt động'}
+            {user.isOnline ? 'Đang hoạt động' : 'Không hoạt động'}
           </p>
         </div>
       </div>
-      
+
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon">
           <Phone className="w-4 h-4" />
@@ -612,48 +490,61 @@ const ChatHeader = ({ user }: { user?: User }) => {
   )
 }
 
-const MessageInput = ({ onSend }: { onSend: (message: string) => void }) => {
+const MessageInput = ({
+  onSend,
+  disabled = false,
+  isSending = false,
+}: {
+  onSend: (message: string) => Promise<boolean> | boolean
+  disabled?: boolean
+  isSending?: boolean
+}) => {
   const [message, setMessage] = useState('')
-  
-  const handleSend = () => {
-    if (message.trim()) {
-      onSend(message.trim())
+  const canSend = message.trim().length > 0 && !disabled && !isSending
+
+  const handleSend = useCallback(async () => {
+    if (!canSend) return
+    const content = message.trim()
+    const result = await onSend(content)
+    if (result !== false) {
       setMessage('')
     }
-  }
-  
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleSend()
+  }, [canSend, message, onSend])
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      void handleSend()
     }
   }
-  
+
   return (
     <div className="p-4 border-t bg-white">
       <div className="flex items-end gap-2">
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" disabled={disabled}>
           <Paperclip className="w-4 h-4" />
         </Button>
-        
+
         <div className="flex-1 relative">
           <Input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             placeholder="Nhập tin nhắn..."
             className="pr-10"
+            disabled={disabled}
           />
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="absolute right-1 top-1/2 -translate-y-1/2"
+            disabled={disabled}
           >
             <Smile className="w-4 h-4" />
           </Button>
         </div>
-        
-        <Button onClick={handleSend} disabled={!message.trim()}>
+
+        <Button onClick={() => void handleSend()} disabled={!canSend}>
           <Send className="w-4 h-4" />
         </Button>
       </div>
@@ -661,126 +552,224 @@ const MessageInput = ({ onSend }: { onSend: (message: string) => void }) => {
   )
 }
 
-// Main Component
-export const MessageApp = ({ initialConversationId }: { initialConversationId?: string }) => {
-  const [selectedConversation, setSelectedConversation] = useState<string | null>(
-    initialConversationId || 'conv-1'
-  )
-  const [searchQuery, setSearchQuery] = useState('')
-  
-  const filteredConversations = conversations.filter(conv => {
-    const otherUser = conv.participants.find(p => p.id !== currentUser.id)
-    return otherUser?.name.toLowerCase().includes(searchQuery.toLowerCase())
-  })
-  
-  const currentConversation = conversations.find(conv => conv.id === selectedConversation)
-  const currentMessages = selectedConversation ? chatMessages[selectedConversation] || [] : []
-  const otherUser = currentConversation?.participants.find(p => p.id !== currentUser.id)
-  
-  const handleSendMessage = (content: string) => {
-    if (!selectedConversation) return
-    
-    const newMessage: Message = {
-      id: `msg-${Date.now()}`,
-      senderId: currentUser.id,
-      content,
-      timestamp: new Date(),
-      type: 'text'
-    }
-    
-    // In a real app, you would update the state/database here
-    console.log('Sending message:', newMessage)
-  }
-  
-  return (
-    <div className="flex h-full bg-white rounded-lg shadow-sm border overflow-hidden">
-      {/* Sidebar - Danh sách cuộc trò chuyện */}
-      <div className="w-80 border-r flex flex-col">
-        {/* Header */}
-        <div className="p-4 border-b">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Tin nhắn</h2>
-            <Button variant="ghost" size="icon">
-              <MoreVertical className="w-4 h-4" />
-            </Button>
-          </div>
-          
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm cuộc trò chuyện..."
-              className="pl-9"
-            />
-          </div>
-        </div>
-        
-        {/* Conversation List */}
-        <ScrollArea className="flex-1">
-          <div className="divide-y">
-            {filteredConversations.map((conversation) => (
-              <ConversationItem
-                key={conversation.id}
-                conversation={conversation}
-                isActive={selectedConversation === conversation.id}
-                onClick={() => setSelectedConversation(conversation.id)}
-              />
-            ))}
-          </div>
-        </ScrollArea>
-      </div>
-      
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col">
-        {selectedConversation ? (
-          <>
-            {/* Chat Header */}
-            <ChatHeader user={otherUser} />
-            
-            {/* Messages */}
-            <ScrollArea className="flex-1 p-4">
-              <div className="space-y-1">
-                {currentMessages.map((message) => {
-                  const messageUser = message.senderId === currentUser.id 
-                    ? currentUser 
-                    : otherUser
-                  
-                  return (
-                    <MessageBubble
-                      key={message.id}
-                      message={message}
-                      isOwn={message.senderId === currentUser.id}
-                      user={messageUser}
-                    />
-                  )
-                })}
-              </div>
-            </ScrollArea>
-            
-            {/* Message Input */}
-            <MessageInput onSend={handleSendMessage} />
-          </>
-        ) : (
-          /* Empty State */
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Search className="w-8 h-8 text-gray-400" />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Chọn một cuộc trò chuyện
-              </h3>
-              <p className="text-gray-500">
-                Chọn cuộc trò chuyện từ danh sách bên trái để bắt đầu nhắn tin
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
+interface MessageAppProps {
+  initialConversationId?: string
+  hideChatHeader?: boolean
+  onConversationChange?: (header: ConversationHeader | null) => void
 }
 
-export default MessageApp
+// export const MessageApp = ({
+//   initialConversationId,
+//   hideChatHeader = false,
+//   onConversationChange,
+// }: MessageAppProps) => {
+//   const [selectedConversation, setSelectedConversation] = useState<string | null>(
+//     initialConversationId || null
+//   )
+//   const [searchQuery, setSearchQuery] = useState('')
+//   const { user } = useUser()
+//   const currentUserId = user?.id ?? ''
+//   const currentUserInfo = useMemo<ChatParticipant>(() => {
+//     const fallbackName = user ? getUserDisplayName(user as UserLite) : 'Bạn'
+//     return {
+//       id: currentUserId || null,
+//       name: fallbackName,
+//       avatarUrl: (user as UserLite | undefined)?.avatarUrl ?? (user as UserLite | undefined)?.imageUrl ?? null,
+//       isOnline: true,
+//     }
+//   }, [currentUserId, user])
+//
+//   const {
+//     conversations,
+//     isLoading: isLoadingConversations,
+//     error: conversationsError,
+//     refresh,
+//   } = useConversationList({
+//     userId: currentUserId || null,
+//     role: (user?.role as UserRole | null) ?? null,
+//   })
+//
+//   useEffect(() => {
+//     if (initialConversationId) {
+//       setSelectedConversation(initialConversationId)
+//     }
+//   }, [initialConversationId])
+//
+//   useEffect(() => {
+//     if (!selectedConversation && conversations.length > 0) {
+//       setSelectedConversation(conversations[0].id)
+//     }
+//   }, [conversations, selectedConversation])
+//
+//   const {
+//     conversation,
+//     messages,
+//     isLoading: isLoadingMessages,
+//     error: messagesError,
+//     isSending,
+//     sendMessage,
+//     refresh: refreshConversation,
+//   } = useConversationChat({
+//     conversationId: selectedConversation,
+//     userId: currentUserId || null,
+//   })
+//
+//   const otherParty = useMemo(
+//     () => getConversationParticipant(conversation, currentUserId),
+//     [conversation, currentUserId]
+//   )
+//
+//   const headerInfo = useMemo<ConversationHeader | null>(() => {
+//     if (!selectedConversation || !otherParty) return null
+//     return {
+//       conversationId: selectedConversation,
+//       name: otherParty.name,
+//       avatarUrl: otherParty.avatarUrl ?? null,
+//       isOnline: otherParty.isOnline,
+//     }
+//   }, [selectedConversation, otherParty])
+//
+//   useEffect(() => {
+//     if (!onConversationChange) return
+//     onConversationChange(headerInfo)
+//   }, [headerInfo, onConversationChange])
+//
+//   const normalizedQuery = searchQuery.trim().toLowerCase()
+//   const filteredConversations = useMemo(() => {
+//     if (!normalizedQuery) return conversations
+//     return conversations.filter((conv) =>
+//       getConversationLabel(conv as ConversationWithRelations, currentUserId)
+//         .toLowerCase()
+//         .includes(normalizedQuery)
+//     )
+//   }, [conversations, currentUserId, normalizedQuery])
+//
+//   const handleSendMessage = useCallback(
+//     async (content: string) => {
+//       await sendMessage(content)
+//     },
+//     [sendMessage]
+//   )
+//
+//   const bottomRef = useRef<HTMLDivElement>(null)
+//
+//   useEffect(() => {
+//     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+//   }, [messages])
+//
+//   return (
+//     <div className="flex h-full bg-white rounded-lg shadow-sm border overflow-hidden">
+//       <div className="w-80 border-r flex flex-col">
+//         <div className="p-4 border-b">
+//           <div className="flex items-center justify-between mb-4">
+//             <h2 className="text-lg font-semibold">Tin nhắn</h2>
+//             <Button variant="ghost" size="icon">
+//               <MoreVertical className="w-4 h-4" />
+//             </Button>
+//           </div>
+//
+//           <div className="relative">
+//             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+//             <Input
+//               value={searchQuery}
+//               onChange={(e) => setSearchQuery(e.target.value)}
+//               placeholder="Tìm kiếm cuộc trò chuyện..."
+//               className="pl-9"
+//             />
+//           </div>
+//         </div>
+//
+//         <ScrollArea className="flex-1">
+//           <div className="divide-y">
+//             {isLoadingConversations && filteredConversations.length === 0 ? (
+//               <div className="p-4 text-sm text-muted-foreground">
+//                 Đang tải cuộc trò chuyện...
+//               </div>
+//             ) : conversationsError ? (
+//               <div className="p-4 space-y-2">
+//                 <p className="text-sm text-destructive">{conversationsError}</p>
+//                 <Button size="sm" variant="outline" onClick={refresh}>
+//                   Thử lại
+//                 </Button>
+//               </div>
+//             ) : filteredConversations.length > 0 ? (
+//               filteredConversations.map((conversationItem) => (
+//                 <ConversationItem
+//                   key={conversationItem.id}
+//                   conversation={conversationItem as ConversationWithRelations}
+//                   isActive={selectedConversation === conversationItem.id}
+//                   onClick={() => setSelectedConversation(conversationItem.id)}
+//                   currentUserId={currentUserId}
+//                 />
+//               ))
+//             ) : (
+//               <div className="p-4 text-sm text-muted-foreground">
+//                 Không có cuộc trò chuyện.
+//               </div>
+//             )}
+//           </div>
+//         </ScrollArea>
+//       </div>
+//
+//       <div className="flex-1 flex flex-col">
+//         {selectedConversation ? (
+//           <>
+//             {!hideChatHeader && <ChatHeader user={otherParty ?? undefined} />}
+//
+//             <ScrollArea className="flex-1 p-4">
+//               {isLoadingMessages && messages.length === 0 ? (
+//                 <div className="text-center text-sm text-muted-foreground">
+//                   Đang tải tin nhắn...
+//                 </div>
+//               ) : messagesError ? (
+//                 <div className="flex flex-col items-center gap-2 text-sm text-destructive">
+//                   <p>{messagesError}</p>
+//                   <Button size="sm" variant="outline" onClick={refreshConversation}>
+//                     Thử lại
+//                   </Button>
+//                 </div>
+//               ) : messages.length === 0 ? (
+//                 <div className="text-center text-sm text-muted-foreground">
+//                   Chưa có tin nhắn. Hãy bắt đầu cuộc trò chuyện!
+//                 </div>
+//               ) : (
+//                 <div className="space-y-1">
+//                   {messages.map((message) => (
+//                     <MessageBubble
+//                       key={message.id}
+//                       message={message}
+//                       isOwn={message.senderId === currentUserId}
+//                       otherParty={otherParty ?? { name: 'Cuộc trò chuyện' }}
+//                       currentUser={currentUserInfo}
+//                     />
+//                   ))}
+//                   <div ref={bottomRef} />
+//                 </div>
+//               )}
+//             </ScrollArea>
+//
+//             <MessageInput
+//               onSend={handleSendMessage}
+//               disabled={!currentUserId || !selectedConversation}
+//               isSending={isSending}
+//             />
+//           </>
+//         ) : (
+//           <div className="flex-1 flex items-center justify-center">
+//             <div className="text-center">
+//               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+//                 <Search className="w-8 h-8 text-gray-400" />
+//               </div>
+//               <h3 className="text-lg font-medium text-gray-900 mb-2">
+//                 Chọn một cuộc trò chuyện
+//               </h3>
+//               <p className="text-gray-500">
+//                 Chọn cuộc trò chuyện từ danh sách bên trái để bắt đầu nhắn tin
+//               </p>
+//             </div>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   )
+// }

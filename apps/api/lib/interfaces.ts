@@ -17,6 +17,11 @@ export const RestaurantShortly = {
 export const SupplierShortly = {
   id: true,
   name: true,
+  email: true,
+  phone: true,
+  address: true,
+  rating: true,
+  status: true,
 }
 
 export const UserShortly = {
@@ -1385,7 +1390,6 @@ export interface InventoryBalance {
 export interface Supplier {
   id: string;
   organizationId: string;
-  restaurantId: string;
   name: string;
   contactPerson?: string | null;
   email?: string | null;

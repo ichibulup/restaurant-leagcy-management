@@ -663,12 +663,13 @@ export async function createUser(
       });
 
       try {
-        const { organization, restaurant } = await getUserOrgRestaurant(updatedUser.id);
+        const { organization, restaurant, supplier } = await getUserOrgRestaurant(updatedUser.id);
         const userMetadata = buildUserMetadataFromDBFull(updatedUser as any);
         const appMetadata = buildAppMetadataFromDB({
           user: updatedUser,
           organization,
           restaurant,
+          supplier,
         });
 
         await admin.auth.admin.updateUserById(
@@ -816,12 +817,13 @@ export async function createUser(
     }
 
     try {
-      const { organization, restaurant } = await getUserOrgRestaurant(createdUser.id);
+      const { organization, restaurant, supplier } = await getUserOrgRestaurant(createdUser.id);
       const userMetadata = buildUserMetadataFromDBFull(createdUser as any);
       const appMetadata = buildAppMetadataFromDB({
         user: createdUser,
         organization,
         restaurant,
+        supplier,
       });
 
       await admin.auth.admin.updateUserById(supabaseUserId, {
@@ -865,6 +867,8 @@ export async function updateUser(id: string, data: {
     // Check if user exists (after potential Supabase sync)
     const existingUser = await User.findUnique({
       where: { id },
+    }) || await User.findUnique({
+      where: { supabaseUserId: id },
     });
 
     if (!existingUser) {
@@ -1134,12 +1138,13 @@ async function syncUserDbToAuthByLookupId(lookupId: string) {
     throw httpError(404, "User not found");
   }
 
-  const { organization, restaurant } = await getUserOrgRestaurant(existingDbUser.id);
+  const { organization, restaurant, supplier } = await getUserOrgRestaurant(existingDbUser.id);
   const userMetadata = buildUserMetadataFromDBFull(existingDbUser as any);
   const appMetadata = buildAppMetadataFromDB({
     user: existingDbUser,
     organization,
     restaurant,
+    supplier,
   });
 
   await admin.auth.admin.updateUserById(existingDbUser.supabaseUserId ?? lookupId, {

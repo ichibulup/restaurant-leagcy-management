@@ -77,6 +77,68 @@ export function AuthProvider({ children }: PropsWithChildren) {
   //   fetchProfile();
   // }, [session]);
 
+  // Fetch DB user when session changes
+  // useEffect(() => {
+  //   let isMounted = true;
+  //
+  //   const fetchProfile = async () => {
+  //     if (!session?.access_token) {
+  //       if (isMounted) {
+  //         setProfile(null);
+  //         setIsLoading(false);
+  //       }
+  //       return;
+  //     }
+  //
+  //     setIsLoading(true);
+  //
+  //     try {
+  //       const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  //
+  //       await fetch(`${apiBaseUrl}/auth/callback`, {
+  //         method: "POST",
+  //         headers: {
+  //           "Content-Type": "application/json",
+  //         },
+  //         body: JSON.stringify({ session }),
+  //         credentials: "include",
+  //       });
+  //
+  //       const response = await fetch(`${apiBaseUrl}/user/me`, {
+  //         headers: {
+  //           Authorization: `Bearer ${session.access_token}`,
+  //         },
+  //         credentials: "include",
+  //       });
+  //
+  //       if (!response.ok) {
+  //         throw new Error(`Failed to fetch profile: ${response.status}`);
+  //       }
+  //
+  //       const payload = await response.json();
+  //
+  //       if (isMounted) {
+  //         setProfile(payload?.data ?? null);
+  //       }
+  //     } catch (error) {
+  //       console.error("Error fetching profile:", error);
+  //       if (isMounted) {
+  //         setProfile(null);
+  //       }
+  //     } finally {
+  //       if (isMounted) {
+  //         setIsLoading(false);
+  //       }
+  //     }
+  //   };
+  //
+  //   fetchProfile();
+  //
+  //   return () => {
+  //     isMounted = false;
+  //   };
+  // }, [session?.user?.id]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -162,4 +224,3 @@ interface AuthContextType {
 //   }
 //   return context;
 // }
-

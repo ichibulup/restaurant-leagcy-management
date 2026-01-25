@@ -97,6 +97,20 @@ export default function HomePage() {
                   Customer
                 </Button>
               </Link>
+              <Link href="/warehouse">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Warehouse
+                </Button>
+              </Link>
+              <Link href="/supplier">
+                <Button
+                  // onClick={() => router.push("/manager")}
+                >
+                  Supplier
+                </Button>
+              </Link>
               <Link href="/administrator">
                 <Button
                   // onClick={() => router.push("/manager")}

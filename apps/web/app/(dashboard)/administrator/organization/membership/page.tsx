@@ -178,7 +178,7 @@ function OrganizationMembershipListContent() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => router.push(`/administrator/organization/memberships/edit/${r.id}`)}
+                onClick={() => router.push(`/administrator/organization/membership/edit/${r.id}`)}
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Chỉnh sửa
@@ -209,8 +209,8 @@ function OrganizationMembershipListContent() {
   };
 
   const createUrl = organizationId
-    ? `/administrator/organization/memberships/create?organizationId=${organizationId}`
-    : '/administrator/organization/memberships/create';
+    ? `/administrator/organization/membership/create?organizationId=${organizationId}`
+    : '/administrator/organization/membership/create';
 
   return (
     <>

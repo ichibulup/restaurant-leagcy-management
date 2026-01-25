@@ -36,15 +36,19 @@ export default function SupplierOrganizationPage() {
   }
 
   return (
-    <div className="container mx-auto py-10">
-      <div className="max-w-4xl mx-auto space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold">Tổ chức của bạn</h1>
-          <p className="text-gray-600 mt-2">
-            Quản lý thông tin tổ chức và thành viên
-          </p>
-        </div>
+    <>
+      {/*<div className="container mx-auto py-10">*/}
+      {/*  <div className="max-w-4xl mx-auto space-y-8">*/}
+      {/*    <div>*/}
+      {/*      <h1 className="text-3xl font-bold">Tổ chức của bạn</h1>*/}
+      {/*      <p className="text-gray-600 mt-2">*/}
+      {/*        Quản lý thông tin tổ chức và thành viên*/}
+      {/*      </p>*/}
+      {/*    </div>*/}
+      {/*  </div>*/}
+      {/*</div>*/}
 
+      <div className="flex flex-col gap-6">
         <OrganizationForm
           mode="update"
           initialValues={organization}
@@ -57,6 +61,6 @@ export default function SupplierOrganizationPage() {
           onSuccess={() => refetch()}
         />
       </div>
-    </div>
+    </>
   );
 }

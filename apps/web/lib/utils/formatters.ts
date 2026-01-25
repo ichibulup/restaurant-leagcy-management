@@ -15,11 +15,6 @@ export interface FormatUtils {
   formatDate(date: Date): string
 }
 
-export interface FormatUtils {
-  formatCurrency(value: number, currency: string): string
-  formatDate(date: Date): string
-}
-
 export interface FormatCurrencyProps {
   value: number | string
   currency?: string
@@ -67,6 +62,40 @@ export function formatDateTime({
   //   month: "long",
   //   day: "numeric",
   // }).format(date)
+}
+
+const parseDateValue = (value: Date | string | null | undefined) => {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export const formatTime = (value?: Date | string | null) => {
+  const date = parseDateValue(value)
+  if (!date) return ""
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  const hours = Math.floor(diff / (1000 * 60 * 60))
+  const minutes = Math.floor(diff / (1000 * 60))
+
+  if (minutes < 1) return "Vừa xong"
+  if (minutes < 60) return `${minutes} phút trước`
+  if (hours < 24) return `${hours} giờ trước`
+  return date.toLocaleDateString("vi-VN")
+}
+
+export const formatMessageTime = (
+  value?: Date | string | null,
+  options?: { locales?: string; hour12?: boolean }
+) => {
+  const date = parseDateValue(value)
+  if (!date) return ""
+  const locales = options?.locales ?? "vi-VN"
+  return date.toLocaleTimeString(locales, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: options?.hour12,
+  })
 }
 
 export function getUserName(user: User | null | undefined): string {

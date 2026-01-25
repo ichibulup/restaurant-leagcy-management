@@ -2,6 +2,23 @@ import { useCallback, useRef } from 'react';
 import { FlatList, ScrollView } from 'react-native';
 
 export function useChatScroll() {
+  const containerRef = useRef<FlatList>(null);
+
+  const scrollToBottom = useCallback(() => {
+    if (!containerRef.current) return
+
+    const container = containerRef.current
+    container.scrollToEnd({
+      // top: container.scrollHeight,
+      // behavior: 'smooth',
+      animated: true
+    })
+  }, [])
+
+  return { containerRef, scrollToBottom }
+}
+
+export function useChatScrollCustom() {
   const flatListRef = useRef<FlatList>(null);
   const scrollViewRef = useRef<ScrollView>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

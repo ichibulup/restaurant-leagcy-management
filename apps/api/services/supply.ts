@@ -28,7 +28,13 @@ import {
   CancelPurchaseOrder,
   SupplierRegistration,
 } from '@/schemas/supply';
-import { OrganizationRole, SupplierStatus, UserRole } from '@/lib/interfaces';
+import {
+  InventoryItemShortly,
+  OrganizationRole,
+  OrganizationShortly, RestaurantShortly, SupplierShortly,
+  SupplierStatus,
+  UserRole
+} from '@/lib/interfaces';
 import {
   PurchaseOrder,
   PurchaseOrderItem,
@@ -69,18 +75,9 @@ export const createSupplier = async (data: CreateSupplier, userId?: string | nul
         throw new Error('Organization not found');
       }
 
-      const restaurant = await tx.restaurant.findUnique({
-        where: { id: data.restaurantId },
-        select: { id: true, organizationId: true },
-      });
-
-      if (!restaurant) {
-        throw new Error('Restaurant not found');
-      }
-
       const chainAdmins = await tx.organizationMembership.findMany({
         where: {
-          organizationId: restaurant.organizationId,
+          organizationId: data.organizationId,
           role: OrganizationRole.admin,
         },
         select: { userId: true },
@@ -117,7 +114,6 @@ export const createSupplier = async (data: CreateSupplier, userId?: string | nul
       return tx.supplier.create({
         data: {
           organizationId: data.organizationId,
-          restaurantId: data.restaurantId,
           name: data.name,
           contactPerson: data.contactPerson,
           email: data.email,
@@ -131,10 +127,11 @@ export const createSupplier = async (data: CreateSupplier, userId?: string | nul
         },
         include: {
           organization: true,
-          restaurant: true,
           supplierItems: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
           purchaseOrders: {
@@ -192,7 +189,6 @@ export const registerSupplier = async (data: SupplierRegistration, userId?: stri
     const supplier = await createSupplier(
       {
         organizationId: organization.id,
-        restaurantId: data.restaurantId,
         name: data.supplier.name,
         contactPerson: data.supplier.contactPerson,
         email: data.supplier.email,
@@ -228,11 +224,14 @@ export const getSupplierById = async (id: string) => {
     const supplier = await Supplier.findUnique({
       where: { id },
       include: {
-        organization: true,
-        restaurant: true,
+        organization: {
+          select: OrganizationShortly
+        },
         supplierItems: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+                select: InventoryItemShortly
+              },
           },
           orderBy: {
             unitPrice: 'asc',
@@ -242,7 +241,9 @@ export const getSupplierById = async (id: string) => {
           include: {
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -254,7 +255,9 @@ export const getSupplierById = async (id: string) => {
           include: {
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -279,7 +282,6 @@ export const getSuppliers = async (query: SupplierQuery) => {
   try {
     const {
       organizationId,
-      restaurantId,
       status,
       rating,
       search,
@@ -295,10 +297,6 @@ export const getSuppliers = async (query: SupplierQuery) => {
 
     if (organizationId) {
       where.organizationId = organizationId;
-    }
-
-    if (restaurantId) {
-      where.restaurantId = restaurantId;
     }
 
     if (status) {
@@ -325,8 +323,9 @@ export const getSuppliers = async (query: SupplierQuery) => {
       Supplier.findMany({
         where,
         include: {
-          organization: true,
-          restaurant: true,
+          organization: {
+            select: OrganizationShortly
+          },
           supplierItems: {
             take: 3,
             orderBy: {
@@ -375,11 +374,14 @@ export const updateSupplier = async (id: string, data: UpdateSupplier, userId?: 
         updatedAt: new Date(),
       },
       include: {
-        organization: true,
-        restaurant: true,
+        organization: {
+          select: OrganizationShortly
+        },
         supplierItems: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
         purchaseOrders: {
@@ -502,8 +504,12 @@ export const createSupplierItem = async (data: CreateSupplierItem, userId?: stri
         createdById: userId || null,
       },
       include: {
-        supplier: true,
-        inventoryItem: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -522,8 +528,12 @@ export const getSupplierItemById = async (id: string) => {
     const supplierItem = await SupplierItem.findUnique({
       where: { id },
       include: {
-        supplier: true,
-        inventoryItem: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -590,8 +600,12 @@ export const getSupplierItems = async (query: SupplierItemQuery) => {
       SupplierItem.findMany({
         where,
         include: {
-          supplier: true,
-          inventoryItem: true,
+          supplier: {
+            select: SupplierShortly
+          },
+          inventoryItem: {
+            select: InventoryItemShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -628,8 +642,12 @@ export const updateSupplierItem = async (id: string, data: UpdateSupplierItem, u
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
-        inventoryItem: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -762,12 +780,18 @@ export const createPurchaseOrder = async (data: CreatePurchaseOrder, userId?: st
             : undefined,
         },
         include: {
-          supplier: true,
-          restaurant: true,
+          supplier: {
+            select: SupplierShortly
+          },
+          restaurant: {
+            select: RestaurantShortly
+          },
           createdBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -791,12 +815,18 @@ export const getPurchaseOrderById = async (id: string) => {
     const purchaseOrder = await PurchaseOrder.findUnique({
       where: { id },
       include: {
-        supplier: true,
-        restaurant: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        restaurant: {
+          select: RestaurantShortly
+        },
         createdBy: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -870,12 +900,18 @@ export const getPurchaseOrders = async (query: PurchaseOrderQuery) => {
       PurchaseOrder.findMany({
         where,
         include: {
-          supplier: true,
-          restaurant: true,
+          supplier: {
+            select: SupplierShortly
+          },
+          restaurant: {
+            select: RestaurantShortly
+          },
           createdBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
           _count: {
@@ -918,12 +954,18 @@ export const updatePurchaseOrder = async (id: string, data: UpdatePurchaseOrder)
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
-        restaurant: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        restaurant: {
+          select: RestaurantShortly
+        },
         createdBy: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -995,7 +1037,9 @@ export const createPurchaseOrderItem = async (data: CreatePurchaseOrderItem) => 
       },
       include: {
         purchaseOrder: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1015,7 +1059,9 @@ export const getPurchaseOrderItemById = async (id: string) => {
       where: { id },
       include: {
         purchaseOrder: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1081,7 +1127,9 @@ export const getPurchaseOrderItems = async (query: PurchaseOrderItemQuery) => {
         where,
         include: {
           purchaseOrder: true,
-          inventoryItem: true,
+          inventoryItem: {
+            select: InventoryItemShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -1117,7 +1165,9 @@ export const updatePurchaseOrderItem = async (id: string, data: UpdatePurchaseOr
       },
       include: {
         purchaseOrder: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1282,10 +1332,14 @@ export const getSupplierPerformance = async (query: SupplierPerformanceQuery) =>
     const purchaseOrders = await PurchaseOrder.findMany({
       where,
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1363,10 +1417,14 @@ export const getPurchaseOrderSummary = async (query: PurchaseOrderSummaryQuery) 
     const purchaseOrders = await PurchaseOrder.findMany({
       where,
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1450,8 +1508,12 @@ export const getSupplierComparison = async (query: SupplierComparisonQuery) => {
     const supplierItems = await SupplierItem.findMany({
       where,
       include: {
-        supplier: true,
-        inventoryItem: true,
+        supplier: {
+          select: SupplierShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
       orderBy: {
         unitPrice: 'asc',
@@ -1513,10 +1575,14 @@ export const getPurchaseOrderAnalytics = async (query: PurchaseOrderAnalyticsQue
     const purchaseOrders = await PurchaseOrder.findMany({
       where,
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: includeItems ? {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         } : false,
       },
@@ -1611,10 +1677,14 @@ export const sendPurchaseOrder = async (data: SendPurchaseOrder) => {
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1658,10 +1728,14 @@ export const confirmPurchaseOrder = async (data: ConfirmPurchaseOrder) => {
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1726,10 +1800,14 @@ export const receivePurchaseOrder = async (data: ReceivePurchaseOrder) => {
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1770,10 +1848,14 @@ export const cancelPurchaseOrder = async (data: CancelPurchaseOrder) => {
         updatedAt: new Date(),
       },
       include: {
-        supplier: true,
+        supplier: {
+          select: SupplierShortly
+        },
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },

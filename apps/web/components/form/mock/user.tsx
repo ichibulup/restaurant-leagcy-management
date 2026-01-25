@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback } from "react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { useForm } from "react-hook-form";
@@ -36,6 +36,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   Table,
   TableBody,
   TableCell,
@@ -48,7 +54,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { FileUploadDemo } from "@/components/form/upload/demo";
 import { CreateUserSchema, UpdateUserSchema } from "@/schemas/user";
 import { useOrganization } from "@/hooks/use-organization";
-import { useGetAllRestaurantsQuery, useGetMeQuery, useUpdateUserMutation } from "@/state/api";
+import { useCallbackMutation, useGetAllRestaurantsQuery, useGetMeQuery, useUpdateUserMutation } from "@/state/api";
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 import {
@@ -422,6 +428,7 @@ const useCurrentUser = () => {
 export function InformationForm() {
   const { currentUser, isLoading: isLoadingMe, refetch } = useCurrentUser();
   const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
+  const [callback, { isLoading, error }] = useCallbackMutation();
 
   const defaultValues = React.useMemo<InformationValues>(() => ({
     firstName: currentUser?.firstName ?? "",
@@ -493,6 +500,7 @@ export function InformationForm() {
 
     try {
       await updateUser({ id: currentUser.id, data: payload }).unwrap();
+      await callback().unwrap();
       toast.success("Cập nhật thông tin thành công.");
       refetch();
     } catch (error: any) {
@@ -714,151 +722,165 @@ export function InformationForm() {
               />
             </div>
 
-            <div className="rounded-md border bg-muted/30 p-4 space-y-6">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Trạng thái</p>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div>
-                    <Label>Vai trò</Label>
-                    <div className="mt-2">
-                      <Badge variant="secondary">{roleLabel}</Badge>
+            <Accordion
+              type="multiple"
+              defaultValue={["status"]}
+              className="rounded-md border bg-muted/30"
+            >
+              <AccordionItem value="status" className="border-border">
+                <AccordionTrigger className="px-4">Trạng thái</AccordionTrigger>
+                <AccordionContent className="px-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div>
+                      <Label>Vai trò</Label>
+                      <div className="mt-2">
+                        <Badge variant="secondary">{roleLabel}</Badge>
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Trạng thái</Label>
+                      <div className="mt-2">
+                        <Badge variant="secondary">{statusLabel}</Badge>
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Hoạt động</Label>
+                      <div className="mt-2">
+                        <Badge variant="outline">{activityLabel}</Badge>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
+                      <Label>Trực tuyến</Label>
+                      <Switch checked={Boolean(currentUser?.isOnline)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Hoạt động gần nhất</Label>
+                      <Input value={formatOptionalDate(currentUser?.lastActivityAt)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Gần nhất truy cập</Label>
+                      <Input value={formatOptionalDate(currentUser?.lastSeenAt)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Đăng nhập gần nhất</Label>
+                      <Input value={formatOptionalDate(currentUser?.lastSignInAt)} disabled />
                     </div>
                   </div>
-                  <div>
-                    <Label>Trạng thái</Label>
-                    <div className="mt-2">
-                      <Badge variant="secondary">{statusLabel}</Badge>
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Hoạt động</Label>
-                    <div className="mt-2">
-                      <Badge variant="outline">{activityLabel}</Badge>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
-                    <Label>Trực tuyến</Label>
-                    <Switch checked={Boolean(currentUser?.isOnline)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Hoạt động gần nhất</Label>
-                    <Input value={formatOptionalDate(currentUser?.lastActivityAt)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Gần nhất truy cập</Label>
-                    <Input value={formatOptionalDate(currentUser?.lastSeenAt)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Đăng nhập gần nhất</Label>
-                    <Input value={formatOptionalDate(currentUser?.lastSignInAt)} disabled />
-                  </div>
-                </div>
-              </div>
+                </AccordionContent>
+              </AccordionItem>
 
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Thống kê</p>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="grid gap-1">
-                    <Label>Điểm tích lũy</Label>
-                    <Input value={currentUser?.loyaltyPoints ?? 0} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Tổng đơn hàng</Label>
-                    <Input value={currentUser?.totalOrders ?? 0} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Tổng chi tiêu</Label>
-                    <Input value={formatOptionalCurrency(currentUser?.totalSpent ?? 0)} disabled />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Xác thực</p>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="grid gap-1">
-                    <Label>Email đã chuẩn hóa</Label>
-                    <Input value={currentUser?.emailNormalized ?? "-"} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Email xác thực</Label>
-                    <Input value={formatOptionalDate(currentUser?.emailVerifiedAt)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>SĐT xác thực</Label>
-                    <Input value={formatOptionalDate(currentUser?.phoneVerifiedAt)} disabled />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Tích hợp</p>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div>
-                    <Label>Nhà cung cấp đăng nhập</Label>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {providers.length > 0 ? (
-                        providers.map((provider) => (
-                          <Badge key={provider} variant="outline">
-                            {providerLabels[provider]}
-                          </Badge>
-                        ))
-                      ) : (
-                        <Badge variant="outline">Chưa liên kết</Badge>
-                      )}
+              <AccordionItem value="stats" className="border-border">
+                <AccordionTrigger className="px-4">Thống kê</AccordionTrigger>
+                <AccordionContent className="px-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-1">
+                      <Label>Điểm tích lũy</Label>
+                      <Input value={currentUser?.loyaltyPoints ?? 0} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Tổng đơn hàng</Label>
+                      <Input value={currentUser?.totalOrders ?? 0} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Tổng chi tiêu</Label>
+                      <Input value={formatOptionalCurrency(currentUser?.totalSpent ?? 0)} disabled />
                     </div>
                   </div>
-                  <div>
-                    <Label>Nhà cung cấp gần nhất</Label>
-                    <div className="mt-2">
-                      <Badge variant="outline">{lastProviderLabel}</Badge>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="verification" className="border-border">
+                <AccordionTrigger className="px-4">Xác thực</AccordionTrigger>
+                <AccordionContent className="px-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-1">
+                      <Label>Email đã chuẩn hóa</Label>
+                      <Input value={currentUser?.emailNormalized ?? "-"} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Email xác thực</Label>
+                      <Input value={formatOptionalDate(currentUser?.emailVerifiedAt)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>SĐT xác thực</Label>
+                      <Input value={formatOptionalDate(currentUser?.phoneVerifiedAt)} disabled />
                     </div>
                   </div>
-                  <div className="grid gap-1">
-                    <Label>Supabase User ID</Label>
-                    <Input value={currentUser?.supabaseUserId ?? "-"} disabled />
-                  </div>
-                </div>
-              </div>
+                </AccordionContent>
+              </AccordionItem>
 
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Hệ thống</p>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="grid gap-1">
-                    <Label>User ID</Label>
-                    <Input value={currentUser?.id ?? "-"} disabled />
+              <AccordionItem value="integrations" className="border-border">
+                <AccordionTrigger className="px-4">Tích hợp</AccordionTrigger>
+                <AccordionContent className="px-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div>
+                      <Label>Nhà cung cấp đăng nhập</Label>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {providers.length > 0 ? (
+                          providers.map((provider) => (
+                            <Badge key={provider} variant="outline">
+                              {providerLabels[provider]}
+                            </Badge>
+                          ))
+                        ) : (
+                          <Badge variant="outline">Chưa liên kết</Badge>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Nhà cung cấp gần nhất</Label>
+                      <div className="mt-2">
+                        <Badge variant="outline">{lastProviderLabel}</Badge>
+                      </div>
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Supabase User ID</Label>
+                      <Input value={currentUser?.supabaseUserId ?? "-"} disabled />
+                    </div>
                   </div>
-                  <div className="grid gap-1">
-                    <Label>Họ tên hiển thị</Label>
-                    <Input value={currentUser?.fullName ?? "-"} disabled />
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="system" className="border-border">
+                <AccordionTrigger className="px-4">Hệ thống</AccordionTrigger>
+                <AccordionContent className="px-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-1">
+                      <Label>User ID</Label>
+                      <Input value={currentUser?.id ?? "-"} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Họ tên hiển thị</Label>
+                      <Input value={currentUser?.fullName ?? "-"} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Avatar URL</Label>
+                      <Input value={currentUser?.avatarUrl ?? "-"} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Image URL</Label>
+                      <Input value={currentUser?.imageUrl ?? "-"} disabled />
+                    </div>
+                    <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
+                      <Label>Có ảnh hệ thống</Label>
+                      <Switch checked={Boolean(currentUser?.hasImage)} disabled />
+                    </div>
+                    <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
+                      <Label>Bật mật khẩu</Label>
+                      <Switch checked={Boolean(currentUser?.passwordEnabled)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Ngày tạo</Label>
+                      <Input value={formatOptionalDate(currentUser?.createdAt)} disabled />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label>Cập nhật gần nhất</Label>
+                      <Input value={formatOptionalDate(currentUser?.updatedAt)} disabled />
+                    </div>
                   </div>
-                  <div className="grid gap-1">
-                    <Label>Avatar URL</Label>
-                    <Input value={currentUser?.avatarUrl ?? "-"} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Image URL</Label>
-                    <Input value={currentUser?.imageUrl ?? "-"} disabled />
-                  </div>
-                  <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
-                    <Label>Có ảnh hệ thống</Label>
-                    <Switch checked={Boolean(currentUser?.hasImage)} disabled />
-                  </div>
-                  <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
-                    <Label>Bật mật khẩu</Label>
-                    <Switch checked={Boolean(currentUser?.passwordEnabled)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Ngày tạo</Label>
-                    <Input value={formatOptionalDate(currentUser?.createdAt)} disabled />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label>Cập nhật gần nhất</Label>
-                    <Input value={formatOptionalDate(currentUser?.updatedAt)} disabled />
-                  </div>
-                </div>
-              </div>
-            </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </CardContent>
           <CardFooter className="flex flex-wrap justify-end gap-3">
             <Button type="button" variant="outline" onClick={handleReset} disabled={isProcessing}>

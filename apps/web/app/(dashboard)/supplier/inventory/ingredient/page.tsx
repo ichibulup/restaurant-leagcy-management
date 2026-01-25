@@ -1,7 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
-import { useRouter } from "next/navigation"
+import React, { useMemo, useState } from "react"
 import { ColumnDef } from "@tanstack/react-table"
 import {
   Card,
@@ -12,151 +11,314 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/element/badge"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   DataTable,
   DataTableColumnHeader,
   DataTableSortButton
 } from "@/components/element/data-table"
-import { IngredientDataColumn, StatsBoxProps } from "@/lib/interfaces"
-import { useGetInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
+import { IngredientDataColumn, StatsBoxProps, SupplierItem } from "@/lib/interfaces"
 import {
-  Plus,
-  Edit,
-  Trash2,
-  MoreHorizontal,
-  Package,
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-  DollarSign,
-} from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  useCreateSupplierItemMutation,
+  useGetInventoryItemsQuery,
+  useGetSupplierItemsQuery,
+  useGetSuppliersQuery
+} from "@/state/api"
+import { CheckCircle, Clock, Layers, Package } from "lucide-react"
 import { formatCurrency } from "@/lib/general/old/format-utils"
 import { toast } from "sonner"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { StatsBox } from "@/components/element/stats-box"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select"
+import { useOrganization } from "@/hooks/use-organization"
+import { useUser } from "@/hooks/use-user"
+import { getMetadataId } from "@/lib/utils/formatters"
+
+type SupplierItemRow = SupplierItem & {
+  inventoryItem?: IngredientDataColumn | null
+  supplier?: { name?: string | null } | null
+  inventoryName: string
+  inventoryUnit: string
+  inventoryDescription: string
+}
+
+const toNumber = (value: unknown) => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0
+  }
+  if (typeof value === "string") {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  return 0
+}
 
 export default function IngredientListPage() {
-  const router = useRouter()
-  const { data: ingredients = [], isLoading, refetch } = useGetInventoryItemsQuery()
-  const [deleteInventoryItem, { isLoading: isDeleting }] = useDeleteInventoryItemMutation()
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const { organizationId } = useOrganization()
+  const { user } = useUser()
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteInventoryItem(id).unwrap()
-      toast.success("Xóa nguyên liệu thành công")
-      setDeletingId(null)
-      refetch()
-    } catch (error) {
-      console.error("Failed to delete ingredient:", error)
-      toast.error("Có lỗi xảy ra khi xóa nguyên liệu")
-    }
-  }
+  const {
+    data: suppliers = [],
+    isLoading: isSuppliersLoading
+  } = useGetSuppliersQuery(
+    { organizationId },
+    { skip: !organizationId }
+  )
+
+  const supplierFromOrg = useMemo(() => {
+    if (!suppliers.length) return null
+    const activeSupplier = suppliers.find((supplier: any) => supplier.status === "active")
+    return activeSupplier ?? suppliers[0]
+  }, [suppliers])
+
+  const supplierId = supplierFromOrg?.id ?? ""
+  console.log(supplierId, suppliers)
+
+  const {
+    data: supplierItemsRaw = [],
+    refetch: refetchSupplierItems,
+  } = useGetSupplierItemsQuery(
+    supplierId ? { supplierId } : undefined,
+    { skip: !supplierId }
+  )
+
+  const {
+    data: inventoryItemsRaw = [],
+    refetch: refetchInventory,
+    isLoading: isInventoryLoading,
+  } = useGetInventoryItemsQuery()
+
+  const [createSupplierItem, { isLoading: isCreating }] = useCreateSupplierItemMutation()
+
+  const [formState, setFormState] = useState({
+    inventoryItemId: "",
+    unitPrice: "",
+    minOrderQty: "",
+    leadTimeDays: "",
+    supplierSku: "",
+  })
+
+  const supplierItems: SupplierItemRow[] = useMemo(
+    () =>
+      (supplierItemsRaw as SupplierItemRow[]).map((item) => ({
+        ...item,
+        inventoryName: item.inventoryItem?.name ?? "Chưa có tên",
+        inventoryUnit: item.inventoryItem?.unit ?? "",
+        inventoryDescription: item.inventoryItem?.description ?? "",
+      })),
+    [supplierItemsRaw]
+  )
+
+  const inventoryItems = inventoryItemsRaw as IngredientDataColumn[]
+
+  const availableInventoryItems = useMemo(() => {
+    const existingIds = new Set(supplierItems.map((item) => item.inventoryItemId))
+    return inventoryItems.filter((item) => !existingIds.has(item.id))
+  }, [inventoryItems, supplierItems])
 
   const stats = useMemo(() => {
-    const totalItems = ingredients.length
-    const availableItems = ingredients.filter((item: any) => (item.quantity || 0) > (item.minQuantity || 0)).length
-    const unavailableItems = ingredients.filter((item: any) => (item.quantity || 0) <= 0).length
-    const nearExpiryItems = ingredients.filter((item: any) => {
-      if (!item.expiryDate) return false
-      const expiry = new Date(item.expiryDate)
-      const now = new Date()
-      const diffTime = expiry.getTime() - now.getTime()
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-      return diffDays <= 7 && diffDays > 0
-    }).length
-    const totalValue = ingredients.reduce((acc: number, item: any) => acc + ((item.quantity || 0) * (item.unitCost || 0)), 0)
+    const totalSupplierItems = supplierItems.length
+    const preferredItems = supplierItems.filter((item) => item.isPreferred).length
+    const pendingItems = totalSupplierItems - preferredItems
+    const totalInventoryItems = inventoryItems.length
 
     return {
-      totalItems,
-      availableItems,
-      unavailableItems,
-      nearExpiryItems,
-      totalValue
+      totalSupplierItems,
+      preferredItems,
+      pendingItems,
+      totalInventoryItems,
     }
-  }, [ingredients])
+  }, [supplierItems, inventoryItems])
 
   const statsBoxes: StatsBoxProps[] = [
     {
-      title: "Tổng nguyên liệu",
-      description: "Trong kho",
+      title: "Nguyên liệu đang cung cấp",
+      description: "Tổng số bạn đăng ký",
       icon: Package,
-      stats: stats.totalItems
+      stats: stats.totalSupplierItems,
     },
     {
-      title: "Có sẵn",
-      description: "Còn tồn kho",
+      title: "Đã duyệt",
+      description: "Đang là nhà cung cấp chính",
       icon: CheckCircle,
       color: "professional-green",
-      stats: stats.availableItems
+      stats: stats.preferredItems,
     },
     {
-      title: "Hết hàng",
-      description: "Không còn tồn kho",
-      icon: XCircle,
-      color: "professional-red",
-      stats: stats.unavailableItems
+      title: "Chờ duyệt",
+      description: "Đang đợi phê duyệt",
+      icon: Clock,
+      color: "professional-yellow",
+      stats: stats.pendingItems,
     },
     {
-      title: "Sắp hết hạn",
-      description: "Trong 7 ngày tới",
-      icon: AlertTriangle,
-      color: "professional-orange",
-      stats: stats.nearExpiryItems
-    },
-    {
-      title: "Tổng giá trị",
-      description: "Tồn kho",
-      icon: DollarSign,
+      title: "Tổng nguyên liệu",
+      description: "Có trong hệ thống",
+      icon: Layers,
       color: "professional-blue",
-      stats: formatCurrency({ value: stats.totalValue, currency: "VND" })
+      stats: stats.totalInventoryItems,
     },
   ]
 
-  const columns: ColumnDef<IngredientDataColumn>[] = [
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+
+    if (!supplierId) {
+      toast.error("Không tìm thấy nhà cung cấp để gửi yêu cầu")
+      return
+    }
+
+    if (!formState.inventoryItemId) {
+      toast.error("Vui lòng chọn nguyên liệu")
+      return
+    }
+
+    const unitPrice = formState.unitPrice.trim()
+      ? Number(formState.unitPrice)
+      : Number.NaN
+    if (!Number.isFinite(unitPrice)) {
+      toast.error("Đơn giá không hợp lệ")
+      return
+    }
+
+    const minOrderQty = formState.minOrderQty.trim()
+      ? Number(formState.minOrderQty)
+      : undefined
+    if (minOrderQty !== undefined && !Number.isFinite(minOrderQty)) {
+      toast.error("Số lượng tối thiểu không hợp lệ")
+      return
+    }
+
+    const leadTimeDays = formState.leadTimeDays.trim()
+      ? Number.parseInt(formState.leadTimeDays, 10)
+      : undefined
+    if (leadTimeDays !== undefined && !Number.isFinite(leadTimeDays)) {
+      toast.error("Lead time không hợp lệ")
+      return
+    }
+
+    try {
+      await createSupplierItem({
+        supplierId,
+        inventoryItemId: formState.inventoryItemId,
+        unitPrice,
+        minOrderQty,
+        leadTimeDays,
+        supplierSku: formState.supplierSku.trim() || undefined,
+        isPreferred: false,
+      }).unwrap()
+
+      setFormState({
+        inventoryItemId: "",
+        unitPrice: "",
+        minOrderQty: "",
+        leadTimeDays: "",
+        supplierSku: "",
+      })
+      refetchSupplierItems()
+    } catch (error) {
+      console.error("Failed to create supplier item:", error)
+    }
+  }
+
+  const handleReloadSupplierItems = () => {
+    if (supplierId) {
+      refetchSupplierItems()
+    }
+  }
+
+  const supplierColumns: ColumnDef<SupplierItemRow>[] = [
     {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          className="w-[18px] h-[18px] ml-2"
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
+      accessorKey: "inventoryName",
+      header: ({ column }) => (
+        <DataTableSortButton column={column} title="Nguyên liệu" />
       ),
       cell: ({ row }) => (
-        <Checkbox
-          className="w-[18px] h-[18px] ml-2"
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+            <Package className="h-4 w-4 text-primary" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate">{row.original.inventoryName}</div>
+            <div className="truncate text-xs text-muted-foreground">
+              {row.original.inventoryDescription || "Không có mô tả"}
+            </div>
+          </div>
+        </div>
       ),
-      enableSorting: false,
-      enableHiding: false,
-      // enableResizing: false,
-      size: 50,
     },
+    {
+      accessorKey: "unitPrice",
+      header: ({ column }) => (
+        <div className="text-right">
+          <DataTableColumnHeader column={column} title="Đơn giá" />
+        </div>
+      ),
+      cell: ({ row }) => {
+        const unitPrice = toNumber(row.original.unitPrice)
+        return (
+          <div className="text-right">
+            {formatCurrency({ value: unitPrice, currency: "VND" })}
+          </div>
+        )
+      },
+    },
+    {
+      id: "minOrderQty",
+      header: () => <div className="text-right">Tối thiểu</div>,
+      cell: ({ row }) => {
+        const minOrderQty = row.original.minOrderQty
+        if (minOrderQty === null || minOrderQty === undefined) {
+          return <div className="text-right text-muted-foreground">-</div>
+        }
+        const numeric = toNumber(minOrderQty)
+        return (
+          <div className="text-right">
+            {numeric ? numeric.toLocaleString() : minOrderQty} {row.original.inventoryUnit}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "leadTimeDays",
+      header: () => <div className="text-right">Lead time</div>,
+      cell: ({ row }) => (
+        <div className="text-right">
+          {row.original.leadTimeDays ?? <span className="text-muted-foreground">-</span>}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "supplierSku",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Mã NCC" />
+      ),
+      cell: ({ row }) => (
+        <span>{row.original.supplierSku || "-"}</span>
+      ),
+    },
+    {
+      accessorKey: "isPreferred",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Trạng thái" />
+      ),
+      cell: ({ row }) => (
+        row.original.isPreferred ? (
+          <Badge variant="success">Đã duyệt</Badge>
+        ) : (
+          <Badge variant="warning">Chờ duyệt</Badge>
+        )
+      ),
+    },
+  ]
+
+  const inventoryColumns: ColumnDef<IngredientDataColumn>[] = [
     {
       accessorKey: "name",
       header: ({ column }) => (
@@ -165,21 +327,7 @@ export default function IngredientListPage() {
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.original.name}</span>
-          {/* <span className="text-xs text-muted-foreground">{row.original?.sku}</span> */}
           <span className="text-xs text-muted-foreground">{row.original.unit}</span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "quantity",
-      header: ({ column }) => (
-        <div className="text-right">
-          <DataTableColumnHeader column={column} title="Số lượng" />
-        </div>
-      ),
-      cell: ({ row }) => (
-        <div className="text-right font-medium">
-          {row.original.quantity} {row.original.unit}
         </div>
       ),
     },
@@ -192,7 +340,10 @@ export default function IngredientListPage() {
       ),
       cell: ({ row }) => (
         <div className="text-right">
-          {formatCurrency({ value: row.original.unitCost || 0, currency: "VND" })}
+          {formatCurrency({
+            value: toNumber(row.original.unitCost),
+            currency: "VND",
+          })}
         </div>
       ),
     },
@@ -202,14 +353,17 @@ export default function IngredientListPage() {
         <DataTableSortButton column={column} title="Nhà cung cấp" />
       ),
       cell: ({ row }) => {
-        const supplierName = row.original.supplier || "Chưa có";
+        const supplierName =
+          row.original.supplier ||
+          (row.original as any).supplierName ||
+          "Chưa có"
         const initials = supplierName
           .split(" ")
           .filter(Boolean)
           .slice(0, 2)
-          .map((part) => part[0])
+          .map((part: any) => part[0])
           .join("")
-          .toUpperCase();
+          .toUpperCase()
 
         return (
           <div className="flex items-center gap-3">
@@ -222,52 +376,6 @@ export default function IngredientListPage() {
               <div className="truncate">{supplierName}</div>
             </div>
           </div>
-        );
-      },
-    },
-    {
-      accessorKey: "expiryDate",
-      header: () => <div className="text-right">Hạn sử dụng</div>,
-      cell: ({ row }) => {
-        if (!row.original.expiryDate) return <span className="text-muted-foreground">N/A</span>
-        return (
-          <div className="text-right">
-            {new Date(row.original.expiryDate).toLocaleDateString("vi-VN")}
-          </div>
-        )
-      },
-    },
-    {
-      id: "actions",
-      enableResizing: false,
-      size: 64,
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <div className="flex items-center justify-center">
-                <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`/supplier/inventory/ingredient/update/${item.id}`)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeletingId(item.id)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Xóa
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         )
       },
     },
@@ -275,57 +383,185 @@ export default function IngredientListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Quản lý nguyên liệu</h1>
-          <p className="text-muted-foreground">
-            Danh sách và quản lý tồn kho nguyên liệu
-          </p>
-        </div>
-        <Button onClick={() => router.push("/supplier/inventory/ingredient/create")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Thêm nguyên liệu
-        </Button>
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Nguyên liệu cung cấp</h1>
+        <p className="text-muted-foreground">
+          Theo dõi nguyên liệu bạn đang cung cấp và gửi đề xuất mới cho chuỗi nhà hàng
+        </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {statsBoxes.map((stat, index) => (
           <StatsBox key={index} {...stat} />
         ))}
       </div>
 
-      <DataTable
-        columns={columns}
-        data={ingredients}
-        search={{
-          column: "name",
-          placeholder: "Tìm kiếm nguyên liệu..."
-        }}
-        onCreate={() => router.push("/supplier/inventory/ingredient/create")}
-        onReload={refetch}
-        max="name"
-        // isLoading={isLoading}
-      />
+      {!supplierId && !isSuppliersLoading && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="py-4 text-sm text-red-700">
+            Không tìm thấy nhà cung cấp cho tài khoản này. Vui lòng kiểm tra lại
+            thông tin tổ chức hoặc liên hệ quản trị hệ thống.
+          </CardContent>
+        </Card>
+      )}
 
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Hành động này không thể hoàn tác. Nguyên liệu này sẽ bị xóa vĩnh viễn khỏi hệ thống.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deletingId && handleDelete(deletingId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Card>
+        <CardHeader>
+          <CardTitle>Đăng ký cung cấp nguyên liệu</CardTitle>
+          <CardDescription>
+            Gửi yêu cầu để chuỗi nhà hàng xem xét và phê duyệt nguyên liệu bạn muốn cung cấp
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="inventoryItemId">Nguyên liệu *</Label>
+                <Select
+                  value={formState.inventoryItemId}
+                  onValueChange={(value) =>
+                    setFormState((prev) => ({ ...prev, inventoryItemId: value }))
+                  }
+                  disabled={!supplierId || isCreating}
+                >
+                  <SelectTrigger id="inventoryItemId">
+                    <SelectValue placeholder="Chọn nguyên liệu" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {isInventoryLoading ? (
+                      <SelectItem value="loading" disabled>
+                        Đang tải nguyên liệu...
+                      </SelectItem>
+                    ) : availableInventoryItems.length === 0 ? (
+                      <SelectItem value="none" disabled>
+                        Không còn nguyên liệu khả dụng
+                      </SelectItem>
+                    ) : (
+                      availableInventoryItems.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name} ({item.unit})
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="unitPrice">Đơn giá (VND) *</Label>
+                <Input
+                  id="unitPrice"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="VD: 25000"
+                  value={formState.unitPrice}
+                  onChange={(event) =>
+                    setFormState((prev) => ({ ...prev, unitPrice: event.target.value }))
+                  }
+                  disabled={!supplierId || isCreating}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="minOrderQty">Số lượng tối thiểu</Label>
+                <Input
+                  id="minOrderQty"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="VD: 10"
+                  value={formState.minOrderQty}
+                  onChange={(event) =>
+                    setFormState((prev) => ({ ...prev, minOrderQty: event.target.value }))
+                  }
+                  disabled={!supplierId || isCreating}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="leadTimeDays">Lead time (ngày)</Label>
+                <Input
+                  id="leadTimeDays"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="VD: 3"
+                  value={formState.leadTimeDays}
+                  onChange={(event) =>
+                    setFormState((prev) => ({ ...prev, leadTimeDays: event.target.value }))
+                  }
+                  disabled={!supplierId || isCreating}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="supplierSku">Mã hàng NCC</Label>
+                <Input
+                  id="supplierSku"
+                  placeholder="VD: NCC-001"
+                  value={formState.supplierSku}
+                  onChange={(event) =>
+                    setFormState((prev) => ({ ...prev, supplierSku: event.target.value }))
+                  }
+                  disabled={!supplierId || isCreating}
+                />
+              </div>
+
+              <div className="flex items-end justify-end">
+                <Button type="submit" disabled={!supplierId || isCreating}>
+                  {isCreating ? "Đang gửi..." : "Gửi đề xuất"}
+                </Button>
+              </div>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Yêu cầu sẽ ở trạng thái chờ duyệt cho đến khi quản trị viên phê duyệt. Khi
+              được duyệt, trạng thái sẽ chuyển sang "Đã duyệt".
+            </p>
+          </form>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-xl font-semibold">Nguyên liệu bạn đang cung cấp</h2>
+          <p className="text-muted-foreground">
+            Danh sách nguyên liệu đã đăng ký cho chuỗi nhà hàng
+          </p>
+        </div>
+        <DataTable
+          columns={supplierColumns}
+          data={supplierItems}
+          search={{
+            column: "inventoryName",
+            placeholder: "Tìm nguyên liệu đã đăng ký...",
+          }}
+          onReload={handleReloadSupplierItems}
+          max="inventoryName"
+        />
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-xl font-semibold">Tất cả nguyên liệu</h2>
+          <p className="text-muted-foreground">
+            Danh sách nguyên liệu có trong hệ thống (chỉ xem)
+          </p>
+        </div>
+        <DataTable
+          columns={inventoryColumns}
+          data={inventoryItems}
+          search={{
+            column: "name",
+            placeholder: "Tìm nguyên liệu...",
+          }}
+          onReload={refetchInventory}
+          max="name"
+        />
+      </div>
     </div>
   )
 }
