@@ -2570,7 +2570,7 @@ model CartItem {
   id     String @id @default(uuid())
   cartId String
 
-  // Chỉ được chọn MỘT trong hai: menuItemId HOẶC retailProductId
+  // Chỉ được chọn 1 trong 2: menuItemId HOẶC retailProductId
   menuItemId      String?
   retailProductId String?
 

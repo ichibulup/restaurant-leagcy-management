@@ -231,7 +231,7 @@ export function Footer() {
           ))}
         </div>
 
-        <Separator className="my-8 bg-gray-700" />
+        <Separator className="my-8 bg-secondary" />
 
         {/* Bottom */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
@@ -254,7 +254,7 @@ export function Footer() {
             </Link>
           </div>
         </div>
-        <div className="mt-8 pt-8">
+        <div className="hidden mt-8 pt-8">
           <div className="text-center space-y-2">
             <h5 className="text-base font-medium text-foreground">
               {appGlobal.copyleft}

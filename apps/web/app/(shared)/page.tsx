@@ -55,9 +55,9 @@ export default function HomePage() {
     <>
       <div className="min-h-screen">
         {/* Hero Section */}
-        <section className="px-4 py-20 text-center">
+        <section className="p-6 text-center">
           <div className="max-w-4xl mx-auto">
-            <div className="flex justify-center mb-8">
+            <div className="flex justify-center">
               <Image
                 src="/logo/logo.png"
                 alt={appGlobal.name}
@@ -72,7 +72,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Hệ thống quản lý nhà hàng toàn diện - Tối ưu hóa hoạt động kinh doanh của bạn
+              Hệ thống quản lý nhà hàng
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -143,7 +143,7 @@ export default function HomePage() {
         </section>
 
         {/* Features Section */}
-        <section className="bg-muted/50 py-20">
+        {/* <section className="bg-muted/50 py-20">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -172,10 +172,10 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* CTA Section */}
-        <section className="py-20">
+        {/* <section className="py-20">
           <div className="container mx-auto px-4 text-center">
             <div className="max-w-2xl mx-auto">
               <h2 className="text-3xl md:text-4xl font-bold mb-6">
@@ -183,19 +183,19 @@ export default function HomePage() {
               </h2>
               <p className="text-lg text-muted-foreground mb-8">
                 Tham gia cùng hàng nghìn nhà hàng đang sử dụng hệ thống của chúng tôi
-              </p>
+              </p> */}
 
               {/*<SignedOut>*/}
               {/*  <Button asChild size="lg" className="text-lg px-8 py-3">*/}
               {/*    <Link href="/sign-up">Đăng ký ngay</Link>*/}
               {/*  </Button>*/}
               {/*</SignedOut>*/}
-            </div>
+            {/* </div>
           </div>
-        </section>
+        </section> */}
 
         {/* Footer */}
-        <footer className="border-t py-12 bg-muted/30">
+        {/* <footer className="border-t py-12 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="grid md:grid-cols-4 gap-8">
               <div>
@@ -246,9 +246,9 @@ export default function HomePage() {
               <p>&copy; 2024 {appGlobal.name}. Tất cả quyền được bảo lưu.</p>
             </div>
           </div>
-        </footer>
+        </footer> */}
       </div>
-      <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
+      <div className="hidden font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
         <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
           <Image
             className="dark:invert"

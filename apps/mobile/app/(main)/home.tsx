@@ -73,8 +73,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useUser();
 
-  const { data: restaurantData, isLoading: isRestaurantsLoading } = useGetAllRestaurantsQuery();
-  const { data: categoryData, isLoading: isCategoriesLoading } = useGetAllCategoriesQuery();
+  const { data: restaurantData, isLoading: isRestaurantsLoading } = useGetAllRestaurantsQuery({});
+  const { data: categoryData, isLoading: isCategoriesLoading } = useGetAllCategoriesQuery({});
   const { data: menuItemsData, isLoading: isMenuItemsLoading } = useGetAllMenuItemsQuery();
   const { data: reservationsData, isLoading: isReservationsLoading } = useGetMyReservationsQuery(
     { customerId: user?.id },
@@ -388,7 +388,7 @@ export default function HomeScreen() {
               dateLabel={reservationDateLabel}
               timeLabel={reservationTimeLabel}
               partySize={reservationPartySize}
-              tableNumber={reservationTable}
+              tableNumber={reservationTable as any}
               onDetail={() =>
                 reservationId
                   ? router.push(`/(customer)/reservation/${reservationId}` as any)
