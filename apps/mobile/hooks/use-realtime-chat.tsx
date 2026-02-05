@@ -193,13 +193,13 @@ export function useRealtimeChat({ conversationId, userId }: UseRealtimeChatProps
         }).unwrap();
 
         const list = Array.isArray(result?.messages) ? result.messages : [];
-        const normalized = list.map((item) => normalizeMessage(item as Message));
-        normalized.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        const normalized = list.map((item: any) => normalizeMessage(item as Message));
+        normalized.sort((a: any, b: any) => a.createdAt.getTime() - b.createdAt.getTime());
 
         setMessages((prev) => {
           if (replace || pageToLoad === 1) return normalized;
-          const existingIds = new Set(prev.map((item) => item.id));
-          const deduped = normalized.filter((item) => !existingIds.has(item.id));
+          const existingIds = new Set(prev.map((item: any) => item.id));
+          const deduped = normalized.filter((item: any) => !existingIds.has(item.id));
           return [...deduped, ...prev];
         });
 

@@ -927,8 +927,12 @@ export const api = createApi({
     }),
 
     // Restaurants CRUD
-    getAllRestaurants: build.query<any[], void>({
-      query: () => "/restaurant",
+    getAllRestaurants: build.query<any, any>({
+      query: (params) => ({
+        url: `/restaurant`,
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Restaurant"],
     }),
     getRestaurantById: build.query<any, string>({

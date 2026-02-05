@@ -22,13 +22,15 @@ type QuickAccessColor = 'blue' | 'purple' | 'orange';
 
 type QuickContactColor = 'green' | 'purple' | 'orange';
 
-const QUICK_ACCESS_ITEMS: Array<{
+interface QuickAccessItem {
   key: string;
   title: string;
   description: string;
   icon: typeof Users;
   color: QuickAccessColor;
-}> = [
+}
+
+const QUICK_ACCESS_ITEMS: Array<QuickAccessItem> = [
   { key: 'support', title: 'Hỗ trợ', description: '24/7', icon: Users, color: 'blue' },
   { key: 'manager', title: 'Quản lý', description: 'VIP', icon: User, color: 'purple' },
   { key: 'chef', title: 'Đầu bếp', description: 'PRO', icon: ChefHat, color: 'orange' },
