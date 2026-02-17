@@ -4,20 +4,25 @@
     // File Layout
     "rootDir": "./",
     "outDir": "./.express",
-    "baseUrl": ".",
+    // "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": [
+        "./*"
+      ]
     },
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "NodeNext",
-    "target": "ES2022",
+    "module": "ESNext",
+    "target": "ES2024",
     // "types": ["node"],
     // "types": [],
     // For nodejs:
-    "lib": ["esnext", "DOM"],
-    // "lib": ["esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     // and npm install -D @types/node
 
     // Other Outputs
@@ -39,7 +44,7 @@
     "skipLibCheck": true,
     "incremental": true,
 
-    "moduleResolution": "nodenext",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
@@ -66,6 +71,14 @@
 
     // "ignoreDeprecations": "6.0"
   },
-  "include": ["**/*.ts", ".express/types/**/*.ts", "express-env.d.ts"],
-  "exclude": ["node_modules", ".express"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "express-env.d.ts",
+    ".express/types/**/*.ts",
+    ".express/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

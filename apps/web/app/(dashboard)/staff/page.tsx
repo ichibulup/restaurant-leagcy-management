@@ -14,6 +14,7 @@ import {
 import { Order } from "@/lib/interfaces"
 import { useAuth } from "@/hooks/use-auth";
 import { useUser } from "@/hooks/use-user";
+import { formatCurrency } from "@/lib/utils/formatters";
 
 // Helper function for Vietnamese relative time
 const getRelativeTime = (date: string | undefined) => {
@@ -47,10 +48,7 @@ const getStatusBadge = (status: string) => {
   return statusMap[status] || { label: status, variant: "secondary" as const }
 }
 
-// Format currency
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
-}
+const formatVnd = (amount: number) => formatCurrency({ value: amount })
 
 export default function StaffDashboard() {
   // API Hooks
@@ -112,7 +110,7 @@ export default function StaffDashboard() {
       },
       { 
         title: "Doanh thu ca", 
-        value: formatCurrency(todayRevenue), 
+        value: formatVnd(todayRevenue), 
         icon: CreditCard, 
         change: `${todayOrders.filter((o: any) => o.status === 'completed' || o.status === 'paid').length} hoàn thành`,
         color: "text-purple-600"

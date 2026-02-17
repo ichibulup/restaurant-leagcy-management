@@ -2,40 +2,54 @@ import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { appGlobal } from "@/lib/constants"
 import {
   AuthProvider,
+  CartItem,
+  DecimalString,
   UserActivityStatus,
   UserRole,
   UserStatus,
   OrganizationShortly,
   RestaurantShortly,
+  Reservation,
+  ReservationStatus,
   User
 } from '@/lib/interfaces'
-
-export interface FormatUtils {
-  formatCurrency(value: number, currency: string): string
-  formatDate(date: Date): string
-}
+import { useMemo } from "react";
+import type { ConversationWithRelations, UserLite } from "@/components/element/message";
+import { Button } from "@/components/ui/button";
+import { MoreVertical, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 export interface FormatCurrencyProps {
   value: number | string
   currency?: string
   locales?: string
+  notation?: "standard" | "scientific" | "engineering" | "compact" | undefined
 }
 
 export interface FormatDateTimeProps {
-  date: Date | string
+  date: Date | string | undefined
+  locales?: string
+}
+
+export interface FormatNumberProps {
+  value: number | string
   locales?: string
 }
 
 export function formatCurrency({
   value,
   currency = appGlobal.currency,
-  locales = appGlobal.locales
+  locales = appGlobal.locales,
+  notation = "standard",
 }: FormatCurrencyProps) {
   const numeric = typeof value === 'string' ? parseFloat(value) : value
+  const normalized = Number.isFinite(numeric) ? numeric : 0
   return new Intl.NumberFormat(locales, {
     style: 'currency',
-    currency
-  }).format(numeric || 0)
+    currency,
+    notation
+  }).format(normalized)
+  // }).format(numeric || 0)
 
   // return new Intl.NumberFormat(locales, {
   //   style: "currency",
@@ -50,9 +64,9 @@ export function formatDateTime({
   const object = typeof date === 'string' ? new Date(date) : date
   return new Intl.DateTimeFormat(locales, {
     year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
     minute: "numeric",
     // second: "numeric",
   }).format(object)
@@ -64,13 +78,44 @@ export function formatDateTime({
   // }).format(date)
 }
 
+export const formatDate = ({
+  date,
+  locales = appGlobal.locales
+}: FormatDateTimeProps) => {
+  const object = typeof date === 'string' ? new Date(date) : date
+  return new Intl.DateTimeFormat(locales, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(object)
+}
+
+export const formatTime = ({
+  date,
+  locales = appGlobal.locales
+}: FormatDateTimeProps) => {
+  const object = typeof date === 'string' ? new Date(date) : date
+  return new Intl.DateTimeFormat(locales, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(object)
+}
+
+export const formatNumber = ({
+  value,
+  locales = appGlobal.locales
+}: FormatNumberProps) => {
+  const numeric = typeof value === 'string' ? Number(value) : value
+  return new Intl.NumberFormat(locales).format(Number.isFinite(numeric) ? numeric : 0)
+}
+
 const parseDateValue = (value: Date | string | null | undefined) => {
   if (!value) return null
   const date = value instanceof Date ? value : new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export const formatTime = (value?: Date | string | null) => {
+export const formatRelativeTime = (value?: Date | string | null) => {
   const date = parseDateValue(value)
   if (!date) return ""
   const now = new Date()
@@ -96,6 +141,30 @@ export const formatMessageTime = (
     minute: "2-digit",
     hour12: options?.hour12,
   })
+}
+
+export const formatBytes = (
+  bytes: number,
+  decimals = 2,
+  size?: 'bytes' | 'KB' | 'MB' | 'GB' | 'TB' | 'PB' | 'EB' | 'ZB' | 'YB'
+) => {
+  const k = 1000
+  const dm = decimals < 0 ? 0 : decimals
+  const sizes = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
+
+  if (bytes === 0 || bytes === undefined) return size !== undefined ? `0 ${size}` : '0 bytes'
+  const i = size !== undefined ? sizes.indexOf(size) : Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
+}
+
+export const formatFileSize = (bytes: number): string => {
+  if (!bytes || Number.isNaN(bytes) || bytes < 0) return '0 Bytes'
+  if (bytes === 0) return '0 Bytes'
+
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
 export function getUserName(user: User | null | undefined): string {
@@ -153,6 +222,238 @@ const toNumber = (value: unknown, fallback = 0): number => {
   if (value === null || value === undefined) return fallback
   const num = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(num) ? num : fallback
+}
+
+const normalizeKey = (value: unknown) =>
+  String(value ?? '')
+    .trim()
+    .replace(/[_\s-]/g, '')
+    .toLowerCase()
+
+export const coerceNumber = (value: unknown, fallback = 0): number =>
+  toNumber(value, fallback)
+
+export const getOrderItemName = (item: Record<string, any>) =>
+  item?.menuItem?.name ?? item?.itemName ?? item?.name ?? 'Món ăn'
+
+export const getOrderItemQuantity = (item: Record<string, any>) =>
+  Math.max(1, Math.floor(coerceNumber(item?.quantity ?? 1)))
+
+export const getOrderItemUnitPrice = (item: Record<string, any>) =>
+  coerceNumber(item?.unitPrice ?? item?.price ?? 0)
+
+export const getOrderItemTotal = (item: Record<string, any>) => {
+  const totalValue = item?.totalPrice ?? item?.subtotal ?? item?.total
+  if (totalValue !== undefined && totalValue !== null) {
+    return coerceNumber(totalValue)
+  }
+  return getOrderItemUnitPrice(item) * getOrderItemQuantity(item)
+}
+
+export const getCartItemTotal = (item: CartItem) => {
+  const totalValue = item.totalPrice ?? coerceNumber(item.unitPrice) * item.quantity
+  return coerceNumber(totalValue)
+}
+
+export const isCheckedInReservation = (status?: unknown) => {
+  if (status === ReservationStatus.seated) return true
+  const key = normalizeKey(status)
+  return key === 'seated' || key === 'checkedin'
+}
+
+export const getReservationRestaurantName = (reservation: Reservation | null) => {
+  if (!reservation) return 'Chưa xác định'
+  const record = reservation as Record<string, any>
+  return (
+    record?.restaurant?.name ??
+    record?.restaurantName ??
+    record?.restaurant?.displayName ??
+    'Chưa xác định'
+  )
+}
+
+export const getReservationTableLabel = (reservation: Reservation | null) => {
+  if (!reservation) return 'Chưa xác định'
+  const record = reservation as Record<string, any>
+  return (
+    record?.table?.tableNumber ??
+    record?.tableNumber ??
+    record?.table?.name ??
+    'Chưa xác định'
+  )
+}
+
+export const getUserDisplayName = (profile?: UserLite | null) => {
+  if (!profile) return "Người dùng"
+  const fullName =
+    profile.fullName ||
+    [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim() ||
+    profile.email ||
+    "Người dùng"
+  return fullName
+}
+
+export const getParticipant = (conversation: ConversationWithRelations, currentUserId: string) => {
+  const isCustomer = conversation.customerId === currentUserId
+
+  if (isCustomer) {
+    if (conversation.staff) {
+      return {
+        name: getUserDisplayName(conversation.staff),
+        avatarUrl: conversation.staff.avatarUrl ?? null,
+        isOnline: conversation.staff.isOnline,
+      }
+    }
+    if (conversation.restaurant) {
+      return {
+        name: conversation.restaurant.name || "Nhà hàng",
+        avatarUrl: conversation.restaurant.logoUrl ?? null,
+        isOnline: true,
+      }
+    }
+  } else {
+    if (conversation.customer) {
+      return {
+        name: getUserDisplayName(conversation.customer),
+        avatarUrl: conversation.customer.avatarUrl ?? null,
+        isOnline: conversation.customer.isOnline,
+      }
+    }
+    if (conversation.staff) {
+      return {
+        name: getUserDisplayName(conversation.staff),
+        avatarUrl: conversation.staff.avatarUrl ?? null,
+        isOnline: conversation.staff.isOnline,
+      }
+    }
+  }
+
+  return {
+    name: conversation.title || "Cuộc trò chuyện",
+    avatarUrl: null,
+    isOnline: false,
+  }
+}
+
+export const VIETNAM_PHONE_REGEX =
+  /^(\+84|84|0)(3[2-9]|5[689]|7[06-9]|8[1-9]|9[0-46-9])[0-9]{7}$/
+
+export const cleanVietnamesePhone = (phone: string): string =>
+  phone.replace(/\D/g, '').replace(/^84/, '0')
+
+export const validateVietnamesePhone = (phone: string): boolean =>
+  VIETNAM_PHONE_REGEX.test(cleanVietnamesePhone(phone))
+
+export const formatVietnamesePhone = (phone: string): string => {
+  const cleaned = cleanVietnamesePhone(phone)
+  if (cleaned.length === 10) {
+    return `${cleaned.slice(0, 4)} ${cleaned.slice(4, 7)} ${cleaned.slice(7)}`
+  }
+  return cleaned
+}
+
+export const toDecimalString = (
+  value: unknown,
+  fallback: DecimalString = '0'
+): DecimalString => {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return fallback
+}
+
+export const buildCartItemId = (cartId: string, itemKey: string) => `${cartId}:${itemKey}`
+
+export const isValidImageUrl = (value: unknown) =>
+  typeof value === 'string' && /^https?:\/\//i.test(value)
+
+export const normalizeCartItem = (item: any, fallbackCartId: string): CartItem | null => {
+  if (!item || (!item.menuItemId && !item.retailProductId)) {
+    return null
+  }
+
+  const menuItemId = typeof item.menuItemId === 'string' ? item.menuItemId : null
+  const retailProductId =
+    typeof item.retailProductId === 'string' ? item.retailProductId : null
+  const quantity = Math.max(1, Math.floor(coerceNumber(item.quantity)))
+  const unitPrice = toDecimalString(item.unitPrice)
+  const totalPrice = toDecimalString(
+    item.totalPrice ?? coerceNumber(item.unitPrice) * quantity
+  )
+  const cartId = typeof item.cartId === 'string' ? item.cartId : fallbackCartId
+  const itemKey = menuItemId ?? retailProductId ?? String(quantity)
+
+  const itemName =
+    typeof item.itemName === 'string'
+      ? item.itemName
+      : typeof item.menuItem?.name === 'string'
+        ? item.menuItem.name
+        : typeof item.retailProduct?.name === 'string'
+          ? item.retailProduct.name
+          : null
+
+  const itemImage =
+    typeof item.itemImage === 'string'
+      ? item.itemImage
+      : typeof item.menuItem?.imageUrl === 'string'
+        ? item.menuItem.imageUrl
+        : Array.isArray(item.retailProduct?.imageUrls)
+          ? item.retailProduct.imageUrls[0] ?? null
+          : null
+
+  return {
+    id: typeof item.id === 'string' ? item.id : buildCartItemId(cartId, itemKey),
+    cartId,
+    menuItemId,
+    retailProductId,
+    quantity,
+    unitPrice,
+    totalPrice,
+    notes: typeof item.notes === 'string' ? item.notes : null,
+    itemName,
+    itemImage,
+    specialInstructions:
+      typeof item.specialInstructions === 'string' ? item.specialInstructions : null,
+    isGift: Boolean(item.isGift),
+    giftMessage: typeof item.giftMessage === 'string' ? item.giftMessage : null,
+  } satisfies CartItem
+}
+
+export const normalizeCartItems = (
+  value: unknown,
+  fallbackCartId: string
+): CartItem[] => {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .map((item) => normalizeCartItem(item, fallbackCartId))
+    .filter((item): item is CartItem => Boolean(item))
+}
+
+export const buildCartItemSignature = (item: CartItem) =>
+  [
+    item.id,
+    item.menuItemId ?? '',
+    item.retailProductId ?? '',
+    item.quantity,
+    item.unitPrice ?? '',
+    item.totalPrice ?? '',
+    item.itemName ?? '',
+    item.itemImage ?? '',
+    item.notes ?? '',
+    item.specialInstructions ?? '',
+    item.isGift ? '1' : '0',
+    item.giftMessage ?? '',
+  ].join('|')
+
+export const areCartItemsEqual = (prev: CartItem[], next: CartItem[]) => {
+  if (prev === next) return true
+  if (prev.length !== next.length) return false
+  const prevMap = new Map(prev.map((item) => [item.id, buildCartItemSignature(item)]))
+  for (const item of next) {
+    const signature = prevMap.get(item.id)
+    if (!signature || signature !== buildCartItemSignature(item)) return false
+  }
+  return true
 }
 
 const toOptionalNumber = (value: unknown): number | null => {

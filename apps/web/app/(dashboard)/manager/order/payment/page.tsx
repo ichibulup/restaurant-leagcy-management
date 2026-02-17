@@ -17,7 +17,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
-import { formatCurrency } from "@/lib/utils/formatters"
+import { formatCurrency, formatDateTime } from "@/lib/utils/formatters"
+import {
+  getOrderTypeDisplayConfig,
+  getPaymentMethodDisplayLabel,
+  getPaymentMethodIcon,
+  getPaymentStatusDisplayConfig,
+  getPaymentStatusIcon,
+} from "@/lib/utils/renderers"
 
 // Types
 interface PaymentRecord {
@@ -192,35 +199,6 @@ const mockPaymentData: PaymentRecord[] = [
   }
 ]
 
-// Status configurations
-const paymentStatusConfig = {
-  [PaymentStatus.pending]: { label: "Chờ thanh toán", color: "bg-yellow-500", icon: Clock },
-  [PaymentStatus.processing]: { label: "Thanh toán một phần", color: "bg-orange-500", icon: AlertTriangle },
-  [PaymentStatus.completed]: { label: "Đã thanh toán", color: "bg-green-500", icon: CheckCircle },
-  [PaymentStatus.refunded]: { label: "Đã hoàn tiền", color: "bg-blue-500", icon: RefreshCw },
-  [PaymentStatus.failed]: { label: "Thanh toán thất bại", color: "bg-red-500", icon: AlertTriangle },
-  [PaymentStatus.cancelled]: { label: "Đã hủy", color: "bg-gray-500", icon: AlertTriangle }
-}
-
-const paymentMethodConfig = {
-  [PaymentMethod.cash]: { label: "Tiền mặt", icon: DollarSign },
-  [PaymentMethod.card]: { label: "Thẻ", icon: CreditCard },
-  [PaymentMethod.momo]: { label: "MoMo", icon: CreditCard },
-  [PaymentMethod.zalopay]: { label: "ZaloPay", icon: CreditCard },
-  [PaymentMethod.bankTransfer]: { label: "Chuyển khoản", icon: CreditCard },
-  [PaymentMethod.viettelpay]: { label: "ViettelPay", icon: CreditCard },
-  [PaymentMethod.vnpay]: { label: "VNPay", icon: CreditCard },
-  [PaymentMethod.shopeepay]: { label: "ShopeePay", icon: CreditCard },
-  [PaymentMethod.paypal]: { label: "PayPal", icon: CreditCard },
-  split: { label: "Thanh toán kết hợp", icon: CreditCard }
-}
-
-const orderTypeConfig = {
-  [OrderType.delivery]: { label: "Giao hàng", color: "bg-purple-500" },
-  [OrderType.takeaway]: { label: "Mang về", color: "bg-green-500" },
-  [OrderType.dineIn]: { label: "Tại chỗ", color: "bg-blue-500" }
-}
-
 export default function OrderPaymentsPage() {
   const [payments, setPayments] = useState<PaymentRecord[]>(mockPaymentData)
   const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(null)
@@ -236,8 +214,6 @@ export default function OrderPaymentsPage() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | "">("")
   const [transactionId, setTransactionId] = useState("")
   const [autoRefresh, setAutoRefresh] = useState(true)
-
-  const formatVnd = (value: number | string) => formatCurrency({ value })
 
   // Calculations
   const totalPayments = payments.length
@@ -322,7 +298,7 @@ export default function OrderPaymentsPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -333,7 +309,7 @@ export default function OrderPaymentsPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -353,7 +329,7 @@ export default function OrderPaymentsPage() {
           <div>
             <div className="font-medium">{payment.orderNumber}</div>
             <div className="text-sm text-muted-foreground">
-              {new Date(payment.orderTime).toLocaleString('vi-VN')}
+              {formatDateTime({ date: payment.orderTime })}
             </div>
             {payment.receiptNumber && (
               <div className="text-xs text-blue-600">
@@ -373,8 +349,8 @@ export default function OrderPaymentsPage() {
           <div className="space-y-1">
             <div className="font-medium">{payment.customerName}</div>
             <div className="text-sm text-muted-foreground">{payment.customerPhone}</div>
-            <Badge className={orderTypeConfig[payment.orderType].color + " text-white text-xs"}>
-              {orderTypeConfig[payment.orderType].label}
+            <Badge className={`${getOrderTypeDisplayConfig({ orderType: payment.orderType }).color} text-xs`}>
+              {getOrderTypeDisplayConfig({ orderType: payment.orderType }).label}
             </Badge>
           </div>
         )
@@ -388,12 +364,11 @@ export default function OrderPaymentsPage() {
         return (
           <div className="text-right space-y-1">
             <div className="font-medium">
-              {formatVnd(payment.totalAmount)}
+              {formatCurrency({ value: payment.totalAmount })}
             </div>
             {payment.discountAmount && payment.discountAmount > 0 && (
               <div className="text-xs text-green-600">
-                Giảm: {formatVnd(payment.discountAmount)}
-              </div>
+               </div>
             )}
           </div>
         )
@@ -407,12 +382,10 @@ export default function OrderPaymentsPage() {
         return (
           <div className="text-right space-y-1">
             <div className="font-medium text-green-600">
-              {formatVnd(payment.paidAmount)}
-            </div>
+             </div>
             {payment.remainingAmount > 0 && (
               <div className="text-xs text-orange-600">
-                Còn: {formatVnd(payment.remainingAmount)}
-              </div>
+               </div>
             )}
           </div>
         )
@@ -423,15 +396,16 @@ export default function OrderPaymentsPage() {
       header: "Phương thức",
       cell: ({ row }) => {
         const payment = row.original
-        const method = payment.splitPayments?.length
-          ? paymentMethodConfig.split
-          : paymentMethodConfig[payment.paymentMethod]
-        const Icon = method.icon
+        const isSplit = Boolean(payment.splitPayments?.length)
+        const Icon = getPaymentMethodIcon({ paymentMethod: payment.paymentMethod, isSplit })
+        const methodLabel = isSplit
+          ? "Thanh toán kết hợp"
+          : getPaymentMethodDisplayLabel({ paymentMethod: payment.paymentMethod })
         return (
           <div className="space-y-1">
             <div className="flex items-center">
               <Icon className="mr-1 h-4 w-4" />
-              <span className="text-sm">{method.label}</span>
+              <span className="text-sm">{methodLabel}</span>
             </div>
             {payment.transactionId && (
               <div className="text-xs text-muted-foreground">
@@ -447,17 +421,17 @@ export default function OrderPaymentsPage() {
       header: "Trạng thái",
       cell: ({ row }) => {
         const payment = row.original
-        const status = paymentStatusConfig[payment.paymentStatus]
-        const Icon = status.icon
+        const status = getPaymentStatusDisplayConfig(payment.paymentStatus)
+        const Icon = getPaymentStatusIcon(payment.paymentStatus)
         return (
           <div className="space-y-1">
-            <Badge className={status.color + " text-white"}>
+            <Badge className={status.color}>
               <Icon className="mr-1 h-3 w-3" />
               {status.label}
             </Badge>
             {payment.paymentTime && (
               <div className="text-xs text-muted-foreground">
-                {new Date(payment.paymentTime).toLocaleString('vi-VN')}
+                {formatDateTime({ date: payment.paymentTime })}
               </div>
             )}
           </div>
@@ -580,11 +554,7 @@ export default function OrderPaymentsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND',
-                notation: 'compact'
-              }).format(totalRevenue)}
+              {formatCurrency({ value: totalRevenue, notation: "compact" })}
             </div>
             <p className="text-xs text-muted-foreground">
               Đã thu được
@@ -599,11 +569,7 @@ export default function OrderPaymentsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-yellow-600">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND',
-                notation: 'compact'
-              }).format(pendingAmount)}
+              {formatCurrency({ value: pendingAmount, notation: "compact" })}
             </div>
             <p className="text-xs text-muted-foreground">
               Cần thanh toán
@@ -618,11 +584,7 @@ export default function OrderPaymentsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-blue-600">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND',
-                notation: 'compact'
-              }).format(refundedAmount)}
+              {formatCurrency({ value: refundedAmount, notation: "compact" })}
             </div>
             <p className="text-xs text-muted-foreground">
               Đã hoàn trả
@@ -737,7 +699,7 @@ export default function OrderPaymentsPage() {
                     <div className="space-y-2 text-sm">
                       <div><strong>Tên:</strong> {selectedPayment.customerName}</div>
                       <div><strong>Số điện thoại:</strong> {selectedPayment.customerPhone}</div>
-                      <div><strong>Loại đơn:</strong> {orderTypeConfig[selectedPayment.orderType].label}</div>
+                      <div><strong>Loại đơn:</strong> {getOrderTypeDisplayConfig({ orderType: selectedPayment.orderType }).label}</div>
                     </div>
                   </div>
                   
@@ -745,7 +707,7 @@ export default function OrderPaymentsPage() {
                     <h4 className="font-semibold">Thông tin đơn hàng</h4>
                     <div className="space-y-2 text-sm">
                       <div><strong>Số đơn:</strong> {selectedPayment.orderNumber}</div>
-                      <div><strong>Thời gian:</strong> {new Date(selectedPayment.orderTime).toLocaleString('vi-VN')}</div>
+                      <div><strong>Thời gian:</strong> {formatDateTime({ date: selectedPayment.orderTime })}</div>
                       <div><strong>Thu ngân:</strong> {selectedPayment.cashierName || "—"}</div>
                     </div>
                   </div>
@@ -758,50 +720,43 @@ export default function OrderPaymentsPage() {
                     <div>
                       <div className="flex justify-between py-1">
                         <span>Tổng tiền hàng:</span>
-                        <span>{formatVnd(
-                          selectedPayment.items.reduce((sum, item) => sum + item.totalPrice, 0)
-                        )}</span>
+                        <span>{formatCurrency({
+                          value: selectedPayment.items.reduce((sum, item) => sum + item.totalPrice, 0)
+                        })}</span>
                       </div>
                       {selectedPayment.discountAmount && selectedPayment.discountAmount > 0 && (
                         <div className="flex justify-between py-1 text-green-600">
                           <span>Giảm giá:</span>
-                          <span>-{formatVnd(selectedPayment.discountAmount)}</span>
-                        </div>
+                         </div>
                       )}
                       {selectedPayment.taxAmount && selectedPayment.taxAmount > 0 && (
                         <div className="flex justify-between py-1">
                           <span>Thuế VAT:</span>
-                          <span>{formatVnd(selectedPayment.taxAmount)}</span>
-                        </div>
+                         </div>
                       )}
                       {selectedPayment.serviceCharge && selectedPayment.serviceCharge > 0 && (
                         <div className="flex justify-between py-1">
                           <span>Phí dịch vụ:</span>
-                          <span>{formatVnd(selectedPayment.serviceCharge)}</span>
-                        </div>
+                         </div>
                       )}
                     </div>
                     
                     <div>
                       <div className="flex justify-between py-1 font-semibold text-base border-t">
                         <span>Tổng cộng:</span>
-                        <span>{formatVnd(selectedPayment.totalAmount)}</span>
-                      </div>
+                       </div>
                       <div className="flex justify-between py-1 text-green-600">
                         <span>Đã thanh toán:</span>
-                        <span>{formatVnd(selectedPayment.paidAmount)}</span>
-                      </div>
+                       </div>
                       {selectedPayment.remainingAmount > 0 && (
                         <div className="flex justify-between py-1 text-orange-600">
                           <span>Còn lại:</span>
-                          <span>{formatVnd(selectedPayment.remainingAmount)}</span>
-                        </div>
+                         </div>
                       )}
                       {selectedPayment.refundAmount && selectedPayment.refundAmount > 0 && (
                         <div className="flex justify-between py-1 text-blue-600">
                           <span>Đã hoàn:</span>
-                          <span>{formatVnd(selectedPayment.refundAmount)}</span>
-                        </div>
+                         </div>
                       )}
                     </div>
                   </div>
@@ -821,7 +776,7 @@ export default function OrderPaymentsPage() {
                         <h5 className="font-medium text-red-800 mb-1">Lý do hoàn tiền:</h5>
                         <p className="text-sm text-red-700">{selectedPayment.refundReason}</p>
                         <p className="text-xs text-red-600 mt-1">
-                          Hoàn lúc: {selectedPayment.refundTime && new Date(selectedPayment.refundTime).toLocaleString('vi-VN')}
+                          Hoàn lúc: {formatDateTime({ date: selectedPayment.refundTime })}
                         </p>
                       </div>
                     )}
@@ -836,18 +791,15 @@ export default function OrderPaymentsPage() {
                       <div className="flex-1">
                         <div className="font-medium">{item.name}</div>
                         <div className="text-sm text-muted-foreground">
-                          {formatVnd(item.unitPrice)} x {item.quantity}
-                        </div>
+                         </div>
                         {item.discount && item.discount > 0 && (
                           <div className="text-sm text-green-600">
-                            Giảm: {formatVnd(item.discount)}
-                          </div>
+                           </div>
                         )}
                       </div>
                       <div className="text-right">
                         <div className="font-medium">
-                          {formatVnd(item.totalPrice)}
-                        </div>
+                         </div>
                       </div>
                     </div>
                   ))}
@@ -861,15 +813,14 @@ export default function OrderPaymentsPage() {
                     {selectedPayment.splitPayments.map((payment, index) => (
                       <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
                         <div>
-                          <div className="font-medium">{paymentMethodConfig[payment.method].label}</div>
+                          <div className="font-medium">{getPaymentMethodDisplayLabel({ paymentMethod: payment.method })}</div>
                           {payment.transactionId && (
                             <div className="text-sm text-muted-foreground">ID: {payment.transactionId}</div>
                           )}
                         </div>
                         <div className="text-right">
                           <div className="font-medium">
-                            {formatVnd(payment.amount)}
-                          </div>
+                           </div>
                           <Badge className={payment.status === PaymentStatus.completed ? "bg-green-500" : "bg-yellow-500"}>
                             {payment.status === PaymentStatus.completed ? "Đã thanh toán" : "Chờ thanh toán"}
                           </Badge>
@@ -881,22 +832,21 @@ export default function OrderPaymentsPage() {
                   <div className="p-3 border rounded-lg">
                     <div className="flex justify-between items-center">
                       <div>
-                        <div className="font-medium">{paymentMethodConfig[selectedPayment.paymentMethod].label}</div>
+                        <div className="font-medium">{getPaymentMethodDisplayLabel({ paymentMethod: selectedPayment.paymentMethod })}</div>
                         {selectedPayment.transactionId && (
                           <div className="text-sm text-muted-foreground">ID: {selectedPayment.transactionId}</div>
                         )}
                         {selectedPayment.paymentTime && (
                           <div className="text-sm text-muted-foreground">
-                            {new Date(selectedPayment.paymentTime).toLocaleString('vi-VN')}
+                            {formatDateTime({ date: selectedPayment.paymentTime })}
                           </div>
                         )}
                       </div>
                       <div className="text-right">
                         <div className="font-medium">
-                          {formatVnd(selectedPayment.paidAmount)}
-                        </div>
-                        <Badge className={paymentStatusConfig[selectedPayment.paymentStatus].color}>
-                          {paymentStatusConfig[selectedPayment.paymentStatus].label}
+                         </div>
+                        <Badge className={getPaymentStatusDisplayConfig(selectedPayment.paymentStatus).color}>
+                          {getPaymentStatusDisplayConfig(selectedPayment.paymentStatus).label}
                         </Badge>
                       </div>
                     </div>
@@ -934,10 +884,7 @@ export default function OrderPaymentsPage() {
             <div className="space-y-4">
               <div className="p-4 bg-gray-50 border rounded-lg">
                 <div className="text-sm space-y-1">
-                  <div>Tổng tiền: <strong>{formatVnd(selectedPayment.totalAmount)}</strong></div>
-                  <div>Đã thanh toán: <strong>{formatVnd(selectedPayment.paidAmount)}</strong></div>
-                  <div>Còn lại: <strong className="text-orange-600">{formatVnd(selectedPayment.remainingAmount)}</strong></div>
-                </div>
+                   </div>
               </div>
 
               <div className="space-y-2">
@@ -1007,9 +954,7 @@ export default function OrderPaymentsPage() {
             <div className="space-y-4">
               <div className="p-4 bg-gray-50 border rounded-lg">
                 <div className="text-sm space-y-1">
-                  <div>Đã thanh toán: <strong>{formatVnd(selectedPayment.paidAmount)}</strong></div>
-                  <div>Có thể hoàn: <strong className="text-green-600">{formatVnd(selectedPayment.paidAmount)}</strong></div>
-                </div>
+                  </div>
               </div>
 
               <div className="space-y-2">

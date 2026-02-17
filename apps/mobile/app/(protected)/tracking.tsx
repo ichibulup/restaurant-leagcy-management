@@ -11,7 +11,12 @@ import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { UserRole } from 'lib/interfaces';
-import { isDeliveryRole, resolveParticipantRole } from '@/lib/utils/formatters';
+import {
+  formatTimeViHourMinute,
+  isDeliveryRole,
+  resolveParticipantRole,
+} from '@/lib/utils/formatters';
+import { getTrackingMarkerColor } from '@/lib/utils/renderers';
 
 export default function Tracking() {
   const router = useRouter();
@@ -20,8 +25,6 @@ export default function Tracking() {
   const orderId = typeof params.orderId === 'string' ? params.orderId : null;
   const navigation = useNavigation();
   const INITIAL_ZOOM = 14;
-  const DELIVERY_PIN_COLOR = '#FFD400';
-  const CUSTOMER_PIN_COLOR = '#22C55E';
 
   const {
     latitude,
@@ -160,7 +163,7 @@ export default function Tracking() {
             longitude: lng,
           }}
           pinColor={
-            participantRole === UserRole.delivery ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR
+            getTrackingMarkerColor(participantRole)
           }
           title={participantRole === UserRole.delivery ? 'Delivery Staff' : 'Customer'}
         >
@@ -181,7 +184,7 @@ export default function Tracking() {
                 </Text>
               )}
               <Text className="text-xs text-gray-500 mt-1">
-                {participant.capturedAt ? new Date(participant.capturedAt).toLocaleTimeString() : ''}
+                {formatTimeViHourMinute(participant.capturedAt, '--:--')}
               </Text>
             </View>
           </Callout>
@@ -265,7 +268,7 @@ export default function Tracking() {
                 latitude,
                 longitude,
               }}
-              pinColor={isDeliveryRole(userRole) ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR}
+              pinColor={getTrackingMarkerColor(userRole)}
               title={isDeliveryRole(userRole) ? 'You (Delivery)' : 'You (Customer)'}
             >
               <Callout>

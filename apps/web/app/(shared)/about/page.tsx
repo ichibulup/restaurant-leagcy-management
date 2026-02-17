@@ -1,10 +1,15 @@
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
+import type { Metadata } from "next";
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { appGlobal } from "@/lib/constants"
 import { ArrowLeft, Heart, Target, Users } from "lucide-react"
+
+export const metadata: Metadata = {
+  title: "Về chúng tôi",
+};
 
 export default function AboutPage() {
   const values = [

@@ -7,6 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Blank } from '@/components/layout/indicator';
+import {
+  getChatTypeBadgeClassName,
+  getChatTypeIcon,
+  getChatTypeIconClassName,
+  getChatTypeLabel,
+} from '@/lib/utils/renderers';
 
 export default function MessageScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,45 +60,6 @@ export default function MessageScreen() {
       type: 'support',
     },
   ];
-
-  const getChatTypeIcon = (type: string) => {
-    switch(type) {
-      case 'support':
-        return <Users className="w-3 h-3 text-blue-600" />;
-      case 'manager':
-        return <User className="w-3 h-3 text-purple-600" />;
-      case 'chef':
-        return <ChefHat className="w-3 h-3 text-orange-600" />;
-      default:
-        return <MessageCircle className="w-3 h-3 text-gray-600" />;
-    }
-  };
-
-  const getChatTypeColor = (type: string) => {
-    switch(type) {
-      case 'support':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      case 'manager':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
-      case 'chef':
-        return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
-
-  const getChatTypeText = (type: string) => {
-    switch(type) {
-      case 'support':
-        return 'Hỗ trợ';
-      case 'manager':
-        return 'Quản lý';
-      case 'chef':
-        return 'Đầu bếp';
-      default:
-        return 'Khác';
-    }
-  };
 
   const filteredChats = chatRooms.filter(chat =>
     chat.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -148,9 +115,13 @@ export default function MessageScreen() {
               
               {/* Type indicator */}
               <View className="flex-row items-center mt-1">
-                {getChatTypeIcon(item.type)}
-                <Text className={`text-xs px-2 py-0.5 rounded-full ml-1 ${getChatTypeColor(item.type)}`}>
-                  {getChatTypeText(item.type)}
+                {(() => {
+                  const ChatTypeIcon = getChatTypeIcon(item.type);
+                  return <ChatTypeIcon className={getChatTypeIconClassName(item.type)} />;
+                })()}
+                <Text
+                  className={`text-xs px-2 py-0.5 rounded-full ml-1 ${getChatTypeBadgeClassName(item.type)}`}>
+                  {getChatTypeLabel(item.type)}
                 </Text>
               </View>
             </View>

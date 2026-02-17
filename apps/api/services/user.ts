@@ -1,7 +1,13 @@
 import type { Session, User as SupaUser } from "@supabase/supabase-js";
-import type { Address as AddressType } from "lib/interfaces";
-import { UserShortly } from "lib/interfaces";
-import { UserStatus, AuthProvider, UserRole, RestaurantStaffRole, OrganizationRole } from "lib/interfaces";
+import {
+  Address as AddressType,
+  UserShortly,
+  UserStatus,
+  AuthProvider,
+  UserRole,
+  RestaurantStaffRole,
+  OrganizationRole
+} from "@/lib/interfaces";
 import type {
   CreateUser,
   CreateAddress,
@@ -577,7 +583,7 @@ export async function createUser(
 
       const admin = createAdministrator();
 
-      const updatedUser = await Database.$transaction(async (tx) => {
+      const updatedUser = await Database.$transaction(async (tx: Prisma.TransactionClient) => {
         const { organizationId, restaurantId } = await resolveCreatorScope(tx);
 
         const membershipRole =
@@ -600,7 +606,7 @@ export async function createUser(
         };
 
         const nextRole =
-          existingMembership && rolePriority[existingMembership.role] > rolePriority[membershipRole]
+          existingMembership && rolePriority[existingMembership.role as OrganizationRole] > rolePriority[membershipRole]
             ? existingMembership.role
             : membershipRole;
 
@@ -733,7 +739,7 @@ export async function createUser(
     let createdUser: Awaited<ReturnType<typeof User.create>>;
 
     try {
-      const result = await Database.$transaction(async (tx) => {
+      const result = await Database.$transaction(async (tx: Prisma.TransactionClient) => {
         const user = await tx.user.create({
           data: {
             email: data.email,

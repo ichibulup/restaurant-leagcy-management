@@ -90,7 +90,7 @@ export const CreateInventoryItemSchema = z.object({
   organizationId: z.string().uuid(),
   name: z.string().min(1, 'Item name is required').max(200, 'Item name too long'),
   description: z.string().max(1000, 'Description too long').optional(),
-  category: z.string().max(100, 'Category too long').optional(),
+  categoryId: z.string().max(100, 'Category too long').optional(),
   unit: InventoryUnit.default('kg'),
   supplierName: z.string().max(200, 'Supplier name too long').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),
@@ -103,7 +103,7 @@ export const CreateInventoryItemSchema = z.object({
 export const UpdateInventoryItemSchema = z.object({
   name: z.string().min(1, 'Item name is required').max(200, 'Item name too long').optional(),
   description: z.string().max(1000, 'Description too long').optional(),
-  category: z.string().max(100, 'Category too long').optional(),
+  categoryId: z.string().max(100, 'Category too long').optional(),
   unit: InventoryUnit.optional(),
   supplierName: z.string().max(200, 'Supplier name too long').optional(),
   unitCost: z.number().min(0, 'Unit cost cannot be negative').optional(),

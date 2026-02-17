@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CalendarDateRangePicker } from "../components/date-range-picker"
+import { CalendarDateRangePicker } from "@/app/(dashboard)/dashboard/components/date-range-picker"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -15,6 +15,8 @@ import {
   ArrowUpRight, ArrowDownRight, RefreshCcw, XCircle
 } from "lucide-react"
 import { useAnimatedCurrency, useAnimatedNumber, useAnimatedPercentage } from "@/hooks/use-counter-animation"
+import { formatCurrency as formatCurrencyCore, formatNumber as formatNumberCore } from "@/lib/utils/formatters"
+import { formatCurrency, formatNumber } from "@/lib/utils/formatters"
 import {
   useGetDashboardAnalyticsQuery,
   useGetSalesAnalyticsQuery,
@@ -128,16 +130,9 @@ export default function AnalyticsPage() {
   const weeklyRevenue = useAnimatedCurrency(revenueData?.weekly || 12543000, 200)
   const dailyAverage = useAnimatedCurrency(revenueData?.dailyAverage || 1508000, 400)
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount)
-  }
+  const formatCurrency = (amount: number) => formatCurrencyCore({ value: amount })
+  const formatNumber = (num: number) => formatNumberCore({ value: num })
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('vi-VN').format(num)
-  }
 
   const refetchAll = () => {
     refetchDashboard()

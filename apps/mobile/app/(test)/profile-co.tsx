@@ -29,6 +29,7 @@ import { useGetMeQuery, useGetMyOrderQuery } from '@/state/api';
 import * as SecureStore from 'expo-secure-store';
 import { Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
+import { formatDateByLocale, formatVndCurrency } from '@/lib/utils/formatters';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -267,7 +268,15 @@ export default function ProfileScreen() {
                 <View className="flex-row items-center">
                   <Calendar size={18} className="text-muted-foreground mr-3" />
                   <Text className="flex-1">
-                    {new Date(user.dateOfBirth).toLocaleDateString('vi-VN')}
+                    {formatDateByLocale({
+                      value: user.dateOfBirth,
+                      locales: 'vi-VN',
+                      options: {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                      },
+                    })}
                   </Text>
                 </View>
               )}
@@ -295,12 +304,20 @@ export default function ProfileScreen() {
                       <View className="flex-1">
                         <Text className="font-medium">Đơn #{order.orderId}</Text>
                         <Text className="text-sm text-muted-foreground mt-1">
-                          {new Date(order.orderDate).toLocaleDateString('vi-VN')}
+                          {formatDateByLocale({
+                            value: order.orderDate,
+                            locales: 'vi-VN',
+                            options: {
+                              year: 'numeric',
+                              month: '2-digit',
+                              day: '2-digit',
+                            },
+                          })}
                         </Text>
                       </View>
                       <View className="items-end">
                         <Text className="font-semibold">
-                          {order.totalAmount?.toLocaleString('vi-VN')}₫
+                          {formatVndCurrency(order.totalAmount ?? 0)}
                         </Text>
                         <Badge variant={order.status === 'COMPLETED' ? 'default' : 'secondary'} className="mt-1">
                           <Text className="text-xs">{order.status}</Text>

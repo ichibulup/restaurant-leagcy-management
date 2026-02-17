@@ -51,7 +51,13 @@ import {
   useGetPurchaseOrdersQuery,
 } from '@/state/api';
 import { PurchaseOrder } from "@/lib/interfaces";
+import { formatCurrency, formatDate } from "@/lib/utils/formatters";
 import { useRestaurant } from "@/hooks/use-organization";
+import {
+  getPurchaseOrderStatusColor,
+  getPurchaseOrderStatusLabel,
+  normalizePurchaseStatus
+} from "@/lib/utils/renderers";
 
 export default function PurchaseOrderPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -87,35 +93,40 @@ export default function PurchaseOrderPage() {
   };
 
   const getStatusBadge = (status: PurchaseOrder['status']) => {
-    switch (status) {
-      case 'draft':
-        return <Badge variant="outline"><Edit className="w-3 h-3 mr-1" />Nháp</Badge>;
-      case 'sent':
-        return <Badge className="bg-blue-100 text-blue-800"><TruckIcon className="w-3 h-3 mr-1" />Đã gửi</Badge>;
-      case 'confirmed':
-        return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Đã xác nhận</Badge>;
-      case 'partiallyReceived':
-        return <Badge className="bg-yellow-100 text-yellow-800"><Package className="w-3 h-3 mr-1" />Nhận một phần</Badge>;
-      case 'received':
-        return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />Đã nhận</Badge>;
-      case 'cancelled':
-        return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Đã hủy</Badge>;
-      default:
-        return <Badge variant="outline">Không xác định</Badge>;
-    }
+    const normalizedStatus = normalizePurchaseStatus(status);
+    const statusColor = getPurchaseOrderStatusColor(normalizedStatus);
+    const statusLabel = getPurchaseOrderStatusLabel(normalizedStatus);
+
+    const statusIcon = (() => {
+      switch (normalizedStatus) {
+        case 'draft':
+          return <Edit className="w-3 h-3 mr-1" />;
+        case 'sent':
+          return <TruckIcon className="w-3 h-3 mr-1" />;
+        case 'confirmed':
+        case 'received':
+          return <CheckCircle className="w-3 h-3 mr-1" />;
+        case 'partiallyReceived':
+          return <Package className="w-3 h-3 mr-1" />;
+        case 'cancelled':
+          return <XCircle className="w-3 h-3 mr-1" />;
+        default:
+          return null;
+      }
+    })();
+
+    return (
+      <Badge className={statusColor}>
+        {statusIcon}
+        {statusLabel}
+      </Badge>
+    );
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', { 
-      style: 'currency', 
-      currency: 'VND',
-      maximumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const formatDate = (dateString?: string | Date) => {
-    return dateString ? new Date(dateString).toLocaleDateString('vi-VN') : '';
-  };
+  const formatCurrencyValue = (amount: number) =>
+    formatCurrency({ value: amount, locales: 'vi-VN' });
+  const formatDateValue = (dateString?: string | Date) =>
+    dateString ? formatDate({ date: dateString, locales: 'vi-VN' }) : '';
 
   const handleCreateSuccess = () => {
     setIsCreateDialogOpen(false);
@@ -203,7 +214,7 @@ export default function PurchaseOrderPage() {
         />
         <StatsBox
           title="Tổng giá trị"
-          stats={formatCurrency(stats.totalAmount)}
+          stats={formatCurrencyValue(stats.totalAmount)}
           icon={DollarSign}
           description="Tất cả đơn hàng"
         />
@@ -277,14 +288,14 @@ export default function PurchaseOrderPage() {
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(order.orderDate)}</span>
+                        <span className="text-sm">{formatDateValue(order.orderDate)}</span>
                       </div>
                     </TableCell>
                     <TableCell>
                       {order.expectedDate ? (
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-sm">{formatDate(order.expectedDate)}</span>
+                          <span className="text-sm">{formatDateValue(order.expectedDate)}</span>
                         </div>
                       ) : (
                         <span className="text-muted-foreground text-sm">-</span>
@@ -295,7 +306,7 @@ export default function PurchaseOrderPage() {
                     </TableCell>
                     <TableCell>
                       <div className="font-semibold">
-                        {formatCurrency(Number(order.totalAmount))}
+                        {formatCurrencyValue(Number(order.totalAmount))}
                       </div>
                     </TableCell>
                     <TableCell>

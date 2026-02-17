@@ -24,7 +24,7 @@ import {
   useGetSuppliersQuery
 } from "@/state/api"
 import { CheckCircle, Clock, Layers, Package } from "lucide-react"
-import { formatCurrency } from "@/lib/general/old/format-utils"
+import { formatCurrency } from "@/lib/utils/formatters"
 import { toast } from "sonner"
 import { StatsBox } from "@/components/element/stats-box"
 import { Input } from "@/components/ui/input"

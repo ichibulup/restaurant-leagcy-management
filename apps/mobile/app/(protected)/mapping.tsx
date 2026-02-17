@@ -10,26 +10,17 @@ import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
 import { UserRole } from 'lib/interfaces';
+import {
+  formatTimeViHourMinute,
+  isDeliveryRole,
+  resolveParticipantRole,
+} from '@/lib/utils/formatters';
+import { getTrackingMarkerColor } from '@/lib/utils/renderers';
 
 export default function Tracking() {
   const router = useRouter();
   const navigation = useNavigation();
   const INITIAL_ZOOM = 14;
-  const DELIVERY_PIN_COLOR = '#FFD400';
-  const CUSTOMER_PIN_COLOR = '#22C55E';
-  const normalizeRole = (role?: UserRole | string | null) =>
-    String(role ?? '').trim().toLowerCase();
-  const isDeliveryRole = (role?: UserRole | string | null) =>
-    normalizeRole(role) === UserRole.delivery;
-  const isCustomerRole = (role?: UserRole | string | null) =>
-    normalizeRole(role) === UserRole.customer;
-  const resolveParticipantRole = (role?: UserRole | string | null) => {
-    if (isDeliveryRole(role)) return UserRole.delivery;
-    if (isCustomerRole(role)) return UserRole.customer;
-    if (isDeliveryRole(userRole)) return UserRole.customer;
-    if (isCustomerRole(userRole)) return UserRole.delivery;
-    return UserRole.customer;
-  };
 
   // Initialize tracking - userId and role are extracted from auth context inside the hook
   const { latitude, longitude, participantLocations, isConnected, userRole } = useTracking();
@@ -85,7 +76,7 @@ export default function Tracking() {
   useEffect(() => {
     if (!participantLocations.length || !isMapReady) return;
 
-    const currentIds = new Set(participantLocations.map((participant) => participant.socketId));
+    const currentIds = new Set(participantLocations.map((participant) => participant.sourceId));
     const hasNewParticipant = Array.from(currentIds).some((id) => !seenParticipantIds.current.has(id));
     if (!hasNewParticipant) return;
 
@@ -134,18 +125,16 @@ export default function Tracking() {
       const lng = parseFloat(participant.longitude);
       const speed = participant.speedMetersPerSecond ? parseFloat(participant.speedMetersPerSecond) : null;
 
-      const participantRole = resolveParticipantRole(participant.role);
+      const participantRole = resolveParticipantRole(participant.role, userRole);
 
       return (
         <Marker
-          key={participant.socketId}
+          key={participant.sourceId}
           coordinate={{
             latitude: lat,
             longitude: lng,
           }}
-          pinColor={
-            participantRole === UserRole.delivery ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR
-          }
+          pinColor={getTrackingMarkerColor(participantRole)}
           title={participantRole === UserRole.delivery ? 'Delivery Staff' : 'Customer'}
         >
           <Callout>
@@ -165,7 +154,7 @@ export default function Tracking() {
                 </Text>
               )}
               <Text className="text-xs text-gray-500 mt-1">
-                {new Date(participant.capturedAt).toLocaleTimeString()}
+                {formatTimeViHourMinute(participant.capturedAt, '--:--')}
               </Text>
             </View>
           </Callout>
@@ -229,7 +218,7 @@ export default function Tracking() {
                 latitude,
                 longitude,
               }}
-              pinColor={isDeliveryRole(userRole) ? DELIVERY_PIN_COLOR : CUSTOMER_PIN_COLOR}
+              pinColor={getTrackingMarkerColor(userRole)}
               title={isDeliveryRole(userRole) ? 'You (Delivery)' : 'You (Customer)'}
             >
               <Callout>

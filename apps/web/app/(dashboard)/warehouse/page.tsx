@@ -2,9 +2,9 @@
 
 import React from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Overview } from "@/app/(dashboard)/manager/components/overview"
-import { RecentSales } from "@/app/(dashboard)/manager/components/recent-sales"
-import { CalendarDateRangePicker } from "@/app/(dashboard)/manager/components/date-range-picker"
+import { Overview } from "@/app/(dashboard)/dashboard/components/overview"
+import { RecentSales } from "@/app/(dashboard)/dashboard/components/recent-sales"
+import { CalendarDateRangePicker } from "@/app/(dashboard)/dashboard/components/date-range-picker"
 import { Button } from "@/components/ui/button"
 import { Download, DollarSign, Users, CreditCard, Activity } from "lucide-react"
 import { useAnimatedCurrency, useAnimatedNumber, useAnimatedPercentage } from "@/hooks/use-counter-animation"

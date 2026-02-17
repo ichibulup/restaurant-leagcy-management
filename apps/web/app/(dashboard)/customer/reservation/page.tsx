@@ -24,7 +24,7 @@ export default function ReservationsPage() {
   
   // API hooks
   const { data: user } = useGetMeQuery()
-  const { data: restaurants = [], isLoading: isLoadingRestaurants, error: restaurantsError } = useGetAllRestaurantsQuery()
+  const { data: restaurants = [], isLoading: isLoadingRestaurants, error: restaurantsError } = useGetAllRestaurantsQuery({})
   const [createReservation, { isLoading: isCreating, isSuccess, isError: createError }] = useCreateReservationMutation()
   const [checkAvailability, { isLoading: isChecking }] = useCheckAvailabilityMutation()
   

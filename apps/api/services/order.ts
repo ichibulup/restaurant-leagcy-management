@@ -1,4 +1,3 @@
-import { randomBytes } from 'crypto';
 import { Prisma } from '@prisma/client/index';
 import {
   CreateOrder,
@@ -51,40 +50,12 @@ import {
   PaymentShortly,
   RestaurantShortly,
   UserShortly
-} from "lib/interfaces";
+} from "@/lib/interfaces";
+import { generateOrderCode } from '@/lib/utils/generaters';
 
 // =========================
 // ORDER SERVICES
 // =========================
-
-const ORDER_CODE_PREFIX = 'GORTH';
-const ORDER_CODE_RANDOM_LENGTH = 8;
-const ORDER_TYPE_SUFFIX: Record<string, string> = {
-  dineIn: 'T',
-  takeaway: 'A',
-  delivery: 'D',
-};
-
-const formatOrderCodeDate = (date: Date) => {
-  const year = date.getFullYear().toString().slice(-2);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}${month}${day}`;
-};
-
-const generateOrderCode = (orderType: string) => {
-  const suffix = ORDER_TYPE_SUFFIX[orderType];
-  if (!suffix) {
-    throw new Error(`Unsupported order type: ${orderType}`);
-  }
-
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const random = Array.from(randomBytes(ORDER_CODE_RANDOM_LENGTH), (byte) => {
-    return alphabet[byte % alphabet.length];
-  }).join('');
-
-  return `${ORDER_CODE_PREFIX}${formatOrderCodeDate(new Date())}${random}${suffix}`;
-};
 
 /**
  * Create a new order
@@ -174,12 +145,20 @@ export const createOrder = async (data: CreateOrder, userId?: string | null) => 
         createdById: userId || null,
       },
       include: {
-        restaurant: true,
-        customer: true,
-        address: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        address: {
+          select: AddressShortly
+        },
         items: {
           include: {
-            menuItem: true,
+            menuItem: {
+              select: MenuItemShortly
+            },
             options: {
               include: {
                 option: true,
@@ -246,7 +225,9 @@ export const getOrderById = async (id: string) => {
         },
         history: {
           include: {
-            user: true,
+            user: {
+              select: UserShortly
+            },
           },
           orderBy: {
             createdAt: 'desc',
@@ -373,10 +354,14 @@ export const getOrders = async (query: OrderQuery) => {
           customer: {
             select: UserShortly
           },
-          address: true,
+          address: {
+            select: AddressShortly
+          },
           items: {
             include: {
-              menuItem: true,
+              menuItem: {
+                select: MenuItemShortly
+              },
             },
           },
           payments: true,
@@ -418,12 +403,20 @@ export const updateOrder = async (id: string, data: UpdateOrder, userId?: string
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
-        customer: true,
-        address: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        customer: {
+          select: UserShortly
+        },
+        address: {
+          select: AddressShortly
+        },
         items: {
           include: {
-            menuItem: true,
+            menuItem: {
+              select: MenuItemShortly
+            },
             options: {
               include: {
                 option: true,
@@ -949,7 +942,9 @@ export const createPayment = async (data: CreatePayment, userId?: string | null)
           order: true,
           processedBy: true,
           refunds: true,
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
         },
       });
 
@@ -1002,7 +997,9 @@ export const getPaymentById = async (id: string) => {
         order: true,
         processedBy: true,
         refunds: true,
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
       },
     });
 
@@ -1088,7 +1085,9 @@ export const getPayments = async (query: PaymentQuery) => {
           order: true,
           processedBy: true,
           refunds: true,
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -1135,7 +1134,9 @@ export const updatePayment = async (id: string, data: UpdatePayment, userId?: st
           order: true,
           processedBy: true,
           refunds: true,
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
         },
       });
 

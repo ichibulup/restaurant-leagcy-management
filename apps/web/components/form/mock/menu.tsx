@@ -152,6 +152,7 @@ export function MenuItemForm({
       menuId: menuId || initialValues?.menuId || "",
       categoryId: categoryId || initialValues?.categoryId || undefined,
       name: initialValues?.name || "",
+      slug: initialValues?.slug || "",
       description: initialValues?.description || "",
       price: initialValues?.price !== undefined
         ? (typeof initialValues.price === 'number' ? initialValues.price : Number(initialValues.price || 0))
@@ -246,8 +247,89 @@ export function MenuItemForm({
           <div className="grid grid-cols-3 gap-6">
             <div className="col-span-2 flex flex-col gap-6">
               <Card>
-                <CardHeader>
-                  <CardTitle>Thông tin món ăn</CardTitle>
+                <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <div className="h-28 w-28 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+                    {imageUrlValue ? (
+                      <img
+                        src={imageUrlValue}
+                        alt={menuItemNameValue || "Menu item image"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Ảnh hiển thị trên menu. Chấp nhận JPG, PNG, WEBP (tối đa 10MB).
+                    </p>
+                    <FileUploadDemo
+                      bucketName="demo"
+                      path="menu/item"
+                      allowedMimeTypes={['image/*']}
+                      maxFiles={1}
+                      maxFileSize={1000 * 1000 * 10}
+                      className="w-full"
+                      autoUpload
+                      onUploadComplete={(publicUrls) => {
+                        const [publicUrl] = publicUrls;
+                        if (publicUrl) {
+                          form.setValue("imageUrl", publicUrl, { shouldDirty: true, shouldValidate: true });
+                        }
+                      }}
+                      render={({ open, loading, errors, setErrors, setFiles, files }) => (
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Button
+                              type="button"
+                              onClick={open}
+                              disabled={isProcessing || loading}
+                            >
+                              Tải ảnh lên
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setFiles([]);
+                                setErrors([]);
+                                form.setValue("imageUrl", mode === "create" ? undefined : null, {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                });
+                              }}
+                              disabled={isProcessing || loading || !imageUrlValue}
+                            >
+                              Xóa ảnh
+                            </Button>
+                          </div>
+                          {files.length > 0 && (
+                            <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
+                          )}
+                          {loading && (
+                            <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
+                          )}
+                          {errors.length > 0 && (
+                            <p className="text-xs text-destructive">
+                              Failed to upload: {errors[0]?.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input type="hidden" {...field} value={field.value || ""} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                   <div className="grid grid-cols-4 gap-6">
@@ -269,21 +351,16 @@ export function MenuItemForm({
                     />
                     <FormField
                       control={form.control}
-                      name="price"
+                      name="slug"
                       render={({ field }) => (
                         <FormItem className="col-span-1">
-                          <FormLabel className="">Giá *</FormLabel>
+                          <FormLabel className="">Slug *</FormLabel>
                           <FormControl>
-                            <div className="relative">
-                              <DollarSign className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                type="number"
-                                className="pl-8"
-                                placeholder="0"
-                                {...field}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                              />
-                            </div>
+                            <Input
+                              type="text"
+                              placeholder="ten-mon-an"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -291,7 +368,7 @@ export function MenuItemForm({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-6">
+                  <div className="grid grid-cols-3 gap-6">
                     <FormField
                       control={form.control}
                       name="menuId"
@@ -304,7 +381,7 @@ export function MenuItemForm({
                             value={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Chọn thực đơn" />
                               </SelectTrigger>
                             </FormControl>
@@ -333,7 +410,7 @@ export function MenuItemForm({
                             value={field.value || undefined}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Chọn danh mục" />
                               </SelectTrigger>
                             </FormControl>
@@ -345,6 +422,29 @@ export function MenuItemForm({
                               ))}
                             </SelectContent>
                           </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="price"
+                      render={({ field }) => (
+                        <FormItem className="col-span-1">
+                          <FormLabel className="">Giá *</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <DollarSign className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                type="number"
+                                className="pl-8"
+                                placeholder="0"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </div>
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -368,97 +468,6 @@ export function MenuItemForm({
                       </FormItem>
                     )}
                   />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Hình ảnh món ăn</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <div className="h-28 w-28 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
-                      {imageUrlValue ? (
-                        <img
-                          src={imageUrlValue}
-                          alt={menuItemNameValue || "Menu item image"}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="h-8 w-8 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="flex-1 space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        Ảnh hiển thị trên menu. Chấp nhận JPG, PNG, WEBP (tối đa 10MB).
-                      </p>
-                      <FileUploadDemo
-                        bucketName="demo"
-                        path="menu/item"
-                        allowedMimeTypes={['image/*']}
-                        maxFiles={1}
-                        maxFileSize={1000 * 1000 * 10}
-                        className="w-full"
-                        autoUpload
-                        onUploadComplete={(publicUrls) => {
-                          const [publicUrl] = publicUrls;
-                          if (publicUrl) {
-                            form.setValue("imageUrl", publicUrl, { shouldDirty: true, shouldValidate: true });
-                          }
-                        }}
-                        render={({ open, loading, errors, setErrors, setFiles, files }) => (
-                          <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center gap-3">
-                              <Button
-                                type="button"
-                                onClick={open}
-                                disabled={isProcessing || loading}
-                              >
-                                Tải ảnh lên
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                  setFiles([]);
-                                  setErrors([]);
-                                  form.setValue("imageUrl", mode === "create" ? undefined : null, {
-                                    shouldDirty: true,
-                                    shouldValidate: true,
-                                  });
-                                }}
-                                disabled={isProcessing || loading || !imageUrlValue}
-                              >
-                                Xóa ảnh
-                              </Button>
-                            </div>
-                            {files.length > 0 && (
-                              <p className="text-xs text-muted-foreground">Đã chọn: {files[0].name}</p>
-                            )}
-                            {loading && (
-                              <p className="text-xs text-muted-foreground">Đang tải ảnh lên...</p>
-                            )}
-                            {errors.length > 0 && (
-                              <p className="text-xs text-destructive">
-                                Failed to upload: {errors[0]?.message}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="imageUrl"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <Input type="hidden" {...field} value={field.value || ""} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
               <Card>

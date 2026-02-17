@@ -151,6 +151,16 @@ export interface UserDataColumnShortly {
   // total_spent: string
 }
 
+export interface UserShortly {
+  id: string
+  email: string
+  username: string
+  fullName: string
+  phoneNumber?: string
+  avatarUrl?: string | null
+  role: string
+}
+
 export interface OrganizationShortly {
   id: string
   name: string
@@ -165,6 +175,14 @@ export interface RestaurantShortly {
   code?: string;
   logoUrl?: string;
   description?: string;
+}
+
+export interface WarehouseShortly {
+  id: string;
+  name: string;
+  restaurantId: string;
+  address: string;
+  isActive: boolean;
 }
 
 export interface RestaurantDataColumnShortly {
@@ -1360,7 +1378,7 @@ export interface Review {
   rating: number;
   title?: string | null;
   content?: string | null;
-  photos: string[];
+  photos?: string[];
   status: ReviewStatus;
   response?: string | null;
   respondedAt?: Date | null;

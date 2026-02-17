@@ -3,10 +3,9 @@
 // =========================
 
 import { Category, Menu, MenuItem } from "@/models/menu";
-import { InventoryItem, Warehouse } from "@/models/inventory";
+import { InventoryItem, Warehouse, WarehouseIssue, WarehouseReceipt } from "@/models/inventory";
 import { Organization, Restaurant, User } from "@/models/organization";
 import { Supplier } from "@/models/supply";
-import { httpError } from "@/middlewares/error";
 
 /**
  * Check if user exists
@@ -89,6 +88,32 @@ export const checkWarehouseExists = async (id: string): Promise<boolean> => {
     return !!warehouse;
   } catch (error) {
     console.error('Error checking warehouse existence:', error);
+    return false;
+  }
+};
+
+export const checkWarehouseReceiptExists = async (receiptNumber?: string): Promise<boolean> => {
+  try {
+    const warehouseReceipt = await WarehouseReceipt.findUnique({
+      where: { receiptNumber },
+      select: { id: true },
+    });
+    return !!warehouseReceipt;
+  } catch (error) {
+    console.error('Error checking warehouse receipt existence:', error);
+    return false;
+  }
+};
+
+export const checkWarehouseIssueExists = async (issueNumber?: string): Promise<boolean> => {
+  try {
+    const warehouseIssue = await WarehouseIssue.findUnique({
+      where: { issueNumber },
+      select: { id: true },
+    });
+    return !!warehouseIssue;
+  } catch (error) {
+    console.error('Error checking warehouse issue existence:', error);
     return false;
   }
 };

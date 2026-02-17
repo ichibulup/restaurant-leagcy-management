@@ -1,6 +1,17 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { Metadata } from "next";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ error: string }> }) {
+export const metadata: Metadata = {
+  title: "Lỗi",
+};
+
+export default async function ErrorPage({ searchParams }: { searchParams: Promise<{ error: string }> }) {
   const params = await searchParams
 
   return (
@@ -24,12 +35,3 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     </div>
   )
 }
-
-
-// export default function ErrorPage() {
-//   return (
-//     <>
-//       Error: This page does not exist.
-//     </>
-//   );
-// }

@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { PurchaseOrder, PurchaseOrderItem, PurchaseOrderStatus } from '@/lib/interfaces';
 import { StatsBox } from '@/components/element/stats-box';
+import { formatCurrency as formatCurrencyCore, formatDate as formatDateCore, formatTime as formatTimeCore } from '@/lib/utils/formatters';
 
 interface PurchaseOrderItemDetail extends PurchaseOrderItem {
   itemName: string;
@@ -238,19 +239,15 @@ export default function PurchaseOrdersPage() {
   const filteredPurchaseOrders = useMemo(() => purchaseOrders, [purchaseOrders]);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return formatCurrencyCore({ value: amount });
   };
 
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return formatTimeCore({ date: dateString });
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
+    return formatDateCore({ date: dateString });
   };
 
   const getPurchaseOrderStats = () => {
@@ -328,7 +325,7 @@ export default function PurchaseOrdersPage() {
       id: 'select',
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
@@ -336,7 +333,7 @@ export default function PurchaseOrdersPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"

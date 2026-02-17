@@ -29,7 +29,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@/components/element/confirm-dialog';
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -60,7 +60,7 @@ import { toast } from 'sonner';
 // Import form components and API hooks
 import { PromotionForm, VoucherForm } from '@/components/form/mock/promotion';
 import { useRestaurant } from '@/hooks/use-organization';
-import { unwrapApiData } from '@/lib/utils/formatters';
+import { formatCurrency as formatCurrencyCore, formatDate as formatDateCore, unwrapApiData } from '@/lib/utils/formatters';
 import {
   useCreatePromotionMutation,
   useCreateVoucherMutation,
@@ -272,11 +272,7 @@ export default function PromotionsPage() {
   const formatCurrency = (amount: number | string | null | undefined) => {
     const numeric = toNumber(amount);
     if (numeric === null) return "—";
-    return new Intl.NumberFormat('vi-VN', { 
-      style: 'currency', 
-      currency: 'VND',
-      maximumFractionDigits: 0
-    }).format(numeric);
+    return formatCurrencyCore({ value: numeric });
   };
 
   const formatPercent = (amount: number | string | null | undefined) => {
@@ -286,7 +282,7 @@ export default function PromotionsPage() {
 
   const formatDate = (value: Date | string | null | undefined) => {
     const date = toDate(value);
-    return date ? date.toLocaleDateString('vi-VN') : "—";
+    return date ? formatDateCore({ date }) : "—";
   };
 
   // Promotion handlers

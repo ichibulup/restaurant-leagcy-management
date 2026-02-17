@@ -15,6 +15,16 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DatePickerWithRange } from "@/components/date-range-picker"
 import { addDays } from "date-fns"
 import { DateRange } from "react-day-picker"
+import { formatCurrency, formatDate, formatDateTime, formatTime } from "@/lib/utils/formatters"
+import {
+  getOrderHistoryPaymentStatusDisplayConfig,
+  getOrderStatusDisplayConfig,
+  getOrderTypeDisplayConfig,
+  normalizeOrderStatus,
+  normalizeOrderType,
+  normalizePaymentStatus,
+  renderRatingStars,
+} from "@/lib/utils/renderers"
 
 // Types
 interface OrderHistoryItem {
@@ -277,26 +287,6 @@ const mockOrderHistory: OrderHistory[] = [
   }
 ]
 
-// Status configuration
-const statusConfig = {
-  completed: { label: "Hoàn thành", color: "bg-green-500" },
-  cancelled: { label: "Đã hủy", color: "bg-red-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-orange-500" }
-}
-
-const orderTypeConfig = {
-  dine_in: { label: "Tại chỗ", color: "bg-blue-500" },
-  takeaway: { label: "Mang về", color: "bg-green-500" },
-  delivery: { label: "Giao hàng", color: "bg-purple-500" },
-  online: { label: "Online", color: "bg-orange-500" }
-}
-
-const paymentStatusConfig = {
-  paid: { label: "Đã thanh toán", color: "bg-green-500" },
-  refunded: { label: "Đã hoàn tiền", color: "bg-red-500" },
-  partial_refund: { label: "Hoàn tiền một phần", color: "bg-yellow-500" }
-}
-
 export default function OrderHistoryPage() {
   const [orders, setOrders] = useState<OrderHistory[]>(mockOrderHistory)
   const [selectedOrder, setSelectedOrder] = useState<OrderHistory | null>(null)
@@ -339,25 +329,19 @@ export default function OrderHistoryPage() {
     })
   }, [orders, searchQuery, statusFilter, orderTypeFilter, paymentMethodFilter, dateRange])
 
-  const renderStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, i) => (
-      <Star
-        key={i}
-        className={`h-4 w-4 ${i < Math.floor(rating)
-            ? "fill-yellow-400 text-yellow-400"
-            : "text-gray-300"
-          }`}
-      />
-    ))
-  }
-
   const exportToCSV = () => {
     const csvData = filteredOrders.map(order => ({
       "Số đơn hàng": order.orderNumber,
       "Khách hàng": order.customerName || "Khách vãng lai",
-      "Loại đơn": orderTypeConfig[order.orderType].label,
-      "Trạng thái": statusConfig[order.status].label,
-      "Ngày đặt": new Date(order.orderDate).toLocaleDateString('vi-VN'),
+      "Loại đơn": getOrderTypeDisplayConfig({
+        orderType: normalizeOrderType(order.orderType),
+        orderChannel: order.orderType === "online" ? "online" : null,
+      }).label,
+      "Trạng thái": getOrderStatusDisplayConfig({
+        status: normalizeOrderStatus(order.status),
+        paymentStatus: normalizePaymentStatus(order.paymentStatus),
+      }).label,
+      "Ngày đặt": formatDate({ date: order.orderDate }),
       "Tổng tiền": order.total,
       "Phương thức thanh toán": order.paymentMethod,
       "Đánh giá": order.rating || "Chưa đánh giá"
@@ -372,7 +356,7 @@ export default function OrderHistoryPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -383,7 +367,7 @@ export default function OrderHistoryPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -403,7 +387,10 @@ export default function OrderHistoryPage() {
           <div>
             <div className="font-medium">{order.orderNumber}</div>
             <div className="text-sm text-muted-foreground">
-              {order.tableNumber ? `Bàn ${order.tableNumber}` : orderTypeConfig[order.orderType].label}
+              {order.tableNumber ? `Bàn ${order.tableNumber}` : getOrderTypeDisplayConfig({
+                orderType: normalizeOrderType(order.orderType),
+                orderChannel: order.orderType === "online" ? "online" : null,
+              }).label}
             </div>
           </div>
         )
@@ -428,10 +415,13 @@ export default function OrderHistoryPage() {
       accessorKey: "orderType",
       header: "Loại đơn",
       cell: ({ row }) => {
-        const orderType = row.getValue("orderType") as keyof typeof orderTypeConfig
-        const config = orderTypeConfig[orderType]
+        const orderType = row.getValue("orderType") as string
+        const config = getOrderTypeDisplayConfig({
+          orderType: normalizeOrderType(orderType),
+          orderChannel: orderType === "online" ? "online" : null,
+        })
         return (
-          <Badge className={`${config.color} text-white`}>
+          <Badge className={config.color}>
             {config.label}
           </Badge>
         )
@@ -441,12 +431,12 @@ export default function OrderHistoryPage() {
       accessorKey: "orderDate",
       header: "Ngày đặt",
       cell: ({ row }) => {
-        const orderDate = new Date(row.getValue("orderDate"))
+        const orderDate = row.getValue("orderDate") as string
         return (
           <div className="text-sm">
-            <div>{orderDate.toLocaleDateString('vi-VN')}</div>
+            <div>{formatDate({ date: orderDate })}</div>
             <div className="text-muted-foreground">
-              {orderDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+              {formatTime({ date: orderDate })}
             </div>
           </div>
         )
@@ -456,10 +446,13 @@ export default function OrderHistoryPage() {
       accessorKey: "status",
       header: "Trạng thái",
       cell: ({ row }) => {
-        const status = row.getValue("status") as keyof typeof statusConfig
-        const config = statusConfig[status]
+        const order = row.original
+        const config = getOrderStatusDisplayConfig({
+          status: normalizeOrderStatus(order.status),
+          paymentStatus: normalizePaymentStatus(order.paymentStatus),
+        })
         return (
-          <Badge className={`${config.color} text-white`}>
+          <Badge className={config.color}>
             {config.label}
           </Badge>
         )
@@ -473,16 +466,13 @@ export default function OrderHistoryPage() {
         return (
           <div className="space-y-1">
             <div className="font-medium text-right">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND'
-              }).format(order.total)}
+              {formatCurrency({ value: order.total })}
             </div>
             <Badge
               variant="outline"
-              className={paymentStatusConfig[order.paymentStatus].color + " text-white"}
+              className={getOrderHistoryPaymentStatusDisplayConfig(normalizePaymentStatus(order.paymentStatus)).color}
             >
-              {paymentStatusConfig[order.paymentStatus].label}
+              {getOrderHistoryPaymentStatusDisplayConfig(normalizePaymentStatus(order.paymentStatus)).label}
             </Badge>
           </div>
         )
@@ -506,7 +496,7 @@ export default function OrderHistoryPage() {
         return (
           <div className="space-y-1">
             <div className="flex items-center space-x-1">
-              {renderStars(order.rating)}
+              {renderRatingStars(order.rating)}
             </div>
             <div className="text-sm text-muted-foreground">
               {order.rating.toFixed(1)}/5.0
@@ -578,10 +568,7 @@ export default function OrderHistoryPage() {
       header: "Đơn giá",
       cell: ({ row }) => (
         <div className="text-right">
-          {new Intl.NumberFormat('vi-VN', {
-            style: 'currency',
-            currency: 'VND'
-          }).format(row.getValue("unitPrice"))}
+          {formatCurrency({ value: row.getValue("unitPrice") })}
         </div>
       ),
     },
@@ -590,10 +577,7 @@ export default function OrderHistoryPage() {
       header: "Thành tiền",
       cell: ({ row }) => (
         <div className="text-right font-medium">
-          {new Intl.NumberFormat('vi-VN', {
-            style: 'currency',
-            currency: 'VND'
-          }).format(row.getValue("totalPrice"))}
+          {formatCurrency({ value: row.getValue("totalPrice") })}
         </div>
       ),
     },
@@ -652,11 +636,7 @@ export default function OrderHistoryPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {new Intl.NumberFormat('vi-VN', {
-                style: 'currency',
-                currency: 'VND',
-                notation: 'compact'
-              }).format(totalRevenue)}
+              {formatCurrency({ value: totalRevenue, notation: "compact" })}
             </div>
             <p className="text-xs text-muted-foreground">
               Doanh thu thực tế
@@ -785,10 +765,13 @@ export default function OrderHistoryPage() {
                   <strong>Khách hàng:</strong> {selectedOrder.customerName || "Khách vãng lai"}
                 </div>
                 <div>
-                  <strong>Loại đơn:</strong> {orderTypeConfig[selectedOrder.orderType].label}
+                  <strong>Loại đơn:</strong> {getOrderTypeDisplayConfig({
+                    orderType: normalizeOrderType(selectedOrder.orderType),
+                    orderChannel: selectedOrder.orderType === "online" ? "online" : null,
+                  }).label}
                 </div>
                 <div>
-                  <strong>Ngày đặt:</strong> {new Date(selectedOrder.orderDate).toLocaleString('vi-VN')}
+                  <strong>Ngày đặt:</strong> {formatDateTime({ date: selectedOrder.orderDate })}
                 </div>
                 <div>
                   <strong>Phụ trách:</strong> {selectedOrder.assignedStaff || "Không có"}
@@ -801,7 +784,7 @@ export default function OrderHistoryPage() {
                   <div className="flex items-center justify-between mb-2">
                     <strong>Đánh giá khách hàng:</strong>
                     <div className="flex items-center space-x-1">
-                      {renderStars(selectedOrder.rating)}
+                      {renderRatingStars(selectedOrder.rating)}
                       <span className="ml-2 font-medium">{selectedOrder.rating}/5</span>
                     </div>
                   </div>
@@ -816,7 +799,7 @@ export default function OrderHistoryPage() {
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <strong>Thông tin hoàn tiền:</strong>
                   <div className="mt-2 space-y-1 text-sm">
-                    <div>Số tiền hoàn: {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.refundAmount || selectedOrder.total)}</div>
+                    <div>Số tiền hoàn: {formatCurrency({ value: selectedOrder.refundAmount || selectedOrder.total })}</div>
                     <div>Lý do: {selectedOrder.refundReason}</div>
                   </div>
                 </div>
@@ -848,21 +831,21 @@ export default function OrderHistoryPage() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Tạm tính:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.subtotal)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.subtotal })}</span>
                     </div>
                     {selectedOrder.discount > 0 && (
                       <div className="flex justify-between text-red-600">
                         <span>Giảm giá:</span>
-                        <span>-{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.discount)}</span>
+                        <span>-{formatCurrency({ value: selectedOrder.discount })}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
                       <span>Thuế:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.tax)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.tax })}</span>
                     </div>
                     <div className="flex justify-between font-bold text-lg border-t pt-2">
                       <span>Tổng cộng:</span>
-                      <span>{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(selectedOrder.total)}</span>
+                      <span>{formatCurrency({ value: selectedOrder.total })}</span>
                     </div>
                     <div className="flex justify-between text-sm text-muted-foreground">
                       <span>Thanh toán:</span>

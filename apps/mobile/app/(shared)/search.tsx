@@ -20,6 +20,7 @@ import {
 import { SearchBar } from '@/components/element/search-bar';
 import { HeaderStack } from '@/components/layout/header';
 import { Blank } from '@/components/layout/indicator';
+import { formatVndCurrency } from '@/lib/utils/formatters';
 
 // Mock data cho kết quả tìm kiếm
 const recentSearches = [
@@ -139,7 +140,7 @@ export default function SearchScreen() {
                   </View>
                 ) : (
                   <Text className="text-sm font-semibold text-primary">
-                    {item.price?.toLocaleString('vi-VN')}₫
+                    {formatVndCurrency(item.price ?? 0)}
                   </Text>
                 )}
 

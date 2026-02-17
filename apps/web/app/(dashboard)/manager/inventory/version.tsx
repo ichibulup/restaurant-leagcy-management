@@ -4,13 +4,32 @@ import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  InventoryBalance,
+  InventoryItem,
+  InventoryUnit,
+  PurchaseOrder,
+  PurchaseOrderItem,
+  PurchaseOrderStatus,
+  Supplier,
+  SupplierStatus,
+  Warehouse,
+} from "@/lib/interfaces"
+import {
+  getInventoryCategoryLabel,
+  getInventoryStatusColor,
+  getInventoryStatusLabel,
+  getPurchaseOrderStatusColor,
+  getPurchaseOrderStatusLabel,
+} from "@/lib/utils/renderers"
+import { formatCurrency as formatCurrencyCore } from "@/lib/utils/formatters"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { 
+import {
   Plus,
   Search,
   Filter,
@@ -27,34 +46,6 @@ import {
   XCircle
 } from "lucide-react"
 
-interface InventoryItem {
-  id: string
-  name: string
-  category: 'ingredient' | 'beverage' | 'packaging' | 'equipment' | 'cleaning'
-  currentStock: number
-  unit: string
-  minThreshold: number
-  maxThreshold: number
-  unitCost: number
-  totalValue: number
-  supplier: string
-  lastOrdered: string
-  expiryDate?: string
-  location: string
-  status: 'in-stock' | 'low-stock' | 'out-of-stock' | 'expired'
-}
-
-interface PurchaseOrder {
-  id: string
-  orderNumber: string
-  supplier: string
-  orderDate: string
-  expectedDelivery: string
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
-  totalAmount: number
-  items: { name: string, quantity: number, unitCost: number }[]
-}
-
 export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
@@ -63,187 +54,322 @@ export default function InventoryPage() {
 
   const inventoryItems: InventoryItem[] = [
     {
-      id: "1",
+      id: "inv-1",
+      organizationId: "org-1",
       name: "Thịt bò tươi",
+      description: "Thịt bò loại 1",
       category: "ingredient",
-      currentStock: 25,
-      unit: "kg",
-      minThreshold: 10,
-      maxThreshold: 50,
-      unitCost: 280000,
-      totalValue: 7000000,
-      supplier: "Công ty TNHH Thực phẩm sạch",
-      lastOrdered: "2025-01-18",
-      expiryDate: "2025-01-25",
-      location: "Kho lạnh A1",
-      status: "in-stock"
+      unit: InventoryUnit.kg,
+      supplierName: "Công ty TNHH Thực phẩm sạch",
+      unitCost: "280000",
+      isActive: true,
+      createdAt: new Date("2025-01-10"),
+      updatedAt: new Date("2025-01-18"),
     },
     {
-      id: "2",
+      id: "inv-2",
+      organizationId: "org-1",
       name: "Rau xà lách",
-      category: "ingredient", 
-      currentStock: 8,
-      unit: "kg",
-      minThreshold: 15,
-      maxThreshold: 30,
-      unitCost: 35000,
-      totalValue: 280000,
-      supplier: "Nông trại hữu cơ Đà Lạt",
-      lastOrdered: "2025-01-19",
-      expiryDate: "2025-01-22",
-      location: "Kho lạnh B2",
-      status: "low-stock"
+      description: "Rau sạch hữu cơ",
+      category: "ingredient",
+      unit: InventoryUnit.kg,
+      supplierName: "Nông trại hữu cơ Đà Lạt",
+      unitCost: "35000",
+      isActive: true,
+      createdAt: new Date("2025-01-12"),
+      updatedAt: new Date("2025-01-19"),
     },
     {
-      id: "3",
+      id: "inv-3",
+      organizationId: "org-1",
       name: "Nước suối",
       category: "beverage",
-      currentStock: 120,
-      unit: "chai",
-      minThreshold: 50,
-      maxThreshold: 200,
-      unitCost: 8000,
-      totalValue: 960000,
-      supplier: "Lavie",
-      lastOrdered: "2025-01-17",
-      location: "Kho B1",
-      status: "in-stock"
+      unit: InventoryUnit.bottle,
+      supplierName: "Lavie",
+      unitCost: "8000",
+      isActive: true,
+      createdAt: new Date("2025-01-11"),
+      updatedAt: new Date("2025-01-17"),
     },
     {
-      id: "4",
+      id: "inv-4",
+      organizationId: "org-1",
       name: "Gạo tẻ",
       category: "ingredient",
-      currentStock: 0,
-      unit: "kg",
-      minThreshold: 20,
-      maxThreshold: 100,
-      unitCost: 25000,
-      totalValue: 0,
-      supplier: "Gạo sạch Mekong",
-      lastOrdered: "2025-01-15",
-      location: "Kho A2",
-      status: "out-of-stock"
+      unit: InventoryUnit.kg,
+      supplierName: "Gạo sạch Mekong",
+      unitCost: "25000",
+      isActive: true,
+      createdAt: new Date("2025-01-08"),
+      updatedAt: new Date("2025-01-15"),
     },
     {
-      id: "5",
+      id: "inv-5",
+      organizationId: "org-1",
       name: "Hộp giấy đựng thức ăn",
       category: "packaging",
-      currentStock: 500,
-      unit: "cái",
-      minThreshold: 200,
-      maxThreshold: 1000,
-      unitCost: 3500,
-      totalValue: 1750000,
-      supplier: "Bao bì An Khang",
-      lastOrdered: "2025-01-16",
-      location: "Kho C1",
-      status: "in-stock"
+      unit: InventoryUnit.piece,
+      supplierName: "Bao bì An Khang",
+      unitCost: "3500",
+      isActive: true,
+      createdAt: new Date("2025-01-09"),
+      updatedAt: new Date("2025-01-16"),
+    }
+  ]
+
+  const warehouses: Warehouse[] = [
+    {
+      id: "wh-1",
+      restaurantId: "res-1",
+      name: "Kho lạnh A1",
+      address: "Khu A, tầng 1",
+      isActive: true,
+      createdAt: new Date("2024-12-01"),
+      updatedAt: new Date("2025-01-01"),
+    },
+    {
+      id: "wh-2",
+      restaurantId: "res-1",
+      name: "Kho B1",
+      address: "Khu B, tầng 1",
+      isActive: true,
+      createdAt: new Date("2024-12-01"),
+      updatedAt: new Date("2025-01-01"),
+    },
+    {
+      id: "wh-3",
+      restaurantId: "res-1",
+      name: "Kho C1",
+      address: "Khu C, tầng 1",
+      isActive: true,
+      createdAt: new Date("2024-12-01"),
+      updatedAt: new Date("2025-01-01"),
+    }
+  ]
+
+  const inventoryBalances: InventoryBalance[] = [
+    {
+      id: "bal-1",
+      restaurantId: "res-1",
+      warehouseId: "wh-1",
+      inventoryItemId: "inv-1",
+      balanceDate: new Date("2025-01-18"),
+      openingBalance: "10",
+      receivedQty: "40",
+      issuedQty: "25",
+      adjustedQty: "0",
+      closingBalance: "25",
+      createdAt: new Date("2025-01-18"),
+      updatedAt: new Date("2025-01-18"),
+    },
+    {
+      id: "bal-2",
+      restaurantId: "res-1",
+      warehouseId: "wh-1",
+      inventoryItemId: "inv-2",
+      balanceDate: new Date("2025-01-19"),
+      openingBalance: "15",
+      receivedQty: "20",
+      issuedQty: "27",
+      adjustedQty: "0",
+      closingBalance: "8",
+      createdAt: new Date("2025-01-19"),
+      updatedAt: new Date("2025-01-19"),
+    },
+    {
+      id: "bal-3",
+      restaurantId: "res-1",
+      warehouseId: "wh-2",
+      inventoryItemId: "inv-3",
+      balanceDate: new Date("2025-01-17"),
+      openingBalance: "50",
+      receivedQty: "150",
+      issuedQty: "80",
+      adjustedQty: "0",
+      closingBalance: "120",
+      createdAt: new Date("2025-01-17"),
+      updatedAt: new Date("2025-01-17"),
+    },
+    {
+      id: "bal-4",
+      restaurantId: "res-1",
+      warehouseId: "wh-1",
+      inventoryItemId: "inv-4",
+      balanceDate: new Date("2025-01-15"),
+      openingBalance: "20",
+      receivedQty: "0",
+      issuedQty: "20",
+      adjustedQty: "0",
+      closingBalance: "0",
+      createdAt: new Date("2025-01-15"),
+      updatedAt: new Date("2025-01-15"),
+    },
+    {
+      id: "bal-5",
+      restaurantId: "res-1",
+      warehouseId: "wh-3",
+      inventoryItemId: "inv-5",
+      balanceDate: new Date("2025-01-16"),
+      openingBalance: "200",
+      receivedQty: "1000",
+      issuedQty: "300",
+      adjustedQty: "0",
+      closingBalance: "900",
+      createdAt: new Date("2025-01-16"),
+      updatedAt: new Date("2025-01-16"),
+    }
+  ]
+
+  const suppliers: Supplier[] = [
+    {
+      id: "sup-1",
+      organizationId: "org-1",
+      name: "Nông trại hữu cơ Đà Lạt",
+      status: SupplierStatus.active,
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2025-01-01"),
+    },
+    {
+      id: "sup-2",
+      organizationId: "org-1",
+      name: "Gạo sạch Mekong",
+      status: SupplierStatus.active,
+      createdAt: new Date("2024-01-01"),
+      updatedAt: new Date("2025-01-01"),
     }
   ]
 
   const purchaseOrders: PurchaseOrder[] = [
     {
-      id: "PO-2025-001",
+      id: "po-2025-001",
+      supplierId: "sup-1",
+      restaurantId: "res-1",
       orderNumber: "PO-2025-001",
-      supplier: "Nông trại hữu cơ Đà Lạt",
-      orderDate: "2025-01-20",
-      expectedDelivery: "2025-01-22",
-      status: "confirmed",
-      totalAmount: 2450000,
-      items: [
-        { name: "Rau xà lách", quantity: 30, unitCost: 35000 },
-        { name: "Cà chua", quantity: 25, unitCost: 28000 },
-        { name: "Hành tây", quantity: 15, unitCost: 22000 }
-      ]
+      status: PurchaseOrderStatus.confirmed,
+      orderDate: new Date("2025-01-20"),
+      expectedDate: new Date("2025-01-22"),
+      totalAmount: "2450000",
+      createdById: "user-1",
+      createdAt: new Date("2025-01-20"),
+      updatedAt: new Date("2025-01-20"),
     },
     {
-      id: "PO-2025-002", 
+      id: "po-2025-002",
+      supplierId: "sup-2",
+      restaurantId: "res-1",
       orderNumber: "PO-2025-002",
-      supplier: "Gạo sạch Mekong",
-      orderDate: "2025-01-21",
-      expectedDelivery: "2025-01-23",
-      status: "pending",
-      totalAmount: 3500000,
-      items: [
-        { name: "Gạo tẻ", quantity: 100, unitCost: 25000 },
-        { name: "Gạo nàng hương", quantity: 50, unitCost: 35000 }
-      ]
+      status: PurchaseOrderStatus.sent,
+      orderDate: new Date("2025-01-21"),
+      expectedDate: new Date("2025-01-23"),
+      totalAmount: "3500000",
+      createdById: "user-1",
+      createdAt: new Date("2025-01-21"),
+      updatedAt: new Date("2025-01-21"),
     }
   ]
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'in-stock': return 'bg-green-100 text-green-800 border-green-200'
-      case 'low-stock': return 'bg-yellow-100 text-yellow-800 border-yellow-200'
-      case 'out-of-stock': return 'bg-red-100 text-red-800 border-red-200'
-      case 'expired': return 'bg-gray-100 text-gray-800 border-gray-200'
-      default: return 'bg-gray-100 text-gray-800 border-gray-200'
+  const purchaseOrderItems: PurchaseOrderItem[] = [
+    {
+      id: "poi-1",
+      purchaseOrderId: "po-2025-001",
+      inventoryItemId: "inv-2",
+      quantity: "30",
+      unitPrice: "35000",
+      totalPrice: "1050000",
+      receivedQty: "0",
+    },
+    {
+      id: "poi-2",
+      purchaseOrderId: "po-2025-001",
+      inventoryItemId: "inv-1",
+      quantity: "25",
+      unitPrice: "28000",
+      totalPrice: "700000",
+      receivedQty: "0",
+    },
+    {
+      id: "poi-3",
+      purchaseOrderId: "po-2025-001",
+      inventoryItemId: "inv-4",
+      quantity: "15",
+      unitPrice: "22000",
+      totalPrice: "330000",
+      receivedQty: "0",
+    },
+    {
+      id: "poi-4",
+      purchaseOrderId: "po-2025-002",
+      inventoryItemId: "inv-4",
+      quantity: "100",
+      unitPrice: "25000",
+      totalPrice: "2500000",
+      receivedQty: "0",
+    },
+    {
+      id: "poi-5",
+      purchaseOrderId: "po-2025-002",
+      inventoryItemId: "inv-1",
+      quantity: "50",
+      unitPrice: "35000",
+      totalPrice: "1750000",
+      receivedQty: "0",
     }
-  }
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'in-stock': return 'Còn hàng'
-      case 'low-stock': return 'Sắp hết'
-      case 'out-of-stock': return 'Hết hàng'
-      case 'expired': return 'Đã hết hạn'
-      default: return status
-    }
-  }
-
-  const getCategoryLabel = (category: string) => {
-    switch (category) {
-      case 'ingredient': return 'Nguyên liệu'
-      case 'beverage': return 'Đồ uống'
-      case 'packaging': return 'Bao bì'
-      case 'equipment': return 'Thiết bị'
-      case 'cleaning': return 'Vệ sinh'
-      default: return category
-    }
-  }
-
-  const getOrderStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800'
-      case 'confirmed': return 'bg-blue-100 text-blue-800'
-      case 'shipped': return 'bg-purple-100 text-purple-800'
-      case 'delivered': return 'bg-green-100 text-green-800'
-      case 'cancelled': return 'bg-red-100 text-red-800'
-      default: return 'bg-gray-100 text-gray-800'
-    }
-  }
-
-  const getOrderStatusLabel = (status: string) => {
-    switch (status) {
-      case 'pending': return 'Chờ xác nhận'
-      case 'confirmed': return 'Đã xác nhận'
-      case 'shipped': return 'Đang giao'
-      case 'delivered': return 'Đã giao'
-      case 'cancelled': return 'Đã hủy'
-      default: return status
-    }
-  }
+  ]
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount)
+    return formatCurrencyCore({ value: amount })
   }
 
-  const filteredItems = inventoryItems.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === "all" || item.category === selectedCategory
-    const matchesStatus = selectedStatus === "all" || item.status === selectedStatus
+  const inventoryById = new Map(inventoryItems.map((item) => [item.id, item]))
+  const balanceByItemId = new Map(inventoryBalances.map((balance) => [balance.inventoryItemId, balance]))
+  const warehouseById = new Map(warehouses.map((warehouse) => [warehouse.id, warehouse]))
+  const supplierById = new Map(suppliers.map((supplier) => [supplier.id, supplier]))
+  const purchaseOrderItemsByOrderId = purchaseOrderItems.reduce((acc, item) => {
+    const existing = acc.get(item.purchaseOrderId) || []
+    existing.push(item)
+    acc.set(item.purchaseOrderId, existing)
+    return acc
+  }, new Map<string, PurchaseOrderItem[]>())
+
+  const inventoryRows = inventoryItems.map((item) => {
+    const balance = balanceByItemId.get(item.id)
+    const currentStock = Number(balance?.closingBalance ?? 0)
+    const minThreshold = Number(balance?.openingBalance ?? 0)
+    const maxThreshold = Math.max(minThreshold + Number(balance?.receivedQty ?? 0), minThreshold)
+    const status = currentStock <= 0
+      ? "out-of-stock"
+      : currentStock <= minThreshold
+        ? "low-stock"
+        : "in-stock"
+    const totalValue = currentStock * Number(item.unitCost ?? 0)
+    const location = balance ? (warehouseById.get(balance.warehouseId)?.name ?? "N/A") : "N/A"
+
+    return {
+      item,
+      currentStock,
+      minThreshold,
+      maxThreshold,
+      status,
+      totalValue,
+      location,
+    }
+  })
+
+  const filteredItems = inventoryRows.filter((row) => {
+    const matchesSearch = row.item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesCategory = selectedCategory === "all" || row.item.category === selectedCategory
+    const matchesStatus = selectedStatus === "all" || row.status === selectedStatus
     return matchesSearch && matchesCategory && matchesStatus
   })
 
   const inventoryStats = {
-    totalItems: inventoryItems.length,
-    lowStockItems: inventoryItems.filter(item => item.status === 'low-stock').length,
-    outOfStockItems: inventoryItems.filter(item => item.status === 'out-of-stock').length,
-    totalValue: inventoryItems.reduce((sum, item) => sum + item.totalValue, 0),
-    pendingOrders: purchaseOrders.filter(order => order.status === 'pending').length
+    totalItems: inventoryRows.length,
+    lowStockItems: inventoryRows.filter((row) => row.status === "low-stock").length,
+    outOfStockItems: inventoryRows.filter((row) => row.status === "out-of-stock").length,
+    totalValue: inventoryRows.reduce((sum, row) => sum + row.totalValue, 0),
+    pendingOrders: purchaseOrders.filter((order) =>
+      order.status === PurchaseOrderStatus.draft || order.status === PurchaseOrderStatus.sent
+    ).length,
   }
 
   return (
@@ -459,34 +585,34 @@ export default function InventoryPage() {
 
           {/* Inventory List */}
           <div className="space-y-4">
-            {filteredItems.map((item) => (
-              <Card key={item.id} className="hover:shadow-md transition-shadow">
+            {filteredItems.map((row) => (
+              <Card key={row.item.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4 flex-1">
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-3">
-                          <h4 className="font-medium text-lg">{item.name}</h4>
-                          <Badge variant="outline" className={getStatusColor(item.status)}>
-                            {getStatusLabel(item.status)}
+                          <h4 className="font-medium text-lg">{row.item.name}</h4>
+                          <Badge variant="outline" className={getInventoryStatusColor(row.status)}>
+                            {getInventoryStatusLabel(row.status)}
                           </Badge>
                           <Badge variant="secondary">
-                            {getCategoryLabel(item.category)}
+                            {getInventoryCategoryLabel(row.item.category || "unknown")}
                           </Badge>
                         </div>
                         
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
                           <div>
-                            <span className="font-medium">Tồn kho:</span> {item.currentStock} {item.unit}
+                            <span className="font-medium">Tồn kho:</span> {row.currentStock} {row.item.unit}
                           </div>
                           <div>
-                            <span className="font-medium">Giá trị:</span> {formatCurrency(item.totalValue)}
+                            <span className="font-medium">Giá trị:</span> {formatCurrency(row.totalValue)}
                           </div>
                           <div>
-                            <span className="font-medium">Nhà cung cấp:</span> {item.supplier}
+                            <span className="font-medium">Nhà cung cấp:</span> {row.item.supplierName || "N/A"}
                           </div>
                           <div>
-                            <span className="font-medium">Vị trí:</span> {item.location}
+                            <span className="font-medium">Vị trí:</span> {row.location}
                           </div>
                         </div>
 
@@ -494,15 +620,15 @@ export default function InventoryPage() {
                         <div className="mt-3">
                           <div className="flex justify-between text-xs text-muted-foreground mb-1">
                             <span>Mức tồn kho</span>
-                            <span>{item.currentStock}/{item.maxThreshold} {item.unit}</span>
+                            <span>{row.currentStock}/{row.maxThreshold} {row.item.unit}</span>
                           </div>
                           <Progress 
-                            value={(item.currentStock / item.maxThreshold) * 100} 
+                            value={row.maxThreshold > 0 ? (row.currentStock / row.maxThreshold) * 100 : 0}
                             className="h-2"
                           />
                           <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                            <span>Tối thiểu: {item.minThreshold}</span>
-                            <span>Tối đa: {item.maxThreshold}</span>
+                            <span>Tối thiểu: {row.minThreshold}</span>
+                            <span>Tối đa: {row.maxThreshold}</span>
                           </div>
                         </div>
                       </div>
@@ -539,59 +665,74 @@ export default function InventoryPage() {
           </div>
 
           <div className="space-y-4">
-            {purchaseOrders.map((order) => (
-              <Card key={order.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-3 flex-1">
-                      <div className="flex items-center gap-3">
-                        <h4 className="font-medium text-lg">{order.orderNumber}</h4>
-                        <Badge className={getOrderStatusColor(order.status)}>
-                          {getOrderStatusLabel(order.status)}
-                        </Badge>
+            {purchaseOrders.map((order) => {
+              const supplierName = supplierById.get(order.supplierId)?.name || "N/A"
+              const orderItems = purchaseOrderItemsByOrderId.get(order.id) || []
+              const itemList = orderItems
+                .map((item) => {
+                  const itemName = inventoryById.get(item.inventoryItemId)?.name || "N/A"
+                  return `${itemName} (${item.quantity})`
+                })
+                .join(", ")
+
+              return (
+                <Card key={order.id} className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-3 flex-1">
+                        <div className="flex items-center gap-3">
+                          <h4 className="font-medium text-lg">{order.orderNumber}</h4>
+                          <Badge className={getPurchaseOrderStatusColor(order.status)}>
+                            {getPurchaseOrderStatusLabel(order.status)}
+                          </Badge>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">Nhà cung cấp:</span>
+                            <p className="font-medium">{supplierName}</p>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Ngày đặt:</span>
+                            <p className="font-medium">{new Date(order.orderDate).toLocaleDateString('vi-VN')}</p>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Giao dự kiến:</span>
+                            <p className="font-medium">
+                              {order.expectedDate
+                                ? new Date(order.expectedDate).toLocaleDateString('vi-VN')
+                                : "N/A"}
+                            </p>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Tổng tiền:</span>
+                            <p className="font-medium">{formatCurrency(Number(order.totalAmount))}</p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="text-sm text-muted-foreground">Danh sách mặt hàng:</span>
+                          <p className="text-sm">{itemList || "N/A"}</p>
+                        </div>
                       </div>
                       
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Nhà cung cấp:</span>
-                          <p className="font-medium">{order.supplier}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Ngày đặt:</span>
-                          <p className="font-medium">{new Date(order.orderDate).toLocaleDateString('vi-VN')}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Giao dự kiến:</span>
-                          <p className="font-medium">{new Date(order.expectedDelivery).toLocaleDateString('vi-VN')}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Tổng tiền:</span>
-                          <p className="font-medium">{formatCurrency(order.totalAmount)}</p>
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="text-sm text-muted-foreground">Danh sách mặt hàng:</span>
-                        <p className="text-sm">{order.items.map(item => `${item.name} (${item.quantity})`).join(', ')}</p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-2" />
-                        Xem
-                      </Button>
-                      {order.status === 'pending' && (
-                        <Button size="sm">
-                          <CheckCircle className="h-4 w-4 mr-2" />
-                          Xác nhận
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm">
+                          <Eye className="h-4 w-4 mr-2" />
+                          Xem
                         </Button>
-                      )}
+                        {order.status === PurchaseOrderStatus.sent && (
+                          <Button size="sm">
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Xác nhận
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         </TabsContent>
 

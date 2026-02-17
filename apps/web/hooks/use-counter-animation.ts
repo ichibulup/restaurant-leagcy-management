@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from 'react'
+import { formatCurrency, formatNumber } from '@/lib/utils/formatters'
 
 interface UseCounterAnimationProps {
   end: number
@@ -62,24 +63,15 @@ export function useCounterAnimation({
 // Hook để format số tiền Việt Nam
 export function useAnimatedCurrency(value: number, delay?: number) {
   const { count } = useCounterAnimation({ end: value, delay })
-  
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount).replace('₫', '₫')
-  }
 
-  return formatCurrency(count)
+  return formatCurrency({ value: count })
 }
 
 // Hook để format số nguyên với dấu phẩy
 export function useAnimatedNumber(value: number, delay?: number) {
   const { count } = useCounterAnimation({ end: value, delay })
-  
-  return new Intl.NumberFormat('vi-VN').format(count)
+
+  return formatNumber({ value: count })
 }
 
 // Hook để format phần trăm

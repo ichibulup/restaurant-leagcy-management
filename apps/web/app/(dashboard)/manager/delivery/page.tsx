@@ -58,6 +58,7 @@ import {
 import { toast } from "sonner"
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
+import { formatCurrency } from "@/lib/utils/formatters"
 
 interface Delivery {
   id: string
@@ -426,7 +427,7 @@ export default function DeliveriesPage() {
                         <div className="text-center">
                           <p className="text-sm text-muted-foreground">Giá trị</p>
                           <p className="font-medium">
-                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(delivery.order.totalAmount)}
+                            {formatCurrency({ value: delivery.order.totalAmount })}
                           </p>
                         </div>
                       )}

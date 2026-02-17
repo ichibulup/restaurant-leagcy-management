@@ -56,14 +56,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
 import { Badge } from "@/components/element/badge"
 import { toast } from 'sonner'
 
 // Import form components and services
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { ColumnDef } from "@tanstack/react-table";
-import { formatCurrency } from "@/lib/general/old/format-utils";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { IngredientDataColumn, StatsBoxProps } from "@/lib/interfaces";
 import { StatsBox } from "@/components/element/stats-box";
 import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
@@ -90,7 +90,7 @@ export default function IngredientsPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -101,7 +101,7 @@ export default function IngredientsPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"

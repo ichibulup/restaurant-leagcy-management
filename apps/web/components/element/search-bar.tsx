@@ -12,11 +12,45 @@ import { Badge } from "@/components/element/badge";
 import { Search, History, FileText, User, Settings, ShoppingCart, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-
 export interface SearchBarHolderProps {
   placeholder?: string;
   onPress?: () => void;
 }
+
+export function SearchMarket({
+  placeholder,
+  onPress
+}: SearchBarHolderProps) {
+  return (
+    <>
+      <div className="flex-1 relative bg-white rounded-lg">
+        <Search
+          className="absolute left-4.5 top-4.5 size-4 z-10  text-muted-foreground"
+        />
+        <Input
+          // ref={ref}
+          placeholder={placeholder}
+          // value={value}
+          // onChange={() => onChangeText}
+          className="h-13 pl-12 pr-37 text-black border-muted-foreground rounded-lg"
+          // editable={!disabled}
+        />
+        <div
+          onClick={onPress}
+          className="absolute right-2 top-2 h-9 bg-primary rounded-md items-center justify-center"
+        >
+          <Button
+            variant="default"
+            type="submit"
+            className="hover:bg-primary/90 font-bold transition-all shadow-lg shadow-primary/25 active:scale-95">
+            Tìm kiếm
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
 
 // export function SearchBar({
 //   ref,
@@ -42,15 +76,15 @@ export interface SearchBarHolderProps {
 //         // editable={!disabled}
 //       />
 //       {onSearchPress && (
-//         <TouchableOpacity
-//           onPress={onSearchPress}
+//         <div
+//           onClick={onSearchPress}
 //           className="absolute right-1 top-1 h-7 w-7 bg-primary rounded-md items-center justify-center"
 //           activeOpacity={0.7}
 //         >
 //           <Search
 //             className="size-4 text-primary-foreground"
 //           />
-//         </TouchableOpacity>
+//         </div>
 //       )}
 //     </div>
 //   );

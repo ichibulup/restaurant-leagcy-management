@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@/components/element/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
@@ -34,6 +34,8 @@ import {
 } from "@/state/api"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { ReservationStatus } from "@/lib/interfaces"
+import { getReservationStatusBadgeConfig } from "@/lib/utils/renderers"
 
 // Helper function for Vietnamese relative time
 const getRelativeTime = (date: string) => {
@@ -50,15 +52,6 @@ const getRelativeTime = (date: string) => {
   return `${Math.floor(diffDays / 30)} tháng nữa`
 }
 
-// Status configuration
-const statusConfig = {
-  pending: { label: "Chờ xác nhận", color: "bg-yellow-500", variant: "default" as const, icon: Clock },
-  confirmed: { label: "Đã xác nhận", color: "bg-green-500", variant: "default" as const, icon: CheckCircle },
-  seated: { label: "Đã nhận bàn", color: "bg-blue-500", variant: "default" as const, icon: CheckCircle },
-  completed: { label: "Hoàn thành", color: "bg-green-700", variant: "default" as const, icon: CheckCircle },
-  cancelled: { label: "Đã hủy", color: "bg-red-500", variant: "destructive" as const, icon: XCircle },
-  no_show: { label: "Không đến", color: "bg-gray-500", variant: "secondary" as const, icon: XCircle },
-}
 
 export default function ReservationHistory() {
   const router = useRouter()
@@ -66,7 +59,7 @@ export default function ReservationHistory() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState<"all" | ReservationStatus>("all")
   const [timeFilter, setTimeFilter] = useState("all")
 
   // API Hooks
@@ -95,9 +88,9 @@ export default function ReservationHistory() {
       let matchesTime = true
 
       if (timeFilter === "upcoming") {
-        matchesTime = reservationDate >= now && !['completed', 'cancelled', 'no_show'].includes(reservation.status)
+        matchesTime = reservationDate >= now && ![ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
       } else if (timeFilter === "past") {
-        matchesTime = reservationDate < now || ['completed', 'cancelled', 'no_show'].includes(reservation.status)
+        matchesTime = reservationDate < now || [ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
       }
 
       return matchesSearch && matchesStatus && matchesTime
@@ -112,7 +105,7 @@ export default function ReservationHistory() {
     const now = new Date()
     return reservations.filter((reservation: any) => {
       const reservationDate = new Date(reservation.reservationDate)
-      return reservationDate >= now && !['completed', 'cancelled', 'no_show'].includes(reservation.status)
+      return reservationDate >= now && ![ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
     })
   }, [reservations])
 
@@ -120,7 +113,7 @@ export default function ReservationHistory() {
     const now = new Date()
     return reservations.filter((reservation: any) => {
       const reservationDate = new Date(reservation.reservationDate)
-      return reservationDate < now || ['completed', 'cancelled', 'no_show'].includes(reservation.status)
+      return reservationDate < now || [ReservationStatus.completed, ReservationStatus.cancelled, ReservationStatus.noShow].includes(reservation.status)
     })
   }, [reservations])
 
@@ -128,8 +121,8 @@ export default function ReservationHistory() {
   const stats = useMemo(() => {
     const total = reservations.length
     const upcoming = upcomingReservations.length
-    const completed = reservations.filter((r: any) => r.status === 'completed').length
-    const cancelled = reservations.filter((r: any) => r.status === 'cancelled').length
+    const completed = reservations.filter((r: any) => r.status === ReservationStatus.completed).length
+    const cancelled = reservations.filter((r: any) => r.status === ReservationStatus.cancelled).length
 
     return { total, upcoming, completed, cancelled }
   }, [reservations, upcomingReservations])
@@ -151,7 +144,7 @@ export default function ReservationHistory() {
       await updateStatus({ 
         id: selectedReservation.id, 
         data: {
-          status: 'cancelled'
+          status: ReservationStatus.cancelled
         }
       }).unwrap()
       toast.success("Đã hủy đặt bàn thành công")
@@ -166,11 +159,14 @@ export default function ReservationHistory() {
 
   // Render reservation card
   const ReservationCard = ({ reservation }: { reservation: any }) => {
-    const StatusIcon = statusConfig[reservation.status as keyof typeof statusConfig]?.icon || Clock
-    const statusInfo = statusConfig[reservation.status as keyof typeof statusConfig] || statusConfig.pending
+    const statusInfo = getReservationStatusBadgeConfig(reservation.status, {
+      tone: "solid",
+      labels: { [ReservationStatus.seated]: "Đã nhận bàn" }
+    })
+    const StatusIcon = statusInfo.icon || Clock
     const reservationDateTime = new Date(`${reservation.reservationDate}T${reservation.reservationTime}`)
     const isUpcoming = reservationDateTime >= new Date()
-    const canCancel = ['pending', 'confirmed'].includes(reservation.status) && isUpcoming
+    const canCancel = [ReservationStatus.pending, ReservationStatus.confirmed].includes(reservation.status) && isUpcoming
 
     return (
       <Card className="hover:shadow-lg transition-shadow">
@@ -185,7 +181,7 @@ export default function ReservationHistory() {
                 Mã: {reservation.reservationCode}
               </CardDescription>
             </div>
-            <Badge variant={statusInfo.variant} className={statusInfo.color === "bg-yellow-500" || statusInfo.color === "bg-blue-500" || statusInfo.color === "bg-green-700" ? statusInfo.color + " text-white" : ""}>
+            <Badge variant={statusInfo.variant} className={`${statusInfo.className} text-white`}>
               <StatusIcon className="h-3 w-3 mr-1" />
               {statusInfo.label}
             </Badge>
@@ -442,18 +438,18 @@ export default function ReservationHistory() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Trạng thái</label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "all" | ReservationStatus)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả</SelectItem>
-                  <SelectItem value="pending">Chờ xác nhận</SelectItem>
-                  <SelectItem value="confirmed">Đã xác nhận</SelectItem>
-                  <SelectItem value="seated">Đã nhận bàn</SelectItem>
-                  <SelectItem value="completed">Hoàn thành</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
-                  <SelectItem value="no_show">Không đến</SelectItem>
+                  <SelectItem value={ReservationStatus.pending}>Chờ xác nhận</SelectItem>
+                  <SelectItem value={ReservationStatus.confirmed}>Đã xác nhận</SelectItem>
+                  <SelectItem value={ReservationStatus.seated}>Đã nhận bàn</SelectItem>
+                  <SelectItem value={ReservationStatus.completed}>Hoàn thành</SelectItem>
+                  <SelectItem value={ReservationStatus.cancelled}>Đã hủy</SelectItem>
+                  <SelectItem value={ReservationStatus.noShow}>Không đến</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -590,12 +586,18 @@ export default function ReservationHistory() {
               <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
                 <div className="flex items-center gap-3">
                   {React.createElement(
-                    statusConfig[selectedReservation.status as keyof typeof statusConfig]?.icon || Clock,
+                    getReservationStatusBadgeConfig(selectedReservation.status, {
+                      tone: "solid",
+                      labels: { [ReservationStatus.seated]: "Đã nhận bàn" }
+                    }).icon || Clock,
                     { className: "h-8 w-8" }
                   )}
                   <div>
                     <p className="font-semibold">
-                      {statusConfig[selectedReservation.status as keyof typeof statusConfig]?.label}
+                      {getReservationStatusBadgeConfig(selectedReservation.status, {
+                        tone: "solid",
+                        labels: { [ReservationStatus.seated]: "Đã nhận bàn" }
+                      }).label}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Đặt ngày {new Date(selectedReservation.createdAt).toLocaleDateString('vi-VN')}
@@ -688,7 +690,7 @@ export default function ReservationHistory() {
               )}
 
               {/* Actions */}
-              {['pending', 'confirmed'].includes(selectedReservation.status) && (
+              {[ReservationStatus.pending, ReservationStatus.confirmed].includes(selectedReservation.status) && (
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>

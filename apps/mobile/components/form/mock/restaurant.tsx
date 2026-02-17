@@ -29,7 +29,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@/components/element/confirm-dialog';
 import {
   useCreateReservationMutation,
   useGetAllRestaurantsQuery,
@@ -43,7 +43,12 @@ import {
   UpdateTableSchema,
 } from '@/schemas/restaurant';
 import  { OrderType, Reservation, Table } from 'lib/interfaces';
-import { getArrayData, getRecordValue } from '@/lib/utils/formatters';
+import {
+  formatDateViLong,
+  formatTime24h,
+  getArrayData,
+  getRecordValue,
+} from '@/lib/utils/formatters';
 import { useUser } from '@/hooks/use-user';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -76,15 +81,6 @@ const TABLE_STATUS_OPTIONS: Option[] = [
   { value: 'maintenance', label: 'Bảo trì' },
   { value: 'outOfOrder', label: 'Hỏng' },
 ];
-
-const formatTimeFromDate = (value?: Date | string | null) => {
-  if (!value) return '';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-};
 
 const clampDateTime = (value: Date, min: Date, max: Date) => {
   if (value < min) return min;
@@ -126,7 +122,7 @@ export function ReservationForm({
   const alertDialog = useAlertDialog();
 
   const [selectedTime, setSelectedTime] = useState(
-    formatTimeFromDate(initialValues?.reservationDate)
+    formatTime24h(initialValues?.reservationDate)
   );
   const [dateDialogOpen, setDateDialogOpen] = useState(false);
   const [timeDialogOpen, setTimeDialogOpen] = useState(false);
@@ -232,7 +228,7 @@ export function ReservationForm({
 
   const confirmTime = () => {
     if (pendingTime) {
-      setSelectedTime(formatTimeFromDate(pendingTime));
+      setSelectedTime(formatTime24h(pendingTime));
     }
     setTimeDialogOpen(false);
     setPendingTime(null);
@@ -351,14 +347,7 @@ export function ReservationForm({
     }
   };
 
-  const dateLabel = reservationDate
-    ? new Date(reservationDate).toLocaleDateString('vi-VN', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : 'Chọn ngày';
+  const dateLabel = formatDateViLong(reservationDate, 'Chọn ngày');
   const timeLabel = selectedTime || 'Chọn giờ';
   const { minTime, maxTime } = useMemo(() => {
     const dateValue = reservationDate ? new Date(reservationDate) : new Date();
@@ -523,12 +512,14 @@ export function ReservationForm({
                 control={control}
                 name="restaurantId"
                 render={({ field: { onChange, value } }) => (
-                  <Select
-                    value={
-                      value
-                        ? restaurantOptions.find((option) => option.value === String(value))
-                        : undefined
-                    }
+                    <Select
+                      value={
+                        value
+                          ? restaurantOptions.find(
+                              (option) => option?.value === String(value)
+                            )
+                          : undefined
+                      }
                     onValueChange={(option) => onChange(option?.value)}
                     disabled={isLoadingRestaurants}>
                     <SelectTrigger>
@@ -543,9 +534,9 @@ export function ReservationForm({
                         ) : (
                           restaurantOptions.map((option) => (
                             <SelectItem
-                              key={option.value}
-                              value={option.value}
-                              label={option.label}
+                              key={option?.value ?? 'unknown'}
+                              value={option?.value ?? ''}
+                              label={option?.label ?? ''}
                             />
                           ))
                         )}
@@ -827,7 +818,9 @@ export function TableForm({
                 <Select
                   value={
                     value
-                      ? TABLE_STATUS_OPTIONS.find((option) => option.value === String(value))
+                      ? TABLE_STATUS_OPTIONS.find(
+                          (option) => option?.value === String(value)
+                        )
                       : undefined
                   }
                   onValueChange={(option) => onChange(option?.value)}
@@ -839,9 +832,9 @@ export function TableForm({
                     <SelectGroup>
                       {TABLE_STATUS_OPTIONS.map((option) => (
                         <SelectItem
-                          key={option.value}
-                          value={option.value}
-                          label={option.label}
+                          key={option?.value ?? 'unknown'}
+                          value={option?.value ?? ''}
+                          label={option?.label ?? ''}
                         />
                       ))}
                     </SelectGroup>

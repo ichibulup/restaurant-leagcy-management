@@ -45,6 +45,15 @@ export interface FormatDateTimeProps {
   locales?: string;
 }
 
+export type DateInputValue = unknown;
+
+export interface FormatDateByLocaleProps {
+  value: DateInputValue;
+  locales?: string;
+  options: Intl.DateTimeFormatOptions;
+  fallback?: string;
+}
+
 export function formatCurrency({
   value,
   currency = appGlobal.currency,
@@ -69,8 +78,10 @@ export function formatCurrency({
   // };
 }
 
-export function formatDateTime({ date, locales = appGlobal.locales }: FormatDateTimeProps) {
-  return format(date, 'HH:mm dd/MM/yyyy');
+export function formatDateTime({ date, locales: _locales = appGlobal.locales }: FormatDateTimeProps) {
+  const dateValue = toDateValue(date);
+  if (!dateValue) return '';
+  return format(dateValue, 'HH:mm dd/MM/yyyy');
 
   // const object = typeof date === 'string' ? new Date(date) : date;
   // return new Intl.DateTimeFormat(locales, {
@@ -88,6 +99,93 @@ export function formatDateTime({ date, locales = appGlobal.locales }: FormatDate
   //   day: "numeric",
   // }).format(date)
 }
+
+export const toDateValue = (value: DateInputValue): Date | null => {
+  return toDate(value);
+};
+
+export const formatDateByLocale = ({
+  value,
+  locales = appGlobal.locales,
+  options,
+  fallback = '',
+}: FormatDateByLocaleProps): string => {
+  const dateValue = toDateValue(value);
+  if (!dateValue) return fallback;
+  return new Intl.DateTimeFormat(locales, options).format(dateValue);
+};
+
+export const formatDateViLong = (value: DateInputValue, fallback = 'Không rõ ngày') => {
+  return formatDateByLocale({
+    value,
+    locales: 'vi-VN',
+    options: {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    },
+    fallback,
+  });
+};
+
+export const formatDateViShort = (value: DateInputValue, fallback = 'Không rõ ngày') => {
+  return formatDateByLocale({
+    value,
+    locales: 'vi-VN',
+    options: {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    },
+    fallback,
+  });
+};
+
+export const formatTimeViHourMinute = (value: DateInputValue, fallback = '--:--') => {
+  return formatDateByLocale({
+    value,
+    locales: 'vi-VN',
+    options: {
+      hour: '2-digit',
+      minute: '2-digit',
+    },
+    fallback,
+  });
+};
+
+export const formatTime24h = (value: DateInputValue, fallback = '') => {
+  return formatDateByLocale({
+    value,
+    locales: 'vi-VN',
+    options: {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    },
+    fallback,
+  });
+};
+
+export const formatDateTimeVi = (value: DateInputValue, fallback = '---') => {
+  return formatDateByLocale({
+    value,
+    locales: 'vi-VN',
+    options: {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    },
+    fallback,
+  });
+};
+
+export const formatVndCurrency = (value: number | string) => {
+  return formatCurrency({ value, currency: 'VND' });
+};
 
 export function getUserName(user: User | null | undefined): string {
   return user

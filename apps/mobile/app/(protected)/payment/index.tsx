@@ -58,7 +58,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@/components/element/confirm-dialog';
 import { normalizeOrderStatus, normalizeOrderType } from '@/lib/utils/renderers';
 import { ButtonCheckout } from '@/components/element/payment/button-checkout';
 import { ButtonPaypalCheckout } from '@/components/element/payment/button-paypal-checkout';

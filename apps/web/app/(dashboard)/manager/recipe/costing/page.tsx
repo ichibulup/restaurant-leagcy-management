@@ -61,6 +61,7 @@ import {
   Zap
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatCurrency as formatCurrencyCore } from '@/lib/utils/formatters';
 
 interface RecipeCosting {
   id: string;
@@ -254,11 +255,7 @@ export default function CostingPage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0
-    }).format(amount);
+    return formatCurrencyCore({ value: amount });
   };
 
   const getMarginStatus = (margin: number) => {

@@ -24,6 +24,14 @@ export const SupplierShortly = {
   status: true,
 }
 
+export const WarehouseShortly = {
+  id: true,
+  name: true,
+  restaurantId: true,
+  address: true,
+  isActive: true,
+}
+
 export const UserShortly = {
   id: true,
   email: true,
@@ -59,8 +67,10 @@ export const MenuItemShortly = {
 export const InventoryItemShortly = {
   id: true,
   name: true,
-  slug: true,
-  imageUrl: true,
+  sku: true,
+  unit: true,
+  unitCost: true,
+  barcode: true,
   description: true,
 }
 

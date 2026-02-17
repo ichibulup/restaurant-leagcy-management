@@ -14,7 +14,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8">
           {/* Logo và thông tin công ty - 2 cột */}
           <div className="md:col-span-2 lg:col-span-2 row-span-2 space-y-4">
-            <Link href="/customer" className="flex items-center space-x-2 mb-6">
+            <Link href="/" className="flex items-center space-x-2 mb-6">
               <div className="w-16 h-16 rounded-lg flex items-center justify-center">
                 <Image
                   src="/logo/icon.png"

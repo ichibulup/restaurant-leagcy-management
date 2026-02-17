@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Label } from '@/components/ui/label';
 import {
+  ChefHat,
   Bell,
   Calendar,
   ChevronRight,
@@ -18,6 +19,8 @@ import {
   Receipt,
   Settings,
   UtensilsCrossed,
+  User as UserIcon,
+  Users,
 } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
 import {
@@ -30,9 +33,12 @@ import {
   PurchaseOrderStatus,
   ReservationStatus,
   RestaurantStatus,
+  TableStatus,
+  UserRole,
 } from 'lib/interfaces';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive';
+export type ExtendedBadgeVariant = BadgeVariant | 'outline';
 
 export const normalizeKey = (value: unknown) =>
   String(value ?? '')
@@ -120,6 +126,24 @@ export const normalizeDeliveryStatus = (status?: unknown): DeliveryStatus | null
     case 'cancelled':
     case 'canceled':
       return DeliveryStatus.cancelled;
+    default:
+      return null;
+  }
+};
+
+export const normalizeTableStatus = (status?: unknown): TableStatus | null => {
+  const key = normalizeKey(status);
+  switch (key) {
+    case 'available':
+      return TableStatus.available;
+    case 'occupied':
+      return TableStatus.occupied;
+    case 'reserved':
+      return TableStatus.reserved;
+    case 'maintenance':
+      return TableStatus.maintenance;
+    case 'outoforder':
+      return TableStatus.outOfOrder;
     default:
       return null;
   }
@@ -326,6 +350,42 @@ export const getDeliveryStatusLabel = (
       return 'Thất bại';
     case DeliveryStatus.cancelled:
       return 'Đã hủy';
+    default:
+      return fallback;
+  }
+};
+
+export const getTableStatusLabel = (status?: TableStatus | null, fallback = 'Không xác định') => {
+  switch (status) {
+    case TableStatus.available:
+      return 'Trống';
+    case TableStatus.occupied:
+      return 'Có khách';
+    case TableStatus.reserved:
+      return 'Đã đặt';
+    case TableStatus.maintenance:
+      return 'Bảo trì';
+    case TableStatus.outOfOrder:
+      return 'Ngưng';
+    default:
+      return fallback;
+  }
+};
+
+export const getTableStatusVariant = (
+  status?: TableStatus | null,
+  fallback: ExtendedBadgeVariant = 'secondary'
+): ExtendedBadgeVariant => {
+  switch (status) {
+    case TableStatus.available:
+      return 'secondary';
+    case TableStatus.occupied:
+      return 'default';
+    case TableStatus.reserved:
+      return 'outline';
+    case TableStatus.maintenance:
+    case TableStatus.outOfOrder:
+      return 'destructive';
     default:
       return fallback;
   }
@@ -644,7 +704,162 @@ export const getDeliveryActionLabel = (status: DeliveryStatus) => {
   }
 };
 
+export const isDeliveryStatusActive = (status?: DeliveryStatus | null) => {
+  switch (status) {
+    case DeliveryStatus.accepted:
+    case DeliveryStatus.pickedUp:
+    case DeliveryStatus.inTransit:
+      return true;
+    default:
+      return false;
+  }
+};
+
+export const isDeliveryStatusCompleted = (status?: DeliveryStatus | null) => {
+  switch (status) {
+    case DeliveryStatus.delivered:
+    case DeliveryStatus.failed:
+    case DeliveryStatus.cancelled:
+      return true;
+    default:
+      return false;
+  }
+};
+
+export const getTrackingMarkerColor = (role?: UserRole | string | null) => {
+  const key = normalizeKey(role);
+  switch (key) {
+    case 'delivery':
+      return '#FFD400';
+    case 'customer':
+      return '#22C55E';
+    default:
+      return '#22C55E';
+  }
+};
+
+export const getChatTypeLabel = (type?: string | null, fallback = 'Khác') => {
+  const key = normalizeKey(type);
+  switch (key) {
+    case 'support':
+      return 'Hỗ trợ';
+    case 'manager':
+      return 'Quản lý';
+    case 'chef':
+      return 'Đầu bếp';
+    default:
+      return fallback;
+  }
+};
+
+export const getChatTypeBadgeClassName = (type?: string | null) => {
+  const key = normalizeKey(type);
+  switch (key) {
+    case 'support':
+      return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+    case 'manager':
+      return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
+    case 'chef':
+      return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
+    default:
+      return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+  }
+};
+
+export const getChatTypeIconClassName = (type?: string | null) => {
+  const key = normalizeKey(type);
+  switch (key) {
+    case 'support':
+      return 'h-3 w-3 text-blue-600';
+    case 'manager':
+      return 'h-3 w-3 text-purple-600';
+    case 'chef':
+      return 'h-3 w-3 text-orange-600';
+    default:
+      return 'h-3 w-3 text-gray-600';
+  }
+};
+
+export const getChatTypeIcon = (type?: string | null): LucideIcon => {
+  const key = normalizeKey(type);
+  switch (key) {
+    case 'support':
+      return Users;
+    case 'manager':
+      return UserIcon;
+    case 'chef':
+      return ChefHat;
+    default:
+      return MessageCircle;
+  }
+};
+
+export const getBookingStatusLabel = (status?: string | null, fallback = 'Chờ xác nhận') => {
+  const key = normalizeKey(status);
+  switch (key) {
+    case 'completed':
+      return 'Hoàn thành';
+    case 'cancelled':
+    case 'canceled':
+      return 'Đã hủy';
+    case 'confirmed':
+      return 'Đã xác nhận';
+    default:
+      return fallback;
+  }
+};
+
+export const getBookingStatusBadgeClassName = (status?: string | null) => {
+  const key = normalizeKey(status);
+  switch (key) {
+    case 'completed':
+      return 'bg-green-100 px-2 py-1 rounded-full';
+    case 'cancelled':
+    case 'canceled':
+      return 'bg-red-100 px-2 py-1 rounded-full';
+    case 'confirmed':
+      return 'bg-blue-100 px-2 py-1 rounded-full';
+    default:
+      return 'bg-gray-100 px-2 py-1 rounded-full';
+  }
+};
+
+export const getBookingStatusTextClassName = (status?: string | null) => {
+  const key = normalizeKey(status);
+  switch (key) {
+    case 'completed':
+      return 'text-green-800 text-xs';
+    case 'cancelled':
+    case 'canceled':
+      return 'text-red-800 text-xs';
+    case 'confirmed':
+      return 'text-blue-800 text-xs';
+    default:
+      return 'text-gray-800 text-xs';
+  }
+};
+
+export const getBookingStatusVariant = (
+  status?: string | null,
+  fallback: BadgeVariant = 'secondary'
+): BadgeVariant => {
+  const key = normalizeKey(status);
+  switch (key) {
+    case 'completed':
+      return 'default';
+    case 'cancelled':
+    case 'canceled':
+      return 'destructive';
+    case 'confirmed':
+      return 'default';
+    default:
+      return fallback;
+  }
+};
+
 export type HomeQuickActionKey = 'reservation' | 'menu' | 'promotions' | 'orders';
+export type HeaderHeight = 'compact' | 'normal' | 'large';
+export type HeaderAlignment = 'start' | 'center' | 'end' | 'between' | 'around';
 
 export type ProfileQuickActionKey =
   | 'favorites'
@@ -662,6 +877,47 @@ export type ProfileMenuKey =
   | 'paymentHistory'
   | 'supportAbout'
   | 'supportChat';
+
+export const getHeaderHeightClassName = (height?: HeaderHeight) => {
+  switch (height) {
+    case 'compact':
+      return 'pt-12 pb-2';
+    case 'large':
+      return 'pt-20 pb-6';
+    default:
+      return 'pt-16 pb-4';
+  }
+};
+
+export const getHeaderPaddingClassName = ({
+  paddingTop,
+  paddingBottom,
+  paddingHorizontal,
+}: {
+  paddingTop?: number;
+  paddingBottom?: number;
+  paddingHorizontal?: number;
+}) => {
+  const pt = paddingTop ? `pt-${paddingTop}` : '';
+  const pb = paddingBottom ? `pb-${paddingBottom}` : '';
+  const px = `px-${paddingHorizontal ?? 4}`;
+  return `${pt} ${pb} ${px}`.trim();
+};
+
+export const getHeaderAlignmentClassName = (alignment?: HeaderAlignment) => {
+  switch (alignment) {
+    case 'start':
+      return 'justify-start';
+    case 'end':
+      return 'justify-end';
+    case 'between':
+      return 'justify-between';
+    case 'around':
+      return 'justify-around';
+    default:
+      return 'justify-center';
+  }
+};
 
 export const getRestaurantStatusLabel = (
   status?: RestaurantStatus | null,

@@ -82,6 +82,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatCurrency as formatCurrencyCore, formatDate as formatDateCore, formatDateTime as formatDateTimeCore } from '@/lib/utils/formatters';
 
 interface LoyaltyProgram {
   id: string;
@@ -495,21 +496,9 @@ export default function LoyaltyPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', { 
-      style: 'currency', 
-      currency: 'VND',
-      maximumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
-  };
-
-  const formatDateTime = (dateTimeString: string) => {
-    return new Date(dateTimeString).toLocaleString('vi-VN');
-  };
+  const formatVnd = (amount: number) => formatCurrencyCore({ value: amount });
+  const formatDateValue = (dateString: string) => formatDateCore({ date: dateString });
+  const formatDateTimeValue = (dateTimeString: string) => formatDateTimeCore({ date: dateTimeString });
 
   const calculateProgress = (current: number, target: number) => {
     return Math.min((current / target) * 100, 100);
@@ -681,7 +670,7 @@ export default function LoyaltyPage() {
             <PiggyBank className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.avgLifetimeValue)}</div>
+            <div className="text-2xl font-bold">{formatVnd(stats.avgLifetimeValue)}</div>
             <p className="text-xs text-muted-foreground">
               Lifetime value
             </p>
@@ -805,7 +794,7 @@ export default function LoyaltyPage() {
                       <div className="space-y-1">
                         {getLevelBadge(customer.current_level)}
                         <div className="text-xs text-muted-foreground">
-                          Thành viên từ {formatDate(customer.join_date)}
+                          Thành viên từ {formatDateValue(customer.join_date)}
                         </div>
                       </div>
                     </TableCell>
@@ -844,7 +833,7 @@ export default function LoyaltyPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="font-semibold">{formatCurrency(customer.total_spent)}</div>
+                        <div className="font-semibold">{formatVnd(customer.total_spent)}</div>
                         <div className="text-xs text-muted-foreground">
                           {customer.total_orders} đơn hàng
                         </div>
@@ -852,9 +841,9 @@ export default function LoyaltyPage() {
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        {formatDate(customer.last_activity)}
+                        {formatDateValue(customer.last_activity)}
                         <div className="text-xs text-muted-foreground">
-                          Hết hạn: {formatDate(customer.tier_expires_at)}
+                          Hết hạn: {formatDateValue(customer.tier_expires_at)}
                           {getDaysUntilExpiry(customer.tier_expires_at) < 30 && (
                             <span className="text-red-600 ml-1">
                               ({getDaysUntilExpiry(customer.tier_expires_at)} ngày)
@@ -1081,7 +1070,7 @@ export default function LoyaltyPage() {
                       <span className="text-sm">{transaction.processed_by}</span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-sm">{formatDateTime(transaction.created_at)}</span>
+                      <span className="text-sm">{formatDateTimeValue(transaction.created_at)}</span>
                     </TableCell>
                   </TableRow>
                 ))}

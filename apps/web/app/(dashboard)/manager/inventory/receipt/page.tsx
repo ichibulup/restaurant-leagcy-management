@@ -19,7 +19,7 @@ import {
   FileText,
   Calendar,
 } from "lucide-react"
-import { formatCurrency } from "@/lib/general/old/format-utils"
+import { formatCurrency } from "@/lib/utils/formatters"
 import { format } from "date-fns"
 
 export default function WarehouseReceiptListPage() {

@@ -969,12 +969,13 @@ model Category {
   updatedById  String?
   deletedById  String?
 
-  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children  Category[] @relation("CategoryHierarchy")
-  createdBy User?      @relation("categories_created_by", fields: [createdById], references: [id])
-  updatedBy User?      @relation("categories_updated_by", fields: [updatedById], references: [id])
-  deletedBy User?      @relation("categories_deleted_by", fields: [deletedById], references: [id])
-  menuItems MenuItem[]
+  parent         Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children       Category[] @relation("CategoryHierarchy")
+  createdBy      User?      @relation("categories_created_by", fields: [createdById], references: [id])
+  updatedBy      User?      @relation("categories_updated_by", fields: [updatedById], references: [id])
+  deletedBy      User?      @relation("categories_deleted_by", fields: [deletedById], references: [id])
+  menuItems      MenuItem[]
+  inventoryItems InventoryItem[]
 }
 
 model Menu {
@@ -1777,7 +1778,7 @@ model InventoryItem {
   organizationId String
   name           String
   description    String?
-  category       String?
+  categoryId     String?
   unit           InventoryUnit @default(kg)
   supplierName   String?
   unitCost       Decimal?      @db.Decimal(10, 2)
@@ -1791,6 +1792,7 @@ model InventoryItem {
   updatedById    String?
   deletedById    String?
 
+  category               Category?               @relation(fields: [categoryId], references: [id])
   organization           Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdBy              User?                   @relation("inventory_items_created_by", fields: [createdById], references: [id])
   updatedBy              User?                   @relation("inventory_items_updated_by", fields: [updatedById], references: [id])
@@ -1807,7 +1809,7 @@ model InventoryItem {
 
   @@index([organizationId])
   @@index([unit])
-  @@index([category])
+  @@index([categoryId])
   @@index([isActive])
 }
 

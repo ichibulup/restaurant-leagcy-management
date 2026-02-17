@@ -2,5 +2,5 @@
     .yarnrc.yml {
         nodeLinker: node-modules
     }
-    pnpm install --immutable
+    pnpm install
 }

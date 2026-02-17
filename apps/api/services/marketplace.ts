@@ -23,6 +23,7 @@ import { InventoryItem } from '@/models/inventory';
 import { MenuItem, Option } from '@/models/menu';
 import { Restaurant } from '@/models/organization';
 import { checkUserExists } from '@/services/helper'
+import { InventoryItemShortly, MenuItemShortly, RestaurantShortly } from '@/lib/interfaces';
 
 /**
  * Recalculate cart totals based on items
@@ -117,9 +118,15 @@ export const createRetailProduct = async (data: CreateRetailProduct) => {
         maxOrderQty: data.maxOrderQty ? new Prisma.Decimal(data.maxOrderQty) : null,
       },
       include: {
-        restaurant: true,
-        inventoryItem: true,
-        menuItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
+        menuItem: {
+          select: MenuItemShortly
+        },
       },
     });
 
@@ -138,9 +145,15 @@ export const getRetailProductById = async (id: string) => {
     const product = await RetailProduct.findUnique({
       where: { id },
       include: {
-        restaurant: true,
-        inventoryItem: true,
-        menuItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
+        menuItem: {
+          select: MenuItemShortly
+        },
       },
     });
 
@@ -222,9 +235,15 @@ export const getRetailProducts = async (query: RetailProductQuery) => {
       RetailProduct.findMany({
         where,
         include: {
-          restaurant: true,
-          inventoryItem: true,
-          menuItem: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
+          inventoryItem: {
+            select: InventoryItemShortly
+          },
+          menuItem: {
+            select: MenuItemShortly
+          },
         },
         orderBy,
         skip,
@@ -307,9 +326,15 @@ export const updateRetailProduct = async (id: string, data: UpdateRetailProduct)
       where: { id },
       data: updateData,
       include: {
-        restaurant: true,
-        inventoryItem: true,
-        menuItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
+        menuItem: {
+          select: MenuItemShortly
+        },
       },
     });
 
@@ -379,7 +404,9 @@ export const createCart = async (data: CreateCart) => {
       },
       include: {
         user: true,
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         items: true,
       },
     });
@@ -400,10 +427,14 @@ export const getCartById = async (id: string) => {
       where: { id },
       include: {
         user: true,
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         items: {
           include: {
-            menuItem: true,
+            menuItem: {
+              select: MenuItemShortly
+            },
             retailProduct: true,
             options: {
               include: {
@@ -477,7 +508,9 @@ export const getCarts = async (query: CartQuery) => {
         where,
         include: {
           user: true,
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           items: true,
         },
         orderBy,
@@ -537,7 +570,9 @@ export const updateCart = async (id: string, data: UpdateCart) => {
       data: updateData,
       include: {
         user: true,
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         items: true,
       },
     });
@@ -658,7 +693,9 @@ export const createCartItem = async (data: CreateCartItem) => {
       },
       include: {
         cart: true,
-        menuItem: true,
+        menuItem: {
+          select: MenuItemShortly
+        },
         retailProduct: true,
         options: true,
       },
@@ -683,7 +720,9 @@ export const getCartItemById = async (id: string) => {
       where: { id },
       include: {
         cart: true,
-        menuItem: true,
+        menuItem: {
+          select: MenuItemShortly
+        },
         retailProduct: true,
         options: {
           include: {
@@ -746,7 +785,9 @@ export const getCartItems = async (query: CartItemQuery) => {
         where,
         include: {
           cart: true,
-          menuItem: true,
+          menuItem: {
+            select: MenuItemShortly
+          },
           retailProduct: true,
           options: {
             include: {
@@ -799,7 +840,9 @@ export const updateCartItem = async (id: string, data: UpdateCartItem) => {
       data: updateData,
       include: {
         cart: true,
-        menuItem: true,
+        menuItem: {
+          select: MenuItemShortly
+        },
         retailProduct: true,
         options: true,
       },

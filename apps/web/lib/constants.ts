@@ -817,7 +817,7 @@ export const managerSidebar = {
         {
           title: "Thanh toán",
           describe: "Payment processing",
-          url: "/manager/order/payments",
+          url: "/manager/order/payment",
         },
       ],
     },
@@ -1306,26 +1306,6 @@ export const warehouseSidebar = {
           url: "/warehouse/inventory",
         },
         {
-          title: "Phiếu nhập kho",
-          describe: "Warehouse receipt",
-          url: "/warehouse/inventory/receipt",
-        },
-        {
-          title: "Phiếu xuất kho",
-          describe: "Warehouse issue",
-          url: "/warehouse/inventory/issue",
-        },
-        {
-          title: "Phiếu chuyển kho",
-          describe: "Warehouse transfer",
-          url: "/warehouse/inventory/transfer",
-        },
-        {
-          title: "Cân bằng kho",
-          describe: "Inventory balance",
-          url: "/warehouse/inventory/balance",
-        },
-        {
           title: "Nguyên liệu",
           describe: "Inventory items",
           url: "/warehouse/inventory/ingredient",
@@ -1334,6 +1314,26 @@ export const warehouseSidebar = {
           title: "Kiểm tra kho",
           describe: "Inventory audit",
           url: "/warehouse/inventory/audit",
+        },
+        {
+          title: "Nhập kho",
+          describe: "Warehouse receipt",
+          url: "/warehouse/inventory/receipt",
+        },
+        {
+          title: "Xuất kho",
+          describe: "Warehouse issue",
+          url: "/warehouse/inventory/issue",
+        },
+        {
+          title: "Chuyển kho",
+          describe: "Warehouse transfer",
+          url: "/warehouse/inventory/transfer",
+        },
+        {
+          title: "Cân bằng kho",
+          describe: "Inventory balance",
+          url: "/warehouse/inventory/balance",
         },
       ],
     },
@@ -1695,6 +1695,7 @@ export const PROTECTED_ROUTES = [
   '/dashboard',
   '/profile',
   '/message',
+  '/payment',
 ];
 
 // Master role - full access to all routes

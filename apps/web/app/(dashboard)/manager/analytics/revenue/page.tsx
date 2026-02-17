@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CalendarDateRangePicker } from "../../components/date-range-picker"
+import { CalendarDateRangePicker } from "@/app/(dashboard)/dashboard/components/date-range-picker"
 import { Button } from "@/components/ui/button"
 import { Download, TrendingUp, TrendingDown, DollarSign, Receipt, Target } from "lucide-react"
 import { useAnimatedCurrency, useAnimatedPercentage } from "@/hooks/use-counter-animation"

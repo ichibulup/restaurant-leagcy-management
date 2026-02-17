@@ -1364,8 +1364,10 @@ export const createWarehouseReceipt = async (req: Request, res: Response) => {
         message: 'Warehouse not found',
       });
     }
+    
+    const { user } = res.locals;
 
-    const authUserId = getUserIdFromRequest(req);
+    const authUserId = user?.id;
     const createdById = validatedData.createdById || authUserId;
 
     if (!createdById) {

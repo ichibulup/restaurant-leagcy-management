@@ -32,7 +32,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +46,7 @@ import { ColumnDef } from "@tanstack/react-table";
 // Import form components and services
 import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/components/element/data-table";
 import { useAppDispatch } from '@/state/redux';
-import { formatCurrency } from "@/lib/general/old/format-utils";
+import { formatCurrency } from "@/lib/utils/formatters";
 import { MenuDataColumn, StatsBoxProps, Menu } from "@/lib/interfaces";
 import {
   useGetAllMenusQuery,
@@ -80,7 +80,7 @@ export default function MenusPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -91,7 +91,7 @@ export default function MenusPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"

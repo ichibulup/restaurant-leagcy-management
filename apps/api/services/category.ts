@@ -6,7 +6,7 @@ import {
 } from '@/schemas/category';
 import { Database } from '@/models/database';
 import { Category } from '@/models/menu';
-import { CategoryShortly } from "lib/interfaces";
+import { CategoryShortly } from "@/lib/interfaces";
 
 export const getAllCategories = async () => {
   try {
@@ -151,18 +151,27 @@ export const getCategoryBySlug = async (slug: string) => {
   try {
     const category = await Category.findUnique({
       where: { slug },
-      include: {
-        parent: true,
+      select: {
+        ...CategoryShortly,
+        parent: {
+          select: CategoryShortly
+        },
         children: {
+          select: {
+            ...CategoryShortly,
+            children: {
+              select: CategoryShortly
+            }
+          },
           orderBy: {
             isActive: 'desc'
           }
         },
-        _count: {
-          select: {
-            menuItems: true
-          }
-        }
+        // _count: {
+        //   select: {
+        //     menuItems: true
+        //   }
+        // }
       }
     });
 
@@ -184,12 +193,12 @@ export const getCategories = async (query: CategoryQuery) => {
   try {
     const {
       parentId,
-      isActive,
+      isActive = true,
       name,
       slug,
       page = 1,
       limit = 10,
-      sortBy = 'isActive',
+      sortBy = 'updatedAt',
       sortOrder = 'desc'
     } = query;
 
@@ -222,21 +231,26 @@ export const getCategories = async (query: CategoryQuery) => {
     const categories = await Category.findMany({
       where,
       include: {
-        parent: true,
+        parent: {
+          select: CategoryShortly
+        },
         children: {
+          select: CategoryShortly,
           orderBy: {
             isActive: 'desc'
           }
         },
         _count: {
           select: {
-            menuItems: true
+            menuItems: true,
+            inventoryItems: true
           }
         }
       },
       orderBy: [
         { [sortBy]: sortOrder },
-        { isActive: 'desc' }
+        { updatedAt: 'desc' }
+        // { isActive: 'desc' }
       ],
       // skip: (page - 1) * limit,
       // take: limit

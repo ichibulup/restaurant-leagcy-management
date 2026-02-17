@@ -1,7 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CartItem, DecimalString } from '@/lib/interfaces';
+import {
+  areCartItemsEqual,
+  buildCartItemSignature,
+  coerceNumber,
+  isValidImageUrl,
+  normalizeCartItem,
+  normalizeCartItems,
+  toDecimalString,
+} from '@/lib/utils/formatters';
 import {
   useAddToCartMutation,
   useClearCartMutation,
@@ -18,90 +27,15 @@ type CartState = {
   isLoading: boolean;
 };
 
+type LoadCartOptions = {
+  silent?: boolean;
+};
+
 type CartItemInput = Omit<
   CartItem,
   'id' | 'cartId' | 'quantity' | 'totalPrice' | 'isGift' | 'unitPrice'
 > & {
   unitPrice: DecimalString | number;
-};
-
-const coerceNumber = (value: unknown) => {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
-};
-
-const toDecimalString = (value: unknown, fallback: DecimalString = '0'): DecimalString => {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  return fallback;
-};
-
-const buildCartItemId = (cartId: string, itemKey: string) => `${cartId}:${itemKey}`;
-
-const isValidImageUrl = (value: unknown) =>
-  typeof value === 'string' && /^https?:\/\//i.test(value);
-
-const normalizeCartItem = (item: any, fallbackCartId: string): CartItem | null => {
-  if (!item || (!item.menuItemId && !item.retailProductId)) {
-    return null;
-  }
-
-  const menuItemId = typeof item.menuItemId === 'string' ? item.menuItemId : null;
-  const retailProductId = typeof item.retailProductId === 'string' ? item.retailProductId : null;
-  const quantity = Math.max(1, Math.floor(coerceNumber(item.quantity)));
-  const unitPrice = toDecimalString(item.unitPrice);
-  const totalPrice = toDecimalString(
-    item.totalPrice ?? coerceNumber(item.unitPrice) * quantity
-  );
-  const cartId = typeof item.cartId === 'string' ? item.cartId : fallbackCartId;
-  const itemKey = menuItemId ?? retailProductId ?? String(quantity);
-
-  const itemName =
-    typeof item.itemName === 'string'
-      ? item.itemName
-      : typeof item.menuItem?.name === 'string'
-        ? item.menuItem.name
-        : typeof item.retailProduct?.name === 'string'
-          ? item.retailProduct.name
-          : null;
-
-  const itemImage =
-    typeof item.itemImage === 'string'
-      ? item.itemImage
-      : typeof item.menuItem?.imageUrl === 'string'
-        ? item.menuItem.imageUrl
-        : Array.isArray(item.retailProduct?.imageUrls)
-          ? item.retailProduct.imageUrls[0] ?? null
-          : null;
-
-  return {
-    id: typeof item.id === 'string' ? item.id : buildCartItemId(cartId, itemKey),
-    cartId,
-    menuItemId,
-    retailProductId,
-    quantity,
-    unitPrice,
-    totalPrice,
-    notes: typeof item.notes === 'string' ? item.notes : null,
-    itemName,
-    itemImage,
-    specialInstructions:
-      typeof item.specialInstructions === 'string' ? item.specialInstructions : null,
-    isGift: Boolean(item.isGift),
-    giftMessage: typeof item.giftMessage === 'string' ? item.giftMessage : null,
-  } satisfies CartItem;
-};
-
-const normalizeCartItems = (value: unknown, fallbackCartId: string): CartItem[] => {
-  if (!Array.isArray(value)) return [];
-
-  return value
-    .map((item) => normalizeCartItem(item, fallbackCartId))
-    .filter((item): item is CartItem => Boolean(item));
 };
 
 export function useCart(userId?: string | null) {
@@ -119,16 +53,35 @@ export function useCart(userId?: string | null) {
   const [deleteCartItemMutation] = useDeleteCartItemMutation();
   const [clearCartMutation] = useClearCartMutation();
 
-  const loadCart = useCallback(async () => {
+  const fetchCartsRef = useRef(fetchCarts);
+  const fetchCartByIdRef = useRef(fetchCartById);
+  const createCartRef = useRef(createCartMutation);
+  const hasLoadedRef = useRef(false);
+
+  useEffect(() => {
+    fetchCartsRef.current = fetchCarts;
+    fetchCartByIdRef.current = fetchCartById;
+    createCartRef.current = createCartMutation;
+  }, [fetchCarts, fetchCartById, createCartMutation]);
+
+  const loadCart = useCallback(async (options?: LoadCartOptions) => {
     if (!userId) {
-      setState({ cartId: null, items: [], isLoading: false });
+      setState((prev) => {
+        if (!prev.cartId && prev.items.length === 0 && prev.isLoading === false) {
+          return prev;
+        }
+        return { cartId: null, items: [], isLoading: false };
+      });
       return null;
     }
 
-    setState((prev) => ({ ...prev, isLoading: true }));
+    const shouldShowLoading = !options?.silent && !hasLoadedRef.current;
+    if (shouldShowLoading) {
+      setState((prev) => ({ ...prev, isLoading: true }));
+    }
 
     try {
-      const carts = await fetchCarts({
+      const carts = await fetchCartsRef.current({
         userId,
         limit: 1,
         sortBy: 'lastActivity',
@@ -138,7 +91,7 @@ export function useCart(userId?: string | null) {
       let cart = Array.isArray(carts) ? carts[0] : null;
 
       if (!cart) {
-        cart = await createCartMutation({ userId }).unwrap();
+        cart = await createCartRef.current({ userId }).unwrap();
       }
 
       const cartId = cart?.id ?? null;
@@ -146,7 +99,7 @@ export function useCart(userId?: string | null) {
 
       if (cartId) {
         try {
-          const detailed = await fetchCartById(cartId).unwrap();
+          const detailed = await fetchCartByIdRef.current(cartId).unwrap();
           items = normalizeCartItems(detailed?.items ?? cart?.items ?? [], cartId);
         } catch (error) {
           console.warn('Failed to fetch cart details, using cached items:', error);
@@ -154,14 +107,30 @@ export function useCart(userId?: string | null) {
         }
       }
 
-      setState({ cartId, items, isLoading: false });
+      setState((prev) => {
+        const nextState = { cartId, items, isLoading: false };
+        if (
+          prev.cartId === nextState.cartId &&
+          prev.isLoading === nextState.isLoading &&
+          areCartItemsEqual(prev.items, nextState.items)
+        ) {
+          return prev;
+        }
+        return nextState;
+      });
+      hasLoadedRef.current = true;
       return cartId;
     } catch (error) {
       console.warn('Failed to load cart:', error);
-      setState({ cartId: null, items: [], isLoading: false });
+      setState((prev) => {
+        if (!prev.cartId && prev.items.length === 0 && prev.isLoading === false) {
+          return prev;
+        }
+        return { cartId: null, items: [], isLoading: false };
+      });
       return null;
     }
-  }, [createCartMutation, fetchCartById, fetchCarts, userId]);
+  }, [userId]);
 
   useEffect(() => {
     void loadCart();
@@ -326,6 +295,6 @@ export function useCart(userId?: string | null) {
     updateItemInstructions,
     removeItem,
     clearCart,
-    reload: loadCart,
+    reload: (options?: LoadCartOptions) => loadCart(options),
   };
 }

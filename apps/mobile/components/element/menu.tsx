@@ -19,7 +19,7 @@ import {
   Flame,
 } from 'lucide-react-native';
 import { MenuItemDataColumn } from 'lib/interfaces';
-import { formatCurrency } from '@/lib/utils/formatters';
+import { coerceNumber, formatCurrency, formatVndCurrency } from '@/lib/utils/formatters';
 import { cn } from '@/lib/utils';
 import type { CartItem } from 'lib/interfaces';
 
@@ -36,15 +36,6 @@ interface CartItemCardProps {
   onIncrease: () => void;
   onDecrease: () => void;
   onRemove: () => void;
-};
-
-const coerceNumber = (value: unknown) => {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
 };
 
 export function CartItemCard({
@@ -79,7 +70,7 @@ export function CartItemCard({
         <Text className="mb-1 font-medium">{item.itemName || 'Món ăn'}</Text>
         <View className="flex-row justify-between">
           <Text className="text-sm text-muted-foreground">
-            {unitPriceValue.toLocaleString('vi-VN')}₫
+            {formatVndCurrency(unitPriceValue)}
           </Text>
 
           <View className="flex-row items-center rounded-sm border border-border">
@@ -105,7 +96,7 @@ export function CartItemCard({
             <Icon as={Trash2} size={16} className="text-destructive" />
           </Pressable>
         </View>
-        <Text className="font-semibold">{totalPriceValue.toLocaleString('vi-VN')}₫</Text>
+        <Text className="font-semibold">{formatVndCurrency(totalPriceValue)}</Text>
       </View>
     </View>
   );

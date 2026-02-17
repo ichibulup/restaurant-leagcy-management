@@ -32,7 +32,7 @@ export default function AdministratorLayout({ children }: { children: ReactNode 
       />
       <SidebarInset>
         <Dashbar>
-          <SidebarTrigger className="-ml-1" />
+          <SidebarTrigger className="" />
         </Dashbar>
         <main className="flex flex-1 flex-col">
           <div className="container mx-auto p-6">

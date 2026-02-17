@@ -38,6 +38,7 @@ import {
   Restaurant,
   User,
 } from "@/lib/interfaces";
+import { getRestaurantStaffRoleLabel, getStaffStatusLabel } from "@/lib/utils/renderers";
 import { useGetAllRestaurantsQuery, useGetAllUsersQuery } from "@/state/api";
 
 export interface RestaurantUserRoleFormProps {
@@ -52,27 +53,6 @@ export interface RestaurantUserRoleFormProps {
   isLoading?: boolean;
 }
 
-const roleLabels: Record<RestaurantStaffRole, string> = {
-  [RestaurantStaffRole.staff]: "Nhân viên",
-  [RestaurantStaffRole.manager]: "Quản lý",
-  [RestaurantStaffRole.chef]: "Bếp trưởng",
-  [RestaurantStaffRole.cashier]: "Thu ngân",
-  [RestaurantStaffRole.security]: "Bảo vệ",
-  [RestaurantStaffRole.cleaner]: "Tạp vụ",
-  [RestaurantStaffRole.supervisor]: "Giám sát",
-  [RestaurantStaffRole.sousChef]: "Bếp phó",
-  [RestaurantStaffRole.waiter]: "Phục vụ",
-  [RestaurantStaffRole.host]: "Lễ tân",
-};
-
-const statusLabels: Record<StaffStatus, string> = {
-  [StaffStatus.active]: "Đang làm việc",
-  [StaffStatus.inactive]: "Tạm nghỉ",
-  [StaffStatus.onLeave]: "Nghỉ phép",
-  [StaffStatus.suspended]: "Tạm dừng",
-  [StaffStatus.terminated]: "Đã nghỉ việc",
-};
-
 export function RestaurantUserRoleForm({
   mode = "create",
   initialValues,
@@ -83,7 +63,7 @@ export function RestaurantUserRoleForm({
 }: RestaurantUserRoleFormProps) {
   const schema = mode === "create" ? CreateRestaurantUserRoleSchema : UpdateRestaurantUserRoleSchema;
 
-  const { data: restaurants = [] } = useGetAllRestaurantsQuery();
+  const { data: restaurants = [] } = useGetAllRestaurantsQuery({});
   const { data: users = [] } = useGetAllUsersQuery();
 
   const form = useForm<z.infer<typeof schema>>({
@@ -146,7 +126,7 @@ export function RestaurantUserRoleForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {restaurants.map((restaurant) => (
+                          {restaurants.map((restaurant: Restaurant) => (
                             <SelectItem key={restaurant.id} value={restaurant.id}>
                               {restaurant.name}
                             </SelectItem>
@@ -211,7 +191,7 @@ export function RestaurantUserRoleForm({
                     <SelectContent>
                       {Object.values(RestaurantStaffRole).map((role) => (
                         <SelectItem key={role} value={role}>
-                          {roleLabels[role]}
+                          {getRestaurantStaffRoleLabel(role, role)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -236,7 +216,7 @@ export function RestaurantUserRoleForm({
                     <SelectContent>
                       {Object.values(StaffStatus).map((status) => (
                         <SelectItem key={status} value={status}>
-                          {statusLabels[status]}
+                          {getStaffStatusLabel(status) || status}
                         </SelectItem>
                       ))}
                     </SelectContent>

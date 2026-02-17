@@ -1,8 +1,13 @@
 import React from "react"
 import Link from "next/link"
+import type { Metadata } from "next";
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowLeft, FileText, Users, Shield, DollarSign, BookOpen, HeadphonesIcon } from "lucide-react"
+
+export const metadata: Metadata = {
+  title: "Trang",
+};
 
 export default function PagesPage() {
   const pages = [

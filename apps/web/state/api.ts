@@ -32,10 +32,20 @@ const authorizeBaseQuery: BaseQueryFn<
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
     credentials: 'include',
     prepareHeaders: async (headers) => {
-      const token = supabase.auth.getSession();
-      if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+      if (accessToken) {
+        headers.set("Authorization", `Bearer ${accessToken}`);
+        // headers.set("Session", session);
       }
+
+      // const token = supabase.auth.getSession();
+      // if (token) {
+      //   headers.set("Authorization", `Bearer ${token}`);
+      // }
+
       return headers;
     },
   });
@@ -471,6 +481,14 @@ export const api = createApi({
       query: (id) => ({
         url: `/category/${id}`
       }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Category"],
+    }),
+    getCategoryBySlug: build.query<any, string>({
+      query: (slug) => ({
+        url: `/category/slug/${slug}`
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Category"],
     }),
     createCategory: build.mutation<any, any>({
@@ -1565,12 +1583,12 @@ export const api = createApi({
     getOrganizationMembers: build.query<
       any,
       | {
-          organizationId?: string
-          userId?: string
-          role?: string
-          page?: number
-          limit?: number
-        }
+        organizationId?: string
+        userId?: string
+        role?: string
+        page?: number
+        limit?: number
+      }
       | void
     >({
       query: (params) => ({
@@ -1719,6 +1737,7 @@ export const api = createApi({
     getAllSupplies: build.query<any[], void>({
       query: () => "/supply",
       providesTags: ["Supply"],
+      transformResponse: (response: any) => response?.data ?? response,
     }),
     getSupplyById: build.query<any, string>({
       query: (id) => `/supply/${id}`,
@@ -2372,6 +2391,7 @@ export const {
   // Categories
   useGetAllCategoriesQuery,
   useGetCategoryByIdQuery,
+  useGetCategoryBySlugQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,
   useUpdateStatusCategoryMutation,
@@ -2425,6 +2445,7 @@ export const {
   useCreateInventoryBalanceMutation,
   useUpdateInventoryBalanceMutation,
   useDeleteInventoryBalanceMutation,
+  useGetInventoryTransactionsQuery,
 
   // Warehouse
   useGetWarehousesQuery,

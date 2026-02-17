@@ -10,7 +10,6 @@ import {
   SidebarTrigger,
 } from "@/components/element/sidebar"
 import { appGlobal, staffSidebar } from "@/lib/constants"
-import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 import { useUser } from "@/hooks/use-user";
@@ -27,8 +26,6 @@ export default function StaffLayout({ children }: { children: ReactNode } ) {
       router.push('/sign-in')
     }
   }, [isLoading, user, router])
-  
-  const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
 
   return (
     <SidebarProvider>
@@ -39,7 +36,7 @@ export default function StaffLayout({ children }: { children: ReactNode } ) {
       />
       <SidebarInset>
         <Dashbar>
-          <SidebarTrigger className="-ml-1" />
+          <SidebarTrigger className="" />
         </Dashbar>
         <main className="flex flex-1 flex-col">
           <div className="container mx-auto p-6">

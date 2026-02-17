@@ -22,6 +22,7 @@ import { useCancelReservationMutation, useGetReservationByIdQuery } from '@/stat
 import { Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import {
+  formatDateViLong,
   formatDateTime,
   getRecordValue,
   getReservationDate,
@@ -64,6 +65,10 @@ export default function ReservationDetailScreen() {
 
   const [cancelReservation, { isLoading: cancelling }] = useCancelReservationMutation();
   const alertDialog = useAlertDialog();
+  const errorMessage =
+    error && typeof error === 'object' && 'data' in error
+      ? ((error as { data?: { message?: string } }).data?.message ?? 'Vui lòng thử lại sau')
+      : 'Vui lòng thử lại sau';
 
   const handleCancel = () => {
     alertDialog.showAlert({
@@ -140,7 +145,7 @@ export default function ReservationDetailScreen() {
             Không thể tải thông tin đặt bàn
           </Text>
           <Text className="mb-4 text-center text-muted-foreground">
-            {error?.message || 'Vui lòng thử lại sau'}
+            {errorMessage}
           </Text>
           <Button onPress={refetch}>
             <RefreshCcw size={16} className="mr-2" />
@@ -160,14 +165,7 @@ export default function ReservationDetailScreen() {
   const reservationDate = reservationDateValue
     ? new Date(reservationDateValue as string | Date)
     : null;
-  const formattedDate = reservationDate
-    ? reservationDate.toLocaleDateString('vi-VN', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : 'Không rõ ngày';
+  const formattedDate = formatDateViLong(reservationDateValue, 'Không rõ ngày');
   const reservationTimeValue = getRecordValue(
     reservationRecord,
     'reservationTime',
@@ -239,7 +237,6 @@ export default function ReservationDetailScreen() {
           <CardContent className="gap-2 px-4">
             <AvatarOrder
               className="p-0 pb-2"
-              type="edit"
               outline="border-muted"
               user={{
                 ...testUser,

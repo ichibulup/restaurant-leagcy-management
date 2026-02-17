@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from '@/components/element/confirm-dialog';
 import { LogOut, } from 'lucide-react-native';
 import { supabase } from "@/lib/supabase"
 import axios from 'axios';
