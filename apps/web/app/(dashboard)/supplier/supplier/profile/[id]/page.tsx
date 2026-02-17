@@ -19,6 +19,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useUser } from "@/hooks/use-user";
+import { formatCurrency } from "@/lib/utils/formatters";
 
 export default function CustomerProfile() {
   const { user } = useUser();
@@ -141,7 +142,7 @@ export default function CustomerProfile() {
                 <li className="flex items-center">
                   <TrendingUp className="h-5 w-5 text-blue-600 mr-2" />
                   <span className="font-medium mx-2">Giá trị đơn hàng TB:</span>
-                  <span>{customerStats.averageOrderValue.toLocaleString('vi-VN')} VND</span>
+                  <span>{formatCurrency({ value: customerStats.averageOrderValue })}</span>
                 </li>
                 <li className="flex items-center">
                   <MapPin className="h-5 w-5 text-muted-foreground mr-2" />
@@ -206,9 +207,7 @@ export default function CustomerProfile() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-green-600">
-                        {order.total.toLocaleString('vi-VN')} VND
-                      </p>
+                      <p className="font-semibold text-green-600">{formatCurrency({ value: order.total })}</p>
                       <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                         {order.status}
                       </span>

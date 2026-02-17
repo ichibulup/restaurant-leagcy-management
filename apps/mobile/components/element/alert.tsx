@@ -8,7 +8,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from '@/components/ui/alert-dialog';
+} from '@/components/element/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

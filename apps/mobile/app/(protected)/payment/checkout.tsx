@@ -8,7 +8,7 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/element/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { LogOut } from 'lucide-react-native';
 import Stripe from 'stripe';

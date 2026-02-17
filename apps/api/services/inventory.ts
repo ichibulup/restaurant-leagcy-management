@@ -49,36 +49,59 @@ import {
 import { Restaurant, User } from '@/models/organization';
 import { Supplier } from '@/models/supply';
 import { Database } from '@/models/database';
-import { OrganizationShortly } from "lib/interfaces";
+import { InventoryItemShortly, OrganizationShortly, RestaurantShortly, SupplierShortly, WarehouseShortly } from "@/lib/interfaces";
+import {
+  getIssueTransactionType,
+  normalizeBalanceDate,
+  computeItemPricing,
+  generateIssueCode,
+  generateReceiptCode,
+} from '@/lib/utils/generaters';
+import {
+  checkWarehouseReceiptExists,
+  checkWarehouseIssueExists,
+} from '@/services/helper';
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
-const normalizeBalanceDate = (date: Date) => {
-  const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
-};
+const generateUniqueWarehouseNumber = async (
+  generateCode: () => string,
+  existsChecker: (candidate: string) => Promise<boolean>,
+  errorMessage: string,
+  maxAttempts = 5,
+) => {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const candidate = generateCode();
+    const exists = await existsChecker(candidate);
 
-const getIssueTransactionType = (purpose: string) => {
-  switch (purpose) {
-    case 'waste':
-      return 'waste';
-    case 'adjustment':
-      return 'adjustment';
-    case 'transfer':
-      return 'transfer';
-    default:
-      return 'usage';
+    if (!exists) {
+      return candidate;
+    }
   }
+
+  throw new Error(errorMessage);
 };
 
-const computeItemPricing = (quantity: number, unitPrice?: number | null, totalPrice?: number | null) => {
-  const safeQuantity = Number(quantity ?? 0);
-  const safeUnitPrice = Number(unitPrice ?? 0);
-  const safeTotalPrice = totalPrice !== undefined && totalPrice !== null
-    ? Number(totalPrice)
-    : safeQuantity * safeUnitPrice;
-  return { quantity: safeQuantity, unitPrice: safeUnitPrice, totalPrice: safeTotalPrice };
+export const generateUniqueReceiptNumber = async (
+  maxAttempts = 5,
+) => {
+  return generateUniqueWarehouseNumber(
+    generateReceiptCode,
+    (candidate) => checkWarehouseReceiptExists(candidate),
+    'Failed to generate unique receipt number',
+    maxAttempts,
+  );
+};
+
+export const generateUniqueIssueNumber = async (
+  maxAttempts = 5,
+) => {
+  return generateUniqueWarehouseNumber(
+    generateIssueCode,
+    (candidate) => checkWarehouseIssueExists(candidate),
+    'Failed to generate unique issue number',
+    maxAttempts,
+  );
 };
 
 const upsertInventoryBalance = async (
@@ -165,39 +188,6 @@ const upsertInventoryBalance = async (
       createdById: userId || null,
     },
   });
-};
-
-const buildDocumentNumber = (prefix: string) => {
-  const randomSegment = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-  return `${prefix}-${Date.now()}-${randomSegment}`;
-};
-
-const generateUniqueReceiptNumber = async (db: DbClient) => {
-  let candidate = buildDocumentNumber('WR');
-  let attempts = 0;
-  while (attempts < 5) {
-    const exists = await db.warehouseReceipt.findUnique({ where: { receiptNumber: candidate } });
-    if (!exists) {
-      return candidate;
-    }
-    candidate = buildDocumentNumber('WR');
-    attempts += 1;
-  }
-  throw new Error('Failed to generate unique receipt number');
-};
-
-const generateUniqueIssueNumber = async (db: DbClient) => {
-  let candidate = buildDocumentNumber('WI');
-  let attempts = 0;
-  while (attempts < 5) {
-    const exists = await db.warehouseIssue.findUnique({ where: { issueNumber: candidate } });
-    if (!exists) {
-      return candidate;
-    }
-    candidate = buildDocumentNumber('WI');
-    attempts += 1;
-  }
-  throw new Error('Failed to generate unique issue number');
 };
 
 const applyReceiptItemsToInventory = async (
@@ -323,7 +313,9 @@ export const createWarehouse = async (data: CreateWarehouse, userId?: string | n
         createdById: userId || null,
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         balances: true,
         receipts: true,
         issues: true,
@@ -347,10 +339,14 @@ export const getWarehouseById = async (id: string) => {
     const warehouse = await Warehouse.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         balances: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
           orderBy: {
             balanceDate: 'desc',
@@ -358,12 +354,16 @@ export const getWarehouseById = async (id: string) => {
         },
         receipts: {
           include: {
-            supplier: true,
+            supplier: {
+              select: SupplierShortly
+            },
             createdBy: true,
             approvedBy: true,
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -377,7 +377,9 @@ export const getWarehouseById = async (id: string) => {
             approvedBy: true,
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -390,7 +392,9 @@ export const getWarehouseById = async (id: string) => {
             to: true,
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -403,7 +407,9 @@ export const getWarehouseById = async (id: string) => {
             from: true,
             items: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -460,7 +466,9 @@ export const getWarehouses = async (query: WarehouseQuery) => {
       Warehouse.findMany({
         where,
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           balances: {
             take: 1,
             orderBy: {
@@ -503,7 +511,9 @@ export const updateWarehouse = async (id: string, data: UpdateWarehouse, userId?
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         balances: true,
         receipts: true,
         issues: true,
@@ -591,7 +601,7 @@ export const createInventoryItem = async (data: CreateInventoryItem, userId?: st
         organizationId: data.organizationId,
         name: data.name,
         description: data.description,
-        category: data.category,
+        categoryId: data.categoryId,
         unit: data.unit,
         supplierName: data.supplierName,
         unitCost: data.unitCost,
@@ -632,7 +642,9 @@ export const getInventoryItemById = async (id: string) => {
     const inventoryItem = await InventoryItem.findUnique({
       where: { id },
       include: {
-        organization: true,
+        organization: {
+          select: OrganizationShortly
+        },
         transactions: {
           orderBy: {
             createdAt: 'desc',
@@ -640,7 +652,9 @@ export const getInventoryItemById = async (id: string) => {
         },
         balances: {
           include: {
-            warehouse: true,
+            warehouse: {
+              select: WarehouseShortly
+            },
           },
           orderBy: {
             balanceDate: 'desc',
@@ -657,7 +671,9 @@ export const getInventoryItemById = async (id: string) => {
         },
         supplierItems: {
           include: {
-            supplier: true,
+            supplier: {
+              select: SupplierShortly
+            },
           },
         },
         purchaseOrderItems: {
@@ -716,6 +732,7 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
 
     const where: any = {
       deletedAt: null,
+      isActive: true,
     };
 
     if (unit) {
@@ -736,7 +753,8 @@ export const getInventoryItems = async (query: InventoryItemQuery) => {
       InventoryItem.findMany({
         where,
         include: {
-          // restaurant: true,
+          // restaurant: {
+          // select: RestaurantShortly},
           balances: {
             orderBy: {
               balanceDate: 'desc',
@@ -888,6 +906,7 @@ export const deleteInventoryItem = async (id: string, userId?: string | null) =>
     const inventoryItem = await InventoryItem.update({
       where: { id },
       data: {
+        isActive: false,
         deletedAt: new Date(),
         deletedById: userId || null,
         updatedAt: new Date(),
@@ -945,8 +964,12 @@ export const createInventoryTransaction = async (data: CreateInventoryTransactio
         notes: data.notes,
       },
       include: {
-        restaurant: true,
-        inventoryItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -972,8 +995,12 @@ export const getInventoryTransactionById = async (id: string) => {
     const inventoryTransaction = await InventoryTransaction.findUnique({
       where: { id },
       include: {
-        restaurant: true,
-        inventoryItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1045,8 +1072,12 @@ export const getInventoryTransactions = async (query: InventoryTransactionQuery)
       InventoryTransaction.findMany({
         where,
         include: {
-          restaurant: true,
-          inventoryItem: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
+          inventoryItem: {
+            select: InventoryItemShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -1082,8 +1113,12 @@ export const updateInventoryTransaction = async (id: string, data: UpdateInvento
         updatedById: userId || undefined,
       },
       include: {
-        restaurant: true,
-        inventoryItem: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1179,9 +1214,13 @@ export const createInventoryBalance = async (data: CreateInventoryBalance) => {
         closingBalance: data.closingBalance,
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         warehouse: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1200,9 +1239,13 @@ export const getInventoryBalanceById = async (id: string) => {
     const inventoryBalance = await InventoryBalance.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         warehouse: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1260,9 +1303,13 @@ export const getInventoryBalances = async (query: InventoryBalanceQuery) => {
       InventoryBalance.findMany({
         where,
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
-          inventoryItem: true,
+          inventoryItem: {
+            select: InventoryItemShortly
+          },
         },
         orderBy: {
           [sortBy]: sortOrder,
@@ -1299,9 +1346,13 @@ export const updateInventoryBalance = async (id: string, data: UpdateInventoryBa
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         warehouse: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1388,12 +1439,16 @@ export const createWarehouseTransfer = async (data: CreateWarehouseTransfer) => 
         notes: data.notes,
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         from: true,
         to: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1414,12 +1469,16 @@ export const getWarehouseTransferById = async (id: string) => {
     const warehouseTransfer = await WarehouseTransfer.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         from: true,
         to: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1492,12 +1551,16 @@ export const getWarehouseTransfers = async (query: WarehouseTransferQuery) => {
       WarehouseTransfer.findMany({
         where,
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           from: true,
           to: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -1535,12 +1598,16 @@ export const updateWarehouseTransfer = async (id: string, data: UpdateWarehouseT
         updatedAt: new Date(),
       },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         from: true,
         to: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -1605,7 +1672,9 @@ export const createWarehouseTransferItem = async (data: CreateWarehouseTransferI
       },
       include: {
         transfer: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1628,7 +1697,9 @@ export const updateWarehouseTransferItem = async (id: string, data: UpdateWareho
       },
       include: {
         transfer: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -1739,7 +1810,7 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
     const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
     const warehouseReceipt = await Database.$transaction(async (tx) => {
-      const receiptNumber = data.receiptNumber || await generateUniqueReceiptNumber(tx);
+      const receiptNumber = data.receiptNumber || await generateUniqueReceiptNumber();
 
       if (data.receiptNumber) {
         const existingReceipt = await tx.warehouseReceipt.findUnique({
@@ -1769,14 +1840,20 @@ export const createWarehouseReceipt = async (data: CreateWarehouseReceipt) => {
             : undefined,
         },
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
-          supplier: true,
+          supplier: {
+            select: SupplierShortly
+          },
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -1809,14 +1886,22 @@ export const getWarehouseReceiptById = async (id: string) => {
     const warehouseReceipt = await WarehouseReceipt.findUnique({
       where: { id },
       include: {
-        restaurant: true,
-        warehouse: true,
-        supplier: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
+        warehouse: {
+          select: WarehouseShortly
+        },
+        supplier: {
+          select: SupplierShortly
+        },
         createdBy: true,
         approvedBy: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+                select: InventoryItemShortly
+              },
           },
         },
       },
@@ -1889,14 +1974,20 @@ export const getWarehouseReceipts = async (query: WarehouseReceiptQuery) => {
       WarehouseReceipt.findMany({
         where,
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
-          supplier: true,
+          supplier: {
+            select: SupplierShortly
+          },
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -1931,7 +2022,9 @@ export const updateWarehouseReceipt = async (id: string, data: UpdateWarehouseRe
       const existingReceipt = await tx.warehouseReceipt.findUnique({
         where: { id },
         include: {
-          supplier: true,
+          supplier: {
+            select: SupplierShortly
+          },
           items: true,
         },
       });
@@ -1947,14 +2040,20 @@ export const updateWarehouseReceipt = async (id: string, data: UpdateWarehouseRe
           updatedAt: new Date(),
         },
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
-          supplier: true,
+          supplier: {
+            select: SupplierShortly
+          },
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -2060,7 +2159,9 @@ export const createWarehouseReceiptItem = async (data: CreateWarehouseReceiptIte
       },
       include: {
         receipt: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -2103,7 +2204,9 @@ export const updateWarehouseReceiptItem = async (id: string, data: UpdateWarehou
       },
       include: {
         receipt: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -2217,7 +2320,7 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
     const itemsTotal = normalizedItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
     const warehouseIssue = await Database.$transaction(async (tx) => {
-      const issueNumber = data.issueNumber || await generateUniqueIssueNumber(tx);
+      const issueNumber = data.issueNumber || await generateUniqueIssueNumber();
 
       if (data.issueNumber) {
         const existingIssue = await tx.warehouseIssue.findUnique({
@@ -2247,13 +2350,17 @@ export const createWarehouseIssue = async (data: CreateWarehouseIssue) => {
             : undefined,
         },
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -2286,13 +2393,17 @@ export const getWarehouseIssueById = async (id: string) => {
     const warehouseIssue = await WarehouseIssue.findUnique({
       where: { id },
       include: {
-        restaurant: true,
+        restaurant: {
+          select: RestaurantShortly
+        },
         warehouse: true,
         createdBy: true,
         approvedBy: true,
         items: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -2365,13 +2476,17 @@ export const getWarehouseIssues = async (query: WarehouseIssueQuery) => {
       WarehouseIssue.findMany({
         where,
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -2421,13 +2536,17 @@ export const updateWarehouseIssue = async (id: string, data: UpdateWarehouseIssu
           updatedAt: new Date(),
         },
         include: {
-          restaurant: true,
+          restaurant: {
+            select: RestaurantShortly
+          },
           warehouse: true,
           createdBy: true,
           approvedBy: true,
           items: {
             include: {
-              inventoryItem: true,
+              inventoryItem: {
+                select: InventoryItemShortly
+              },
             },
           },
         },
@@ -2532,7 +2651,9 @@ export const createWarehouseIssueItem = async (data: CreateWarehouseIssueItem) =
       },
       include: {
         issue: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -2575,7 +2696,9 @@ export const updateWarehouseIssueItem = async (id: string, data: UpdateWarehouse
       },
       include: {
         issue: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -2735,7 +2858,8 @@ export const getInventoryLowStock = async (query: InventoryLowStockQuery) => {
         },
       },
       include: {
-        // restaurant: true,
+        // restaurant: {
+        // select: RestaurantShortly},
         balances: {
           where: warehouseId ? { warehouseId } : {},
           include: {
@@ -2899,7 +3023,9 @@ export const getInventoryMovement = async (query: InventoryMovementQuery) => {
     const transactions = await InventoryTransaction.findMany({
       where,
       include: {
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
       orderBy: {
         createdAt: 'desc',

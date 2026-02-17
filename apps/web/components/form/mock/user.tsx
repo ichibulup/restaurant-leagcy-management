@@ -55,15 +55,26 @@ import { FileUploadDemo } from "@/components/form/upload/demo";
 import { CreateUserSchema, UpdateUserSchema } from "@/schemas/user";
 import { useOrganization } from "@/hooks/use-organization";
 import { useCallbackMutation, useGetAllRestaurantsQuery, useGetMeQuery, useUpdateUserMutation } from "@/state/api";
-import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters";
+import {
+  formatCurrency,
+  formatDateTime,
+  unwrapApiData,
+} from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 import {
   AuthProvider,
+  Restaurant,
   User,
   UserActivityStatus,
   UserRole,
   UserStatus,
 } from "@/lib/interfaces";
+import {
+  getAuthProviderLabel,
+  getUserActivityStatusLabel,
+  getUserRoleLabel,
+  getUserStatusLabel,
+} from "@/lib/utils/renderers";
 import { toast } from "sonner";
 import { CalendarIcon } from "lucide-react";
 
@@ -75,48 +86,6 @@ export interface UserFormProps {
   submitText?: string;
   isLoading?: boolean;
 }
-
-const roleLabels: Record<UserRole, string> = {
-  [UserRole.customer]: "Khách hàng",
-  [UserRole.staff]: "Nhân viên",
-  [UserRole.manager]: "Quản lý",
-  [UserRole.admin]: "Quản trị",
-  [UserRole.master]: "Tổng quản",
-  [UserRole.delivery]: "Giao hàng",
-  [UserRole.supplier]: "Nhà cung cấp",
-  [UserRole.warehouse]: "Kho",
-};
-
-const statusLabels: Record<UserStatus, string> = {
-  [UserStatus.active]: "Hoạt động",
-  [UserStatus.inactive]: "Không hoạt động",
-  [UserStatus.banned]: "Bị khóa",
-  [UserStatus.suspended]: "Tạm dừng",
-  [UserStatus.pendingVerification]: "Chờ xác thực",
-  [UserStatus.locked]: "Đã khóa",
-  [UserStatus.onLeave]: "Nghỉ phép",
-};
-
-const activityLabels: Record<UserActivityStatus, string> = {
-  [UserActivityStatus.available]: "Sẵn sàng",
-  [UserActivityStatus.busy]: "Bận",
-  [UserActivityStatus.doNotDisturb]: "Không làm phiền",
-  [UserActivityStatus.away]: "Vắng mặt",
-  [UserActivityStatus.offline]: "Ngoại tuyến",
-  [UserActivityStatus.invisible]: "Ẩn",
-};
-
-const providerLabels: Record<AuthProvider, string> = {
-  [AuthProvider.google]: "Google",
-  [AuthProvider.facebook]: "Facebook",
-  [AuthProvider.apple]: "Apple",
-  [AuthProvider.microsoft]: "Microsoft",
-  [AuthProvider.github]: "GitHub",
-  [AuthProvider.discord]: "Discord",
-  [AuthProvider.email]: "Email",
-  [AuthProvider.phone]: "Số điện thoại",
-  [AuthProvider.magicLink]: "Magic Link",
-};
 
 const creatableRoles: UserRole[] = [
   UserRole.manager,
@@ -132,16 +101,6 @@ const normalizeEmpty = (value: unknown) => {
   }
   return value;
 };
-
-const formatOptionalDate = (value?: Date | string | null) => {
-  if (!value) return "-";
-  const dateValue = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(dateValue.getTime())) return "-";
-  return formatDateTime({ date: dateValue });
-};
-
-const formatOptionalCurrency = (value?: number | string | null) =>
-  formatCurrency({ value: value ?? 0 });
 
 const informationSchema = z.object({
   firstName: z.preprocess(normalizeEmpty, z.string().optional().nullable()),
@@ -167,7 +126,7 @@ export function UserForm({
   const schema = mode === "create" ? CreateUserSchema : UpdateUserSchema;
   const roleOptions = mode === "create" ? creatableRoles : Object.values(UserRole);
   const { organizationId } = useOrganization();
-  const { data: restaurants = [] } = useGetAllRestaurantsQuery(undefined, {
+  const { data: restaurants = [] } = useGetAllRestaurantsQuery({}, {
     skip: mode !== "create",
   });
 
@@ -195,7 +154,7 @@ export function UserForm({
 
   const organizationRestaurants = React.useMemo(() => {
     if (!organizationId) return [];
-    return restaurants.filter((restaurant) => restaurant.organizationId === organizationId);
+    return restaurants.filter((restaurant: Restaurant) => restaurant.organizationId === organizationId);
   }, [organizationId, restaurants]);
 
   const selectedRole = form.watch("role");
@@ -259,7 +218,7 @@ export function UserForm({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {organizationRestaurants.map((restaurant) => (
+                        {organizationRestaurants.map((restaurant: Restaurant) => (
                           <SelectItem key={restaurant.id} value={restaurant.id}>
                             {restaurant.name}
                           </SelectItem>
@@ -350,7 +309,7 @@ export function UserForm({
               <SelectContent>
                 {roleOptions.map((role) => (
                   <SelectItem key={role} value={role}>
-                    {roleLabels[role]}
+                    {getUserRoleLabel(role, role)}
                   </SelectItem>
                       ))}
                     </SelectContent>
@@ -375,7 +334,7 @@ export function UserForm({
                     <SelectContent>
                       {Object.values(UserStatus).map((status) => (
                         <SelectItem key={status} value={status}>
-                          {statusLabels[status]}
+                          {getUserStatusLabel(status)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -400,7 +359,7 @@ export function UserForm({
                     <SelectContent>
                       {Object.values(UserActivityStatus).map((status) => (
                         <SelectItem key={status} value={status}>
-                          {activityLabels[status]}
+                          {getUserActivityStatusLabel(status, status)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -464,11 +423,13 @@ export function InformationForm() {
     .join("")
     .toUpperCase();
   const providers = currentUser?.providers ?? [];
-  const roleLabel = currentUser?.role ? roleLabels[currentUser.role] : "-";
-  const statusLabel = currentUser?.status ? statusLabels[currentUser.status] : "-";
-  const activityLabel = currentUser?.activityStatus ? activityLabels[currentUser.activityStatus] : "-";
+  const roleLabel = currentUser?.role ? getUserRoleLabel(currentUser.role, "-") : "-";
+  const statusLabel = currentUser?.status ? getUserStatusLabel(currentUser.status) : "-";
+  const activityLabel = currentUser?.activityStatus
+    ? getUserActivityStatusLabel(currentUser.activityStatus, "-")
+    : "-";
   const lastProviderLabel = currentUser?.lastProvider
-    ? providerLabels[currentUser.lastProvider]
+    ? getAuthProviderLabel(currentUser.lastProvider, "-")
     : "-";
 
   const handleReset = () => {
@@ -755,15 +716,15 @@ export function InformationForm() {
                     </div>
                     <div className="grid gap-1">
                       <Label>Hoạt động gần nhất</Label>
-                      <Input value={formatOptionalDate(currentUser?.lastActivityAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.lastActivityAt! })} disabled />
                     </div>
                     <div className="grid gap-1">
                       <Label>Gần nhất truy cập</Label>
-                      <Input value={formatOptionalDate(currentUser?.lastSeenAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.lastSeenAt! })} disabled />
                     </div>
                     <div className="grid gap-1">
                       <Label>Đăng nhập gần nhất</Label>
-                      <Input value={formatOptionalDate(currentUser?.lastSignInAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.lastSignInAt! })} disabled />
                     </div>
                   </div>
                 </AccordionContent>
@@ -783,7 +744,7 @@ export function InformationForm() {
                     </div>
                     <div className="grid gap-1">
                       <Label>Tổng chi tiêu</Label>
-                      <Input value={formatOptionalCurrency(currentUser?.totalSpent ?? 0)} disabled />
+                      <Input value={formatCurrency({ value: currentUser?.totalSpent ?? 0 })} disabled />
                     </div>
                   </div>
                 </AccordionContent>
@@ -799,11 +760,11 @@ export function InformationForm() {
                     </div>
                     <div className="grid gap-1">
                       <Label>Email xác thực</Label>
-                      <Input value={formatOptionalDate(currentUser?.emailVerifiedAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.emailVerifiedAt! })} disabled />
                     </div>
                     <div className="grid gap-1">
                       <Label>SĐT xác thực</Label>
-                      <Input value={formatOptionalDate(currentUser?.phoneVerifiedAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.phoneVerifiedAt! })} disabled />
                     </div>
                   </div>
                 </AccordionContent>
@@ -819,7 +780,7 @@ export function InformationForm() {
                         {providers.length > 0 ? (
                           providers.map((provider) => (
                             <Badge key={provider} variant="outline">
-                              {providerLabels[provider]}
+                              {getAuthProviderLabel(provider, provider)}
                             </Badge>
                           ))
                         ) : (
@@ -871,11 +832,11 @@ export function InformationForm() {
                     </div>
                     <div className="grid gap-1">
                       <Label>Ngày tạo</Label>
-                      <Input value={formatOptionalDate(currentUser?.createdAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.createdAt! })} disabled />
                     </div>
                     <div className="grid gap-1">
                       <Label>Cập nhật gần nhất</Label>
-                      <Input value={formatOptionalDate(currentUser?.updatedAt)} disabled />
+                      <Input value={formatDateTime({ date: currentUser?.updatedAt! })} disabled />
                     </div>
                   </div>
                 </AccordionContent>
@@ -934,15 +895,15 @@ export function SecuritySettingsPanel() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-1">
               <Label>Email xác thực</Label>
-              <Input value={formatOptionalDate(currentUser?.emailVerifiedAt)} disabled />
+              <Input value={formatDateTime({ date: currentUser?.emailVerifiedAt! })} disabled />
             </div>
             <div className="grid gap-1">
               <Label>SĐT xác thực</Label>
-              <Input value={formatOptionalDate(currentUser?.phoneVerifiedAt)} disabled />
+              <Input value={formatDateTime({ date: currentUser?.phoneVerifiedAt! })} disabled />
             </div>
             <div className="grid gap-1">
               <Label>Chấp nhận điều khoản</Label>
-              <Input value={formatOptionalDate(currentUser?.legalAcceptedAt)} disabled />
+              <Input value={formatDateTime({ date: currentUser?.legalAcceptedAt! })} disabled />
             </div>
             <div className="grid gap-1">
               <Label>Hết hạn khóa (giây)</Label>
@@ -1032,7 +993,7 @@ export function BillingSettingsPanel() {
           </div>
           <div className="grid gap-1">
             <Label>Gia hạn</Label>
-            <Input value={formatOptionalDate("2026-02-05")} disabled />
+            <Input value={formatDateTime({ date: "2026-02-05" })} disabled />
           </div>
         </CardContent>
         <CardFooter className="justify-end gap-2">
@@ -1090,8 +1051,8 @@ export function BillingSettingsPanel() {
               {invoices.map((invoice) => (
                 <TableRow key={invoice.id}>
                   <TableCell className="font-medium">{invoice.id}</TableCell>
-                  <TableCell>{formatOptionalDate(invoice.date)}</TableCell>
-                  <TableCell>{formatOptionalCurrency(invoice.amount)}</TableCell>
+                  <TableCell>{formatDateTime({ date: invoice.date })}</TableCell>
+                  <TableCell>{formatCurrency({ value: invoice.amount })}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">
                       {invoice.status === "paid" ? "Đã thanh toán" : "Chưa thanh toán"}
@@ -1212,55 +1173,55 @@ export function ConnectionsSettingsPanel() {
     {
       provider: AuthProvider.google,
       image: "/logo/google.png",
-      label: providerLabels[AuthProvider.google],
+      label: getAuthProviderLabel(AuthProvider.google, AuthProvider.google),
       description: "Đăng nhập nhanh bằng tài khoản Google.",
     },
     {
       provider: AuthProvider.facebook,
       image: "/logo/facebook.png",
-      label: providerLabels[AuthProvider.facebook],
+      label: getAuthProviderLabel(AuthProvider.facebook, AuthProvider.facebook),
       description: "Kết nối để chia sẻ và đăng nhập.",
     },
     {
       provider: AuthProvider.apple,
       image: "/logo/apple.png",
-      label: providerLabels[AuthProvider.apple],
+      label: getAuthProviderLabel(AuthProvider.apple, AuthProvider.apple),
       description: "Đăng nhập an toàn với Apple ID.",
     },
     {
       provider: AuthProvider.microsoft,
       image: "/logo/microsoft.png",
-      label: providerLabels[AuthProvider.microsoft],
+      label: getAuthProviderLabel(AuthProvider.microsoft, AuthProvider.microsoft),
       description: "Sử dụng tài khoản Microsoft/Office.",
     },
     {
       provider: AuthProvider.github,
       image: "",
-      label: providerLabels[AuthProvider.github],
+      label: getAuthProviderLabel(AuthProvider.github, AuthProvider.github),
       description: "Đăng nhập dành cho nhà phát triển.",
     },
     {
       provider: AuthProvider.discord,
       image: "",
-      label: providerLabels[AuthProvider.discord],
+      label: getAuthProviderLabel(AuthProvider.discord, AuthProvider.discord),
       description: "Kết nối cộng đồng trên Discord.",
     },
     {
       provider: AuthProvider.email,
       image: "",
-      label: providerLabels[AuthProvider.email],
+      label: getAuthProviderLabel(AuthProvider.email, AuthProvider.email),
       description: "Đăng nhập bằng email truyền thống.",
     },
     {
       provider: AuthProvider.phone,
       image: "",
-      label: providerLabels[AuthProvider.phone],
+      label: getAuthProviderLabel(AuthProvider.phone, AuthProvider.phone),
       description: "Nhận OTP qua số điện thoại.",
     },
     {
       provider: AuthProvider.magicLink,
       image: "",
-      label: providerLabels[AuthProvider.magicLink],
+      label: getAuthProviderLabel(AuthProvider.magicLink, AuthProvider.magicLink),
       description: "Đăng nhập nhanh qua liên kết.",
     },
   ];
@@ -1293,7 +1254,7 @@ export function ConnectionsSettingsPanel() {
                   <p className="text-xs text-muted-foreground">{item.description}</p>
                   {connected && (
                     <p className="text-xs text-muted-foreground">
-                      Kết nối lần cuối: {formatOptionalDate(currentUser?.lastSignInAt)}
+                      Kết nối lần cuối: {formatDateTime({ date: currentUser?.lastSignInAt! })}
                     </p>
                   )}
                 </div>

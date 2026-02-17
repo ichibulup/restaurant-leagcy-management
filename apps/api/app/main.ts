@@ -43,6 +43,7 @@ import walletRoutes from "@/routes/wallet";
 import promotionRoutes from "@/routes/promotion";
 import feedbackRoutes from "@/routes/feedback";
 import analyticsRoutes from "@/routes/analytics";
+import searchRoutes from "@/routes/search";
 import uploadRoutes from "@/routes/upload";
 
 // ================================
@@ -233,6 +234,7 @@ app.use("/wallet", walletRoutes)
 app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
+app.use("/search", searchRoutes)
 
 app.get('/', (
   req: Request,

@@ -7,34 +7,40 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Clock, MapPin, DollarSign, Package, ChevronRight } from 'lucide-react-native';
-import type { Order } from '@/state/types';
+import { formatDateTimeVi, formatVndCurrency } from '@/lib/utils/formatters';
 import {
   getOrderStatusLabelRaw,
   getOrderStatusVariantRaw,
   getOrderTypeLabelRaw,
 } from '@/lib/utils/renderers';
 
+type OrderListItem = {
+  quantity?: number;
+};
+
+type OrderCardModel = {
+  orderId: string;
+  createdAt?: string | Date | null;
+  total?: number | null;
+  items?: OrderListItem[] | null;
+  status?: string | null;
+  orderType?: string | null;
+  deliveryAddress?: string | null;
+  specialInstructions?: string | null;
+};
+
 interface OrderCardProps {
-  order: Order;
+  order: OrderCardModel;
   onPress?: () => void;
   showActions?: boolean;
 }
 
 export function OrderCard({ order, onPress, showActions = true }: OrderCardProps) {
-  const formattedDate = new Date(order.createdAt).toLocaleDateString('vi-VN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formattedDate = formatDateTimeVi(order.createdAt, '---');
+  const formattedTotal = formatVndCurrency(order.total ?? 0);
 
-  const formattedTotal = order.total.toLocaleString('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-  });
-
-  const itemCount = order.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
+  const itemCount =
+    order.items?.reduce((acc, item) => acc + (item.quantity ?? 0), 0) || 0;
 
   return (
     <Pressable onPress={onPress}>

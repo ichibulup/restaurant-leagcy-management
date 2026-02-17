@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/provider/theme";
 import { StoreProvider }  from "@/components/provider/store";
 import { ToasterProvider } from "@/components/provider/toaster";
 import { AuthProvider } from "@/components/provider/auth";
+import { appGlobal } from "@/lib/constants";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,10 +19,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-
 export const metadata: Metadata = {
-  title: "Gorthenburg", // Restaurant Chain Management System
-  description: "Hệ thống quản lý chuỗi nhà hàng đa nền tảng",
+  title: {
+    default: appGlobal.name,
+    template: `%s | ${appGlobal.name}`,
+  },
+  description: appGlobal.description,
 };
 
 export default function RootLayout({

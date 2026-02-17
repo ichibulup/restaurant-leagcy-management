@@ -20,6 +20,8 @@ import {
   useCreateOrderMutation,
   useGetAllUsersQuery
 } from "@/state/api"
+import { OrderStatus, TableStatus } from "@/lib/interfaces"
+import { formatCurrency } from "@/lib/utils/formatters"
 
 // Types
 interface OrderItem {
@@ -30,13 +32,7 @@ interface OrderItem {
   notes?: string
 }
 
-// Helper function: Format currency
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND'
-  }).format(amount)
-}
+const formatVnd = (amount: number): string => formatCurrency({ value: amount })
 
 export default function NewOrderPage() {
   const router = useRouter()
@@ -168,7 +164,7 @@ export default function NewOrderPage() {
         })),
         notes: notes.trim() || undefined,
         priority,
-        status: "pending"
+        status: OrderStatus.pending
       }
       
       await createOrder(orderData).unwrap()
@@ -210,7 +206,7 @@ export default function NewOrderPage() {
   
   // Success state - render form
   const selectedTable = tables.find((t: any) => t.id === selectedTableId)
-  const availableTables = tables.filter((t: any) => t.status === "available")
+  const availableTables = tables.filter((t: any) => t.status === TableStatus.available)
   
   return (
     <div className="space-y-6">
@@ -384,7 +380,7 @@ export default function NewOrderPage() {
                               )}
                             </div>
                             <p className="text-sm text-muted-foreground">
-                              {formatCurrency(item.price)}
+                              {formatVnd(item.price)}
                             </p>
                             {item.description && (
                               <p className="text-xs text-muted-foreground mt-1">
@@ -459,11 +455,11 @@ export default function NewOrderPage() {
                         <div className="flex-1">
                           <div className="font-medium">{item.name}</div>
                           <div className="text-muted-foreground">
-                            {item.quantity} x {formatCurrency(item.price)}
+                            {item.quantity} x {formatVnd(item.price)}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{formatCurrency(item.price * item.quantity)}</span>
+                          <span className="font-medium">{formatVnd(item.price * item.quantity)}</span>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -482,15 +478,15 @@ export default function NewOrderPage() {
               <div className="border-t pt-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Tạm tính:</span>
-                  <span>{formatCurrency(subtotal)}</span>
+                  <span>{formatVnd(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span>Thuế (10%):</span>
-                  <span>{formatCurrency(tax)}</span>
+                  <span>{formatVnd(tax)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg">
                   <span>Tổng cộng:</span>
-                  <span>{formatCurrency(total)}</span>
+                  <span>{formatVnd(total)}</span>
                 </div>
               </div>
 

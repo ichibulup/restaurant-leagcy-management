@@ -10,20 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { IngredientDataColumn, InventoryItem } from "@/lib/interfaces";
+import { ConfirmDialog } from "@/components/element/confirm-dialog";
+import { IngredientDataColumn, InventoryItem, InventoryUnit as InventoryUnitValue } from "@/lib/interfaces";
 import {
   CreateInventoryBalanceSchema,
   CreateInventoryItemSchema,
   UpdateInventoryItemSchema
 } from "@/schemas/inventory";
 import { ArrowLeft } from "lucide-react";
-import { useGetAllInventoryItemsQuery, useGetSuppliersQuery, useGetWarehousesQuery } from "@/state/api";
+import { useGetCategoryByIdQuery, useGetAllInventoryItemsQuery, useGetSuppliersQuery, useGetWarehousesQuery } from "@/state/api";
+import { getInventoryUnitLabel } from "@/lib/utils/renderers";
 
 export interface InventoryItemFormProps {
   mode?: "create" | "update"
   organizationId?: string
   initialValues?: any // Using any to handle potential snake_case input
   onSuccess?: (data: InventoryItem) => void
+  onDelete?: () => Promise<void> | void
   onCancel?: () => void
   submitText?: string
   isLoading?: boolean
@@ -34,13 +37,16 @@ export function InventoryItemForm({
   organizationId,
   initialValues,
   onSuccess,
+  onDelete,
   onCancel,
   submitText,
-  isLoading = false
+  isLoading = false,
 }: InventoryItemFormProps) {
   const schema = mode === "create" ? CreateInventoryItemSchema : UpdateInventoryItemSchema;
 
+  const categoryId = "accd5f3d-4fef-4282-96c8-9e82c17c033f";
   const { data: suppliers = [] } = useGetSuppliersQuery();
+  const { data: category } = useGetCategoryByIdQuery(categoryId);
 
   const supplierOptions = React.useMemo(() => {
     const names = suppliers
@@ -49,20 +55,19 @@ export function InventoryItemForm({
       .filter(Boolean);
     return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
   }, [suppliers]);
-  
+
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       organizationId:
         organizationId ||
         initialValues?.organizationId ||
-        initialValues?.organization_id ||
         "",
       name: initialValues?.name || "",
       description: initialValues?.description || "",
-      category: initialValues?.category || "",
+      categoryId: initialValues?.categoryId || categoryId,
       unit: initialValues?.unit || "kg",
-      unitCost: initialValues?.unitCost ?? initialValues?.unit_cost ?? 0,
+      unitCost: initialValues?.unitCost ?? 0,
       supplierName: initialValues?.supplierName ?? initialValues?.supplier ?? "",
       sku: initialValues?.sku || "",
       barcode: initialValues?.barcode || "",
@@ -71,13 +76,17 @@ export function InventoryItemForm({
     mode: "onBlur"
   });
 
+  const selectedCategoryName = React.useMemo(() => {
+    return category?.name || "";
+  }, [category]);
+
   const onSubmit = async (data: z.infer<typeof schema>) => {
     try {
       const cleaned: any = {
         ...data,
         // Allow optional fields to be left blank in the UI
         description: data.description?.trim() ? data.description : undefined,
-        category: (data as any).category?.trim() ? (data as any).category : undefined,
+        categoryId,
         supplierName: data.supplierName?.trim() ? data.supplierName : undefined,
         sku: data.sku?.trim() ? data.sku : undefined,
         barcode: data.barcode?.trim() ? data.barcode : undefined,
@@ -90,6 +99,11 @@ export function InventoryItemForm({
     } catch (error) {
       console.error("Error submitting form:", error);
     }
+  };
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    await onDelete();
   };
 
   return (
@@ -106,16 +120,37 @@ export function InventoryItemForm({
             Quay lại
             {/* Huỷ */}
           </Button>
-          <Button type="submit" disabled={isLoading} className="min-w-[120px]">
-            {isLoading ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Đang xử lý...
-              </>
-            ) : (
-              submitText || (mode === "create" ? "Tạo nguyên liệu" : "Cập nhật")
+          <div className="flex justify-center items-center gap-2">
+            {mode === "update" && onDelete && (
+              <ConfirmDialog
+                title="Xóa nguyên liệu này?"
+                description="Hành động này không thể hoàn tác."
+                confirmText="Xóa"
+                cancelText="Huỷ"
+                disabled={isLoading}
+                onConfirm={handleDelete}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Đang xóa..." : "Xóa"}
+                  </Button>
+                }
+              />
             )}
-          </Button>
+            <Button type="submit" disabled={isLoading} className="">
+              {isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Đang xử lý...
+                </>
+              ) : (
+                submitText || (mode === "create" ? "Tạo nguyên liệu" : "Cập nhật")
+              )}
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-6">
@@ -125,106 +160,111 @@ export function InventoryItemForm({
                 <CardTitle>Thông tin nguyên liệu</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="">Tên nguyên liệu *</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="VD: Thịt bò, Cà rốt, Gà ta"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="unit"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                          Đơn vị tính *
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
+                <div className="grid grid-cols-4 gap-6">
+                  <div className="col-span-2">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="">Tên nguyên liệu *</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Chọn đơn vị tính" />
-                            </SelectTrigger>
+                            <Input
+                              placeholder="VD: Thịt bò, Cà rốt, Gà ta"
+                              {...field}
+                            />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value="kg">Kilogram (kg)</SelectItem>
-                            <SelectItem value="gram">Gram (g)</SelectItem>
-                            <SelectItem value="liter">Lít (l)</SelectItem>
-                            <SelectItem value="ml">Mililit (ml)</SelectItem>
-                            <SelectItem value="piece">Cái/Chiếc</SelectItem>
-                            <SelectItem value="box">Hộp</SelectItem>
-                            <SelectItem value="bottle">Chai</SelectItem>
-                            <SelectItem value="can">Lon</SelectItem>
-                            <SelectItem value="pack">Gói</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-1">
+                    <FormField
+                      control={form.control}
+                      name="unit"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="">
+                            Đơn vị tính *
+                          </FormLabel>
+                          <FormControl>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            // value={
+                            //   Object.values(InventoryUnitValue).includes(field.value as InventoryUnitValue)
+                            //     ? (field.value as InventoryUnitValue)
+                            //     : InventoryUnitValue.kg
+                            // }
+                            >
+                              <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Chọn đơn vị tính" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={InventoryUnitValue.kg}>{getInventoryUnitLabel(InventoryUnitValue.kg)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.gram}>{getInventoryUnitLabel(InventoryUnitValue.gram)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.liter}>{getInventoryUnitLabel(InventoryUnitValue.liter)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.ml}>{getInventoryUnitLabel(InventoryUnitValue.ml)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.piece}>{getInventoryUnitLabel(InventoryUnitValue.piece)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.box}>{getInventoryUnitLabel(InventoryUnitValue.box)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.bag}>{getInventoryUnitLabel(InventoryUnitValue.bag)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.bottle}>{getInventoryUnitLabel(InventoryUnitValue.bottle)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.can}>{getInventoryUnitLabel(InventoryUnitValue.can)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.pack}>{getInventoryUnitLabel(InventoryUnitValue.pack)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.dozen}>{getInventoryUnitLabel(InventoryUnitValue.dozen)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.case}>{getInventoryUnitLabel(InventoryUnitValue.case)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.carton}>{getInventoryUnitLabel(InventoryUnitValue.carton)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.pallet}>{getInventoryUnitLabel(InventoryUnitValue.pallet)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.meter}>{getInventoryUnitLabel(InventoryUnitValue.meter)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.cm}>{getInventoryUnitLabel(InventoryUnitValue.cm)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.inch}>{getInventoryUnitLabel(InventoryUnitValue.inch)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.foot}>{getInventoryUnitLabel(InventoryUnitValue.foot)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.yard}>{getInventoryUnitLabel(InventoryUnitValue.yard)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.gallon}>{getInventoryUnitLabel(InventoryUnitValue.gallon)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.quart}>{getInventoryUnitLabel(InventoryUnitValue.quart)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.pint}>{getInventoryUnitLabel(InventoryUnitValue.pint)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.cup}>{getInventoryUnitLabel(InventoryUnitValue.cup)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.tablespoon}>{getInventoryUnitLabel(InventoryUnitValue.tablespoon)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.teaspoon}>{getInventoryUnitLabel(InventoryUnitValue.teaspoon)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.ounce}>{getInventoryUnitLabel(InventoryUnitValue.ounce)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.pound}>{getInventoryUnitLabel(InventoryUnitValue.pound)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.ton}>{getInventoryUnitLabel(InventoryUnitValue.ton)}</SelectItem>
+                                <SelectItem value={InventoryUnitValue.other}>{getInventoryUnitLabel(InventoryUnitValue.other)}</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-1">
+                    <FormField
+                      control={form.control}
+                      name="categoryId"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel className="">
+                            Danh mục
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="VD: Rau củ, Thịt, Gia vị..."
+                              readOnly
+                              disabled
+                              value={selectedCategoryName || ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="category"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium">
-                        Danh mục
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="VD: Rau củ, Thịt, Gia vị..."
-                          {...field}
-                          value={field.value || ""}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium">
-                        Mô tả
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Mô tả chi tiết về nguyên liệu..."
-                          {...field}
-                          value={field.value || ""}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Giá cả</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
+                
                 <FormField
                   control={form.control}
                   name="unitCost"
@@ -253,6 +293,26 @@ export function InventoryItemForm({
                     </FormItem>
                   )}
                 />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="">
+                        Mô tả
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Mô tả chi tiết về nguyên liệu..."
+                          {...field}
+                          value={field.value || ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </CardContent>
             </Card>
           </div>
@@ -268,19 +328,21 @@ export function InventoryItemForm({
                   name="supplierName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">
+                      <FormLabel className="">
                         Nhà cung cấp
                       </FormLabel>
                       <FormControl>
                         <Select
-                          onValueChange={field.onChange}
-                          value={field.value || ""}
+                          onValueChange={(value) =>
+                            field.onChange(value === "__NO_SUPPLIER__" ? "" : value)
+                          }
+                          value={field.value?.trim() ? field.value : "__NO_SUPPLIER__"}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="(Có thể để trống)" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">(Không chọn)</SelectItem>
+                            <SelectItem value="__NO_SUPPLIER__">(Không chọn)</SelectItem>
                             {supplierOptions.map((name) => (
                               <SelectItem key={name} value={name}>
                                 {name}
@@ -333,7 +395,6 @@ export function InventoryItemForm({
                     </FormItem>
                   )}
                 />
-
               </CardContent>
             </Card>
           </div>
@@ -573,4 +634,3 @@ export function InventoryBalanceForm({
     </Form>
   )
 }
-

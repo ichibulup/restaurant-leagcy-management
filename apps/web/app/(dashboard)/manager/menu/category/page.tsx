@@ -24,7 +24,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+  ConfirmDialog,
+} from '@/components/element/confirm-dialog';
 import { Switch } from '@/components/ui/switch';
 import {
   DropdownMenu,
@@ -81,7 +82,7 @@ export default function CategoriesPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -92,7 +93,7 @@ export default function CategoriesPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -187,7 +188,7 @@ export default function CategoriesPage() {
       size: 300,
     },
     {
-      accessorKey: "status",
+      accessorKey: "isActive",
       header: "Trạng thái",
       cell: ({ row }) => {
         return (
@@ -370,6 +371,22 @@ export default function CategoriesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <ConfirmDialog
+        open={!!deletingCategory}
+        onOpenChange={() => setDeletingCategory(null)}
+        title="Bạn có chắc chắn muốn xóa?"
+        description="Hành động này không thể hoàn tác. Danh mục này sẽ bị xóa vĩnh viễn khỏi hệ thống."
+        showTrigger={false}
+        // confirmText="Xóa"
+        cancelText="Huỷ"
+        disabled={isDeleting}
+        onConfirm={() => {
+          if (deletingCategory) {
+            handleDeleteHardCategory(deletingCategory.id)
+            setDeletingCategory(null);
+          }
+        }}
+      />
 
       <div className="space-y-6">
         <DataTable
@@ -380,7 +397,17 @@ export default function CategoriesPage() {
             placeholder: "Tìm kiếm danh mục..."
           }}
           max="name"
-          filter={[]}
+          filter={[
+            {
+              title: "Trạng thái",
+              column: "isActive",
+              options: [
+                { label: "Tất cả", value: "" },
+                { label: "Đang hoạt động", value: "true" },
+                { label: "Đã vô hiệu hóa", value: "false" },
+              ]
+            }
+          ]}
           onCreate={() => {
             router.push('/manager/menu/category/create');
           }}

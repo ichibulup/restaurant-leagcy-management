@@ -1,6 +1,5 @@
-"use client";
-
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -26,6 +25,23 @@ import {
 } from "lucide-react";
 import { appGlobal } from "@/lib/constants";
 import { useAuth } from "@/hooks/use-auth";
+import { Form } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { SearchMarket } from "@/components/element/search-bar";
+
+export const metadata: Metadata = {
+  title: "Trang chủ",
+  description: appGlobal.description,
+};
+
+// export async function generateMetadata(): Promise<Metadata> {
+//   return {
+//     title: {
+//       template: `%s | ${appGlobal.name}`,
+//       default: appGlobal.name,
+//     },
+//   }
+// }
 
 export default function HomePage() {
   const features = [
@@ -55,6 +71,47 @@ export default function HomePage() {
     <>
       <div className="min-h-screen">
         {/* Hero Section */}
+        <section
+          className="relative rounded-2xl overflow-hidden min-h-[480px] flex items-center justify-center p-6 sm:p-12">
+          <div className="absolute inset-0 z-0">
+            <Image
+              className="w-full h-full object-cover"
+              alt="High quality overhead food photography featuring fresh ingredients and prepared dishes"
+              src={"/background/banner.png"}
+              fill
+            />
+            <div className="absolute inset-0 bg-black/40"></div>
+          </div>
+          <div className="relative z-10 w-full max-w-3xl text-center space-y-8">
+            <div className="space-y-4">
+              <h2 className="text-4xl md:text-6xl font-extrabold text-white leading-tight">
+                Bữa ăn ngon &amp; Nguyên liệu tươi giao tận nơi
+              </h2>
+              <p className="text-lg text-slate-100 max-w-xl mx-auto">
+                Nguyên liệu chất lượng và món ăn chuẩn đầu bếp từ các nhà hàng địa phương, giao hàng trong phút chốc.
+              </p>
+            </div>
+            <SearchMarket placeholder="Hôm nay bạn muốn ăn gì?"/>
+            {/*<div className="bg-white dark:bg-slate-900 p-2 rounded-lg shadow-2xl flex flex-col md:flex-row gap-2">*/}
+            {/*  <div*/}
+            {/*    className="flex-1 flex items-center px-4 gap-3 border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800">*/}
+            {/*    <span className="material-symbols-outlined text-slate-400">search</span>*/}
+            {/*    <Input*/}
+            {/*      className="w-full border-0 focus:ring-0 bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 py-4"*/}
+            {/*      placeholder="What do you want to eat today?" type="text"/>*/}
+            {/*  </div>*/}
+            {/*  /!*<div className="flex items-center px-4 gap-3 min-w-[200px] hidden lg:flex">*!/*/}
+            {/*  /!*  <span className="material-symbols-outlined text-slate-400">location_on</span>*!/*/}
+            {/*  /!*  <span className="text-sm font-medium text-slate-600 dark:text-slate-400 truncate">Deliver to: Downtown...</span>*!/*/}
+            {/*  /!*</div>*!/*/}
+            {/*  <Button*/}
+            {/*    variant="default"*/}
+            {/*    className="hover:bg-primary/90 font-bold transition-all shadow-lg shadow-primary/25 active:scale-95">*/}
+            {/*    Search Market*/}
+            {/*  </Button>*/}
+            {/*</div>*/}
+          </div>
+        </section>
         <section className="p-6 text-center">
           <div className="max-w-4xl mx-auto">
             <div className="flex justify-center">
@@ -67,7 +124,8 @@ export default function HomePage() {
               />
             </div>
 
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
+            <h1
+              className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
               {appGlobal.name}
             </h1>
 
@@ -185,12 +243,12 @@ export default function HomePage() {
                 Tham gia cùng hàng nghìn nhà hàng đang sử dụng hệ thống của chúng tôi
               </p> */}
 
-              {/*<SignedOut>*/}
-              {/*  <Button asChild size="lg" className="text-lg px-8 py-3">*/}
-              {/*    <Link href="/sign-up">Đăng ký ngay</Link>*/}
-              {/*  </Button>*/}
-              {/*</SignedOut>*/}
-            {/* </div>
+        {/*<SignedOut>*/}
+        {/*  <Button asChild size="lg" className="text-lg px-8 py-3">*/}
+        {/*    <Link href="/sign-up">Đăng ký ngay</Link>*/}
+        {/*  </Button>*/}
+        {/*</SignedOut>*/}
+        {/* </div>
           </div>
         </section> */}
 
@@ -248,7 +306,8 @@ export default function HomePage() {
           </div>
         </footer> */}
       </div>
-      <div className="hidden font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
+      <div
+        className="hidden font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
         <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
           <Image
             className="dark:invert"

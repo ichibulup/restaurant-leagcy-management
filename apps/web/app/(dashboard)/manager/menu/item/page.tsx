@@ -52,7 +52,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
 import { toast } from 'sonner'
 
 // Import form components and services
@@ -95,7 +95,7 @@ export default function MenuItemsPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -106,7 +106,7 @@ export default function MenuItemsPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -734,14 +734,14 @@ export default function MenuItemsPage() {
         <>
           <div className="space-y-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-              <Skeleton className="h-36 rounded-xl" />
-              <Skeleton className="h-36 rounded-xl" />
-              <Skeleton className="h-36 rounded-xl" />
-              <Skeleton className="h-36 rounded-xl" />
-              <Skeleton className="h-36 rounded-xl" />
+              <Skeleton className="h-[126px] rounded-xl" />
+              <Skeleton className="h-[126px] rounded-xl" />
+              <Skeleton className="h-[126px] rounded-xl" />
+              <Skeleton className="h-[126px] rounded-xl" />
+              <Skeleton className="h-[126px] rounded-xl" />
             </div>
 
-            <Skeleton className="h-screen w-full rounded-xl"/>
+            <Skeleton className="h-[868px] w-full rounded-xl"/>
           </div>
         </>
       )}

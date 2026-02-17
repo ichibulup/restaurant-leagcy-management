@@ -46,7 +46,7 @@ export default function CreateWarehouseReceiptPage() {
         totalAmount,
         items,
       }
-      
+
       await createReceipt(payload).unwrap()
       toast.success("Tạo phiếu nhập kho thành công")
       router.push("/warehouse/inventory/receipt")
@@ -58,33 +58,11 @@ export default function CreateWarehouseReceiptPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Tạo phiếu nhập kho</h1>
-          <p className="text-muted-foreground">
-            Tạo phiếu nhập mới để ghi nhận hàng hóa vào kho
-          </p>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Thông tin phiếu nhập</CardTitle>
-          <CardDescription>
-            Điền thông tin chi tiết cho phiếu nhập kho mới
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <WarehouseReceiptForm
-            mode="create"
-            onSubmit={handleSubmit}
-            isLoading={isLoading}
-          />
-        </CardContent>
-      </Card>
+      <WarehouseReceiptForm
+        mode="create"
+        onSubmit={handleSubmit}
+        isLoading={isLoading}
+      />
     </div>
   )
 }

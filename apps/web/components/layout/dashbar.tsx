@@ -2,32 +2,15 @@
 
 import React, { ReactNode, useEffect } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { appGlobal } from "@/lib/constants"
-import { createBreadcrumbs } from "@/lib/general/breadcrumb-utils"
 import { NavElement } from "@/components/dashboard/nav-element"
-import { useUser } from "@/hooks/use-user";
+import { Breadcrumbar } from "@/components/layout/breadcrumbar"
 
 export function Dashbar({
   children
 }: {
   children: ReactNode
 }) {
-  const { user } = useUser()
-  const pathname = usePathname()
-  const router = useRouter()
-
-  const breadcrumbs = createBreadcrumbs(pathname, appGlobal.name)
-
   return (
     <>
       <header className="flex h-14 shrink-0 border-b items-center gap-2 ease-linear">
@@ -38,28 +21,7 @@ export function Dashbar({
               orientation="vertical"
               className="mr-2 data-[orientation=vertical]:h-4"
             />
-            <Breadcrumb>
-              <BreadcrumbList>
-                {breadcrumbs.map((item, index) => (
-                  <React.Fragment key={item.href}>
-                    <BreadcrumbItem className={index === 0 ? "hidden md:block" : ""}>
-                      {item.isLast ? (
-                        <BreadcrumbPage>{item.label}</BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink asChild>
-                          <Link href={item.href}>
-                            {item.label}
-                          </Link>
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                    {!item.isLast && (
-                      <BreadcrumbSeparator className={index === 0 ? "hidden md:block" : ""} />
-                    )}
-                  </React.Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
+            <Breadcrumbar />
           </div>
           <div className="items-center">
             <div className="ml-auto flex items-center space-x-2">

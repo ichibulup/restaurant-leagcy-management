@@ -20,7 +20,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { 
   Select,
@@ -42,11 +41,9 @@ import {
   ShoppingBag,
   Calendar,
   Clock,
-  Users,
   Phone,
   DollarSign,
   TrendingUp,
-  TrendingDown,
   CheckCircle,
   XCircle,
   AlertTriangle,
@@ -55,7 +52,6 @@ import {
   Download,
   RefreshCw,
   Star,
-  Gift,
   Truck,
   ArrowUpRight,
   ArrowDownRight,
@@ -63,362 +59,522 @@ import {
   Receipt,
   MessageSquare,
   FileText,
-  BarChart3,
-  PieChart,
   Activity, MapPin
 } from 'lucide-react';
-import { toast } from 'sonner';
+import {
+  CookingStatus,
+  Order,
+  OrderItem,
+  OrderStatus,
+  OrderStatusHistory,
+  OrderType,
+  Payment,
+  PaymentMethod,
+  PaymentStatus,
+} from "@/lib/interfaces";
+import { formatCurrency as formatCurrencyCore, formatDate, formatDateTime, formatTime } from "@/lib/utils/formatters";
+import {
+  getOrderStatusDisplayConfig,
+  getOrderTypeDisplayConfig,
+  getPaymentMethodDisplayLabel,
+  getPaymentMethodIcon,
+  getPaymentStatusDisplayConfig,
+  renderRatingStars,
+} from "@/lib/utils/renderers";
 
-interface OrderItem {
-  id: string;
-  dish_name: string;
-  quantity: number;
-  unit_price: number;
-  subtotal: number;
-  special_instructions?: string;
-}
+const mockCustomers = [
+  { id: "cust-1", name: "Nguyễn Văn Minh", phone: "0901234567", email: "nguyen.minh@email.com" },
+  { id: "cust-2", name: "Trần Thị Hương", phone: "0907654321", email: "tran.huong@company.vn" },
+  { id: "cust-3", name: "Lê Hoàng Phúc", phone: "0912345678", email: "le.phuc@gmail.com" },
+  { id: "cust-4", name: "Phạm Minh Tú", phone: "0938765432", email: "pham.tu@outlook.com" },
+  { id: "cust-5", name: "Vũ Thành Đạt", phone: "0945123789", email: "vu.dat@email.vn" },
+];
 
-interface Order {
-  id: string;
-  customer_id: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email: string;
-  order_date: string;
-  order_time: string;
-  order_type: 'dine_in' | 'takeout' | 'delivery';
-  table_number?: string;
-  delivery_address?: string;
-  items: OrderItem[];
-  subtotal: number;
-  tax_amount: number;
-  discount_amount: number;
-  service_charge: number;
-  delivery_fee: number;
-  total_amount: number;
-  payment_method: 'cash' | 'card' | 'transfer' | 'ewallet';
-  payment_status: 'pending' | 'paid' | 'refunded' | 'partial';
-  order_status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'completed' | 'cancelled';
-  staff_id: string;
-  staff_name: string;
-  preparation_time: number;
-  actual_preparation_time?: number;
-  delivery_time?: string;
-  customer_rating?: number;
-  customer_feedback?: string;
-  loyalty_points_earned: number;
-  loyalty_points_used: number;
-  notes: string;
-  created_at: string;
-  updated_at: string;
-}
+const mockStaff = [
+  { id: "staff-1", name: "Trần Thị Mai" },
+  { id: "staff-2", name: "Phạm Minh Tuấn" },
+  { id: "staff-3", name: "Lê Hoàng Nam" },
+];
 
-// Mock data cho đơn hàng
+const mockMenuItems = [
+  { id: "menu-1", name: "Bò nướng lá lốt" },
+  { id: "menu-2", name: "Gỏi cuốn tôm thịt" },
+  { id: "menu-3", name: "Bia Sài Gòn" },
+  { id: "menu-4", name: "Set ăn chay đặc biệt" },
+  { id: "menu-5", name: "Nước ép cam tươi" },
+  { id: "menu-6", name: "Bánh flan" },
+  { id: "menu-7", name: "Phở bò đặc biệt" },
+  { id: "menu-8", name: "Chả giò" },
+  { id: "menu-9", name: "Trà đá" },
+  { id: "menu-10", name: "Cơm tấm sườn nướng" },
+  { id: "menu-11", name: "Canh chua cá" },
+  { id: "menu-12", name: "Nước ngọt" },
+  { id: "menu-13", name: "Lẩu Thái hải sản" },
+  { id: "menu-14", name: "Bánh tráng nướng" },
+];
+
 const mockOrders: Order[] = [
   {
-    id: 'ORD001',
-    customer_id: 'CUST001',
-    customer_name: 'Nguyễn Văn Minh',
-    customer_phone: '0901234567',
-    customer_email: 'nguyen.minh@email.com',
-    order_date: '2024-03-30',
-    order_time: '19:45',
-    order_type: 'dine_in',
-    table_number: 'B05',
-    items: [
-      { id: '1', dish_name: 'Bò nướng lá lốt', quantity: 2, unit_price: 185000, subtotal: 370000 },
-      { id: '2', dish_name: 'Gỏi cuốn tôm thịt', quantity: 1, unit_price: 85000, subtotal: 85000 },
-      { id: '3', dish_name: 'Bia Sài Gòn', quantity: 4, unit_price: 35000, subtotal: 140000, special_instructions: 'Ướp lạnh' }
-    ],
-    subtotal: 595000,
-    tax_amount: 59500,
-    discount_amount: 59500,
-    service_charge: 29750,
-    delivery_fee: 0,
-    total_amount: 624750,
-    payment_method: 'card',
-    payment_status: 'paid',
-    order_status: 'completed',
-    staff_id: 'EMP002',
-    staff_name: 'Trần Thị Mai',
-    preparation_time: 25,
-    actual_preparation_time: 22,
-    customer_rating: 5,
-    customer_feedback: 'Món ăn ngon, phục vụ chu đáo',
-    loyalty_points_earned: 62,
-    loyalty_points_used: 0,
-    notes: 'Khách VIP - sinh nhật',
-    created_at: '2024-03-30T19:45:00Z',
-    updated_at: '2024-03-30T21:15:00Z'
+    id: "order-1",
+    orderCode: "ORD-2024-001",
+    restaurantId: "res-1",
+    customerId: "cust-1",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.completed,
+    paymentStatus: PaymentStatus.completed,
+    totalAmount: "624750",
+    discountAmount: "59500",
+    taxAmount: "59500",
+    serviceCharge: "29750",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "624750",
+    currency: "VND",
+    deliveryRating: 5,
+    notes: "Khách VIP - sinh nhật",
+    createdAt: new Date("2024-03-30T19:45:00Z"),
+    updatedAt: new Date("2024-03-30T21:15:00Z"),
   },
   {
-    id: 'ORD002',
-    customer_id: 'CUST002',
-    customer_name: 'Trần Thị Hương',
-    customer_phone: '0907654321',
-    customer_email: 'tran.huong@company.vn',
-    order_date: '2024-03-30',
-    order_time: '12:30',
-    order_type: 'dine_in',
-    table_number: 'VIP01',
-    items: [
-      { id: '1', dish_name: 'Set ăn chay đặc biệt', quantity: 8, unit_price: 165000, subtotal: 1320000 },
-      { id: '2', dish_name: 'Nước ép cam tươi', quantity: 8, unit_price: 45000, subtotal: 360000 },
-      { id: '3', dish_name: 'Bánh flan', quantity: 8, unit_price: 35000, subtotal: 280000 }
-    ],
-    subtotal: 1960000,
-    tax_amount: 196000,
-    discount_amount: 196000,
-    service_charge: 98000,
-    delivery_fee: 0,
-    total_amount: 2058000,
-    payment_method: 'transfer',
-    payment_status: 'paid',
-    order_status: 'completed',
-    staff_id: 'EMP002',
-    staff_name: 'Trần Thị Mai',
-    preparation_time: 35,
-    actual_preparation_time: 32,
-    customer_rating: 4,
-    customer_feedback: 'Món ăn chay ngon, phù hợp cho công ty',
-    loyalty_points_earned: 206,
-    loyalty_points_used: 100,
-    notes: 'Họp mặt công ty ABC',
-    created_at: '2024-03-30T12:30:00Z',
-    updated_at: '2024-03-30T14:45:00Z'
+    id: "order-2",
+    orderCode: "ORD-2024-002",
+    restaurantId: "res-1",
+    customerId: "cust-2",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.completed,
+    paymentStatus: PaymentStatus.completed,
+    totalAmount: "2058000",
+    discountAmount: "196000",
+    taxAmount: "196000",
+    serviceCharge: "98000",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "2058000",
+    currency: "VND",
+    deliveryRating: 4,
+    notes: "Họp mặt công ty ABC",
+    createdAt: new Date("2024-03-30T12:30:00Z"),
+    updatedAt: new Date("2024-03-30T14:45:00Z"),
   },
   {
-    id: 'ORD003',
-    customer_id: 'CUST003',
-    customer_name: 'Lê Hoàng Phúc',
-    customer_phone: '0912345678',
-    customer_email: 'le.phuc@gmail.com',
-    order_date: '2024-03-29',
-    order_time: '18:15',
-    order_type: 'delivery',
-    delivery_address: '789 Đường DEF, Quận 7, TP.HCM',
-    items: [
-      { id: '1', dish_name: 'Phở bò đặc biệt', quantity: 2, unit_price: 85000, subtotal: 170000 },
-      { id: '2', dish_name: 'Chả giò', quantity: 1, unit_price: 75000, subtotal: 75000 },
-      { id: '3', dish_name: 'Trà đá', quantity: 2, unit_price: 15000, subtotal: 30000 }
-    ],
-    subtotal: 275000,
-    tax_amount: 27500,
-    discount_amount: 0,
-    service_charge: 0,
-    delivery_fee: 25000,
-    total_amount: 327500,
-    payment_method: 'ewallet',
-    payment_status: 'paid',
-    order_status: 'delivered',
-    staff_id: 'EMP004',
-    staff_name: 'Phạm Minh Tuấn',
-    preparation_time: 20,
-    actual_preparation_time: 18,
-    delivery_time: '2024-03-29T19:05:00Z',
-    customer_rating: 4,
-    customer_feedback: 'Giao hàng nhanh, món ăn còn nóng',
-    loyalty_points_earned: 33,
-    loyalty_points_used: 25,
-    notes: 'Giao hàng tận nơi',
-    created_at: '2024-03-29T18:15:00Z',
-    updated_at: '2024-03-29T19:05:00Z'
+    id: "order-3",
+    orderCode: "ORD-2024-003",
+    restaurantId: "res-1",
+    customerId: "cust-3",
+    orderType: OrderType.delivery,
+    status: OrderStatus.served,
+    paymentStatus: PaymentStatus.completed,
+    totalAmount: "327500",
+    discountAmount: "0",
+    taxAmount: "27500",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "25000",
+    finalAmount: "327500",
+    currency: "VND",
+    deliveryNotes: "789 Đường DEF, Quận 7, TP.HCM",
+    deliveredAt: new Date("2024-03-29T19:05:00Z"),
+    deliveryRating: 4,
+    notes: "Giao hàng tận nơi",
+    createdAt: new Date("2024-03-29T18:15:00Z"),
+    updatedAt: new Date("2024-03-29T19:05:00Z"),
   },
   {
-    id: 'ORD004',
-    customer_id: 'CUST004',
-    customer_name: 'Phạm Minh Tú',
-    customer_phone: '0938765432',
-    customer_email: 'pham.tu@outlook.com',
-    order_date: '2024-03-28',
-    order_time: '20:15',
-    order_type: 'takeout',
-    items: [
-      { id: '1', dish_name: 'Cơm tấm sườn nướng', quantity: 3, unit_price: 65000, subtotal: 195000 },
-      { id: '2', dish_name: 'Canh chua cá', quantity: 1, unit_price: 85000, subtotal: 85000 },
-      { id: '3', dish_name: 'Nước ngọt', quantity: 3, unit_price: 25000, subtotal: 75000 }
-    ],
-    subtotal: 355000,
-    tax_amount: 35500,
-    discount_amount: 35500,
-    service_charge: 0,
-    delivery_fee: 0,
-    total_amount: 355000,
-    payment_method: 'cash',
-    payment_status: 'paid',
-    order_status: 'completed',
-    staff_id: 'EMP003',
-    staff_name: 'Lê Hoàng Nam',
-    preparation_time: 15,
-    actual_preparation_time: 12,
-    customer_rating: 5,
-    customer_feedback: 'Nhanh gọn, món ăn ngon',
-    loyalty_points_earned: 36,
-    loyalty_points_used: 0,
-    notes: 'Khách quen',
-    created_at: '2024-03-28T20:15:00Z',
-    updated_at: '2024-03-28T20:45:00Z'
+    id: "order-4",
+    orderCode: "ORD-2024-004",
+    restaurantId: "res-1",
+    customerId: "cust-4",
+    orderType: OrderType.takeaway,
+    status: OrderStatus.completed,
+    paymentStatus: PaymentStatus.completed,
+    totalAmount: "355000",
+    discountAmount: "35500",
+    taxAmount: "35500",
+    serviceCharge: "0",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "355000",
+    currency: "VND",
+    deliveryRating: 5,
+    notes: "Khách quen",
+    createdAt: new Date("2024-03-28T20:15:00Z"),
+    updatedAt: new Date("2024-03-28T20:45:00Z"),
   },
   {
-    id: 'ORD005',
-    customer_id: 'CUST005',
-    customer_name: 'Vũ Thành Đạt',
-    customer_phone: '0945123789',
-    customer_email: 'vu.dat@email.vn',
-    order_date: '2024-03-27',
-    order_time: '19:30',
-    order_type: 'dine_in',
-    table_number: 'A04',
-    items: [
-      { id: '1', dish_name: 'Lẩu Thái hải sản', quantity: 1, unit_price: 385000, subtotal: 385000 },
-      { id: '2', dish_name: 'Bánh tráng nướng', quantity: 2, unit_price: 45000, subtotal: 90000 }
-    ],
-    subtotal: 475000,
-    tax_amount: 47500,
-    discount_amount: 0,
-    service_charge: 23750,
-    delivery_fee: 0,
-    total_amount: 546250,
-    payment_method: 'card',
-    payment_status: 'paid',
-    order_status: 'completed',
-    staff_id: 'EMP004',
-    staff_name: 'Phạm Minh Tuấn',
-    preparation_time: 30,
-    actual_preparation_time: 28,
-    customer_rating: 3,
-    customer_feedback: 'Lẩu hơi nhạt, cần cải thiện',
-    loyalty_points_earned: 55,
-    loyalty_points_used: 0,
-    notes: 'Lần đầu đến',
-    created_at: '2024-03-27T19:30:00Z',
-    updated_at: '2024-03-27T21:15:00Z'
-  }
+    id: "order-5",
+    orderCode: "ORD-2024-005",
+    restaurantId: "res-1",
+    customerId: "cust-5",
+    orderType: OrderType.dineIn,
+    status: OrderStatus.completed,
+    paymentStatus: PaymentStatus.completed,
+    totalAmount: "546250",
+    discountAmount: "0",
+    taxAmount: "47500",
+    serviceCharge: "23750",
+    tipAmount: "0",
+    deliveryFee: "0",
+    finalAmount: "546250",
+    currency: "VND",
+    deliveryRating: 3,
+    notes: "Lần đầu đến",
+    createdAt: new Date("2024-03-27T19:30:00Z"),
+    updatedAt: new Date("2024-03-27T21:15:00Z"),
+  },
+];
+
+const mockOrderItems: OrderItem[] = [
+  {
+    id: "oi-1",
+    orderId: "order-1",
+    menuItemId: "menu-1",
+    quantity: 2,
+    unitPrice: "185000",
+    totalPrice: "370000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T19:50:00Z"),
+    specialInstructions: "Ướp lạnh",
+  },
+  {
+    id: "oi-2",
+    orderId: "order-1",
+    menuItemId: "menu-2",
+    quantity: 1,
+    unitPrice: "85000",
+    totalPrice: "85000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T19:50:00Z"),
+  },
+  {
+    id: "oi-3",
+    orderId: "order-1",
+    menuItemId: "menu-3",
+    quantity: 4,
+    unitPrice: "35000",
+    totalPrice: "140000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T19:55:00Z"),
+  },
+  {
+    id: "oi-4",
+    orderId: "order-2",
+    menuItemId: "menu-4",
+    quantity: 8,
+    unitPrice: "165000",
+    totalPrice: "1320000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T12:40:00Z"),
+  },
+  {
+    id: "oi-5",
+    orderId: "order-2",
+    menuItemId: "menu-5",
+    quantity: 8,
+    unitPrice: "45000",
+    totalPrice: "360000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T12:42:00Z"),
+  },
+  {
+    id: "oi-6",
+    orderId: "order-2",
+    menuItemId: "menu-6",
+    quantity: 8,
+    unitPrice: "35000",
+    totalPrice: "280000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-30T12:44:00Z"),
+  },
+  {
+    id: "oi-7",
+    orderId: "order-3",
+    menuItemId: "menu-7",
+    quantity: 2,
+    unitPrice: "85000",
+    totalPrice: "170000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-29T18:20:00Z"),
+  },
+  {
+    id: "oi-8",
+    orderId: "order-3",
+    menuItemId: "menu-8",
+    quantity: 1,
+    unitPrice: "75000",
+    totalPrice: "75000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-29T18:22:00Z"),
+  },
+  {
+    id: "oi-9",
+    orderId: "order-3",
+    menuItemId: "menu-9",
+    quantity: 2,
+    unitPrice: "15000",
+    totalPrice: "30000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-29T18:25:00Z"),
+  },
+  {
+    id: "oi-10",
+    orderId: "order-4",
+    menuItemId: "menu-10",
+    quantity: 3,
+    unitPrice: "65000",
+    totalPrice: "195000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-28T20:18:00Z"),
+  },
+  {
+    id: "oi-11",
+    orderId: "order-4",
+    menuItemId: "menu-11",
+    quantity: 1,
+    unitPrice: "85000",
+    totalPrice: "85000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-28T20:20:00Z"),
+  },
+  {
+    id: "oi-12",
+    orderId: "order-4",
+    menuItemId: "menu-12",
+    quantity: 3,
+    unitPrice: "25000",
+    totalPrice: "75000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-28T20:22:00Z"),
+  },
+  {
+    id: "oi-13",
+    orderId: "order-5",
+    menuItemId: "menu-13",
+    quantity: 1,
+    unitPrice: "385000",
+    totalPrice: "385000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-27T19:35:00Z"),
+  },
+  {
+    id: "oi-14",
+    orderId: "order-5",
+    menuItemId: "menu-14",
+    quantity: 2,
+    unitPrice: "45000",
+    totalPrice: "90000",
+    cookingStatus: CookingStatus.served,
+    createdAt: new Date("2024-03-27T19:37:00Z"),
+  },
+];
+
+const mockOrderStatusHistory: OrderStatusHistory[] = [
+  { id: "oh-1", orderId: "order-1", status: OrderStatus.completed, createdAt: new Date("2024-03-30T21:15:00Z") },
+  { id: "oh-2", orderId: "order-2", status: OrderStatus.completed, createdAt: new Date("2024-03-30T14:45:00Z") },
+  { id: "oh-3", orderId: "order-3", status: OrderStatus.served, createdAt: new Date("2024-03-29T19:05:00Z") },
+  { id: "oh-4", orderId: "order-4", status: OrderStatus.completed, createdAt: new Date("2024-03-28T20:45:00Z") },
+  { id: "oh-5", orderId: "order-5", status: OrderStatus.completed, createdAt: new Date("2024-03-27T21:15:00Z") },
+];
+
+const mockPayments: Payment[] = [
+  {
+    id: "pay-1",
+    orderId: "order-1",
+    amount: "624750",
+    currency: "VND",
+    method: PaymentMethod.card,
+    status: PaymentStatus.completed,
+    createdAt: new Date("2024-03-30T19:50:00Z"),
+    updatedAt: new Date("2024-03-30T21:10:00Z"),
+  },
+  {
+    id: "pay-2",
+    orderId: "order-2",
+    amount: "2058000",
+    currency: "VND",
+    method: PaymentMethod.bankTransfer,
+    status: PaymentStatus.completed,
+    createdAt: new Date("2024-03-30T12:35:00Z"),
+    updatedAt: new Date("2024-03-30T14:40:00Z"),
+  },
+  {
+    id: "pay-3",
+    orderId: "order-3",
+    amount: "327500",
+    currency: "VND",
+    method: PaymentMethod.momo,
+    status: PaymentStatus.completed,
+    createdAt: new Date("2024-03-29T18:20:00Z"),
+    updatedAt: new Date("2024-03-29T19:00:00Z"),
+  },
+  {
+    id: "pay-4",
+    orderId: "order-4",
+    amount: "355000",
+    currency: "VND",
+    method: PaymentMethod.cash,
+    status: PaymentStatus.completed,
+    createdAt: new Date("2024-03-28T20:20:00Z"),
+    updatedAt: new Date("2024-03-28T20:40:00Z"),
+  },
+  {
+    id: "pay-5",
+    orderId: "order-5",
+    amount: "546250",
+    currency: "VND",
+    method: PaymentMethod.card,
+    status: PaymentStatus.completed,
+    createdAt: new Date("2024-03-27T19:40:00Z"),
+    updatedAt: new Date("2024-03-27T21:10:00Z"),
+  },
+];
+
+const mockTableAssignments = [
+  { orderId: "order-1", tableNumber: "B05" },
+  { orderId: "order-2", tableNumber: "VIP01" },
+  { orderId: "order-5", tableNumber: "A04" },
+];
+
+const mockStaffAssignments = [
+  { orderId: "order-1", staffId: "staff-1" },
+  { orderId: "order-2", staffId: "staff-1" },
+  { orderId: "order-3", staffId: "staff-2" },
+  { orderId: "order-4", staffId: "staff-3" },
+  { orderId: "order-5", staffId: "staff-2" },
 ];
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>(mockOrders);
+  const [orders] = useState<Order[]>(mockOrders);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [selectedType, setSelectedType] = useState('all');
-  const [selectedPayment, setSelectedPayment] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState<"all" | OrderStatus>('all');
+  const [selectedType, setSelectedType] = useState<"all" | OrderType>('all');
+  const [selectedPayment, setSelectedPayment] = useState<"all" | PaymentMethod>('all');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
 
+  const customerById = new Map(mockCustomers.map((customer) => [customer.id, customer]));
+  const staffById = new Map(mockStaff.map((staff) => [staff.id, staff]));
+  const menuItemById = new Map(mockMenuItems.map((item) => [item.id, item]));
+  const orderItemsByOrderId = mockOrderItems.reduce((acc, item) => {
+    const existing = acc.get(item.orderId) || [];
+    existing.push(item);
+    acc.set(item.orderId, existing);
+    return acc;
+  }, new Map<string, OrderItem[]>());
+  const paymentByOrderId = new Map(mockPayments.map((payment) => [payment.orderId, payment]));
+  const tableByOrderId = new Map(mockTableAssignments.map((item) => [item.orderId, item.tableNumber]));
+  const staffByOrderId = new Map(mockStaffAssignments.map((item) => [item.orderId, item.staffId]));
+
   const filteredOrders = orders.filter(order => {
-    const matchesSearch = order.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customer_phone.includes(searchTerm) ||
-                         order.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = selectedStatus === 'all' || order.order_status === selectedStatus;
-    const matchesType = selectedType === 'all' || order.order_type === selectedType;
-    const matchesPayment = selectedPayment === 'all' || order.payment_method === selectedPayment;
-    const matchesDate = selectedDate === '' || order.order_date === selectedDate;
+    const customer = customerById.get(order.customerId);
+    const matchesSearch = customer?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer?.phone.includes(searchTerm) ||
+      order.orderCode.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = selectedStatus === 'all' || order.status === selectedStatus;
+    const matchesType = selectedType === 'all' || order.orderType === selectedType;
+    const matchesPayment = selectedPayment === 'all' || paymentByOrderId.get(order.id)?.method === selectedPayment;
+    const matchesDate = selectedDate === '' || order.createdAt.toISOString().split('T')[0] === selectedDate;
     return matchesSearch && matchesStatus && matchesType && matchesPayment && matchesDate;
   });
 
   const getOrderStats = () => {
     const totalOrders = orders.length;
-    const totalRevenue = orders.reduce((sum, order) => sum + order.total_amount, 0);
+    const totalRevenue = orders.reduce((sum, order) => sum + Number(order.finalAmount), 0);
     const avgOrderValue = totalRevenue / totalOrders;
-    const completedOrders = orders.filter(o => o.order_status === 'completed').length;
-    const pendingOrders = orders.filter(o => o.order_status === 'pending' || o.order_status === 'preparing').length;
-    const totalItemsSold = orders.reduce((sum, order) => 
-      sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
-    const avgRating = orders.filter(o => o.customer_rating).length > 0
-      ? orders.filter(o => o.customer_rating).reduce((sum, o) => sum + (o.customer_rating || 0), 0) / orders.filter(o => o.customer_rating).length
+    const completedOrders = orders.filter(o => o.status === OrderStatus.completed).length;
+    const pendingOrders = orders.filter(o => o.status === OrderStatus.pending || o.status === OrderStatus.preparing).length;
+    const totalItemsSold = orders.reduce((sum, order) => {
+      const items = orderItemsByOrderId.get(order.id) || [];
+      return sum + items.reduce((itemSum, item) => itemSum + item.quantity, 0);
+    }, 0);
+    const avgRating = orders.filter(o => o.deliveryRating).length > 0
+      ? orders.filter(o => o.deliveryRating).reduce((sum, o) => sum + (o.deliveryRating || 0), 0) / orders.filter(o => o.deliveryRating).length
       : 0;
     
     return { totalOrders, totalRevenue, avgOrderValue, completedOrders, pendingOrders, totalItemsSold, avgRating };
   };
 
-  const getOrderTypeBadge = (type: Order['order_type']) => {
-    switch (type) {
-      case 'dine_in':
-        return <Badge className="bg-blue-100 text-blue-800">Tại chỗ</Badge>;
-      case 'takeout':
-        return <Badge className="bg-green-100 text-green-800">Mang về</Badge>;
-      case 'delivery':
-        return <Badge className="bg-orange-100 text-orange-800"><Truck className="w-3 h-3 mr-1" />Giao hàng</Badge>;
-      default:
-        return <Badge variant="outline">Không xác định</Badge>;
-    }
-  };
+  const formatVnd = (amount: number | string) => formatCurrencyCore({ value: amount });
+  const formatDateValue = (date: Date | string) => formatDate({ date });
+  const formatTimeValue = (date: Date | string) => formatTime({ date });
+  const formatDateTimeValue = (date: Date | string) => formatDateTime({ date });
 
-  const getOrderStatusBadge = (status: Order['order_status']) => {
-    switch (status) {
-      case 'pending':
-        return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Chờ xác nhận</Badge>;
-      case 'confirmed':
-        return <Badge className="bg-blue-100 text-blue-800"><CheckCircle className="w-3 h-3 mr-1" />Đã xác nhận</Badge>;
-      case 'preparing':
-        return <Badge className="bg-yellow-100 text-yellow-800"><Timer className="w-3 h-3 mr-1" />Đang làm</Badge>;
-      case 'ready':
-        return <Badge className="bg-purple-100 text-purple-800"><Package className="w-3 h-3 mr-1" />Sẵn sàng</Badge>;
-      case 'delivered':
-        return <Badge className="bg-green-100 text-green-800"><Truck className="w-3 h-3 mr-1" />Đã giao</Badge>;
-      case 'completed':
-        return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />Hoàn thành</Badge>;
-      case 'cancelled':
-        return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Đã hủy</Badge>;
-      default:
-        return <Badge variant="outline">Không xác định</Badge>;
-    }
-  };
-
-  const getPaymentStatusBadge = (status: Order['payment_status']) => {
-    switch (status) {
-      case 'pending':
-        return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Chờ thanh toán</Badge>;
-      case 'paid':
-        return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Đã thanh toán</Badge>;
-      case 'refunded':
-        return <Badge className="bg-red-100 text-red-800"><ArrowDownRight className="w-3 h-3 mr-1" />Đã hoàn tiền</Badge>;
-      case 'partial':
-        return <Badge className="bg-yellow-100 text-yellow-800"><AlertTriangle className="w-3 h-3 mr-1" />Thanh toán một phần</Badge>;
-      default:
-        return <Badge variant="outline">Không xác định</Badge>;
-    }
-  };
-
-  const getPaymentMethodIcon = (method: Order['payment_method']) => {
+  const getPaymentMethodIconClass = (method: PaymentMethod) => {
     switch (method) {
-      case 'cash':
-        return <DollarSign className="w-4 h-4 text-green-600" />;
-      case 'card':
-        return <CreditCard className="w-4 h-4 text-blue-600" />;
-      case 'transfer':
-        return <ArrowUpRight className="w-4 h-4 text-purple-600" />;
-      case 'ewallet':
-        return <Phone className="w-4 h-4 text-orange-600" />;
+      case PaymentMethod.cash:
+        return "text-green-600";
+      case PaymentMethod.card:
+        return "text-blue-600";
+      case PaymentMethod.bankTransfer:
+        return "text-purple-600";
+      case PaymentMethod.momo:
+        return "text-orange-600";
       default:
-        return <DollarSign className="w-4 h-4 text-gray-600" />;
+        return "text-gray-600";
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', { 
-      style: 'currency', 
-      currency: 'VND',
-      maximumFractionDigits: 0
-    }).format(amount);
+  const renderOrderTypeBadge = (type: Order['orderType']) => {
+    const config = getOrderTypeDisplayConfig({ orderType: type });
+    if (type === OrderType.delivery) {
+      return <Badge className={config.color}><Truck className="w-3 h-3 mr-1" />{config.label}</Badge>;
+    }
+    return <Badge className={config.color}>{config.label}</Badge>;
   };
 
-  const formatTime = (time: string) => {
-    return time.slice(0, 5); // HH:MM
+  const renderOrderStatusBadge = (status: Order['status']) => {
+    const config = getOrderStatusDisplayConfig({ status });
+    switch (status) {
+      case OrderStatus.pending:
+        return <Badge className={config.color}><Clock className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case OrderStatus.confirmed:
+      case OrderStatus.completed:
+        return <Badge className={config.color}><CheckCircle className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case OrderStatus.preparing:
+        return <Badge className={config.color}><Timer className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case OrderStatus.ready:
+        return <Badge className={config.color}><Package className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case OrderStatus.served:
+        return <Badge className={config.color}><Truck className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case OrderStatus.cancelled:
+        return <Badge className={config.color}><XCircle className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      default:
+        return <Badge className={config.color}>{config.label}</Badge>;
+    }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
+  const renderPaymentStatusBadge = (status: PaymentStatus) => {
+    const config = getPaymentStatusDisplayConfig(status);
+    switch (status) {
+      case PaymentStatus.pending:
+        return <Badge className={config.color}><Clock className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case PaymentStatus.completed:
+        return <Badge className={config.color}><CheckCircle className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case PaymentStatus.refunded:
+        return <Badge className={config.color}><ArrowDownRight className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      case PaymentStatus.processing:
+        return <Badge className={config.color}><AlertTriangle className="w-3 h-3 mr-1" />{config.label}</Badge>;
+      default:
+        return <Badge className={config.color}>{config.label}</Badge>;
+    }
   };
 
-  const getRatingStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, index) => (
-      <Star 
-        key={index} 
-        className={`w-3 h-3 ${index < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
-      />
-    ));
+  const getOrderItems = (orderId: string) => orderItemsByOrderId.get(orderId) || [];
+  const getCustomer = (order: Order) => customerById.get(order.customerId);
+  const getPayment = (order: Order) => paymentByOrderId.get(order.id);
+  const getTableNumber = (order: Order) => tableByOrderId.get(order.id);
+  const getAssignedStaff = (order: Order) => {
+    const staffId = staffByOrderId.get(order.id);
+    return staffId ? staffById.get(staffId) : undefined;
+  };
+
+  const getPreparationMinutes = (order: Order) => {
+    const history = mockOrderStatusHistory.filter((item) => item.orderId === order.id);
+    const completedAt = history.find((item) => item.status === OrderStatus.completed)?.createdAt;
+    if (!completedAt) {
+      return Math.max(1, Math.round((order.updatedAt.getTime() - order.createdAt.getTime()) / 60000));
+    }
+    return Math.max(1, Math.round((completedAt.getTime() - order.createdAt.getTime()) / 60000));
   };
 
   const openDetailDialog = (order: Order) => {
@@ -472,7 +628,7 @@ export default function OrdersPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.totalRevenue)}</div>
+            <div className="text-2xl font-bold">{formatVnd(stats.totalRevenue)}</div>
             <p className="text-xs text-muted-foreground">
               Từ tất cả đơn hàng
             </p>
@@ -486,7 +642,7 @@ export default function OrdersPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.avgOrderValue)}</div>
+            <div className="text-2xl font-bold">{formatVnd(stats.avgOrderValue)}</div>
             <p className="text-xs text-muted-foreground">
               Trung bình mỗi đơn
             </p>
@@ -516,7 +672,7 @@ export default function OrdersPage() {
           <CardContent>
             <div className="text-2xl font-bold">{stats.avgRating.toFixed(1)}/5</div>
             <div className="flex mt-1">
-              {getRatingStars(Math.round(stats.avgRating))}
+              {renderRatingStars(Math.round(stats.avgRating))}
             </div>
           </CardContent>
         </Card>
@@ -579,42 +735,42 @@ export default function OrdersPage() {
               onChange={(e) => setSelectedDate(e.target.value)}
               className="w-48"
             />
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+            <Select value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as "all" | OrderStatus)}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Trạng thái" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="pending">Chờ xác nhận</SelectItem>
-                <SelectItem value="confirmed">Đã xác nhận</SelectItem>
-                <SelectItem value="preparing">Đang làm</SelectItem>
-                <SelectItem value="ready">Sẵn sàng</SelectItem>
-                <SelectItem value="delivered">Đã giao</SelectItem>
-                <SelectItem value="completed">Hoàn thành</SelectItem>
-                <SelectItem value="cancelled">Đã hủy</SelectItem>
+                <SelectItem value={OrderStatus.pending}>Chờ xác nhận</SelectItem>
+                <SelectItem value={OrderStatus.confirmed}>Đã xác nhận</SelectItem>
+                <SelectItem value={OrderStatus.preparing}>Đang làm</SelectItem>
+                <SelectItem value={OrderStatus.ready}>Sẵn sàng</SelectItem>
+                <SelectItem value={OrderStatus.served}>Đã giao</SelectItem>
+                <SelectItem value={OrderStatus.completed}>Hoàn thành</SelectItem>
+                <SelectItem value={OrderStatus.cancelled}>Đã hủy</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedType} onValueChange={setSelectedType}>
+            <Select value={selectedType} onValueChange={(value) => setSelectedType(value as "all" | OrderType)}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Loại đơn" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả loại</SelectItem>
-                <SelectItem value="dine_in">Tại chỗ</SelectItem>
-                <SelectItem value="takeout">Mang về</SelectItem>
-                <SelectItem value="delivery">Giao hàng</SelectItem>
+                <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
+                <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedPayment} onValueChange={setSelectedPayment}>
+            <Select value={selectedPayment} onValueChange={(value) => setSelectedPayment(value as "all" | PaymentMethod)}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Thanh toán" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả phương thức</SelectItem>
-                <SelectItem value="cash">Tiền mặt</SelectItem>
-                <SelectItem value="card">Thẻ</SelectItem>
-                <SelectItem value="transfer">Chuyển khoản</SelectItem>
-                <SelectItem value="ewallet">Ví điện tử</SelectItem>
+                <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                <SelectItem value={PaymentMethod.card}>Thẻ</SelectItem>
+                <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
+                <SelectItem value={PaymentMethod.momo}>Momo</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -635,102 +791,109 @@ export default function OrdersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredOrders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback>
-                          {order.customer_name.split(' ').map(n => n.charAt(0)).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-semibold">{order.customer_name}</div>
-                        <div className="text-sm text-muted-foreground flex items-center gap-1">
-                          <Phone className="w-3 h-3" />
-                          {order.customer_phone}
+              {filteredOrders.map((order) => {
+                const customer = getCustomer(order);
+                const items = getOrderItems(order.id);
+                const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+                const itemNames = items
+                  .map((item) => menuItemById.get(item.menuItemId)?.name)
+                  .filter((name): name is string => Boolean(name));
+                const tableNumber = getTableNumber(order);
+                const payment = getPayment(order);
+                const paymentMethod = payment?.method ?? PaymentMethod.cash;
+                const paymentStatus = payment?.status ?? order.paymentStatus;
+                const rating = order.deliveryRating;
+                return (
+                  <TableRow key={order.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback>
+                            {(customer?.name || 'Khách').split(' ').map(n => n.charAt(0)).join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-semibold">{customer?.name || 'Khách hàng'}</div>
+                          <div className="text-sm text-muted-foreground flex items-center gap-1">
+                            <Phone className="w-3 h-3" />
+                            {customer?.phone || 'Chưa cập nhật'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-mono text-sm font-medium">{order.id}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(order.order_date)}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm font-medium">{formatTime(order.order_time)}</span>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      {getOrderTypeBadge(order.order_type)}
-                      {order.table_number && (
-                        <div className="text-sm text-muted-foreground">
-                          Bàn: {order.table_number}
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="text-sm">
-                        {order.items.length} món ({order.items.reduce((sum, item) => sum + item.quantity, 0)} phần)
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {order.items.slice(0, 2).map(item => item.dish_name).join(', ')}
-                        {order.items.length > 2 && '...'}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        {getPaymentMethodIcon(order.payment_method)}
-                        <span className="text-sm capitalize">
-                          {order.payment_method === 'cash' ? 'Tiền mặt' :
-                           order.payment_method === 'card' ? 'Thẻ' :
-                           order.payment_method === 'transfer' ? 'Chuyển khoản' : 'Ví điện tử'}
-                        </span>
-                      </div>
-                      {getPaymentStatusBadge(order.payment_status)}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {getOrderStatusBadge(order.order_status)}
-                  </TableCell>
-                  <TableCell>
-                    {order.customer_rating ? (
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-mono text-sm font-medium">{order.orderCode}</div>
+                    </TableCell>
+                    <TableCell>
                       <div className="space-y-1">
-                        <div className="flex">
-                          {getRatingStars(order.customer_rating)}
+                        <div className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-muted-foreground" />
+                          <span className="text-sm">{formatDateValue(order.createdAt)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-muted-foreground" />
+                          <span className="text-sm font-medium">{formatTimeValue(order.createdAt)}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        {renderOrderTypeBadge(order.orderType)}
+                        {tableNumber && (
+                          <div className="text-sm text-muted-foreground">
+                            Bàn: {tableNumber}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="text-sm">
+                          {items.length} món ({totalQuantity} phần)
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {order.customer_rating}/5
+                          {itemNames.slice(0, 2).join(', ')}
+                          {itemNames.length > 2 && '...'}
                         </div>
                       </div>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">Chưa đánh giá</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="font-semibold">{formatCurrency(order.total_amount)}</div>
-                      {order.loyalty_points_earned > 0 && (
-                        <div className="flex items-center gap-1 text-xs text-green-600">
-                          <Gift className="w-3 h-3" />
-                          +{order.loyalty_points_earned} điểm
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          {(() => {
+                            const Icon = getPaymentMethodIcon({ paymentMethod });
+                            return <Icon className={`w-4 h-4 ${getPaymentMethodIconClass(paymentMethod)}`} />;
+                          })()}
+                          <span className="text-sm capitalize">
+                            {getPaymentMethodDisplayLabel({ paymentMethod })}
+                          </span>
                         </div>
+                        {renderPaymentStatusBadge(paymentStatus)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {renderOrderStatusBadge(order.status)}
+                    </TableCell>
+                    <TableCell>
+                      {rating ? (
+                        <div className="space-y-1">
+                          <div className="flex">
+                            {renderRatingStars(rating)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {rating}/5
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">Chưa đánh giá</span>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-semibold">{formatVnd(order.finalAmount)}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -757,8 +920,9 @@ export default function OrdersPage() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
-                </TableRow>
-              ))}
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
@@ -768,245 +932,230 @@ export default function OrdersPage() {
       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
         <DialogContent className="sm:max-w-[900px]">
           <DialogHeader>
-            <DialogTitle>Chi tiết đơn hàng {selectedOrder?.id}</DialogTitle>
+            <DialogTitle>Chi tiết đơn hàng {selectedOrder?.orderCode}</DialogTitle>
             <DialogDescription>
               Thông tin chi tiết về đơn hàng của khách hàng
             </DialogDescription>
           </DialogHeader>
-          {selectedOrder && (
-            <div className="grid gap-6 py-4 max-h-[600px] overflow-y-auto">
-              {/* Thông tin khách hàng và đơn hàng */}
-              <div className="grid grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Thông tin khách hàng</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback>
-                          {selectedOrder.customer_name.split(' ').map(n => n.charAt(0)).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-semibold">{selectedOrder.customer_name}</div>
-                        <div className="text-sm text-muted-foreground">{selectedOrder.customer_email}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      <span>{selectedOrder.customer_phone}</span>
-                    </div>
-                    {selectedOrder.delivery_address && (
-                      <div className="flex items-start gap-2">
-                        <MapPin className="w-4 h-4 text-muted-foreground mt-1" />
-                        <span className="text-sm">{selectedOrder.delivery_address}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Thông tin đơn hàng</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Mã đơn:</span>
-                      <span className="font-mono font-medium">{selectedOrder.id}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Ngày đặt:</span>
-                      <span>{formatDate(selectedOrder.order_date)} {formatTime(selectedOrder.order_time)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Loại đơn:</span>
-                      {getOrderTypeBadge(selectedOrder.order_type)}
-                    </div>
-                    {selectedOrder.table_number && (
-                      <div className="flex justify-between">
-                        <span>Bàn:</span>
-                        <span className="font-medium">{selectedOrder.table_number}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span>Nhân viên:</span>
-                      <span>{selectedOrder.staff_name}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Danh sách món ăn */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Danh sách món ăn</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Món ăn</TableHead>
-                        <TableHead>Số lượng</TableHead>
-                        <TableHead>Đơn giá</TableHead>
-                        <TableHead>Thành tiền</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {selectedOrder.items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>
-                            <div>
-                              <div className="font-medium">{item.dish_name}</div>
-                              {item.special_instructions && (
-                                <div className="text-sm text-muted-foreground">
-                                  Ghi chú: {item.special_instructions}
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>{item.quantity}</TableCell>
-                          <TableCell>{formatCurrency(item.unit_price)}</TableCell>
-                          <TableCell className="font-medium">{formatCurrency(item.subtotal)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-
-              {/* Thông tin thanh toán và trạng thái */}
-              <div className="grid grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Thanh toán</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Tạm tính:</span>
-                      <span>{formatCurrency(selectedOrder.subtotal)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Thuế:</span>
-                      <span>{formatCurrency(selectedOrder.tax_amount)}</span>
-                    </div>
-                    {selectedOrder.service_charge > 0 && (
-                      <div className="flex justify-between">
-                        <span>Phí phục vụ:</span>
-                        <span>{formatCurrency(selectedOrder.service_charge)}</span>
-                      </div>
-                    )}
-                    {selectedOrder.delivery_fee > 0 && (
-                      <div className="flex justify-between">
-                        <span>Phí giao hàng:</span>
-                        <span>{formatCurrency(selectedOrder.delivery_fee)}</span>
-                      </div>
-                    )}
-                    {selectedOrder.discount_amount > 0 && (
-                      <div className="flex justify-between text-green-600">
-                        <span>Giảm giá:</span>
-                        <span>-{formatCurrency(selectedOrder.discount_amount)}</span>
-                      </div>
-                    )}
-                    <div className="border-t pt-3">
-                      <div className="flex justify-between font-semibold text-lg">
-                        <span>Tổng cộng:</span>
-                        <span>{formatCurrency(selectedOrder.total_amount)}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Phương thức:</span>
-                      <div className="flex items-center gap-2">
-                        {getPaymentMethodIcon(selectedOrder.payment_method)}
-                        <span>
-                          {selectedOrder.payment_method === 'cash' ? 'Tiền mặt' :
-                           selectedOrder.payment_method === 'card' ? 'Thẻ' :
-                           selectedOrder.payment_method === 'transfer' ? 'Chuyển khoản' : 'Ví điện tử'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Trạng thái:</span>
-                      {getPaymentStatusBadge(selectedOrder.payment_status)}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Trạng thái & Đánh giá</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Trạng thái đơn:</span>
-                      {getOrderStatusBadge(selectedOrder.order_status)}
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Thời gian làm:</span>
-                      <span>
-                        {selectedOrder.actual_preparation_time 
-                          ? `${selectedOrder.actual_preparation_time} phút` 
-                          : `${selectedOrder.preparation_time} phút (dự kiến)`}
-                      </span>
-                    </div>
-                    {selectedOrder.delivery_time && (
-                      <div className="flex justify-between">
-                        <span>Giao lúc:</span>
-                        <span>{new Date(selectedOrder.delivery_time).toLocaleString('vi-VN')}</span>
-                      </div>
-                    )}
-                    {selectedOrder.customer_rating && (
-                      <div>
-                        <div className="flex justify-between">
-                          <span>Đánh giá:</span>
-                          <div className="flex items-center gap-2">
-                            <div className="flex">
-                              {getRatingStars(selectedOrder.customer_rating)}
-                            </div>
-                            <span>{selectedOrder.customer_rating}/5</span>
-                          </div>
+          {selectedOrder && (() => {
+            const selectedCustomer = getCustomer(selectedOrder);
+            const selectedItems = getOrderItems(selectedOrder.id);
+            const selectedPayment = getPayment(selectedOrder);
+            const tableNumber = getTableNumber(selectedOrder);
+            const assignedStaff = getAssignedStaff(selectedOrder);
+            const paymentMethod = selectedPayment?.method ?? PaymentMethod.cash;
+            const paymentStatus = selectedPayment?.status ?? selectedOrder.paymentStatus;
+            const prepMinutes = selectedOrder.estimatedTime ?? getPreparationMinutes(selectedOrder);
+            return (
+              <div className="grid gap-6 py-4 max-h-[600px] overflow-y-auto">
+                {/* Thông tin khách hàng và đơn hàng */}
+                <div className="grid grid-cols-2 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Thông tin khách hàng</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback>
+                            {(selectedCustomer?.name || 'Khách').split(' ').map(n => n.charAt(0)).join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-semibold">{selectedCustomer?.name || 'Khách hàng'}</div>
+                          <div className="text-sm text-muted-foreground">{selectedCustomer?.email || 'Chưa cập nhật'}</div>
                         </div>
-                        {selectedOrder.customer_feedback && (
-                          <div className="mt-2 p-3 bg-gray-50 rounded-md">
-                            <div className="text-sm font-medium mb-1">Phản hồi:</div>
-                            <div className="text-sm text-gray-600">"{selectedOrder.customer_feedback}"</div>
-                          </div>
-                        )}
                       </div>
-                    )}
-                    {(selectedOrder.loyalty_points_earned > 0 || selectedOrder.loyalty_points_used > 0) && (
-                      <div className="space-y-2">
-                        {selectedOrder.loyalty_points_used > 0 && (
-                          <div className="flex justify-between text-red-600">
-                            <span>Điểm đã dùng:</span>
-                            <span>-{selectedOrder.loyalty_points_used}</span>
-                          </div>
-                        )}
-                        {selectedOrder.loyalty_points_earned > 0 && (
-                          <div className="flex justify-between text-green-600">
-                            <span>Điểm tích lũy:</span>
-                            <span>+{selectedOrder.loyalty_points_earned}</span>
-                          </div>
-                        )}
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4 text-muted-foreground" />
+                        <span>{selectedCustomer?.phone || 'Chưa cập nhật'}</span>
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+                      {selectedOrder.deliveryNotes && (
+                        <div className="flex items-start gap-2">
+                          <MapPin className="w-4 h-4 text-muted-foreground mt-1" />
+                          <span className="text-sm">{selectedOrder.deliveryNotes}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
 
-              {/* Ghi chú */}
-              {selectedOrder.notes && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Thông tin đơn hàng</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Mã đơn:</span>
+                        <span className="font-mono font-medium">{selectedOrder.orderCode}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Ngày đặt:</span>
+                        <span>{formatDateValue(selectedOrder.createdAt)} {formatTimeValue(selectedOrder.createdAt)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Loại đơn:</span>
+                        {renderOrderTypeBadge(selectedOrder.orderType)}
+                      </div>
+                      {tableNumber && (
+                        <div className="flex justify-between">
+                          <span>Bàn:</span>
+                          <span className="font-medium">{tableNumber}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span>Nhân viên:</span>
+                        <span>{assignedStaff?.name || 'Chưa phân công'}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Danh sách món ăn */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">Ghi chú</CardTitle>
+                    <CardTitle className="text-lg">Danh sách món ăn</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm">{selectedOrder.notes}</p>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Món ăn</TableHead>
+                          <TableHead>Số lượng</TableHead>
+                          <TableHead>Đơn giá</TableHead>
+                          <TableHead>Thành tiền</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {selectedItems.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell>
+                              <div>
+                                <div className="font-medium">{menuItemById.get(item.menuItemId)?.name || 'Món ăn'}</div>
+                                {item.specialInstructions && (
+                                  <div className="text-sm text-muted-foreground">
+                                    Ghi chú: {item.specialInstructions}
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>{item.quantity}</TableCell>
+                            <TableCell>{formatVnd(item.unitPrice)}</TableCell>
+                            <TableCell className="font-medium">{formatVnd(item.totalPrice)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </CardContent>
                 </Card>
-              )}
-            </div>
-          )}
+
+                {/* Thông tin thanh toán và trạng thái */}
+                <div className="grid grid-cols-2 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Thanh toán</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Tạm tính:</span>
+                        <span>{formatVnd(selectedOrder.totalAmount)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Thuế:</span>
+                        <span>{formatVnd(selectedOrder.taxAmount)}</span>
+                      </div>
+                      {Number(selectedOrder.serviceCharge) > 0 && (
+                        <div className="flex justify-between">
+                          <span>Phí phục vụ:</span>
+                          <span>{formatVnd(selectedOrder.serviceCharge)}</span>
+                        </div>
+                      )}
+                      {Number(selectedOrder.deliveryFee) > 0 && (
+                        <div className="flex justify-between">
+                          <span>Phí giao hàng:</span>
+                          <span>{formatVnd(selectedOrder.deliveryFee)}</span>
+                        </div>
+                      )}
+                      {Number(selectedOrder.discountAmount) > 0 && (
+                        <div className="flex justify-between text-green-600">
+                          <span>Giảm giá:</span>
+                          <span>-{formatVnd(selectedOrder.discountAmount)}</span>
+                        </div>
+                      )}
+                      <div className="border-t pt-3">
+                        <div className="flex justify-between font-semibold text-lg">
+                          <span>Tổng cộng:</span>
+                          <span>{formatVnd(selectedOrder.finalAmount)}</span>
+                        </div>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Phương thức:</span>
+                        <div className="flex items-center gap-2">
+                          {(() => {
+                            const Icon = getPaymentMethodIcon({ paymentMethod });
+                            return <Icon className={`w-4 h-4 ${getPaymentMethodIconClass(paymentMethod)}`} />;
+                          })()}
+                          <span>
+                            {getPaymentMethodDisplayLabel({ paymentMethod })}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Trạng thái:</span>
+                        {renderPaymentStatusBadge(paymentStatus)}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Trạng thái & Đánh giá</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex justify-between">
+                        <span>Trạng thái đơn:</span>
+                        {renderOrderStatusBadge(selectedOrder.status)}
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Thời gian làm:</span>
+                        <span>{prepMinutes} phút</span>
+                      </div>
+                      {selectedOrder.deliveredAt && (
+                        <div className="flex justify-between">
+                          <span>Giao lúc:</span>
+                          <span>{formatDateTimeValue(selectedOrder.deliveredAt)}</span>
+                        </div>
+                      )}
+                      {selectedOrder.deliveryRating && (
+                        <div>
+                          <div className="flex justify-between">
+                            <span>Đánh giá:</span>
+                            <div className="flex items-center gap-2">
+                              <div className="flex">
+                                {renderRatingStars(selectedOrder.deliveryRating)}
+                              </div>
+                              <span>{selectedOrder.deliveryRating}/5</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Ghi chú */}
+                {selectedOrder.notes && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg">Ghi chú</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm">{selectedOrder.notes}</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            );
+          })()}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsDetailDialogOpen(false)}>
               Đóng

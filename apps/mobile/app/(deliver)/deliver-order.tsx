@@ -18,6 +18,8 @@ import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import {
   getDeliveryStatusPriority,
+  isDeliveryStatusActive,
+  isDeliveryStatusCompleted,
   normalizeDeliveryStatus,
 } from '@/lib/utils/renderers';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/tabs';
@@ -29,18 +31,6 @@ type DeliveryRecord = Partial<Delivery> & {
 };
 
 type DeliveryTab = 'waiting' | 'delivering' | 'completed';
-
-const ACTIVE_STATUSES = [
-  DeliveryStatus.accepted,
-  DeliveryStatus.pickedUp,
-  DeliveryStatus.inTransit,
-];
-
-const COMPLETED_STATUSES = [
-  DeliveryStatus.delivered,
-  DeliveryStatus.failed,
-  DeliveryStatus.cancelled,
-];
 
 export default function DeliverOrder() {
   const router = useRouter();
@@ -102,7 +92,7 @@ export default function DeliverOrder() {
     return staffDeliveries
       .filter((delivery) => {
         const status = normalizeDeliveryStatus(delivery.status);
-        return status ? ACTIVE_STATUSES.includes(status) : false;
+        return isDeliveryStatusActive(status);
       })
       .sort((a, b) => {
         const aStatus = normalizeDeliveryStatus(a.status) ?? DeliveryStatus.assigned;
@@ -114,7 +104,7 @@ export default function DeliverOrder() {
   const completedDeliveries = useMemo(() => {
     return staffDeliveries.filter((delivery) => {
       const status = normalizeDeliveryStatus(delivery.status);
-      return status ? COMPLETED_STATUSES.includes(status) : false;
+      return isDeliveryStatusCompleted(status);
     });
   }, [staffDeliveries]);
 

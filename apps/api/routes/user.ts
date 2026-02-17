@@ -22,7 +22,7 @@ import {
   setDefaultAddress,
 } from "@/controllers/user";
 import { requireAuth } from "@/middlewares/auth";
-import { UserRole } from "lib/interfaces";
+import { UserRole } from "@/lib/interfaces";
 
 const router = Router();
 

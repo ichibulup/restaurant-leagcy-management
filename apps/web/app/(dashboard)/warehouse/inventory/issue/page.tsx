@@ -37,7 +37,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
+import { getWarehouseIssueStatusBadgeConfig } from "@/lib/utils/renderers"
 
 export default function WarehouseIssueListPage() {
   const router = useRouter()
@@ -58,20 +59,8 @@ export default function WarehouseIssueListPage() {
   }
 
   const getStatusBadge = (status: WarehouseIssueStatus) => {
-    switch (status) {
-      case WarehouseIssueStatus.draft:
-        return <Badge variant="outline">Nháp</Badge>
-      case WarehouseIssueStatus.pending:
-        return <Badge className="bg-yellow-100 text-yellow-800">Chờ duyệt</Badge>
-      case WarehouseIssueStatus.approved:
-        return <Badge className="bg-blue-100 text-blue-800">Đã duyệt</Badge>
-      case WarehouseIssueStatus.issued:
-        return <Badge className="bg-green-100 text-green-800">Đã xuất kho</Badge>
-      case WarehouseIssueStatus.cancelled:
-        return <Badge variant="destructive">Đã hủy</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
-    }
+    const { label, className } = getWarehouseIssueStatusBadgeConfig(status)
+    return <Badge className={className}>{label}</Badge>
   }
 
   const getPurposeLabel = (purpose: WarehouseIssuePurpose) => {

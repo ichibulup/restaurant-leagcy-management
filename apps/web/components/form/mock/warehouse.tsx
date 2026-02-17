@@ -13,7 +13,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -34,7 +34,7 @@ import {
   WarehouseTransferSchema,
   WarehouseIssueSchema
 } from "@/schemas/inventory";
-import { 
+import {
   CreatePurchaseOrderSchema,
   CreatePurchaseOrder,
   CreatePurchaseOrderItem,
@@ -46,8 +46,6 @@ import {
   useCreatePurchaseOrderMutation,
   useGetWarehousesQuery
 } from '@/state/api';
-import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
@@ -55,6 +53,13 @@ import {
   WarehouseIssueStatus, WarehouseReceipt, WarehouseReceiptStatus, WarehouseTransfer, WarehouseIssue,
   WarehouseIssuePurpose, WarehouseTransferStatus
 } from "@/lib/interfaces"
+import { formatCurrency, formatDateTime } from '@/lib/utils/formatters';
+import {
+  getWarehouseIssuePurposeLabel,
+  getWarehouseIssueStatusLabel,
+  getWarehouseReceiptStatusLabel,
+  getWarehouseTransferStatusLabel
+} from '@/lib/utils/renderers';
 
 export interface WarehouseFormProps {
   mode?: "create" | "update"
@@ -76,7 +81,7 @@ export function WarehouseForm({
   isLoading = false
 }: WarehouseFormProps) {
   const schema = mode === "create" ? CreateWarehouseSchema : UpdateWarehouseSchema;
-  
+
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -295,7 +300,7 @@ export function CreatePurchaseOrderForm({
       const quantity = Number(item.quantity) || 0;
       const unitPrice = Number(item.unitPrice) || 0;
       const totalPrice = quantity * unitPrice;
-      
+
       if (item.totalPrice !== totalPrice) {
         setValue(`items.${index}.totalPrice`, totalPrice);
       }
@@ -361,7 +366,7 @@ export function CreatePurchaseOrderForm({
       };
 
       await createPurchaseOrder(payload).unwrap();
-      
+
       toast.success('Tạo đơn đặt hàng thành công!');
       onSuccess?.();
     } catch (error: any) {
@@ -487,7 +492,7 @@ export function CreatePurchaseOrderForm({
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {field.value ? (
-                          format(field.value as any, 'PPP', { locale: vi })
+                          formatDateTime({ date: field.value as Date })
                         ) : (
                           <span>Chọn ngày</span>
                         )}
@@ -498,7 +503,6 @@ export function CreatePurchaseOrderForm({
                         mode="single"
                         selected={field.value as Date}
                         onSelect={field.onChange}
-                        locale={vi}
                         initialFocus
                       />
                     </PopoverContent>
@@ -528,7 +532,7 @@ export function CreatePurchaseOrderForm({
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {field.value ? (
-                          format(field.value as any, 'PPP', { locale: vi })
+                          formatDateTime({ date: field.value as Date })
                         ) : (
                           <span>Chọn ngày</span>
                         )}
@@ -539,7 +543,6 @@ export function CreatePurchaseOrderForm({
                         mode="single"
                         selected={field.value as Date}
                         onSelect={field.onChange}
-                        locale={vi}
                         initialFocus
                       />
                     </PopoverContent>
@@ -592,7 +595,7 @@ export function CreatePurchaseOrderForm({
           {errors.items && !Array.isArray(errors.items) && (
             <p className="text-sm text-red-500 mb-4">{errors.items.message}</p>
           )}
-          
+
           <div className="space-y-4">
             {fields.map((field, index) => (
               <Card key={field.id} className="border-2">
@@ -766,9 +769,13 @@ export function WarehouseTransferForm({
       transferDate: initialValues?.transferDate ? new Date(initialValues.transferDate) : new Date(),
       status: (initialValues?.status as WarehouseTransferStatus) || WarehouseTransferStatus.draft,
       notes: initialValues?.notes || "",
-      items: initialValues?.items || [{
+      items: initialValues?.items?.map(item => ({
+        ...item,
+        notes: item.notes ?? "",
+      })) || [{
         inventoryItemId: "",
         quantity: 1,
+        notes: "",
       }]
     },
   })
@@ -780,241 +787,267 @@ export function WarehouseTransferForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FormField
-            control={form.control}
-            name="fromWarehouseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Kho xuất</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn kho xuất" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {warehouses.map((warehouse: any) => (
-                      <SelectItem key={warehouse.id} value={warehouse.id}>
-                        {warehouse.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <form
+        onSubmit={form.handleSubmit(
+          onSubmit,
+          () => toast.error("Vui lòng kiểm tra lại dữ liệu phiếu chuyển")
+        )}
+        className="space-y-6"
+      >
+        <div className="gap-6">
+          <Card>
+            <CardContent className="grid grid-cols-4 gap-6">
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="fromWarehouseId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kho xuất</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn kho xuất" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {warehouses.map((warehouse: any) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="toWarehouseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Kho nhập</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn kho nhập" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {warehouses.map((warehouse: any) => (
-                      <SelectItem key={warehouse.id} value={warehouse.id}>
-                        {warehouse.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="toWarehouseId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kho nhập</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn kho nhập" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {warehouses.map((warehouse: any) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="transferDate"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Ngày chuyển</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value ? (
-                          format(field.value, "dd/MM/yyyy")
-                        ) : (
-                          <span>Chọn ngày</span>
-                        )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                      }
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="transferDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Ngày chuyển</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl className="w-full">
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                formatDateTime({ date: field.value })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Trạng thái</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn trạng thái" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value={WarehouseTransferStatus.draft}>Nháp</SelectItem>
-                    <SelectItem value={WarehouseTransferStatus.pending}>Chờ duyệt</SelectItem>
-                    <SelectItem value={WarehouseTransferStatus.approved}>Đã duyệt</SelectItem>
-                    <SelectItem value={WarehouseTransferStatus.completed}>Hoàn thành</SelectItem>
-                    <SelectItem value={WarehouseTransferStatus.cancelled}>Đã hủy</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trạng thái</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn trạng thái" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={WarehouseTransferStatus.draft}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.draft)}</SelectItem>
+                          <SelectItem value={WarehouseTransferStatus.pending}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.pending)}</SelectItem>
+                          <SelectItem value={WarehouseTransferStatus.approved}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.approved)}</SelectItem>
+                          <SelectItem value={WarehouseTransferStatus.completed}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.completed)}</SelectItem>
+                          <SelectItem value={WarehouseTransferStatus.cancelled}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.cancelled)}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-4">
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ghi chú</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Ghi chú thêm..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Ghi chú</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Ghi chú thêm..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Chi tiết hàng hóa</h3>
+        <Card>
+          <CardHeader className="flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => append({
                 inventoryItemId: "",
                 quantity: 1,
+                notes: "",
               })}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Thêm hàng hóa
             </Button>
-          </div>
 
-          <div className="border rounded-md p-4 space-y-4">
-            {fields.map((field, index) => (
-              <div key={field.id} className="grid grid-cols-12 gap-4 items-start border-b pb-4 last:border-0 last:pb-0">
-                <div className="col-span-12 md:col-span-5">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.inventoryItemId`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Hàng hóa</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu chuyển" : "Cập nhật phiếu chuyển"}
+            </Button>
+          </CardHeader>
+
+          <CardContent className="p-0 border-y">
+            <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 h-14 border-b text-sm font-medium text-foreground text-left align-middle items-center whitespace-nowrap">
+              <div className="col-span-3">Hàng hóa</div>
+              <div className="col-span-2">Số lượng</div>
+              <div className="col-span-6">Ghi chú</div>
+              <div className="col-span-1 text-center">Thao tác</div>
+            </div>
+
+            <div>
+              {fields.map((field, index) => (
+                <div key={field.id} className="grid grid-cols-12 gap-4 px-6 py-3 items-start border-b last:border-0">
+                  <div className="col-span-12 md:col-span-3">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.inventoryItemId`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Hàng hóa</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl className="w-full">
+                              <SelectTrigger>
+                                <SelectValue placeholder="Chọn hàng" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {inventoryItems.map((item: any) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                  {item.name} ({item.unit})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-6 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Số lượng</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Chọn hàng" />
-                            </SelectTrigger>
+                            <Input type="number" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            {inventoryItems.map((item: any) => (
-                              <SelectItem key={item.id} value={item.id}>
-                                {item.name} ({item.unit})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                <div className="col-span-6 md:col-span-3">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.quantity`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Số lượng</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                  <div className="col-span-5 md:col-span-6">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.notes`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Ghi chú</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value ?? ""} placeholder="Ghi chú" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                <div className="col-span-5 md:col-span-3">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.notes`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Ghi chú</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Ghi chú" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="col-span-1 flex items-center justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="mt-6 md:mt-0"
+                      onClick={() => remove(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
                 </div>
-
-                <div className="col-span-1 flex items-center justify-center pt-2 md:pt-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="mt-6"
-                    onClick={() => remove(index)}
-                    disabled={fields.length === 1}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-4">
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu chuyển" : "Cập nhật phiếu chuyển"}
-          </Button>
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </form>
     </Form>
   )
@@ -1032,12 +1065,22 @@ export function WarehouseReceiptForm({
   isLoading,
   mode = "create"
 }: WarehouseReceiptFormProps) {
+  // Form chỉ validate các trường người dùng nhập và dùng schema có coerce cho number/date.
+  const receiptFormSchema = WarehouseReceiptSchema.pick({
+    warehouseId: true,
+    supplierId: true,
+    receiptDate: true,
+    status: true,
+    notes: true,
+    items: true,
+  });
+
   const { data: warehouses = [] } = useGetWarehousesQuery()
   const { data: suppliers = [] } = useGetSuppliersQuery()
   const { data: inventoryItems = [] } = useGetAllInventoryItemsQuery()
 
   const form = useForm<any>({
-    resolver: zodResolver(WarehouseReceiptSchema),
+    resolver: zodResolver(receiptFormSchema),
     defaultValues: {
       warehouseId: initialValues?.warehouseId || "",
       supplierId: initialValues?.supplierId || undefined,
@@ -1046,11 +1089,15 @@ export function WarehouseReceiptForm({
       notes: initialValues?.notes || "",
       items: initialValues?.items?.map(item => ({
         ...item,
-        expiryDate: item.expiryDate ? new Date(item.expiryDate) : undefined
+        expiryDate: item.expiryDate ? new Date(item.expiryDate) : undefined,
+        batchNumber: item.batchNumber ?? "",
+        notes: item.notes ?? "",
       })) || [{
         inventoryItemId: "",
         quantity: 1,
         unitPrice: 0,
+        batchNumber: "",
+        notes: "",
       }]
     },
   })
@@ -1069,303 +1116,331 @@ export function WarehouseReceiptForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FormField
-            control={form.control}
-            name="warehouseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Kho nhập</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn kho" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {warehouses.map((warehouse: any) => (
-                      <SelectItem key={warehouse.id} value={warehouse.id}>
-                        {warehouse.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <form
+        onSubmit={form.handleSubmit(
+          onSubmit,
+          () => toast.error("Vui lòng kiểm tra lại dữ liệu phiếu nhập")
+        )}
+        className="space-y-6"
+      >
+        <div className="gap-6">
+          <Card>
+            <CardContent className="grid grid-cols-4 gap-6">
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="warehouseId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kho nhập</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn kho" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {warehouses.map((warehouse: any) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="col-span-1 gap-4">
 
-          <FormField
-            control={form.control}
-            name="supplierId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nhà cung cấp</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn nhà cung cấp (tùy chọn)" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {suppliers.map((supplier: any) => (
-                      <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                <FormField
+                  control={form.control}
+                  name="supplierId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nhà cung cấp</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn nhà cung cấp" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {suppliers.map((supplier: any) => (
+                            <SelectItem key={supplier.id} value={supplier.id}>
+                              {supplier.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="col-span-1 gap-4">
 
-          <FormField
-            control={form.control}
-            name="receiptDate"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Ngày nhập</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
+                <FormField
+                  control={form.control}
+                  name="receiptDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Ngày nhập</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl className="w-full">
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                formatDateTime({ date: field.value })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trạng thái</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn trạng thái" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={WarehouseReceiptStatus.draft}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.draft)}</SelectItem>
+                          <SelectItem value={WarehouseReceiptStatus.pending}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.pending)}</SelectItem>
+                          <SelectItem value={WarehouseReceiptStatus.approved}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.approved)}</SelectItem>
+                          <SelectItem value={WarehouseReceiptStatus.received}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.received)}</SelectItem>
+                          <SelectItem value={WarehouseReceiptStatus.cancelled}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.cancelled)}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-4">
+                <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ghi chú</FormLabel>
                     <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value ? (
-                          format(field.value, "dd/MM/yyyy")
-                        ) : (
-                          <span>Chọn ngày</span>
-                        )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
+                      <Textarea placeholder="Ghi chú thêm..." {...field} />
                     </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                      }
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Trạng thái</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn trạng thái" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value={WarehouseReceiptStatus.draft}>Nháp</SelectItem>
-                    <SelectItem value={WarehouseReceiptStatus.pending}>Chờ duyệt</SelectItem>
-                    <SelectItem value={WarehouseReceiptStatus.approved}>Đã duyệt</SelectItem>
-                    <SelectItem value={WarehouseReceiptStatus.received}>Đã nhập kho</SelectItem>
-                    <SelectItem value={WarehouseReceiptStatus.cancelled}>Đã hủy</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Ghi chú</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Ghi chú thêm..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Chi tiết hàng hóa</h3>
+        <Card className="">
+          <CardHeader className="flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => append({
                 inventoryItemId: "",
                 quantity: 1,
                 unitPrice: 0,
+                batchNumber: "",
+                notes: "",
               })}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Thêm hàng hóa
             </Button>
-          </div>
 
-          <div className="border rounded-md p-4 space-y-4">
-            {fields.map((field, index) => (
-              <div key={field.id} className="grid grid-cols-12 gap-4 items-start border-b pb-4 last:border-0 last:pb-0">
-                <div className="col-span-12 md:col-span-3">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.inventoryItemId`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Hàng hóa</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Chọn hàng" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {inventoryItems.map((item: any) => (
-                              <SelectItem key={item.id} value={item.id}>
-                                {item.name} ({item.unit})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu nhập" : "Cập nhật phiếu nhập"}
+            </Button>
+          </CardHeader>
 
-                <div className="col-span-6 md:col-span-2">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.quantity`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Số lượng</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+          <CardContent className="p-0 border-y">
+            <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 h-14 border-b text-sm font-medium text-foreground text-left align-middle items-center whitespace-nowrap">
+              <div className="col-span-3">Hàng hóa</div>
+              <div className="col-span-2">Số lượng</div>
+              <div className="col-span-2">Đơn giá</div>
+              <div className="col-span-2">Hạn sử dụng</div>
+              <div className="col-span-2">Số lô</div>
+              <div className="col-span-1 text-center">Thao tác</div>
+            </div>
 
-                <div className="col-span-6 md:col-span-2">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.unitPrice`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Đơn giá</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="col-span-6 md:col-span-2">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.expiryDate`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Hạn sử dụng</FormLabel>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant={"outline"}
-                                className={cn(
-                                  "w-full pl-3 text-left font-normal",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                              >
-                                {field.value ? (
-                                  format(field.value, "dd/MM/yyyy")
-                                ) : (
-                                  <span>Chọn ngày</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                              </Button>
+            <div className="">
+              {fields.map((field, index) => (
+                <div key={field.id} className="grid grid-cols-12 gap-4 px-6 py-3 items-start border-b last:border-0">
+                  <div className="col-span-12 md:col-span-3">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.inventoryItemId`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Hàng hóa</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl className="w-full">
+                              <SelectTrigger>
+                                <SelectValue placeholder="Chọn hàng" />
+                              </SelectTrigger>
                             </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
-                              initialFocus
-                            />
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                            <SelectContent>
+                              {inventoryItems.map((item: any) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                  {item.name} ({item.unit})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-6 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Số lượng</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} className="" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-6 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.unitPrice`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Đơn giá</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="1000" {...field} className="" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-6 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.expiryDate`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Hạn sử dụng</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    formatDateTime({ date: field.value })
+                                  ) : (
+                                    <span>Chọn ngày</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-5 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.batchNumber`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Số lô</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value ?? ""} placeholder="Số lô" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-1 flex items-center justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="mt-6 md:mt-0"
+                      onClick={() => remove(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
                 </div>
+              ))}
+            </div>
+          </CardContent>
 
-                <div className="col-span-5 md:col-span-2">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.batchNumber`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Số lô</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Số lô" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="col-span-1 flex items-center justify-center pt-2 md:pt-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="mt-6"
-                    onClick={() => remove(index)}
-                    disabled={fields.length === 1}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex justify-end text-lg font-semibold">
-            Tổng tiền: {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(calculateTotal())}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-4">
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu nhập" : "Cập nhật phiếu nhập"}
-          </Button>
-        </div>
+          <CardFooter className="flex justify-end text-lg font-semibold">
+            Tổng tiền: {formatCurrency({ value: calculateTotal() })}
+          </CardFooter>
+        </Card>
       </form>
     </Form>
   )
@@ -1394,9 +1469,13 @@ export function WarehouseIssueForm({
       status: initialValues?.status || WarehouseIssueStatus.draft,
       purpose: initialValues?.purpose || WarehouseIssuePurpose.cooking,
       notes: initialValues?.notes || "",
-      items: initialValues?.items || [{
+      items: initialValues?.items?.map(item => ({
+        ...item,
+        notes: item.notes ?? "",
+      })) || [{
         inventoryItemId: "",
         quantity: 1,
+        notes: "",
       }]
     },
   })
@@ -1408,243 +1487,269 @@ export function WarehouseIssueForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FormField
-            control={form.control}
-            name="warehouseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Kho xuất</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn kho" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {warehouses.map((warehouse: any) => (
-                      <SelectItem key={warehouse.id} value={warehouse.id}>
-                        {warehouse.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <form
+        onSubmit={form.handleSubmit(
+          onSubmit,
+          () => toast.error("Vui lòng kiểm tra lại dữ liệu phiếu xuất")
+        )}
+        className="space-y-6"
+      >
+        <div className="gap-6">
+          <Card>
+            <CardContent className="grid grid-cols-4 gap-6">
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="warehouseId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kho xuất</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn kho" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {warehouses.map((warehouse: any) => (
+                            <SelectItem key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="purpose"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mục đích xuất</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn mục đích" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value={WarehouseIssuePurpose.cooking}>Nấu ăn</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.waste}>Hủy hàng</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.transfer}>Chuyển kho</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.adjustment}>Điều chỉnh</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.sample}>Hàng mẫu</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.maintenance}>Bảo trì</SelectItem>
-                    <SelectItem value={WarehouseIssuePurpose.other}>Khác</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="purpose"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mục đích xuất</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn mục đích" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={WarehouseIssuePurpose.cooking}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.cooking)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.waste}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.waste)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.transfer}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.transfer)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.adjustment}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.adjustment)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.sample}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.sample)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.maintenance}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.maintenance)}</SelectItem>
+                          <SelectItem value={WarehouseIssuePurpose.other}>{getWarehouseIssuePurposeLabel(WarehouseIssuePurpose.other)}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="issueDate"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Ngày xuất</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value ? (
-                          format(field.value, "dd/MM/yyyy")
-                        ) : (
-                          <span>Chọn ngày</span>
-                        )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                      }
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="issueDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Ngày xuất</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl className="w-full">
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                formatDateTime({ date: field.value })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Trạng thái</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn trạng thái" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value={WarehouseIssueStatus.draft}>Nháp</SelectItem>
-                    <SelectItem value={WarehouseIssueStatus.pending}>Chờ duyệt</SelectItem>
-                    <SelectItem value={WarehouseIssueStatus.approved}>Đã duyệt</SelectItem>
-                    <SelectItem value={WarehouseIssueStatus.issued}>Đã xuất kho</SelectItem>
-                    <SelectItem value={WarehouseIssueStatus.cancelled}>Đã hủy</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trạng thái</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn trạng thái" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={WarehouseIssueStatus.draft}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.draft)}</SelectItem>
+                          <SelectItem value={WarehouseIssueStatus.pending}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.pending)}</SelectItem>
+                          <SelectItem value={WarehouseIssueStatus.approved}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.approved)}</SelectItem>
+                          <SelectItem value={WarehouseIssueStatus.issued}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.issued)}</SelectItem>
+                          <SelectItem value={WarehouseIssueStatus.cancelled}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.cancelled)}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-4">
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ghi chú</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Ghi chú thêm..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Ghi chú</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Ghi chú thêm..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Chi tiết hàng hóa</h3>
+        <Card>
+          <CardHeader className="flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => append({
                 inventoryItemId: "",
                 quantity: 1,
+                notes: "",
               })}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Thêm hàng hóa
             </Button>
-          </div>
 
-          <div className="border rounded-md p-4 space-y-4">
-            {fields.map((field, index) => (
-              <div key={field.id} className="grid grid-cols-12 gap-4 items-start border-b pb-4 last:border-0 last:pb-0">
-                <div className="col-span-12 md:col-span-5">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.inventoryItemId`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Hàng hóa</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu xuất" : "Cập nhật phiếu xuất"}
+            </Button>
+          </CardHeader>
+
+          <CardContent className="p-0 border-y">
+            <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 h-14 border-b text-sm font-medium text-foreground text-left align-middle items-center whitespace-nowrap">
+              <div className="col-span-3">Hàng hóa</div>
+              <div className="col-span-2">Số lượng</div>
+              <div className="col-span-6">Ghi chú</div>
+              <div className="col-span-1 text-center">Thao tác</div>
+            </div>
+
+            <div>
+              {fields.map((field, index) => (
+                <div key={field.id} className="grid grid-cols-12 gap-4 px-6 py-3 items-start border-b last:border-0">
+                  <div className="col-span-12 md:col-span-3">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.inventoryItemId`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Hàng hóa</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl className="w-full">
+                              <SelectTrigger>
+                                <SelectValue placeholder="Chọn hàng" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {inventoryItems.map((item: any) => (
+                                <SelectItem key={item.id} value={item.id}>
+                                  {item.name} ({item.unit})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="col-span-6 md:col-span-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Số lượng</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Chọn hàng" />
-                            </SelectTrigger>
+                            <Input type="number" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            {inventoryItems.map((item: any) => (
-                              <SelectItem key={item.id} value={item.id}>
-                                {item.name} ({item.unit})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                <div className="col-span-6 md:col-span-3">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.quantity`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Số lượng</FormLabel>
-                        <FormControl>
-                          <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                  <div className="col-span-5 md:col-span-6">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.notes`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="md:sr-only">Ghi chú</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value ?? ""} placeholder="Ghi chú" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
-                <div className="col-span-5 md:col-span-3">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.notes`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={index !== 0 ? "sr-only" : ""}>Ghi chú</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Ghi chú" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="col-span-1 flex items-center justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="mt-6 md:mt-0"
+                      onClick={() => remove(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
                 </div>
-
-                <div className="col-span-1 flex items-center justify-center pt-2 md:pt-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="mt-6"
-                    onClick={() => remove(index)}
-                    disabled={fields.length === 1}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-4">
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Đang xử lý..." : mode === "create" ? "Tạo phiếu xuất" : "Cập nhật phiếu xuất"}
-          </Button>
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </form>
     </Form>
   )

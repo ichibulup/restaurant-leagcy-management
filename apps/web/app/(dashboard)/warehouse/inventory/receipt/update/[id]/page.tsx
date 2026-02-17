@@ -20,6 +20,7 @@ export default function UpdateWarehouseReceiptPage() {
 
   const handleSubmit = async (values: any) => {
     try {
+      console.log("Submitting updated receipt values:", values)
       await updateReceipt({ id, data: values }).unwrap()
       toast.success("Cập nhật phiếu nhập kho thành công")
       router.push("/warehouse/inventory/receipt")
@@ -63,34 +64,12 @@ export default function UpdateWarehouseReceiptPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Cập nhật phiếu nhập</h1>
-          <p className="text-muted-foreground">
-            Chỉnh sửa thông tin phiếu nhập kho {receipt?.receiptNumber}
-          </p>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Thông tin phiếu nhập</CardTitle>
-          <CardDescription>
-            Cập nhật thông tin chi tiết cho phiếu nhập kho
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <WarehouseReceiptForm
-            mode="update"
-            initialValues={receipt}
-            onSubmit={handleSubmit}
-            isLoading={isUpdating}
-          />
-        </CardContent>
-      </Card>
+      <WarehouseReceiptForm
+        mode="update"
+        initialValues={receipt}
+        onSubmit={handleSubmit}
+        isLoading={isUpdating}
+      />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { formatCurrency, formatDate, formatTime } from '@/lib/utils/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -237,21 +238,12 @@ export default function PurchaseOrdersPage() {
 
   const filteredPurchaseOrders = useMemo(() => purchaseOrders, [purchaseOrders]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN');
-  };
+  const formatCurrencyValue = (amount: number) =>
+    formatCurrency({ value: amount, locales: 'vi-VN' });
+  const formatTimeValue = (dateString: string) =>
+    formatTime({ date: dateString, locales: 'vi-VN' });
+  const formatDateValue = (dateString: string) =>
+    formatDate({ date: dateString, locales: 'vi-VN' });
 
   const getPurchaseOrderStats = () => {
     const totalOrders = purchaseOrders.length;
@@ -328,7 +320,7 @@ export default function PurchaseOrdersPage() {
       id: 'select',
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
@@ -336,7 +328,7 @@ export default function PurchaseOrdersPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -382,11 +374,11 @@ export default function PurchaseOrdersPage() {
           <div className="space-y-1 text-right">
             <div className="flex items-center justify-end gap-1">
               <Calendar className="w-3 h-3 text-muted-foreground" />
-              <span className="text-sm">{formatDate(po.orderDate.toISOString())}</span>
+              <span className="text-sm">{formatDateValue(po.orderDate.toISOString())}</span>
             </div>
             <div className="flex items-center justify-end gap-1">
               <Clock className="w-3 h-3 text-muted-foreground" />
-              <span className="text-sm font-medium">{formatTime(po.orderDate.toISOString())}</span>
+              <span className="text-sm font-medium">{formatTimeValue(po.orderDate.toISOString())}</span>
             </div>
           </div>
         );
@@ -403,7 +395,7 @@ export default function PurchaseOrdersPage() {
             {po.expectedDate ? (
               <div className="flex items-center justify-end gap-1">
                 <Calendar className="w-3 h-3 text-muted-foreground" />
-                <span className="text-sm">{formatDate(po.expectedDate.toISOString())}</span>
+                <span className="text-sm">{formatDateValue(po.expectedDate.toISOString())}</span>
               </div>
             ) : (
               <span className="text-sm text-muted-foreground">Chưa xác định</span>
@@ -451,7 +443,7 @@ export default function PurchaseOrdersPage() {
           100;
         return (
           <div className="text-right space-y-1">
-            <div className="font-semibold">{formatCurrency(Number(po.totalAmount))}</div>
+            <div className="font-semibold">{formatCurrencyValue(Number(po.totalAmount))}</div>
             {po.status === PurchaseOrderStatus.partiallyReceived && (
               <div className="flex items-center justify-end gap-1 text-xs text-yellow-600">
                 <Package className="w-3 h-3" />
@@ -508,14 +500,14 @@ export default function PurchaseOrdersPage() {
           description="Tất cả PO"
           icon={DollarSign}
           color="professional-green"
-          stats={formatCurrency(stats.totalAmount)}
+          stats={formatCurrencyValue(stats.totalAmount)}
         />
         <StatsBox
           title="Giá trị TB"
           description="Mỗi PO"
           icon={TrendingUp}
           color="professional-blue"
-          stats={formatCurrency(stats.avgOrderValue)}
+          stats={formatCurrencyValue(stats.avgOrderValue)}
         />
         <StatsBox
           title="Tổng số dòng"
@@ -622,13 +614,13 @@ export default function PurchaseOrdersPage() {
                     <div className="flex justify-between">
                       <span>Ngày đặt:</span>
                       <span>
-                        {formatDate(selectedPurchaseOrder.orderDate.toISOString())} {formatTime(selectedPurchaseOrder.orderDate.toISOString())}
+                        {formatDateValue(selectedPurchaseOrder.orderDate.toISOString())} {formatTimeValue(selectedPurchaseOrder.orderDate.toISOString())}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Ngày dự kiến:</span>
                       {selectedPurchaseOrder.expectedDate ? (
-                        <span>{formatDate(selectedPurchaseOrder.expectedDate.toISOString())}</span>
+                        <span>{formatDateValue(selectedPurchaseOrder.expectedDate.toISOString())}</span>
                       ) : (
                         <span className="text-muted-foreground">Chưa xác định</span>
                       )}
@@ -665,7 +657,7 @@ export default function PurchaseOrdersPage() {
                         <div className="text-right space-y-1">
                           <div className="text-sm">SL: {Number(item.quantity)} {item.unit}</div>
                           <div className="text-sm">Đã nhận: {Number(item.receivedQty)} {item.unit}</div>
-                          <div className="font-medium">{formatCurrency(Number(item.totalPrice))}</div>
+                          <div className="font-medium">{formatCurrencyValue(Number(item.totalPrice))}</div>
                         </div>
                       </div>
                     ))}
@@ -681,7 +673,7 @@ export default function PurchaseOrdersPage() {
                   <CardContent className="space-y-3">
                     <div className="flex justify-between">
                       <span>Tổng cộng:</span>
-                      <span className="font-semibold">{formatCurrency(Number(selectedPurchaseOrder.totalAmount))}</span>
+                      <span className="font-semibold">{formatCurrencyValue(Number(selectedPurchaseOrder.totalAmount))}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Số dòng:</span>
@@ -710,8 +702,8 @@ export default function PurchaseOrdersPage() {
                       <span>Ngày nhận:</span>
                       {selectedPurchaseOrder.receivedDate ? (
                         <span>
-                          {formatDate(selectedPurchaseOrder.receivedDate.toISOString())}{' '}
-                          {formatTime(selectedPurchaseOrder.receivedDate.toISOString())}
+                          {formatDateValue(selectedPurchaseOrder.receivedDate.toISOString())}{' '}
+                          {formatTimeValue(selectedPurchaseOrder.receivedDate.toISOString())}
                         </span>
                       ) : (
                         <span className="text-muted-foreground">Chưa nhận</span>

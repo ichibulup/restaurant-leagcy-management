@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CalendarDateRangePicker } from "../components/date-range-picker"
+import { CalendarDateRangePicker } from "@/app/(dashboard)/dashboard/components/date-range-picker"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -26,6 +26,7 @@ import {
   useGetStaffPerformanceQuery,
 } from "@/state/api"
 import { toast } from "sonner"
+import { formatCurrency as formatCurrencyCore, formatNumber as formatNumberCore } from "@/lib/utils/formatters"
 
 interface SalesData {
   period: string
@@ -129,14 +130,11 @@ export default function AnalyticsPage() {
   const dailyAverage = useAnimatedCurrency(revenueData?.dailyAverage || 1508000, 400)
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(amount)
+    return formatCurrencyCore({ value: amount })
   }
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('vi-VN').format(num)
+    return formatNumberCore({ value: num })
   }
 
   const refetchAll = () => {

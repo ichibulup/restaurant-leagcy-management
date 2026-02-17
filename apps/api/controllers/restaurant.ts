@@ -1527,7 +1527,7 @@ export const bulkUpdateStaffScheduleStatus = async (req: Request, res: Response)
         select: { restaurantId: true },
       });
 
-      const restaurantIds = new Set(schedules.map(item => item.restaurantId));
+      const restaurantIds = new Set(schedules.map((item: { restaurantId: string }) => item.restaurantId));
 
       if (restaurantIds.size !== 1) {
         return res.status(403).json({
@@ -1538,7 +1538,7 @@ export const bulkUpdateStaffScheduleStatus = async (req: Request, res: Response)
 
       const [restaurantId] = Array.from(restaurantIds);
       try {
-        await requireManagerOrAdminForRestaurant(userId, restaurantId!);
+        await requireManagerOrAdminForRestaurant(userId, restaurantId as string);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Forbidden';
         const status = message === 'Restaurant not found' ? 404 : 403;

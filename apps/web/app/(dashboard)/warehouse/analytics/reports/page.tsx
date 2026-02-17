@@ -22,6 +22,7 @@ import {
   Star
 } from "lucide-react"
 import { useAnimatedNumber } from "@/hooks/use-counter-animation"
+import { getReportStatusBadgeConfig } from "@/lib/utils/renderers"
 
 export default function ReportsPage() {
   // Animation hooks for report statistics
@@ -124,18 +125,8 @@ export default function ReportsPage() {
   ]
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed":
-        return <Badge variant="outline" className="text-green-600 border-green-600">Hoàn thành</Badge>
-      case "processing":
-        return <Badge variant="outline" className="text-blue-600 border-blue-600">Đang xử lý</Badge>
-      case "scheduled":
-        return <Badge variant="outline" className="text-yellow-600 border-yellow-600">Đã lên lịch</Badge>
-      case "failed":
-        return <Badge variant="outline" className="text-red-600 border-red-600">Thất bại</Badge>
-      default:
-        return <Badge variant="outline">Không xác định</Badge>
-    }
+    const { label, className } = getReportStatusBadgeConfig(status)
+    return <Badge variant="outline" className={className}>{label}</Badge>
   }
 
   const getCategoryColor = (category: string) => {

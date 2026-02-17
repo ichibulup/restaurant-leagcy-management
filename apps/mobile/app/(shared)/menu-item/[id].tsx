@@ -26,7 +26,7 @@ import { Blank, Indicator } from '@/components/layout/indicator';
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/element/confirm-dialog';
 import { isLoaded } from 'expo-font';
 
 export default function MenuItemScreen() {

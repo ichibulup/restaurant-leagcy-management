@@ -38,7 +38,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
+import { getWarehouseTransferStatusBadgeConfig } from "@/lib/utils/renderers"
 
 export default function WarehouseTransferListPage() {
   const router = useRouter()
@@ -58,21 +59,9 @@ export default function WarehouseTransferListPage() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case WarehouseTransferStatus.draft:
-        return <Badge variant="outline">Nháp</Badge>
-      case WarehouseTransferStatus.pending:
-        return <Badge className="bg-yellow-100 text-yellow-800">Chờ duyệt</Badge>
-      case WarehouseTransferStatus.approved:
-        return <Badge className="bg-blue-100 text-blue-800">Đã duyệt</Badge>
-      case WarehouseTransferStatus.completed:
-        return <Badge className="bg-green-100 text-green-800">Hoàn thành</Badge>
-      case WarehouseTransferStatus.cancelled:
-        return <Badge variant="destructive">Đã hủy</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
-    }
+  const getStatusBadge = (status: WarehouseTransferStatus) => {
+    const { label, className } = getWarehouseTransferStatusBadgeConfig(status)
+    return <Badge className={className}>{label}</Badge>
   }
 
   const columns: ColumnDef<WarehouseTransfer>[] = [
@@ -116,7 +105,7 @@ export default function WarehouseTransferListPage() {
     {
       accessorKey: "status",
       header: "Trạng thái",
-      cell: ({ row }) => getStatusBadge(row.original.status),
+      cell: ({ row }) => getStatusBadge(row.original.status as WarehouseTransferStatus),
     },
     {
       id: "actions",

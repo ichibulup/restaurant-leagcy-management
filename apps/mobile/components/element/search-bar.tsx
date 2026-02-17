@@ -77,7 +77,7 @@ export function SearchBarHolder({
 
   return (
     <TouchableOpacity
-      className="flex-1 relative"
+      className="flex-1 relative" // flex-row items-center gap-2 rounded-2xl bg-muted/60 px-3 py-3
       onPress={onPress}
       activeOpacity={0.7}
     >
@@ -95,7 +95,7 @@ export function SearchBarHolder({
       {/*  editable={!disabled}*/}
       {/*  {...props}*/}
       {/*/>*/}
-      <View className="h-9 py-1 pl-8 relative justify-center rounded-md border border-muted-foreground">
+      <View className="h-9 py-1 pl-8 bg-muted-foreground/30 relative justify-center rounded-md border border-muted-foreground">
         <Text className="text-muted-foreground">
           {placeholder}
           {/*{typed || ' '}*/}

@@ -25,6 +25,7 @@ import {
 } from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
+  getOrderTypeLabel,
   getOrderStatusLabel,
   normalizeOrderStatus,
   normalizeOrderType,
@@ -63,12 +64,6 @@ type OrderDetail = Order & {
   customerName?: string | null
   customerPhone?: string | null
   customerEmail?: string | null
-}
-
-const orderTypeLabels: Record<OrderType, string> = {
-  [OrderType.dineIn]: "Tại chỗ",
-  [OrderType.takeaway]: "Mang về",
-  [OrderType.delivery]: "Giao hàng",
 }
 
 const orderTypeIcons: Record<OrderType, React.ElementType> = {
@@ -162,7 +157,7 @@ export default function CustomerOrderDetailPage() {
                 <span className="text-muted-foreground">Loại đơn</span>
                 <Badge variant="secondary" className="gap-1">
                   {React.createElement(orderTypeIcons[normalizedType], { className: "h-3 w-3" })}
-                  {orderTypeLabels[normalizedType]}
+                  {getOrderTypeLabel(normalizedType, normalizedType)}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">

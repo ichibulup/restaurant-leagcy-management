@@ -36,7 +36,7 @@ import {
 import { useUser } from '@/hooks/use-user'
 import type { Conversation, Message } from '@/lib/interfaces'
 import { UserRole } from '@/lib/interfaces'
-import { formatMessageTime, formatTime } from '@/lib/utils/formatters'
+import { formatMessageTime, formatRelativeTime } from '@/lib/utils/formatters'
 
 interface RealtimeChatProps {
   roomName: string
@@ -361,7 +361,7 @@ export const ConversationItem = ({
         <div className="flex items-center justify-between">
           <h4 className="font-medium text-sm truncate">{otherParty?.name ?? 'Cuộc trò chuyện'}</h4>
           <span className="text-xs text-gray-500">
-            {formatTime(lastTime)}
+            {formatRelativeTime(lastTime)}
           </span>
         </div>
         <div className="flex items-center justify-between mt-1">

@@ -28,6 +28,7 @@ import { Blank, Indicator } from '@/components/layout/indicator';
 import {
   getDeliveryStatusLabel,
   getDeliveryStatusVariant,
+  isDeliveryStatusActive,
   normalizeDeliveryStatus,
 } from '@/lib/utils/renderers';
 
@@ -35,12 +36,6 @@ type DeliveryRecord = Partial<Delivery> & {
   order?: Partial<Order> & { address?: Address | null } | null;
   restaurant?: { name?: string | null; address?: string | null } | null;
 };
-
-const ACTIVE_STATUSES = [
-  DeliveryStatus.accepted,
-  DeliveryStatus.pickedUp,
-  DeliveryStatus.inTransit,
-];
 
 export default function Delivering() {
   const router = useRouter();
@@ -67,7 +62,7 @@ export default function Delivering() {
     const list = Array.isArray(payload?.data) ? payload?.data : [];
     return list.filter((delivery) => {
       const status = normalizeDeliveryStatus(delivery.status);
-      return status ? ACTIVE_STATUSES.includes(status) : false;
+      return isDeliveryStatusActive(status);
     });
   }, [deliveriesData]);
 

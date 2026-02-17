@@ -21,7 +21,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/components/element/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -46,28 +46,12 @@ import {
   useUpdateUserMutation,
 } from "@/state/api";
 import { formatDateTime } from "@/lib/utils/formatters";
-import { renderUserStatusBadge } from "@/lib/utils/renderers";
+import {
+  getUserActivityStatusLabel,
+  getUserRoleLabel,
+  renderUserStatusBadge,
+} from "@/lib/utils/renderers";
 import { toast } from "sonner";
-
-const roleLabels: Record<UserRole, string> = {
-  [UserRole.customer]: "Khách hàng",
-  [UserRole.staff]: "Nhân viên",
-  [UserRole.manager]: "Quản lý",
-  [UserRole.admin]: "Quản trị",
-  [UserRole.master]: "Tổng quản",
-  [UserRole.delivery]: "Giao hàng",
-  [UserRole.supplier]: "Nhà cung cấp",
-  [UserRole.warehouse]: "Kho",
-};
-
-const activityLabels: Record<UserActivityStatus, string> = {
-  [UserActivityStatus.available]: "Sẵn sàng",
-  [UserActivityStatus.busy]: "Bận",
-  [UserActivityStatus.doNotDisturb]: "Không làm phiền",
-  [UserActivityStatus.away]: "Vắng mặt",
-  [UserActivityStatus.offline]: "Ngoại tuyến",
-  [UserActivityStatus.invisible]: "Ẩn",
-};
 
 export default function UsersPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -122,7 +106,7 @@ export default function UsersPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -133,7 +117,7 @@ export default function UsersPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -169,7 +153,9 @@ export default function UsersPage() {
       accessorKey: "role",
       header: "Vai trò",
       cell: ({ row }) => (
-        <Badge variant="outline">{roleLabels[row.original.role] || row.original.role}</Badge>
+        <Badge variant="outline">
+          {getUserRoleLabel(row.original.role, row.original.role)}
+        </Badge>
       ),
       size: 140,
     },
@@ -184,7 +170,7 @@ export default function UsersPage() {
       header: "Hoạt động",
       cell: ({ row }) => (
         <Badge variant="secondary">
-          {activityLabels[row.original.activityStatus] || row.original.activityStatus}
+          {getUserActivityStatusLabel(row.original.activityStatus, row.original.activityStatus)}
         </Badge>
       ),
       size: 160,

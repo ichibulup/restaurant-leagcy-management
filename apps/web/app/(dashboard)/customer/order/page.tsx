@@ -23,6 +23,7 @@ import {
 } from "@/lib/interfaces"
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters"
 import {
+  getOrderTypeLabel,
   normalizeOrderStatus,
   normalizeOrderType,
   normalizePaymentStatus,
@@ -39,12 +40,6 @@ import {
   Package,
   ShoppingBag,
 } from "lucide-react"
-
-const orderTypeLabels: Record<OrderType, string> = {
-  [OrderType.dineIn]: "Tại chỗ",
-  [OrderType.takeaway]: "Mang về",
-  [OrderType.delivery]: "Giao hàng",
-}
 
 const orderTypeIcons: Record<OrderType, React.ElementType> = {
   [OrderType.dineIn]: ShoppingBag,
@@ -122,7 +117,7 @@ export default function CustomerOrdersPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -133,7 +128,7 @@ export default function CustomerOrdersPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -163,7 +158,7 @@ export default function CustomerOrdersPage() {
         return (
           <Badge variant="secondary" className="gap-1">
             <Icon className="h-3 w-3" />
-            {orderTypeLabels[normalized]}
+            {getOrderTypeLabel(normalized, normalized)}
           </Badge>
         )
       },

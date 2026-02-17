@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/avatar';
 import { BellOff, Pin, User as UserIcon } from 'lucide-react-native';
 import { Conversation, User, Restaurant, Message } from 'lib/interfaces';
+import { formatTimeViHourMinute } from '@/lib/utils/formatters';
 
 const GITHUB_AVATAR_URI = 'https://avatars.githubusercontent.com/u/95116413?v=4';
 
@@ -92,9 +93,7 @@ export function ChatItem({
   
   const lastMessage = lastMsgObj?.content || '';
   
-  const time = conversation.lastMessageAt 
-    ? new Date(conversation.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
-    : '';
+  const time = formatTimeViHourMinute(conversation.lastMessageAt, '');
 
   const unreadCount = conversation.messages 
     ? conversation.messages.filter(m => !m.isRead && m.senderId !== currentUserId).length

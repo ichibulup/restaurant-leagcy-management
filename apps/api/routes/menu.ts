@@ -62,8 +62,8 @@ const router = Router();
 router.post('/item', createMenuItem);
 
 // Get all menu items with filtering and pagination
-// router.get('/item', getMenuItems);
-router.get('/item', getAllMenuItems);
+router.get('/item', getMenuItems);
+// router.get('/item', getAllMenuItems);
 
 // Get menu item by ID
 router.get('/item/:id', getMenuItemById);

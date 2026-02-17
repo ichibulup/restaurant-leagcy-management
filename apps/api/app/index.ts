@@ -47,6 +47,7 @@ import walletRoutes from "@/routes/wallet";
 import promotionRoutes from "@/routes/promotion";
 import feedbackRoutes from "@/routes/feedback";
 import analyticsRoutes from "@/routes/analytics";
+import searchRoutes from "@/routes/search";
 
 // ================================
 // 🌐 EXPRESS SERVER CONFIGURATION
@@ -254,6 +255,7 @@ app.use("/wallet", walletRoutes)
 app.use("/promotion", promotionRoutes)
 app.use("/feedback", feedbackRoutes)
 app.use("/analytics", analyticsRoutes)
+app.use("/search", searchRoutes)
 
 // const directory = path.join(process.cwd(), "api");
 // app.use(express.static(directory!));
@@ -400,6 +402,7 @@ async function shutdown() {
 // Graceful shutdown handlers
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+process.on('SIGUSR2', shutdown);
 
 // Handle uncaught errors
 // process.on('uncaughtException', (error) => {

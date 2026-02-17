@@ -42,7 +42,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,7 +98,8 @@ import {
   History,
 } from "lucide-react"
 import { toast } from 'sonner'
-import { formatCurrency } from "@/lib/utils/formatters"
+import { formatCurrency, formatDate as formatDateCore } from "@/lib/utils/formatters"
+import { getInventoryStatusColor, getInventoryStatusLabel } from "@/lib/utils/renderers"
 
 type InventoryItemRecord = InventoryItem & {
   status?: "in-stock" | "low-stock" | "out-of-stock" | "expired";
@@ -273,7 +274,7 @@ export function InventoryXPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -284,7 +285,7 @@ export function InventoryXPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -572,18 +573,28 @@ export function InventoryXPage() {
   ], [stats])
 
   const getStatusBadge = (status: InventoryItemRecord['status']) => {
-    switch (status) {
-      case 'in-stock':
-        return <Badge className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Còn hàng</Badge>
-      case 'low-stock':
-        return <Badge className="bg-yellow-100 text-yellow-800"><AlertTriangle className="w-3 h-3 mr-1" />Sắp hết</Badge>
-      case 'out-of-stock':
-        return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Hết hàng</Badge>
-      case 'expired':
-        return <Badge className="bg-red-100 text-red-800"><Clock className="w-3 h-3 mr-1" />Hết hạn</Badge>
-      default:
-        return <Badge variant="outline">Không xác định</Badge>
-    }
+    const normalizedStatus = status ?? 'in-stock'
+    const statusIcon = (() => {
+      switch (normalizedStatus) {
+        case 'in-stock':
+          return <CheckCircle className="w-3 h-3 mr-1" />
+        case 'low-stock':
+          return <AlertTriangle className="w-3 h-3 mr-1" />
+        case 'out-of-stock':
+          return <XCircle className="w-3 h-3 mr-1" />
+        case 'expired':
+          return <Clock className="w-3 h-3 mr-1" />
+        default:
+          return null
+      }
+    })()
+
+    return (
+      <Badge className={getInventoryStatusColor(normalizedStatus)}>
+        {statusIcon}
+        {getInventoryStatusLabel(normalizedStatus)}
+      </Badge>
+    )
   }
 
   const getCategoryIcon = (category: InventoryItem['category']) => {
@@ -604,7 +615,7 @@ export function InventoryXPage() {
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN')
+    return formatDateCore({ date: dateString })
   }
 
   // CRUD Handlers

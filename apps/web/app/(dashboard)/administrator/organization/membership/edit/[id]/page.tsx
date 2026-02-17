@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { OrganizationMembershipForm } from '@/components/form/mock/organization';
@@ -8,15 +8,11 @@ import { OrganizationMembership } from '@/lib/interfaces';
 import { useGetOrganizationMembershipByIdQuery } from '@/state/api';
 import { unwrapApiData } from '@/lib/utils/formatters';
 
-interface EditPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function OrganizationMembershipEditPage({ params }: EditPageProps) {
+export default function OrganizationMembershipEditPage() {
   const router = useRouter();
-  const { data, isLoading, error } = useGetOrganizationMembershipByIdQuery(params.id);
+  const params = useParams();
+  const id = params.id as string;
+  const { data, isLoading, error } = useGetOrganizationMembershipByIdQuery(id);
 
   const membership = unwrapApiData<OrganizationMembership | null>(data);
 
@@ -38,7 +34,7 @@ export default function OrganizationMembershipEditPage({ params }: EditPageProps
         <Card className="border-red-200 bg-red-50">
           <CardContent className="py-8">
             <p className="text-red-700 mb-4">
-              Không tìm thấy thành viên với ID "{params.id}"
+              Không tìm thấy thành viên với ID "{id}"
             </p>
             <Button onClick={() => router.back()}>Quay lại</Button>
           </CardContent>

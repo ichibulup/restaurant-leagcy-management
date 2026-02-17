@@ -1,3 +1,4 @@
+import { PrismaClient, Prisma } from '@prisma/client/index';
 import {
   Category,
   Menu,
@@ -39,7 +40,7 @@ import {
   BulkToggleAvailability,
   FeaturedItemsQuery,
 } from '@/schemas/menu';
-import { CategoryShortly, MenuShortly, OrganizationShortly } from "lib/interfaces";
+import { CategoryShortly, InventoryItemShortly, MenuShortly, OrganizationShortly } from "@/lib/interfaces";
 
 // =========================
 // MENU SERVICES
@@ -403,7 +404,9 @@ export const getMenuItemById = async (id: string) => {
           include: {
             ingredients: {
               include: {
-                inventoryItem: true,
+                inventoryItem: {
+                  select: InventoryItemShortly
+                },
               },
             },
           },
@@ -435,7 +438,7 @@ export const getMenuItems = async (query: MenuItemQuery) => {
     const {
       menuId,
       categoryId,
-      isAvailable,
+      isAvailable = true,
       isFeatured,
       search,
       minPrice,
@@ -488,11 +491,16 @@ export const getMenuItems = async (query: MenuItemQuery) => {
         where,
         include: {
           menu: {
-            include: {
-              organization: true,
+            select: {
+              ...MenuShortly,
+              organization: {
+                select: OrganizationShortly
+              },
             },
           },
-          category: true,
+          category: {
+            select: CategoryShortly,
+          },
           optionLinks: {
             include: {
               group: {
@@ -504,10 +512,11 @@ export const getMenuItems = async (query: MenuItemQuery) => {
           },
         },
         orderBy: {
-          [sortBy]: sortOrder,
+          // [sortBy]: sortOrder,
+          updatedAt: 'desc'
         },
         skip,
-        take: limit,
+        // take: limit,
       }),
       MenuItem.count({ where }),
     ]);
@@ -571,6 +580,7 @@ export const deleteMenuItem = async (id: string, userId?: string | null) => {
     const menuItem = await MenuItem.update({
       where: { id },
       data: {
+        isAvailable: false,
         deletedAt: new Date(),
         deletedById: userId || null,
       },
@@ -632,7 +642,9 @@ export const createRecipe = async (data: CreateRecipe, userId?: string | null) =
         menuItem: true,
         ingredients: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -656,7 +668,9 @@ export const getRecipeById = async (id: string) => {
         menuItem: true,
         ingredients: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -680,7 +694,9 @@ export const getRecipeByMenuItemId = async (menuItemId: string) => {
         menuItem: true,
         ingredients: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -709,7 +725,9 @@ export const updateRecipe = async (id: string, data: UpdateRecipe, userId?: stri
         menuItem: true,
         ingredients: {
           include: {
-            inventoryItem: true,
+            inventoryItem: {
+              select: InventoryItemShortly
+            },
           },
         },
       },
@@ -779,7 +797,9 @@ export const createRecipeIngredient = async (data: CreateRecipeIngredient) => {
       },
       include: {
         recipe: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 
@@ -802,7 +822,9 @@ export const updateRecipeIngredient = async (id: string, data: UpdateRecipeIngre
       },
       include: {
         recipe: true,
-        inventoryItem: true,
+        inventoryItem: {
+          select: InventoryItemShortly
+        },
       },
     });
 

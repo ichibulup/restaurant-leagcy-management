@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
-import { createServerClient } from "@supabase/ssr";
 import { syncFromSupabase } from "@/services/user";
 import { UserRole, RestaurantStaffRole } from "@/lib/interfaces";
+import { createServer } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/client";
 import { prisma } from "@/lib/prisma";
 
@@ -26,7 +26,7 @@ function isLikelyJwt(token?: string) {
 }
 
 function pickAccessToken(req: Request): string | undefined {
-  const header = req.headers.authorization || req.headers.Authorization;
+  const header = req.headers.authorization;
   const h = typeof header === "string" ? header : undefined;
   if (h?.startsWith("Bearer ")) {
     const token = h.slice(7).trim();
@@ -47,55 +47,39 @@ function resolveUserRole(params: { dbUser?: { role?: UserRole | null } | null; a
   return typeof authRole === "string" ? (authRole as UserRole) : null;
 }
 
-function createSupabaseServerClient(req: Request, res: Response) {
-  return createServerClient(
-    process.env.EXPRESS_PUBLIC_SUPABASE_URL!,
-    process.env.EXPRESS_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => {
-          const cookies = (req as any).cookies as Record<string, string> | undefined;
-          if (!cookies) return [];
-          return Object.entries(cookies).map(([name, value]) => ({ name, value }));
-        },
-        setAll: (cookies) => {
-          cookies.forEach(({ name, value, options }) => {
-            res.cookie(name, value, options);
-          });
-        },
-      },
-    }
-  );
-}
-
-/** Middleware chính: xác thực Supabase access token, attach req.auth & req.dbUser, kiểm tra quyền nếu truyền options */
+/** Middleware chính: xác thực Supabase access token, attach req.auth & req.user, kiểm tra quyền nếu truyền options */
 export function withAuth(options?: WithAuthOptions) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const supabase = createSupabaseServerClient(req, res);
+      const supabase = await createServer(req, res);
       const headerToken = pickAccessToken(req);
-      const { data: sessionData } = headerToken
-        ? { data: { session: null } }
-        : await supabase.auth.getSession();
+
+      const {
+        data: sessionData
+      } = headerToken ? {
+        data: { session: null }
+      } : await supabase.auth.getSession();
 
       const session = sessionData?.session ?? null;
       const accessToken = headerToken ?? session?.access_token ?? undefined;
+      
       if (!accessToken) return res.status(401).json({ ok: false, error: "Unauthorized" });
 
       const { data, error } = await supabase.auth.getUser(accessToken);
       if (error || !data?.user) return res.status(401).json({ ok: false, error: "Unauthorized" });
 
-      const dbUser = await syncFromSupabase(data.user);
+      const user = await syncFromSupabase(data.user);
+      res.locals.user = user;
 
       // Gắn vào req giống Clerk
-      (req as any).auth = { userId: data.user.id, session: { accessToken }, user: data.user };
-      (req as any).userId = data.user.id;
-      (req as any).dbUser = dbUser;
+      // (req as any).auth = { userId: data.user.id, session: { accessToken }, user: data.user };
+      // (req as any).userId = data.user.id;
+      // (req as any).user = user;
 
       // Kiểm tra global role nếu yêu cầu
       if (options?.role?.length) {
         const currentRole = resolveUserRole({
-          dbUser: dbUser ? { role: dbUser.role as UserRole } : undefined,
+          dbUser: user ? { role: user.role as UserRole } : undefined,
           authUser: data.user,
         });
         const allowedRoles = options.role.map((role) => String(role));
@@ -109,9 +93,9 @@ export function withAuth(options?: WithAuthOptions) {
         const getRestaurantId =
           options.selectRestaurantId ??
           ((r: Request) =>
-            (r.params as any).restaurantId ||
-            (r.query as any).restaurantId ||
-            (r.body as any).restaurantId);
+            r.params.restaurantId ||
+            r.query.restaurantId ||
+            r.body?.restaurantId);
         const restaurantId = getRestaurantId(req);
         if (!restaurantId) {
           return res.status(400).json({ ok: false, error: "Missing restaurantId" });
@@ -119,7 +103,7 @@ export function withAuth(options?: WithAuthOptions) {
         const allowedRestaurantRoles = options.restaurantRole.map((role) => String(role)) as RestaurantStaffRole[];
         const membership = await prisma.restaurantUserRole.findFirst({
           where: {
-            userId: dbUser.id,
+            userId: user.id,
             restaurantId,
             role: { in: allowedRestaurantRoles },
           },

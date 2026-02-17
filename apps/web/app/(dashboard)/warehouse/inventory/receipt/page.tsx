@@ -9,7 +9,7 @@ import {
   DataTable,
   DataTableColumnHeader
 } from "@/components/element/data-table"
-import { WarehouseReceipt, WarehouseReceiptStatus } from "@/lib/interfaces"
+import { WarehouseReceipt, WarehouseReceiptStatus, WarehouseShortly } from "@/lib/interfaces"
 import { useGetWarehouseReceiptsQuery, useDeleteWarehouseReceiptMutation } from "@/state/api"
 import {
   Plus,
@@ -26,25 +26,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { formatCurrency } from "@/lib/general/old/format-utils"
+import { formatCurrency } from "@/lib/utils/formatters"
 import { format } from "date-fns"
 import { toast } from "sonner"
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+  ConfirmDialog,
+} from "@/components/element/confirm-dialog"
+import { getWarehouseReceiptStatusBadgeConfig } from "@/lib/utils/renderers"
+import { Checkbox } from "@/components/ui/checkbox"
+
+interface WarehouseReceiptDataColumnProps extends WarehouseReceipt {
+  warehouse?: WarehouseShortly
+}
 
 export default function WarehouseReceiptListPage() {
   const router = useRouter()
   const { data: receipts = [], refetch } = useGetWarehouseReceiptsQuery()
   const [deleteReceipt, { isLoading: isDeleting }] = useDeleteWarehouseReceiptMutation()
   const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  console.log("Fetched receipts:", receipts)
 
   const handleDelete = async (id: string) => {
     try {
@@ -59,23 +60,36 @@ export default function WarehouseReceiptListPage() {
   }
 
   const getStatusBadge = (status: WarehouseReceiptStatus) => {
-    switch (status) {
-      case WarehouseReceiptStatus.draft:
-        return <Badge variant="outline">Nháp</Badge>
-      case WarehouseReceiptStatus.pending:
-        return <Badge className="bg-yellow-100 text-yellow-800">Chờ duyệt</Badge>
-      case WarehouseReceiptStatus.approved:
-        return <Badge className="bg-blue-100 text-blue-800">Đã duyệt</Badge>
-      case WarehouseReceiptStatus.received:
-        return <Badge className="bg-green-100 text-green-800">Đã nhập kho</Badge>
-      case WarehouseReceiptStatus.cancelled:
-        return <Badge variant="destructive">Đã hủy</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
-    }
+    const { label, className } = getWarehouseReceiptStatusBadgeConfig(status)
+    return <Badge className={className}>{label}</Badge>
   }
 
-  const columns: ColumnDef<WarehouseReceipt>[] = [
+  const columns: ColumnDef<WarehouseReceiptDataColumnProps>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          className="w-4.5 h-4.5 ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          className="w-4.5 h-4.5 ml-2"
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 50,
+    },
     {
       accessorKey: "receiptNumber",
       header: ({ column }) => (
@@ -101,11 +115,11 @@ export default function WarehouseReceiptListPage() {
       ),
     },
     {
-      accessorKey: "warehouseId", // Ideally this should be warehouse name, but API might return ID
+      accessorKey: "warehouse", // Ideally this should be warehouse name, but API might return ID
       header: "Kho nhập",
       cell: ({ row }) => {
         // In a real app, we would look up the warehouse name or the API would return it populated
-        return <div>{row.original.warehouseId}</div> 
+        return <div>{row.original.warehouse?.name || "Không xác định"}</div>
       },
     },
     {
@@ -115,7 +129,7 @@ export default function WarehouseReceiptListPage() {
       ),
       cell: ({ row }) => (
         <div className="font-medium">
-          {formatCurrency({ value: Number(row.original.totalAmount), currency: "VND" })}
+          {formatCurrency({ value: row.original.totalAmount, currency: "VND" })}
         </div>
       ),
     },
@@ -126,6 +140,7 @@ export default function WarehouseReceiptListPage() {
     },
     {
       id: "actions",
+      size: 64,
       cell: ({ row }) => {
         const receipt = row.original
         return (
@@ -143,8 +158,8 @@ export default function WarehouseReceiptListPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                variant="destructive"
                 onClick={() => setDeletingId(receipt.id)}
-                className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Xóa
@@ -158,7 +173,7 @@ export default function WarehouseReceiptListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      {/* <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Phiếu nhập kho</h1>
           <p className="text-muted-foreground">
@@ -169,19 +184,21 @@ export default function WarehouseReceiptListPage() {
           <Plus className="mr-2 h-4 w-4" />
           Tạo phiếu nhập
         </Button>
-      </div>
+      </div> */}
 
       <DataTable
         columns={columns}
         data={receipts}
+        max="receiptNumber"
         search={{
           column: "receiptNumber",
           placeholder: "Tìm kiếm mã phiếu..."
         }}
-        // isLoading={isLoading}
+        onCreate={() => router.push("/warehouse/inventory/receipt/create")}
+      // isLoading={isLoading}
       />
 
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+      {/* <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
@@ -199,7 +216,22 @@ export default function WarehouseReceiptListPage() {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
+      <ConfirmDialog
+        open={!!deletingId}
+        onOpenChange={() => setDeletingId(null)}
+        title="Bạn có chắc chắn muốn xóa?"
+        description="Hành động này không thể hoàn tác. Phiếu nhập này sẽ bị xóa vĩnh viễn khỏi hệ thống."
+        showTrigger={false}
+        // confirmText="Xóa"
+        cancelText="Huỷ"
+        disabled={isDeleting}
+        onConfirm={() => {
+          if (deletingId) {
+            handleDelete(deletingId)
+          }
+        }}
+      />
     </div>
   )
 }

@@ -13,55 +13,69 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 
 export interface ConfirmDialogProps {
   trigger?: ReactNode;
+  showTrigger?: boolean;
   title?: string;
-  description?: string;
+  description?: ReactNode;
   confirmText?: string;
   cancelText?: string;
+  disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onConfirm?: () => Promise<void> | void;
 };
 
 export function ConfirmDialog({
   trigger,
+  showTrigger = true,
   title = "Xoá mục này?",
   description = "Hành động này không thể hoàn tác.",
   confirmText = "Xoá",
   cancelText = "Huỷ",
+  disabled = false,
+  open,
+  onOpenChange,
   onConfirm,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const isControlled = open !== undefined;
+  const dialogOpen = isControlled ? open : internalOpen;
+
+  const setDialogOpen = (nextOpen: boolean) => {
+    if (!isControlled) setInternalOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
 
   async function handleConfirm() {
     try {
       setLoading(true);
-      // await onConfirm();
-      setOpen(false);
+      await onConfirm?.();
+      setDialogOpen(false);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        {/*{trigger ? trigger : <Button variant="destructive">Xoá</Button>}*/}
-        <Button
-          variant="destructive"
-        >
-          Xoá
-        </Button>
-      </AlertDialogTrigger>
+    <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {showTrigger && (
+        <AlertDialogTrigger asChild>
+          {trigger ? (
+            trigger
+          ) : (
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={disabled}
+            >
+              {confirmText}
+            </Button>
+          )}
+        </AlertDialogTrigger>
+      )}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -71,18 +85,19 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel
-            disabled={loading}
+            disabled={loading || disabled}
           >
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
+              type="button"
               variant="destructive"
               className="bg-destructive"
               onClick={handleConfirm}
-              disabled={loading}
+              disabled={loading || disabled}
             >
-              {confirmText}
+              {loading ? "Đang xử lý..." : confirmText}
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -90,3 +105,15 @@ export function ConfirmDialog({
     </AlertDialog>
   );
 }
+
+export {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+};

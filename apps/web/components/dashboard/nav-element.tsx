@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CartButton } from "@/components/element/cart";
+import { CartButton, CartCanvas } from "@/components/element/cart";
 import { NotifyButton } from "@/components/element/notify";
 import { SearchDialog } from "@/components/element/search-bar";
 import { SearchBarHolder } from "@/components/element/search-bar";
@@ -65,7 +65,8 @@ export function NavElement({
 			{/* Notifications */}
 			<NotifyButton/>
 			{/* Carts */}
-			<CartButton/>
+			{/*<CartButton/>*/}
+      <CartCanvas/>
 			{/* Utility */}
 			<Utility/>
 

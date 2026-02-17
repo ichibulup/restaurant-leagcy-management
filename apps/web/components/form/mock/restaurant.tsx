@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CalendarIcon, MapPin, Clock } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Reservation, Table } from "@/lib/interfaces";
+import { Restaurant, Reservation, Table } from "@/lib/interfaces";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ export function ReservationForm({
   const { user } = useUser()
 
   // RTK Query hooks
-  const { data: restaurantsData = [], isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery();
+  const { data: restaurantsData = [], isLoading: isLoadingRestaurants } = useGetAllRestaurantsQuery({});
   const [createReservation, { isLoading: isCreatingReservation }] = useCreateReservationMutation();
   const [updateReservation, { isLoading: isUpdatingReservation }] = useUpdateReservationMutation();
 
@@ -592,7 +592,7 @@ export function TableForm({
   isLoading = false
 }: TableFormProps) {
   const schema = mode === "create" ? CreateTableSchema : UpdateTableSchema;
-  const { data: restaurantsData = [] } = useGetAllRestaurantsQuery();
+  const { data: restaurantsData = [] } = useGetAllRestaurantsQuery({});
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -672,7 +672,7 @@ export function TableForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {restaurantsData.map((restaurant) => (
+                          {restaurantsData.map((restaurant: Restaurant) => (
                             <SelectItem key={restaurant.id} value={restaurant.id}>
                               {restaurant.name}
                             </SelectItem>

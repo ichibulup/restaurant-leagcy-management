@@ -44,6 +44,7 @@ import {
   // Bulk operation controllers
   bulkUpdateWarehouseStatus,
 } from '@/controllers/inventory';
+import { requireAuth } from '@/middlewares/auth';
 
 const router = Router();
 
@@ -97,13 +98,13 @@ router.delete('/receipt/item/:id', deleteWarehouseReceiptItem);
 // =========================
 
 // Create warehouse receipt
-router.post('/receipt', createWarehouseReceipt);
+router.post('/receipt', requireAuth(), createWarehouseReceipt);
 
 // Get all warehouse receipts with filtering and pagination
 router.get('/receipt', getWarehouseReceipts);
 
 // Get warehouse receipt by ID
-router.get('/receipt/:id', getWarehouseReceiptById);
+router.get('/receipt/:id', requireAuth(), getWarehouseReceiptById);
 
 // Update warehouse receipt
 router.put('/receipt/:id', updateWarehouseReceipt);

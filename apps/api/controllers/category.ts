@@ -209,7 +209,11 @@ export const getCategories = async (req: Request, res: Response) => {
     res.status(200).json({
       success: true,
       message: 'Categories retrieved successfully',
-      data: response
+      data: response.categories,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+      totalPages: response.totalPages
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Failed to get categories';

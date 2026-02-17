@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/element/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { 
   Table, 
@@ -75,6 +75,8 @@ import {
   useUpdateReservationStatusMutation
 } from '@/state/api';
 import { Reservation, ReservationStatus } from "@/lib/interfaces";
+import { formatCurrency as formatCurrencyCore, formatDate as formatDateCore, formatDateTime as formatDateTimeCore } from "@/lib/utils/formatters";
+import { getReservationStatusBadgeConfig, getReservationStatusLabel } from "@/lib/utils/renderers";
 
 // Mock data for tables and customers (in real app, these would come from API)
 const tables = [
@@ -153,42 +155,21 @@ export default function ReservationsPage() {
     return { total, todayReservations, confirmed, checkedIn, pending, totalRevenue };
   };
 
-  const getStatusLabel = (status: ReservationStatus) => {
-    switch (status) {
-      case ReservationStatus.pending:
-        return 'Chờ xác nhận';
-      case ReservationStatus.confirmed:
-        return 'Đã xác nhận';
-      case ReservationStatus.seated:
-        return 'Đã checkin';
-      case ReservationStatus.completed:
-        return 'Hoàn thành';
-      case ReservationStatus.cancelled:
-        return 'Đã hủy';
-      case ReservationStatus.noShow:
-        return 'Không đến';
-      default:
-        return 'Không xác định';
-    }
-  };
+  const renderStatusBadge = (status: Reservation['status']) => {
+    const config = getReservationStatusBadgeConfig(status, {
+      tone: "soft",
+      labels: {
+        [ReservationStatus.seated]: "Đã checkin",
+      },
+    });
+    const Icon = config.icon;
 
-  const getStatusBadge = (status: Reservation['status']) => {
-    switch (status) {
-      case ReservationStatus.pending:
-        return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      case ReservationStatus.confirmed:
-        return <Badge className="bg-blue-100 text-blue-800"><CalendarCheck className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      case ReservationStatus.seated:
-        return <Badge className="bg-green-100 text-green-800"><UserCheck className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      case ReservationStatus.completed:
-        return <Badge className="bg-emerald-100 text-emerald-800"><CheckCircle className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      case ReservationStatus.cancelled:
-        return <Badge variant="destructive"><CalendarX className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      case ReservationStatus.noShow:
-        return <Badge className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />{getStatusLabel(status)}</Badge>;
-      default:
-        return <Badge variant="outline">{getStatusLabel(status)}</Badge>;
-    }
+    return (
+      <Badge variant={config.variant} className={config.className}>
+        <Icon className="w-3 h-3 mr-1" />
+        {config.label}
+      </Badge>
+    );
   };
 
   const getOccasionIcon = (occasion: string) => {
@@ -206,25 +187,14 @@ export default function ReservationsPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', { 
-      style: 'currency', 
-      currency: 'VND',
-      maximumFractionDigits: 0
-    }).format(amount);
-  };
+  const formatVnd = (amount: number) => formatCurrencyCore({ value: amount });
 
   const formatTime = (time: string | undefined) => {
     return time ? time.toString().slice(0, 5) : '';
   };
 
-  const formatDate = (dateString?: string | Date) => {
-    return dateString ? new Date(dateString).toLocaleDateString('vi-VN') : '';
-  };
-
-  const formatDateTime = (dateTimeString?: string | Date) => {
-    return dateTimeString ? new Date(dateTimeString).toLocaleString('vi-VN') : '';
-  };
+  const formatDateValue = (dateString?: string | Date) => (dateString ? formatDateCore({ date: dateString }) : '');
+  const formatDateTimeValue = (dateTimeString?: string | Date) => (dateTimeString ? formatDateTimeCore({ date: dateTimeString }) : '');
 
   const calculateDuration = (arrivalTime: string | Date, departureTime: string | Date) => {
     const arrival = new Date(arrivalTime as string | Date);
@@ -261,7 +231,7 @@ export default function ReservationsPage() {
       await updateReservationStatus({ id, data: { status } }).unwrap();
       refetch();
       
-      const statusText = getStatusLabel(status);
+      const statusText = status === ReservationStatus.seated ? 'Đã checkin' : getReservationStatusLabel(status);
       toast.success(`Đặt bàn đã được ${statusText}!`);
     } catch (error) {
       toast.error('Có lỗi xảy ra khi cập nhật trạng thái!');
@@ -389,7 +359,7 @@ export default function ReservationsPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.totalRevenue)}</div>
+            <div className="text-2xl font-bold">{formatVnd(stats.totalRevenue)}</div>
             <p className="text-xs text-muted-foreground">
               Từ đặt bàn hoàn thành
             </p>
@@ -471,7 +441,7 @@ export default function ReservationsPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1">
                         <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(reservation.reservationDate)}</span>
+                        <span className="text-sm">{formatDateValue(reservation.reservationDate)}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-muted-foreground" />
@@ -500,12 +470,12 @@ export default function ReservationsPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {getStatusBadge(reservation.status)}
+                    {renderStatusBadge(reservation.status)}
                   </TableCell>
                   <TableCell>
                     {(reservation as any).depositAmount > 0 ? (
                       <div className="space-y-1">
-                        <div className="text-sm font-medium">{formatCurrency((reservation as any).depositAmount)}</div>
+                        <div className="text-sm font-medium">{formatVnd((reservation as any).depositAmount)}</div>
                         <Badge variant={(reservation as any).depositPaid ? "default" : "destructive"} className="text-xs">
                           {(reservation as any).depositPaid ? "Đã thanh toán" : "Chưa thanh toán"}
                         </Badge>
@@ -530,10 +500,10 @@ export default function ReservationsPage() {
                   <TableCell>
                     {(reservation as any).totalBill ? (
                       <div className="space-y-1">
-                        <div className="font-semibold">{formatCurrency((reservation as any).totalBill)}</div>
+                        <div className="font-semibold">{formatVnd((reservation as any).totalBill)}</div>
                         {(reservation as any).discountApplied && (reservation as any).discountApplied > 0 && (
                           <div className="text-xs text-green-600">
-                            Giảm: {formatCurrency((reservation as any).discountApplied)}
+                            Giảm: {formatVnd((reservation as any).discountApplied)}
                           </div>
                         )}
                       </div>

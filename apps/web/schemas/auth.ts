@@ -1,22 +1,10 @@
 import { z } from "zod";
-
-// === PHONE NUMBER VALIDATION FOR VIETNAM ===
-const VIETNAM_PHONE_REGEX = /^(\+84|84|0)(3[2-9]|5[689]|7[06-9]|8[1-9]|9[0-46-9])[0-9]{7}$/;
-
-// Transform function để clean phone number
-const cleanVietnamesePhone = (phone: string): string => {
-  // Remove all non-digits and +
-  let cleaned = phone.replace(/[^\d+]/g, '');
-
-  // Convert +84 to 0
-  if (cleaned.startsWith('+84')) {
-    cleaned = '0' + cleaned.slice(3);
-  } else if (cleaned.startsWith('84')) {
-    cleaned = '0' + cleaned.slice(2);
-  }
-
-  return cleaned;
-};
+import {
+  VIETNAM_PHONE_REGEX,
+  cleanVietnamesePhone,
+  formatVietnamesePhone,
+  validateVietnamesePhone,
+} from "@/lib/utils/formatters";
 
 export const providerEnum = z.enum(["google", "facebook"]);
 export type OAuthProvider = z.infer<typeof providerEnum>;
@@ -283,19 +271,7 @@ export const revokeSessionSchema = z.object({
 //   coverUrl: z.string().url().optional()
 // });
 
-export const validateVietnamesePhone = (phone: string): boolean => {
-  const cleaned = cleanVietnamesePhone(phone);
-  return VIETNAM_PHONE_REGEX.test(cleaned);
-};
-
-export const formatVietnamesePhone = (phone: string): string => {
-  const cleaned = cleanVietnamesePhone(phone);
-  // Format: 0xxx xxx xxx
-  if (cleaned.length === 10) {
-    return `${cleaned.slice(0, 4)} ${cleaned.slice(4, 7)} ${cleaned.slice(7)}`;
-  }
-  return cleaned;
-};
+export { validateVietnamesePhone, formatVietnamesePhone };
 
 // === ERROR MESSAGES ===
 export const ValidationMessages = {

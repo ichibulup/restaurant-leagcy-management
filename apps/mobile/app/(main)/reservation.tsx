@@ -21,6 +21,8 @@ import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';
 import { ReservationCard } from '@/components/element/order';
 import {
+  formatDateViLong,
+  formatTimeViHourMinute,
   getArrayData,
   getRecordValue,
   getReservationDate,
@@ -28,6 +30,8 @@ import {
   getReservationPartySize,
   getReservationStatusValue,
   getReservationTableNumber,
+  toStringValue,
+  toTimestamp,
 } from '@/lib/utils/formatters';
 import { Reservation, ReservationStatus } from 'lib/interfaces';
 import {
@@ -70,19 +74,18 @@ export default function CustomerReservationsScreen() {
     if (active.length === 0) return null;
 
     const now = Date.now();
-    const getTime = (reservation: ReservationRecord) => {
-      const dateValue = getReservationDate(reservation);
-      const date = dateValue ? new Date(dateValue as string | Date) : null;
-      return date ? date.getTime() : 0;
-    };
 
     const upcoming = active
-      .filter((reservation) => getTime(reservation) >= now)
-      .sort((a, b) => getTime(a) - getTime(b));
+      .filter((reservation) => toTimestamp(getReservationDate(reservation)) >= now)
+      .sort(
+        (a, b) => toTimestamp(getReservationDate(a)) - toTimestamp(getReservationDate(b))
+      );
 
     if (upcoming.length > 0) return upcoming[0];
 
-    return [...active].sort((a, b) => getTime(b) - getTime(a))[0] ?? null;
+    return [...active].sort(
+      (a, b) => toTimestamp(getReservationDate(b)) - toTimestamp(getReservationDate(a))
+    )[0] ?? null;
   }, [reservationRecords]);
 
   const onRefresh = async () => {
@@ -171,27 +174,18 @@ export default function CustomerReservationsScreen() {
     : null;
   const reservationId = activeReservation ? getReservationId(activeReservation) : null;
   const reservationDateValue = activeReservation ? getReservationDate(activeReservation) : null;
-  const reservationDate = reservationDateValue
-    ? new Date(reservationDateValue as string | Date)
-    : null;
-  const dateLabel = reservationDate
-    ? reservationDate.toLocaleDateString('vi-VN', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : 'Không rõ ngày';
-  const timeLabel = reservationDate
-    ? reservationDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-    : '--:--';
+  const dateLabel = formatDateViLong(reservationDateValue, 'Không rõ ngày');
+  const timeLabel = formatTimeViHourMinute(reservationDateValue, '--:--');
   const partySize = activeReservation ? getReservationPartySize(activeReservation) : 0;
   const tableNumber = activeReservation ? getReservationTableNumber(activeReservation) : null;
+  const tableNumberLabel = tableNumber !== null && tableNumber !== undefined ? String(tableNumber) : 'TBD';
   const restaurantRecord =
     activeReservation?.restaurant && typeof activeReservation.restaurant === 'object'
       ? (activeReservation.restaurant as Record<string, unknown>)
       : null;
-  const restaurantName = restaurantRecord ? getRecordValue(restaurantRecord, 'name') : null;
+  const restaurantName = restaurantRecord
+    ? toStringValue(getRecordValue(restaurantRecord, 'name'))
+    : '';
 
   const canCheckIn =
     reservationStatus === ReservationStatus.pending ||
@@ -220,7 +214,7 @@ export default function CustomerReservationsScreen() {
               dateLabel={dateLabel}
               timeLabel={timeLabel}
               partySize={partySize || 0}
-              tableNumber={tableNumber || 'TBD'}
+              tableNumber={tableNumberLabel}
               notes={(activeReservation as ReservationRecord).specialRequests as string | null}
             />
           ) : (

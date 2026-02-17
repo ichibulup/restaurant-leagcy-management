@@ -60,33 +60,14 @@ import {
   History,
 } from "lucide-react"
 import { useGetUserByIdQuery, useGetAllOrdersQuery } from "@/state/api"
+import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils/formatters"
 
-// Helper functions
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
-
-const formatDate = (date: string | Date) => {
-  return new Date(date).toLocaleDateString("vi-VN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  })
-}
-
-const formatDateTime = (date: string | Date) => {
-  return new Date(date).toLocaleString("vi-VN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
+const formatCurrencyValue = (amount: number) =>
+  formatCurrency({ value: amount, locales: "vi-VN" })
+const formatDateValue = (date: string | Date) =>
+  formatDate({ date, locales: "vi-VN" })
+const formatDateTimeValue = (date: string | Date) =>
+  formatDateTime({ date, locales: "vi-VN" })
 
 const getTierBadge = (tier: string) => {
   switch (tier?.toLowerCase()) {
@@ -391,12 +372,12 @@ export default function CustomerDetailPage() {
             <Separator />
             <div className="flex items-center gap-2 text-sm">
               <Calendar className="h-4 w-4 text-muted-foreground" />
-              <span>Tham gia: {formatDate(customer.createdAt)}</span>
+              <span>Tham gia: {formatDateValue(customer.createdAt)}</span>
             </div>
             {customer.updatedAt && (
               <div className="flex items-center gap-2 text-sm">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                <span>Cập nhật: {formatDate(customer.updatedAt)}</span>
+                <span>Cập nhật: {formatDateValue(customer.updatedAt)}</span>
               </div>
             )}
           </CardContent>
@@ -433,10 +414,10 @@ export default function CustomerDetailPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {formatCurrency(statistics?.totalSpent || 0)}
+                    {formatCurrencyValue(statistics?.totalSpent || 0)}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Trung bình: {formatCurrency(statistics?.avgOrderValue || 0)}/đơn
+                    Trung bình: {formatCurrencyValue(statistics?.avgOrderValue || 0)}/đơn
                   </p>
                 </CardContent>
               </Card>
@@ -528,9 +509,9 @@ export default function CustomerDetailPage() {
                         <TableCell className="font-medium">
                           #{order.orderId}
                         </TableCell>
-                        <TableCell>{formatDateTime(order.orderDate)}</TableCell>
+                        <TableCell>{formatDateTimeValue(order.orderDate)}</TableCell>
                         <TableCell className="font-semibold">
-                          {formatCurrency(order.totalAmount)}
+                          {formatCurrencyValue(order.totalAmount)}
                         </TableCell>
                         <TableCell>
                           {getOrderStatusBadge(order.orderStatus)}
@@ -658,7 +639,7 @@ export default function CustomerDetailPage() {
                     <div className="flex-1">
                       <p className="font-medium">Đặt đơn hàng #{order.orderId}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatDateTime(order.orderDate)} • {formatCurrency(order.totalAmount)}
+                        {formatDateTime({ date: order.orderDate })} • {formatCurrency(order.totalAmount)}
                       </p>
                     </div>
                     {getOrderStatusBadge(order.orderStatus)}

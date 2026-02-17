@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import Link from 'next/link';
 import Image from 'next/image';
 
-export default function LoadingPage() {
+export const metadata: Metadata = {
+  title: "Đang tải ...",
+};
+
+export default async function LoadingPage({ searchParams }: { searchParams: Promise<{ direct: string }> }) {
+  const params = await searchParams
+
+	// const router = useRouter();
+	// router.push(params.direct)
+
 	return (
 		<>
 			<form className="flex flex-col gap-6">

@@ -45,7 +45,9 @@ import {
 } from '@/components/layout/indicator';
 import {
   formatCurrency,
+  formatDateViLong,
   formatDateTime,
+  formatTimeViHourMinute,
   getArrayData,
   getOrderCode,
   getOrderDate,
@@ -179,7 +181,7 @@ export default function OrderScreen() {
         .filter(
           (order) =>
             normalizeOrderType(getOrderTypeValue(order)) === OrderType.dineIn &&
-            hasCompletedPayment(order)
+            hasCompletedPayment(order as any)
         )
         .sort((a, b) => toTimestamp(getOrderDate(b)) - toTimestamp(getOrderDate(a))),
     [orders]
@@ -345,23 +347,8 @@ export default function OrderScreen() {
                     const statusLabel = getReservationStatusLabelOrder(statusKey);
                     const statusVariant = getReservationStatusVariant(statusKey);
                     const reservationDate = getReservationDate(reservation);
-                    const reservationDateValue = reservationDate
-                      ? new Date(reservationDate as Date | string)
-                      : null;
-                    const dateLabel = reservationDateValue
-                      ? reservationDateValue.toLocaleDateString('vi-VN', {
-                          weekday: 'long',
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })
-                      : 'Không rõ ngày';
-                    const timeLabel = reservationDateValue
-                      ? reservationDateValue.toLocaleTimeString('vi-VN', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : '--:--';
+                    const dateLabel = formatDateViLong(reservationDate, 'Không rõ ngày');
+                    const timeLabel = formatTimeViHourMinute(reservationDate, '--:--');
                     const partySize = getReservationPartySize(reservation);
                     const tableNumber = getReservationTableNumber(reservation);
 

@@ -20,6 +20,7 @@ import { HeaderDrawer } from '@/components/layout/header';
 import { AlertDialogModal, useAlertDialog } from "@/components/element/alert";
 import { AvatarProfile } from '@/components/element/avatar';
 import { formatCurrency } from '@/lib/utils/formatters';
+import { getBookingStatusLabel, getBookingStatusVariant } from '@/lib/utils/renderers';
 
 // Mock data cho lịch sử đặt bàn
 const recentBookings = [
@@ -65,19 +66,6 @@ const userStats = {
 
 export default function ProfileScreen() {
   const alertDialog = useAlertDialog();
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed":
-        return <View className="bg-green-100 px-2 py-1 rounded-full"><Text className="text-green-800 text-xs">Hoàn thành</Text></View>;
-      case "cancelled":
-        return <View className="bg-red-100 px-2 py-1 rounded-full"><Text className="text-red-800 text-xs">Đã hủy</Text></View>;
-      case "confirmed":
-        return <View className="bg-blue-100 px-2 py-1 rounded-full"><Text className="text-blue-800 text-xs">Đã xác nhận</Text></View>;
-      default:
-        return <View className="bg-gray-100 px-2 py-1 rounded-full"><Text className="text-gray-800 text-xs">Chờ xác nhận</Text></View>;
-    }
-  };
 
   const MenuSection = ({ icon, title, subtitle, onPress, showChevron = true }: {
     icon: React.ReactNode;
@@ -235,20 +223,9 @@ export default function ProfileScreen() {
                   className={`${index !== 2 ? 'mb-3 border-b border-border pb-3' : ''}`}>
                   <View className="mb-2 flex-row items-center justify-between">
                     <Text className="font-semibold text-foreground">{booking.restaurantName}</Text>
-                    <Badge
-                      variant={
-                        booking.status === 'completed'
-                          ? 'default'
-                          : booking.status === 'cancelled'
-                            ? 'destructive'
-                            : 'secondary'
-                      }>
+                    <Badge variant={getBookingStatusVariant(booking.status)}>
                       <Text className="text-xs">
-                        {booking.status === 'completed'
-                          ? 'Hoàn thành'
-                          : booking.status === 'cancelled'
-                            ? 'Đã hủy'
-                            : 'Chờ xác nhận'}
+                        {getBookingStatusLabel(booking.status)}
                       </Text>
                     </Badge>
                   </View>

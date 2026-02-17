@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import {
+  type Option,
   Select,
   SelectContent,
   SelectItem,
@@ -29,6 +30,9 @@ import {
 } from '@/state/api';
 import {
   formatCurrency,
+  formatDateTimeVi,
+  formatDateViShort,
+  formatTimeViHourMinute,
   getArrayData,
   getOrderCode,
   getOrderDate,
@@ -42,13 +46,18 @@ import {
   getReservationPartySize,
   getReservationStatusValue,
   getReservationTableNumber,
+  toStringValue,
 } from '@/lib/utils/formatters';
 import {
+  getTableStatusLabel,
+  getTableStatusVariant,
+  normalizeTableStatus,
   getOrderStatusLabel,
   getOrderStatusVariant,
   getOrderTypeLabel,
   getReservationStatusLabelStaff,
   getReservationStatusVariant,
+  normalizeOrderType,
   normalizeOrderStatus,
   normalizeReservationStatus,
 } from '@/lib/utils/renderers';
@@ -101,33 +110,7 @@ type PosItem = {
 
 type PosCartItem = PosItem & { quantity: number };
 
-const tableStatusConfig: Record<
-  string,
-  { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }
-> = {
-  available: { label: 'Trống', variant: 'secondary' },
-  occupied: { label: 'Có khách', variant: 'default' },
-  reserved: { label: 'Đã đặt', variant: 'outline' },
-  maintenance: { label: 'Bảo trì', variant: 'destructive' },
-  outOfOrder: { label: 'Ngưng', variant: 'destructive' },
-};
-
-const getTableStatus = (status?: unknown) => {
-  const key = String(status ?? '')
-    .trim()
-    .replace(/[_\s-]/g, '')
-    .toLowerCase();
-
-  if (key === 'outoforder') return TableStatus.outOfOrder;
-  if (key === 'maintenance') return TableStatus.maintenance;
-  if (key === 'reserved') return TableStatus.reserved;
-  if (key === 'occupied') return TableStatus.occupied;
-  if (key === 'available') return TableStatus.available;
-  return String(status ?? '');
-};
-
 export default function StaffScreen() {
-  const router = useRouter();
   const alertDialog = useAlertDialog();
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('orders');
@@ -137,14 +120,19 @@ export default function StaffScreen() {
 
   const [posSearch, setPosSearch] = useState('');
   const [posCategory, setPosCategory] = useState<string | null>(null);
-  const [posTable, setPosTable] = useState<string>('');
+  const [posTable, setPosTable] = useState<Option | undefined>(undefined);
   const [posCart, setPosCart] = useState<PosCartItem[]>([]);
 
-  const { data: ordersData, isLoading: isLoadingOrders, refetch: refetchOrders } = useGetAllOrderQuery();
-  const { data: reservationsData, isLoading: isLoadingReservations, refetch: refetchReservations } = useGetReservationsQuery();
-  const { data: tablesData, isLoading: isLoadingTables, refetch: refetchTables } = useGetAllTablesQuery();
-  const { data: usersData, isLoading: isLoadingUsers, refetch: refetchUsers } = useGetAllUsersQuery();
-  const { data: menuData, isLoading: isLoadingMenu, refetch: refetchMenu } = useGetAllMenuItemsQuery();
+  const { data: ordersData, isLoading: isLoadingOrders, refetch: refetchOrders } =
+    useGetAllOrderQuery({});
+  const { data: reservationsData, isLoading: isLoadingReservations, refetch: refetchReservations } =
+    useGetReservationsQuery({});
+  const { data: tablesData, isLoading: isLoadingTables, refetch: refetchTables } =
+    useGetAllTablesQuery({});
+  const { data: usersData, isLoading: isLoadingUsers, refetch: refetchUsers } =
+    useGetAllUsersQuery({});
+  const { data: menuData, isLoading: isLoadingMenu, refetch: refetchMenu } =
+    useGetAllMenuItemsQuery();
 
   const [updateOrderStatus, { isLoading: isUpdatingOrder }] = useUpdateOrderStatusMutation();
   const [updateReservation] = useUpdateReservationMutation();
@@ -201,7 +189,7 @@ export default function StaffScreen() {
   const filteredTables = useMemo(() => {
     if (tableFilter === 'all') return tables;
     return tables.filter((table) => {
-      const status = getTableStatus(table.status);
+      const status = normalizeTableStatus(table.status);
       if (tableFilter === 'available') return status === TableStatus.available;
       if (tableFilter === 'occupied') return status === TableStatus.occupied;
       if (tableFilter === 'reserved') return status === TableStatus.reserved;
@@ -226,7 +214,7 @@ export default function StaffScreen() {
     }).length;
 
     const activeTables = tables.filter((table) => {
-      const status = getTableStatus(table.status);
+      const status = normalizeTableStatus(table.status);
       return status === TableStatus.occupied || status === TableStatus.reserved;
     }).length;
 
@@ -281,7 +269,7 @@ export default function StaffScreen() {
 
   const availableTables = useMemo(
     () =>
-      tables.filter((table) => getTableStatus(table.status) === TableStatus.available),
+      tables.filter((table) => normalizeTableStatus(table.status) === TableStatus.available),
     [tables]
   );
 
@@ -372,7 +360,7 @@ export default function StaffScreen() {
 
   const resetPosCart = () => {
     setPosCart([]);
-    setPosTable('');
+    setPosTable(undefined);
   };
 
   if (isBootLoading) {
@@ -557,10 +545,14 @@ export default function StaffScreen() {
                   const orderId = getOrderId(order);
                   const statusKey = normalizeOrderStatus(getOrderStatusValue(order));
                   const createdAt = getOrderDate(order);
-                  const orderType = getOrderTypeValue(order);
+                  const orderType = normalizeOrderType(getOrderTypeValue(order));
                   const total = getOrderTotal(order);
-                  const customerName = getRecordValue(order as Record<string, unknown>, 'customerName', 'customer_name');
+                  const customerName = toStringValue(
+                    getRecordValue(order as Record<string, unknown>, 'customerName', 'customer_name')
+                  );
                   const tableNumber = order.table?.tableNumber ?? getRecordValue(order as Record<string, unknown>, 'tableNumber');
+                  const tableNumberLabel =
+                    tableNumber !== null && tableNumber !== undefined ? String(tableNumber) : '';
                   const orderKey = orderId || getOrderCode(order) || `${index}-${String(createdAt ?? '')}`;
 
                   return (
@@ -583,12 +575,12 @@ export default function StaffScreen() {
                       <CardContent className="gap-3">
                         <View className="flex-row items-center justify-between">
                           <Text className="text-sm text-muted-foreground">
-                            {createdAt ? new Date(createdAt as string | number).toLocaleString('vi-VN') : '---'}
+                            {formatDateTimeVi(createdAt, '---')}
                           </Text>
                           <Text className="text-sm font-semibold">{formatCurrency({ value: total })}</Text>
                         </View>
-                        {tableNumber ? (
-                          <Text className="text-sm text-muted-foreground">Bàn {tableNumber}</Text>
+                        {tableNumberLabel ? (
+                          <Text className="text-sm text-muted-foreground">Bàn {tableNumberLabel}</Text>
                         ) : null}
                         <Separator />
                         {statusKey === OrderStatus.pending && (
@@ -707,26 +699,17 @@ export default function StaffScreen() {
                   const reservationId = getReservationId(reservation);
                   const statusKey = normalizeReservationStatus(getReservationStatusValue(reservation));
                   const reservationDateValue = getReservationDate(reservation);
-                  const reservationDate = reservationDateValue
-                    ? new Date(reservationDateValue as string | Date)
-                    : null;
-                  const dateLabel = reservationDate
-                    ? reservationDate.toLocaleDateString('vi-VN', {
-                        weekday: 'short',
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                    : 'Không rõ ngày';
-                  const timeLabel = reservationDate
-                    ? reservationDate.toLocaleTimeString('vi-VN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : '--:--';
+                  const dateLabel = formatDateViShort(reservationDateValue, 'Không rõ ngày');
+                  const timeLabel = formatTimeViHourMinute(reservationDateValue, '--:--');
                   const tableNumber = getReservationTableNumber(reservation);
-                  const customerName = getRecordValue(reservation, 'customerName', 'customer_name');
-                  const customerPhone = getRecordValue(reservation, 'customerPhone', 'customer_phone');
+                  const tableNumberLabel =
+                    tableNumber !== null && tableNumber !== undefined ? String(tableNumber) : 'TBD';
+                  const customerName = toStringValue(
+                    getRecordValue(reservation, 'customerName', 'customer_name')
+                  );
+                  const customerPhone = toStringValue(
+                    getRecordValue(reservation, 'customerPhone', 'customer_phone')
+                  );
                   const reservationKey =
                     reservationId || `${index}-${String(reservationDateValue ?? '')}`;
 
@@ -759,7 +742,7 @@ export default function StaffScreen() {
                             {getReservationPartySize(reservation)} người
                           </Text>
                           <Text className="text-sm text-muted-foreground">
-                            Bàn {tableNumber || 'TBD'}
+                            Bàn {tableNumberLabel}
                           </Text>
                         </View>
                         {customerPhone ? (
@@ -849,19 +832,17 @@ export default function StaffScreen() {
                 />
               ) : (
                 filteredTables.map((table) => {
-                  const statusKey = getTableStatus(table.status);
-                  const status = tableStatusConfig[statusKey] || {
-                    label: String(table.status || '---'),
-                    variant: 'secondary' as const,
-                  };
+                  const statusKey = normalizeTableStatus(table.status);
+                  const statusLabel = getTableStatusLabel(statusKey, String(table.status || '---'));
+                  const statusVariant = getTableStatusVariant(statusKey, 'secondary');
 
                   return (
                     <Card key={table.id} className="mb-4">
                       <CardHeader>
                         <View className="flex-row items-center justify-between">
                           <CardTitle className="text-base">Bàn {table.tableNumber}</CardTitle>
-                          <Badge variant={status.variant}>
-                            <Text className="text-xs">{status.label}</Text>
+                          <Badge variant={statusVariant}>
+                            <Text className="text-xs">{statusLabel}</Text>
                           </Badge>
                         </View>
                         <CardDescription>
@@ -1000,12 +981,16 @@ export default function StaffScreen() {
                     </SelectTrigger>
                     <SelectContent>
                       {availableTables.length === 0 && (
-                        <SelectItem value="none" disabled>
+                        <SelectItem value="none" label="Không có bàn trống" disabled>
                           Không có bàn trống
                         </SelectItem>
                       )}
                       {availableTables.map((table) => (
-                        <SelectItem key={table.id} value={table.tableNumber}>
+                        <SelectItem
+                          key={table.id}
+                          value={table.tableNumber}
+                          label={`Bàn ${table.tableNumber}`}
+                        >
                           Bàn {table.tableNumber}
                         </SelectItem>
                       ))}

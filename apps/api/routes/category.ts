@@ -14,6 +14,7 @@ import {
   getCategoryBreadcrumbs,
   getAllCategories
 } from '@/controllers/category';
+import { requireAuth } from '@/middlewares/auth';
 
 const router = Router();
 
@@ -32,7 +33,7 @@ router.put('/reorder', reorderCategories);
 router.put('/:id/move', moveCategory);
 router.get('/:id/breadcrumbs', getCategoryBreadcrumbs);
 
-router.get('/', getAllCategories);
+router.get('/', requireAuth(), getCategories);
 
 router.post('/', createCategory);
 

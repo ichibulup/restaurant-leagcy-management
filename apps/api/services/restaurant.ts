@@ -29,7 +29,7 @@ import {
 } from '@/models/restaurant';
 import { Order } from '@/models/order';
 import { Restaurant, User } from '@/models/organization';
-import { RestaurantShortly, UserShortly, TableShortly } from "lib/interfaces";
+import { RestaurantShortly, UserShortly, TableShortly } from "@/lib/interfaces";
 
 // =========================
 // TABLE SERVICES
@@ -1336,7 +1336,7 @@ export const getTableAvailability = async (query: TableAvailabilityQuery) => {
     });
 
     // Filter out tables with conflicts
-    const trulyAvailableTables = availableTables.filter(table => 
+    const trulyAvailableTables = availableTables.filter((table) => 
       table.reservations.length === 0 && table.tableOrders.length === 0
     );
 

@@ -33,7 +33,8 @@ import {
   OrganizationRole,
   OrganizationShortly, RestaurantShortly, SupplierShortly,
   SupplierStatus,
-  UserRole
+  UserRole,
+  UserShortly
 } from '@/lib/interfaces';
 import {
   PurchaseOrder,
@@ -324,7 +325,12 @@ export const getSuppliers = async (query: SupplierQuery) => {
         where,
         include: {
           organization: {
-            select: OrganizationShortly
+            select: {
+              ...OrganizationShortly,
+              owner: {
+                select: UserShortly,
+              }
+            }
           },
           supplierItems: {
             take: 3,

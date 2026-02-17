@@ -8,6 +8,13 @@ import { Text } from '@/components/ui/text';
 import { ArrowLeft, LucideIcon, Menu } from "lucide-react-native";
 import { cn } from '@/lib/utils';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  type HeaderAlignment,
+  type HeaderHeight,
+  getHeaderAlignmentClassName,
+  getHeaderHeightClassName,
+  getHeaderPaddingClassName,
+} from '@/lib/utils/renderers';
 
 interface HeaderDrawerProps {
   title?: string;
@@ -334,7 +341,7 @@ interface HeaderStackScreenProps {
   
   // Layout props
   position?: 'left' | 'right' | 'center' | 'sides' | 'custom';
-  alignment?: 'start' | 'center' | 'end' | 'between' | 'around';
+  alignment?: HeaderAlignment;
   
   // Actions
   leftAction?: HeaderAction;
@@ -346,7 +353,7 @@ interface HeaderStackScreenProps {
   showBorder?: boolean;
   backgroundColor?: string;
   borderColor?: string;
-  height?: 'compact' | 'normal' | 'large';
+  height?: HeaderHeight;
   paddingTop?: number;
   paddingBottom?: number;
   paddingHorizontal?: number;
@@ -389,34 +396,6 @@ export function HeaderStackScreen({
   rightContent,
   centerContent
 }: HeaderStackScreenProps) {
-
-  // Calculate heights
-  const getHeightClasses = () => {
-    switch (height) {
-      case 'compact': return 'pt-12 pb-2';
-      case 'large': return 'pt-20 pb-6';
-      default: return 'pt-16 pb-4';
-    }
-  };
-
-  // Get padding classes
-  const getPaddingClasses = () => {
-    const pt = paddingTop ? `pt-${paddingTop}` : '';
-    const pb = paddingBottom ? `pb-${paddingBottom}` : '';
-    const px = `px-${paddingHorizontal}`;
-    return `${pt} ${pb} ${px}`.trim();
-  };
-
-  // Get alignment classes
-  const getAlignmentClass = () => {
-    switch (alignment) {
-      case 'start': return 'justify-start';
-      case 'end': return 'justify-end';
-      case 'between': return 'justify-between';
-      case 'around': return 'justify-around';
-      default: return 'justify-center';
-    }
-  };
 
   // Render action button
   const renderAction = (action: HeaderAction, key: string) => (
@@ -483,7 +462,9 @@ export function HeaderStackScreen({
     showBorder ? `border-b ${borderColor}` : '',
     shadow ? 'shadow-sm' : '',
     blur ? 'backdrop-blur-md' : '',
-    paddingTop !== undefined || paddingBottom !== undefined ? getPaddingClasses() : getHeightClasses(),
+    paddingTop !== undefined || paddingBottom !== undefined
+      ? getHeaderPaddingClassName({ paddingTop, paddingBottom, paddingHorizontal })
+      : getHeaderHeightClassName(height),
     paddingHorizontal !== 4 ? `px-${paddingHorizontal}` : 'px-4'
   ].filter(Boolean).join(' ');
 
@@ -496,7 +477,7 @@ export function HeaderStackScreen({
             {statusBarStyle !== 'auto' && (
               <StatusBar barStyle={statusBarStyle === 'light' ? 'light-content' : 'dark-content'} />
             )}
-            <View className={`flex-row items-center ${getAlignmentClass()}`}>
+            <View className={`flex-row items-center ${getHeaderAlignmentClassName(alignment)}`}>
               {/* Left side */}
               {getLeftContent()}
               

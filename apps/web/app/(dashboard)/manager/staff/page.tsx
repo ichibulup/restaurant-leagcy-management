@@ -21,7 +21,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/components/element/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -47,21 +47,8 @@ import {
   useUpdateRestaurantUserRoleMutation,
 } from "@/state/api";
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters";
-import { renderStaffStatusBadge } from "@/lib/utils/renderers";
+import { getRestaurantStaffRoleLabel, renderStaffStatusBadge } from "@/lib/utils/renderers";
 import { toast } from "sonner";
-
-const roleLabels: Record<RestaurantStaffRole, string> = {
-  [RestaurantStaffRole.staff]: "Nhân viên",
-  [RestaurantStaffRole.manager]: "Quản lý",
-  [RestaurantStaffRole.chef]: "Bếp trưởng",
-  [RestaurantStaffRole.cashier]: "Thu ngân",
-  [RestaurantStaffRole.security]: "Bảo vệ",
-  [RestaurantStaffRole.cleaner]: "Tạp vụ",
-  [RestaurantStaffRole.supervisor]: "Giám sát",
-  [RestaurantStaffRole.sousChef]: "Bếp phó",
-  [RestaurantStaffRole.waiter]: "Phục vụ",
-  [RestaurantStaffRole.host]: "Lễ tân",
-};
 
 type StaffRow = RestaurantUserRole & {
   user?: Partial<User> | null;
@@ -134,7 +121,7 @@ export default function StaffPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -145,7 +132,7 @@ export default function StaffPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -200,7 +187,9 @@ export default function StaffPage() {
       accessorKey: "role",
       header: "Vai trò",
       cell: ({ row }) => (
-        <Badge variant="outline">{roleLabels[row.original.role] || row.original.role}</Badge>
+        <Badge variant="outline">
+          {getRestaurantStaffRoleLabel(row.original.role, row.original.role)}
+        </Badge>
       ),
       size: 140,
     },

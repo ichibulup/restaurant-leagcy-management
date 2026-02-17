@@ -10,7 +10,6 @@ import {
   SidebarTrigger,
 } from "@/components/element/sidebar"
 import { appGlobal, customerSidebar } from "@/lib/constants"
-import { createBreadcrumbs } from "@/lib/general/old/breadcrumb-utils"
 import { Dashbar } from "@/components/layout/dashbar"
 import { Copyright } from "@/components/layout/copyright"
 import { useUser } from "@/hooks/use-user"

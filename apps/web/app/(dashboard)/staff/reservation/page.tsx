@@ -41,7 +41,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+} from "@/components/element/confirm-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,6 +66,7 @@ import { ColumnDef } from "@tanstack/react-table";
 // Import form components and services
 import { DataTable, DataTableSortButton } from "@/components/element/data-table";
 import { ReservationDataColumn, StatsBoxProps, ReservationStatus } from "@/lib/interfaces";
+import { getReservationStatusBadgeConfig } from "@/lib/utils/renderers";
 import {
   useGetAllReservationsQuery,
   useGetReservationsQuery,
@@ -76,7 +77,7 @@ import { StatsBox } from "@/components/element/stats-box";
 
 export default function ReservationPage() {
   const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [statusFilter, setStatusFilter] = useState<"all" | ReservationStatus>("all")
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   // const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   // const [editingReservation, setEditingReservation] = useState<ReservationDataColumn | null>(null)
@@ -106,7 +107,7 @@ export default function ReservationPage() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={
             table.getIsAllPageRowsSelected() ||
             (table.getIsSomePageRowsSelected() && "indeterminate")
@@ -117,7 +118,7 @@ export default function ReservationPage() {
       ),
       cell: ({ row }) => (
         <Checkbox
-          className="w-[18px] h-[18px] ml-2"
+          className="w-4.5 h-4.5 ml-2"
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
@@ -227,21 +228,12 @@ export default function ReservationPage() {
       header: () => <div className="text-left">Trạng thái</div>,
       cell: ({ row }) => {
         const status = (row.original as any).status;
-        const statusConfig = {
-          pending: { label: "Chờ xác nhận", color: "bg-yellow-100 text-yellow-800", icon: AlertCircle },
-          confirmed: { label: "Đã xác nhận", color: "bg-blue-100 text-blue-800", icon: CheckCircle },
-          seated: { label: "Đang ngồi", color: "bg-green-100 text-green-800", icon: Users },
-          completed: { label: "Hoàn thành", color: "bg-gray-100 text-gray-800", icon: CheckCircle },
-          cancelled: { label: "Đã hủy", color: "bg-red-100 text-red-800", icon: XCircle },
-          noShow: { label: "Vắng mặt", color: "bg-orange-100 text-orange-800", icon: Ban },
-        };
-
-        const config = (statusConfig as any)[status] || statusConfig.pending;
+        const config = getReservationStatusBadgeConfig(status, { tone: "soft" });
         const Icon = config.icon;
 
         return (
           <div className="flex items-center">
-            <Badge variant="secondary" className={`${config.color} flex items-center gap-1`}>
+            <Badge variant={config.variant} className={`${config.className} flex items-center gap-1`}>
               <Icon className="h-3 w-3" />
               {config.label}
             </Badge>
@@ -301,7 +293,7 @@ export default function ReservationPage() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => openCheckInDialog(r)}
-                disabled={!['pending', 'confirmed'].includes(r.status)}
+                disabled={!([ReservationStatus.pending, ReservationStatus.confirmed] as string[]).includes(r.status)}
               >
                 <Users className="mr-2 h-4 w-4" />
                 Check-in (gán bàn)
@@ -372,10 +364,10 @@ export default function ReservationPage() {
 
   const stats = useMemo(() => {
     const totalReservations = reservations.length
-    const pendingReservations = safeReservations.filter((r: any) => r.status === 'pending').length
-    const confirmedReservations = safeReservations.filter((r: any) => r.status === 'confirmed').length
-    const completedReservations = safeReservations.filter((r: any) => r.status === 'completed').length
-    const cancelledReservations = safeReservations.filter((r: any) => r.status === 'cancelled').length
+    const pendingReservations = safeReservations.filter((r: any) => r.status === ReservationStatus.pending).length
+    const confirmedReservations = safeReservations.filter((r: any) => r.status === ReservationStatus.confirmed).length
+    const completedReservations = safeReservations.filter((r: any) => r.status === ReservationStatus.completed).length
+    const cancelledReservations = safeReservations.filter((r: any) => r.status === ReservationStatus.cancelled).length
 
     return {
       totalReservations,
@@ -386,7 +378,9 @@ export default function ReservationPage() {
     }
   }, [reservations])
 
-  const normalizeStatusForApi = (status: any) => (status === 'no_show' ? 'noShow' : status);
+  const normalizeStatusForApi = (status: ReservationStatus | "no_show") => (
+    status === "no_show" ? ReservationStatus.noShow : status
+  );
 
   const handleStatusUpdate = async (reservationId: string, newStatus: ReservationStatus) => {
     try {
@@ -425,7 +419,7 @@ export default function ReservationPage() {
         id: checkInReservation.id,
         data: {
           tableId: selectedTableId,
-          status: 'seated',
+          status: ReservationStatus.seated,
         },
       }).unwrap();
 
@@ -605,7 +599,10 @@ export default function ReservationPage() {
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as "all" | ReservationStatus)}
+                >
                   <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Chọn trạng thái" />
                   </SelectTrigger>
@@ -652,25 +649,16 @@ export default function ReservationPage() {
                         {reservation.customerPhone}
                       </p>
                     </div>
-                    <Badge variant="secondary" className={`flex items-center gap-1 ${reservation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                        reservation.status === 'confirmed' ? 'bg-blue-100 text-blue-800' :
-                          reservation.status === 'seated' ? 'bg-green-100 text-green-800' :
-                            reservation.status === 'completed' ? 'bg-gray-100 text-gray-800' :
-                              reservation.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                                'bg-orange-100 text-orange-800'
-                      }`}>
-                      {reservation.status === 'pending' && <AlertCircle className="h-3 w-3" />}
-                      {reservation.status === 'confirmed' && <CheckCircle className="h-3 w-3" />}
-                      {reservation.status === 'seated' && <Users className="h-3 w-3" />}
-                      {reservation.status === 'completed' && <CheckCircle className="h-3 w-3" />}
-                      {reservation.status === 'cancelled' && <XCircle className="h-3 w-3" />}
-                      {reservation.status === 'noShow' && <Ban className="h-3 w-3" />}
-                      {reservation.status === 'pending' ? 'Chờ xác nhận' :
-                        reservation.status === 'confirmed' ? 'Đã xác nhận' :
-                          reservation.status === 'seated' ? 'Đang ngồi' :
-                            reservation.status === 'completed' ? 'Hoàn thành' :
-                              reservation.status === 'cancelled' ? 'Đã hủy' : 'Vắng mặt'}
-                    </Badge>
+                    {(() => {
+                      const config = getReservationStatusBadgeConfig(reservation.status, { tone: "soft" });
+                      const Icon = config.icon;
+                      return (
+                        <Badge variant={config.variant} className={`${config.className} flex items-center gap-1`}>
+                          <Icon className="h-3 w-3" />
+                          {config.label}
+                        </Badge>
+                      );
+                    })()}
                   </div>
 
                   <div className="space-y-2 text-sm">
