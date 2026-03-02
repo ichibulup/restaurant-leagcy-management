@@ -164,46 +164,12 @@ export default function SearchScreen() {
 
   return (
     <>
-      {/* <Stack.Screen
-        options={{
-          headerShown: true,
-          header: () => (
-            <>
-              <View className="bg-background pt-16 pb-4 px-4 border-b border-border">
-                <View className="flex-row items-center gap-3">
-                  <Button
-                    onPress={() => router.back()}
-                    size="icon"
-                    variant="ghost"
-                    className="rounded-full p-4"
-                  >
-                    <Icon
-                      as={ArrowLeft}
-                      className="size-6"
-                    />
-                  </Button>
-                  <SearchBar
-                    ref={searchInputRef}
-                    placeholder="Tìm nhà hàng, món ăn..."
-                    value={searchQuery}
-                    onChangeText={handleSearch}
-                    onSearchPress={() => {
-                      alert('Search pressed');
-                    }}
-                  />
-                </View>
-              </View>
-            </>
-          )
-        }}
-      /> */}
       <HeaderStack
-        position='sides'
+        position="sides"
         iconLeft={ArrowLeft}
         actionLeft={() => router.back()}
         iconRight={Search}
-        actionRight={() => router.replace("/(protected)/result")}
-      >
+        actionRight={() => router.push(`/(shared)/result?query=${searchQuery}`)}>
         <SearchBar
           ref={searchInputRef}
           placeholder="Tìm nhà hàng, món ăn..."
@@ -260,7 +226,7 @@ export default function SearchScreen() {
                   <View className="flex-row items-center justify-between px-4 py-3">
                     <Text className="font-semibold">Tìm kiếm gần đây</Text>
                     <TouchableOpacity>
-                      <Text className="text-primary text-sm">Xóa tất cả</Text>
+                      <Text className="text-sm text-primary">Xóa tất cả</Text>
                     </TouchableOpacity>
                   </View>
                   <FlatList
@@ -272,18 +238,17 @@ export default function SearchScreen() {
               )}
 
               {/* Popular Searches */}
-              <View className="px-4 mb-6">
-                <View className="flex-row items-center mb-3">
+              <View className="mb-6 px-4">
+                <View className="mb-3 flex-row items-center">
                   <TrendingUp size={20} color="#71717a" />
-                  <Text className="font-semibold ml-2">Tìm kiếm phổ biến</Text>
+                  <Text className="ml-2 font-semibold">Tìm kiếm phổ biến</Text>
                 </View>
                 <View className="flex-row flex-wrap">
                   {popularSearches.map((item, index) => (
                     <TouchableOpacity
                       key={index}
-                      className="bg-muted rounded-full px-4 py-2 mr-2 mb-2"
-                      onPress={() => handleRecentSearch(item)}
-                    >
+                      className="mb-2 mr-2 rounded-full bg-muted px-4 py-2"
+                      onPress={() => handleRecentSearch(item)}>
                       <Text className="text-sm">{item}</Text>
                     </TouchableOpacity>
                   ))}
@@ -294,8 +259,8 @@ export default function SearchScreen() {
             <>
               {/* Search Results */}
               <View className="px-4 py-4">
-                <Text className="font-semibold mb-4">
-                  Kết quả cho "{searchQuery}" ({searchResults.length})
+                <Text className="mb-4 font-semibold">
+                  Kết quả cho `{searchQuery}` ({searchResults.length})
                 </Text>
                 <FlatList
                   data={searchResults}

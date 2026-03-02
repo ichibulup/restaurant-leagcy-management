@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CreateAddressSchema } from '@/schemas/user';
-import { Address } from 'lib/interfaces';
+import { Address } from '@/lib/interfaces';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cn } from '@/lib/utils';
 import { getAddressTagOptions, getAddressTagValue } from '@/lib/utils/renderers';

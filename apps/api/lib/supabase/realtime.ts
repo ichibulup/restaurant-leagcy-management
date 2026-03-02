@@ -1,20 +1,26 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Server as SocketIOServer } from "socket.io";
+// import type { Server as SocketIOServer } from "socket.io";
 import { models } from "@/lib/constants";
 import { Logging } from "@/lib/logging";
 
-export async function createRealtime(
-  // io: SocketIOServer,
-  // tables: string[]
-) {
+export async function createRealtime() {
   const supabase = createClient(
     process.env.EXPRESS_PUBLIC_SUPABASE_URL!,
-    // process.env.EXPRESS_PRIVATE_SUPABASE_SERVICE_ROLE_KEY!,
-    process.env.EXPRESS_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.EXPRESS_PRIVATE_SUPABASE_SERVICE_ROLE_KEY!,
     {
       auth: {
         persistSession: false,
         autoRefreshToken: false
+      },
+      realtime: {
+        params: {
+          eventsPerSecond: 20
+        },
+      },
+      global: {
+        headers: {
+          'User-Agent': 'Express-Server',
+        },
       },
     }
   )
@@ -50,5 +56,14 @@ export async function createRealtime(
         console.error(Logging(`[Realtime] ${table} channel status: ${status}`, 'error', 'red'));
       }
     });
+    // channel.subscribe((status, err) => {
+    //   console.log(
+    //     Logging(
+    //       `[Realtime] ${table} status: ${status} ${err ? JSON.stringify(err) : ''}`,
+    //       status === 'SUBSCRIBED' ? 'info' : 'error',
+    //       status === 'SUBSCRIBED' ? 'green' : 'red'
+    //     )
+    //   )
+    // })
   });
 }

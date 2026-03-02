@@ -77,14 +77,10 @@ export function SearchBarHolder({
 
   return (
     <TouchableOpacity
-      className="flex-1 relative" // flex-row items-center gap-2 rounded-2xl bg-muted/60 px-3 py-3
+      className="relative flex-1" // flex-row items-center gap-2 rounded-2xl bg-muted/60 px-3 py-3
       onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <Icon
-        as={Search}
-        className="absolute left-2.5 top-2.5 size-4 z-10 text-muted-foreground"
-      />
+      activeOpacity={0.7}>
+      <Icon as={Search} className="absolute left-2.5 top-2.5 z-10 size-4 text-muted-foreground" />
       {/*<Input*/}
       {/*  ref={ref}*/}
       {/*  placeholder={placeholder}*/}
@@ -93,9 +89,9 @@ export function SearchBarHolder({
       {/*  className={`h-9 pl-8 border-muted-foreground ${onSearchPress ? 'pr-12' : ''}`}*/}
       {/*  returnKeyType={keyType}*/}
       {/*  editable={!disabled}*/}
-      {/*  {...props}*/}
+      {/*  {...props} bg-muted-foreground/30 */}
       {/*/>*/}
-      <View className="h-9 py-1 pl-8 bg-muted-foreground/30 relative justify-center rounded-md border border-muted-foreground">
+      <View className="relative h-9 justify-center rounded-md border border-muted-foreground py-1 pl-8">
         <Text className="text-muted-foreground">
           {placeholder}
           {/*{typed || ' '}*/}

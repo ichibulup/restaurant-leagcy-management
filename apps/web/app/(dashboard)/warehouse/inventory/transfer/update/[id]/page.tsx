@@ -67,15 +67,22 @@ export default function UpdateWarehouseTransferPage() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        {/* <div>
           <h1 className="text-3xl font-bold tracking-tight">Cập nhật phiếu chuyển</h1>
           <p className="text-muted-foreground">
             Chỉnh sửa thông tin phiếu chuyển kho {transfer?.transferNumber}
           </p>
-        </div>
+        </div> */}
       </div>
 
-      <Card>
+      <WarehouseTransferForm
+        mode="update"
+        initialValues={transfer}
+        onSubmit={handleSubmit}
+        isLoading={isUpdating}
+      />
+
+      {/* <Card>
         <CardHeader>
           <CardTitle>Thông tin phiếu chuyển</CardTitle>
           <CardDescription>
@@ -83,14 +90,8 @@ export default function UpdateWarehouseTransferPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <WarehouseTransferForm
-            mode="update"
-            initialValues={transfer}
-            onSubmit={handleSubmit}
-            isLoading={isUpdating}
-          />
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   )
 }

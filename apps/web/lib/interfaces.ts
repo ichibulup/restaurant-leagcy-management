@@ -169,6 +169,16 @@ export interface OrganizationShortly {
   description?: string
 }
 
+export interface SupplierShortly {
+  id: string
+  name: string
+  email?: string | null
+  phone?: string | null
+  address?: string | null
+  rating?: number | null
+  status: SupplierStatus
+}
+
 export interface RestaurantShortly {
   id: string;
   name: string;
@@ -230,6 +240,16 @@ export interface InventoryItemDataColumnShortly {
   unit?: string;
 }
 
+export interface InventoryItemShortly {
+  id: string;
+  name: string;
+  sku?: string;
+  unit?: InventoryUnit;
+  unitCost?: number;
+  barcode?: string;
+  description?: string;
+}
+
 export interface IngredientDataColumnShortly {
   id: string
   quantity: string | number | null
@@ -251,17 +271,7 @@ export interface TableDataColumnShortly {
 
 // ============================================================================
 // Done
-export interface CategoryDataColumn {
-  id: string
-  name: string
-  slug: string
-  description?: string | null
-  createdAt: string
-  displayOrder: number
-  imageUrl?: string | null
-  isActive: boolean
-  parentId?: string | null
-  updatedAt: string
+export interface CategoryDataColumn extends Category {
   parent?: CategoryShortly | null
   children: CategoryShortly[] | [],
   // menu_items_count: number
@@ -271,15 +281,7 @@ export interface CategoryDataColumn {
 }
 
 // Done
-export interface MenuDataColumn {
-  id: string
-  name: string
-  description?: string | null
-  isActive: boolean
-  createdAt: string
-  updatedAt: string
-  displayOrder: number
-  imageUrl?: string | null
+export interface MenuDataColumn extends Menu {
   organization: OrganizationShortly
   _count?: {
     items: number
@@ -287,79 +289,30 @@ export interface MenuDataColumn {
 }
 
 // Done
-export interface MenuItemDataColumn {
-  id: string
-  menuId: string
-  name: string
-  description: string
-  price: string
-  imageUrl: string | null
-  isAvailable: boolean
-  createdAt: string
-  updatedAt: string
-  categoryId: string
-  allergens: string[]
-  calories: number | null
-  dietaryInfo: string[]
-  displayOrder: number
-  isFeatured: boolean
-  preparationTime: number | null
+export interface MenuItemDataColumn extends MenuItem {
   menu: MenuShortly
   category: CategoryShortly
 }
 
 // Done
-export interface RecipeDataColumn {
-  id: string;
-  name: string;
-  description?: string;
-  createdAt: string;
-  updatedAt: string;
-  cookTime?: number | null;
-  instructions?: string;
-  prepTime?: number | null;
-  servingSize?: number;
+export interface RecipeDataColumn extends Recipe {
   ingredients?: IngredientDataColumnShortly[] | [];
   menuItems: MenuItemDataColumnShortly
 }
 
 // Done
-export interface IngredientDataColumn {
-  id: string
-  name: string
-  description: string | undefined
-  unit: string
-  quantity: number | undefined
-  // quantity: string | number | null
-  minQuantity: number | undefined
-  // min_quantity: string | number | null
-  maxQuantity: number | undefined
-  // max_quantity: string | number | null
-  createdAt: string | Date
-  updatedAt: string | Date
-  expiryDate: string | Date | null
-  supplier: string | null
-  unitCost: number | undefined
-  // unit_cost: string | number | null
-  restaurants: RestaurantDataColumnShortly
+export interface IngredientDataColumn extends InventoryItem {
+  supplier?: SupplierShortly | null
+  restaurant: RestaurantDataColumnShortly
   transactions: [] | null
-  recipeIngredients?: IngredientDataColumnShortly[]
+  recipeIngredient?: IngredientDataColumnShortly[]
   _count?: {
     recipeIngredients: number
   }
 }
 
 // Done
-export interface TableDataColumn {
-  id: string
-  restaurantId: string
-  tableNumber: string
-  capacity: number | null
-  location: string |null
-  status: TableStatus | undefined | null
-  qrCode: string | number | null
-  createdAt: string | number | null
-  updatedAt: string | Date
+export interface TableDataColumn extends Table {
   restaurants: RestaurantDataColumnShortly
   _count: {
     reservations: number
@@ -369,24 +322,26 @@ export interface TableDataColumn {
 }
 
 // Done
-export interface ReservationDataColumn {
-  id: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail?: string;
-  partySize: number;
-  reservationDate: string;
-  durationHours: number;
-  status: ReservationStatus;
-  specialRequests?: string;
-  notes?: string;
-  createdAt: string;
-  updatedAt: string;
+export interface ReservationDataColumn extends Reservation {
   tables?: TableDataColumnShortly | null;
   customers?: UserDataColumnShortly | null;
   // _count?: {
   //
   // }
+}
+
+export interface PurchaseOrderItemDataColumn extends PurchaseOrderItem {
+  inventoryItem?: InventoryItemShortly | null
+}
+
+export interface PurchaseOrderDataColumn extends PurchaseOrder {
+  supplier?: SupplierShortly | null
+  restaurant?: RestaurantShortly | null
+  createdBy?: UserShortly | null
+  items?: PurchaseOrderItemDataColumn[]
+  _count?: {
+    items?: number
+  }
 }
 
 // =============================================================================

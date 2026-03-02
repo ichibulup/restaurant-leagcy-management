@@ -49,6 +49,8 @@ import { StatsBox } from '@/components/element/stats-box';
 import { CreatePurchaseOrderForm } from '@/components/form/mock/warehouse';
 import {
   useGetPurchaseOrdersQuery,
+  useConfirmPurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
 } from '@/state/api';
 import { PurchaseOrder } from "@/lib/interfaces";
 import { formatCurrency, formatDate } from "@/lib/utils/formatters";
@@ -57,16 +59,20 @@ import {
   getPurchaseOrderStatusLabel,
   normalizePurchaseStatus
 } from "@/lib/utils/renderers";
+import { useUser } from '@/hooks/use-user';
+import { useSupply } from '@/hooks/use-organization';
 
 export default function PurchaseOrderPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(null);
+  const { user } = useUser();
+  const { supplierId } = useSupply();
 
   // API hooks
   const { data: purchaseOrders = [], isLoading, refetch } = useGetPurchaseOrdersQuery();
+  const [confirmPurchaseOrder, { isLoading: isConfirming }] = useConfirmPurchaseOrderMutation();
+  const [cancelPurchaseOrder, { isLoading: isCancelling }] = useCancelPurchaseOrderMutation();
 
   const filteredOrders = purchaseOrders.filter((order: PurchaseOrder) => {
     const matchesSearch = (
@@ -132,8 +138,6 @@ export default function PurchaseOrderPage() {
   };
 
   const handleDeleteSuccess = () => {
-    setIsDeleteDialogOpen(false);
-    setDeletingOrder(null);
     refetch();
     toast.success('Đơn đặt hàng đã được xóa!');
   };
@@ -142,9 +146,40 @@ export default function PurchaseOrderPage() {
     setIsCreateDialogOpen(true);
   };
 
-  const openDeleteDialog = (order: PurchaseOrder) => {
-    setDeletingOrder(order);
-    setIsDeleteDialogOpen(true);
+  const handleConfirmOrder = async (order: PurchaseOrder) => {
+    if (!supplierId) {
+      toast.error('Chưa xác định nhà cung cấp hiện tại');
+      return;
+    }
+
+    try {
+      const expectedDate = new Date();
+      expectedDate.setDate(expectedDate.getDate() + 3);
+
+      await confirmPurchaseOrder({
+        purchaseOrderId: order.id,
+        supplierId,
+        confirmedById: user?.id || undefined,
+        expectedDate: expectedDate.toISOString(),
+        confirmationNotes: 'Supplier confirmed from dashboard',
+      }).unwrap();
+      refetch();
+    } catch {
+      // toast handled in baseQuery
+    }
+  };
+
+  const handleCancelOrder = async (order: PurchaseOrder) => {
+    try {
+      await cancelPurchaseOrder({
+        purchaseOrderId: order.id,
+        reason: 'Supplier cancelled from dashboard',
+        notifySupplier: false,
+      }).unwrap();
+      refetch();
+    } catch {
+      // toast handled in baseQuery
+    }
   };
 
   const stats = getOrderStats();
@@ -324,6 +359,15 @@ export default function PurchaseOrderPage() {
                             <Eye className="mr-2 h-4 w-4" />
                             Xem chi tiết
                           </DropdownMenuItem>
+                          {(order.status as string) === 'sent' && (
+                            <DropdownMenuItem
+                              disabled={isConfirming}
+                              onClick={() => handleConfirmOrder(order)}
+                            >
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              Xác nhận cung cấp
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem>
                             <Edit className="mr-2 h-4 w-4" />
                             Chỉnh sửa
@@ -333,11 +377,12 @@ export default function PurchaseOrderPage() {
                             Xuất PDF
                           </DropdownMenuItem>
                           <DropdownMenuItem 
-                            onClick={() => openDeleteDialog(order)}
+                            onClick={() => handleCancelOrder(order)}
                             className="text-destructive"
+                            disabled={isCancelling}
                           >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Xóa
+                            <XCircle className="mr-2 h-4 w-4" />
+                            Hủy đơn
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -368,36 +413,6 @@ export default function PurchaseOrderPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Xóa đơn đặt hàng</DialogTitle>
-            <DialogDescription>
-              {deletingOrder && `Bạn có chắc chắn muốn xóa đơn hàng ${deletingOrder.orderNumber}?`}
-              Hành động này không thể hoàn tác.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-4 mt-4">
-            <Button
-              variant="outline"
-              onClick={() => setIsDeleteDialogOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                // TODO: Implement delete mutation
-                toast.info('Chức năng xóa đang được phát triển');
-                setIsDeleteDialogOpen(false);
-              }}
-            >
-              Xóa
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

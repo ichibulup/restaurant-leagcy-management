@@ -155,7 +155,7 @@ export default function InventoryBalanceListPage() {
         return {
           id: item.id,
           name: item.name,
-          description: item.description,
+          description: item.description ?? undefined,
           unit: item.unit,
           previousQuantity: previousQuantityByItemId.get(item.id) ?? 0,
           totalQuantity: currentQuantityByItemId.get(item.id) ?? 0,

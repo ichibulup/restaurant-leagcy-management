@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ConversationWithRelations } from '@/components/element/conversation';
-import { Message, UserRole } from 'lib/interfaces';
+import { Message, UserRole } from '@/lib/interfaces';
 import { parseCapturedAt } from '@/lib/utils/formatters';
 
 type UseConversationListParams = {

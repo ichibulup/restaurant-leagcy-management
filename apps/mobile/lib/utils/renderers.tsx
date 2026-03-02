@@ -35,7 +35,7 @@ import {
   RestaurantStatus,
   TableStatus,
   UserRole,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive';
 export type ExtendedBadgeVariant = BadgeVariant | 'outline';

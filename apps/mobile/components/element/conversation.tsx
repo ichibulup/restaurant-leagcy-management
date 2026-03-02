@@ -11,7 +11,7 @@ import {
   AvatarImage
 } from '@/components/ui/avatar';
 import { BellOff, Pin, User as UserIcon } from 'lucide-react-native';
-import { Conversation, User, Restaurant, Message } from 'lib/interfaces';
+import { Conversation, User, Restaurant, Message } from '@/lib/interfaces';
 import { formatTimeViHourMinute } from '@/lib/utils/formatters';
 
 const GITHUB_AVATAR_URI = 'https://avatars.githubusercontent.com/u/95116413?v=4';

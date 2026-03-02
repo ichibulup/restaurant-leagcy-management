@@ -19,7 +19,7 @@ export default function CreateWarehouseTransferPage() {
         ...values,
         restaurantId: "5dc89877-8c0b-482d-a71d-609d6e14cb9e",
       }
-      
+
       await createTransfer(payload).unwrap()
       toast.success("Tạo phiếu chuyển kho thành công")
       router.push("/warehouse/inventory/transfer")
@@ -35,15 +35,21 @@ export default function CreateWarehouseTransferPage() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        {/* <div>
           <h1 className="text-3xl font-bold tracking-tight">Tạo phiếu chuyển kho</h1>
           <p className="text-muted-foreground">
             Tạo phiếu chuyển mới để điều chuyển hàng hóa giữa các kho
           </p>
-        </div>
+        </div> */}
       </div>
 
-      <Card>
+      <WarehouseTransferForm
+        mode="create"
+        onSubmit={handleSubmit}
+        isLoading={isLoading}
+      />
+
+      {/* <Card>
         <CardHeader>
           <CardTitle>Thông tin phiếu chuyển</CardTitle>
           <CardDescription>
@@ -51,13 +57,8 @@ export default function CreateWarehouseTransferPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <WarehouseTransferForm
-            mode="create"
-            onSubmit={handleSubmit}
-            isLoading={isLoading}
-          />
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { Ref, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/element/badge";
-import { Search, History, FileText, User, Settings, ShoppingCart, ExternalLink } from "lucide-react";
+import { Search, History, FileText, User, Settings, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SearchBarHolderProps {
@@ -21,32 +21,42 @@ export function SearchMarket({
   placeholder,
   onPress
 }: SearchBarHolderProps) {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = () => {
+    const q = searchQuery.trim();
+    router.push(`/result?q=${encodeURIComponent(q)}`);
+    onPress?.();
+  };
+
   return (
     <>
-      <div className="flex-1 relative bg-white rounded-lg">
+      <form
+        className="flex-1 relative bg-white rounded-lg"
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSearch();
+        }}>
         <Search
           className="absolute left-4.5 top-4.5 size-4 z-10  text-muted-foreground"
         />
         <Input
-          // ref={ref}
           placeholder={placeholder}
-          // value={value}
-          // onChange={() => onChangeText}
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
           className="h-13 pl-12 pr-37 text-black border-muted-foreground rounded-lg"
-          // editable={!disabled}
         />
-        <div
-          onClick={onPress}
-          className="absolute right-2 top-2 h-9 bg-primary rounded-md items-center justify-center"
-        >
+        <div className="absolute right-2 top-2 h-9 bg-primary rounded-md items-center justify-center">
           <Button
+            onClick={handleSearch}
             variant="default"
             type="submit"
             className="hover:bg-primary/90 font-bold transition-all shadow-lg shadow-primary/25 active:scale-95">
             Tìm kiếm
           </Button>
         </div>
-      </div>
+      </form>
     </>
   )
 }

@@ -23,7 +23,7 @@ import {
   PaymentMethod,
   User,
   UserRole,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import {
   coerceNumber,
   formatAddress,
@@ -268,7 +268,7 @@ export default function OrderDetailScreen() {
             </View>
           </CardHeader>
           <CardContent className="gap-2 px-4">
-            <AvatarOrder className="p-0 pb-2" type="edit" outline="border-muted" user={customer} />
+            <AvatarOrder className="p-0 pb-2" outline="border-muted" user={customer} />
             <View className="flex-row items-center justify-between">
               <Text className="text-sm text-muted-foreground">Mã đơn</Text>
               <Text className="text-sm font-medium">{displayId || 'Không rõ'}</Text>
@@ -359,7 +359,6 @@ export default function OrderDetailScreen() {
             <CardContent className="gap-2 px-4">
               <AvatarOrder
                 className="p-0 pb-2"
-                type="edit"
                 outline="border-muted"
                 user={delivery}
               />

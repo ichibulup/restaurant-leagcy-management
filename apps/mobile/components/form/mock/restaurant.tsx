@@ -42,7 +42,7 @@ import {
   UpdateReservationSchema,
   UpdateTableSchema,
 } from '@/schemas/restaurant';
-import  { OrderType, Reservation, Table } from 'lib/interfaces';
+import  { OrderType, Reservation, Table } from '@/lib/interfaces';
 import {
   formatDateViLong,
   formatTime24h,

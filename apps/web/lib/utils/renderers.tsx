@@ -180,6 +180,16 @@ export const getRestaurantStatusLabel = (
   }
 };
 
+export const getRestaurantStatusVariant = (
+  status?: string
+): "default" | "secondary" | "destructive" | "outline" => {
+  if (!status) return "secondary"
+  const normalized = status.toLowerCase()
+  if (normalized === "active") return "default"
+  if (normalized === "inactive") return "secondary"
+  return "outline"
+}
+
 export const getRestaurantStaffRoleLabel = (
   role?: RestaurantStaffRole | null,
   fallback = "Không xác định"
@@ -969,12 +979,15 @@ export const getPurchaseOrderStatusColor = (status?: PurchaseOrderStatus | null)
   }
 };
 
-export const getPurchaseOrderStatusLabel = (status?: PurchaseOrderStatus | null) => {
+export const getPurchaseOrderStatusLabel = (
+  status?: PurchaseOrderStatus | null,
+  fallback = "Không xác định"
+) => {
   switch (status) {
     case PurchaseOrderStatus.draft:
       return "Nháp";
     case PurchaseOrderStatus.sent:
-      return "Chờ xác nhận";
+      return "Đã gửi";
     case PurchaseOrderStatus.confirmed:
       return "Đã xác nhận";
     case PurchaseOrderStatus.partiallyReceived:
@@ -984,7 +997,7 @@ export const getPurchaseOrderStatusLabel = (status?: PurchaseOrderStatus | null)
     case PurchaseOrderStatus.cancelled:
       return "Đã hủy";
     default:
-      return "Không xác định";
+      return fallback;
   }
 };
 

@@ -10,7 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import { ArrowLeft, MapPin } from 'lucide-react-native';
 import { useTracking } from '@/hooks/use-tracking';
 import { Blank, Indicator } from '@/components/layout/indicator';
-import { UserRole } from 'lib/interfaces';
+import { UserRole } from '@/lib/interfaces';
 import {
   formatTimeViHourMinute,
   isDeliveryRole,

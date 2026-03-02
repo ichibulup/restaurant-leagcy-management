@@ -37,6 +37,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  ConfirmDialog,
 } from "@/components/element/confirm-dialog"
 import { getWarehouseIssueStatusBadgeConfig } from "@/lib/utils/renderers"
 
@@ -177,7 +178,7 @@ export default function WarehouseIssueListPage() {
         // isLoading={isLoading}
       />
 
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+      {/* <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
@@ -195,7 +196,22 @@ export default function WarehouseIssueListPage() {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
+      <ConfirmDialog
+        open={!!deletingId}
+        onOpenChange={() => setDeletingId(null)}
+        title="Bạn có chắc chắn muốn xóa?"
+        description="Hành động này không thể hoàn tác. Phiếu xuất này sẽ bị xóa vĩnh viễn khỏi hệ thống."
+        showTrigger={false}
+        // confirmText="Xóa"
+        cancelText="Huỷ"
+        disabled={isDeleting}
+        onConfirm={() => {
+          if (deletingId) {
+            handleDelete(deletingId)
+          }
+        }}
+      />
     </div>
   )
 }

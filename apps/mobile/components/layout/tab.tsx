@@ -104,12 +104,12 @@ export function TabDeliveryContent() {
       icon: Home,
       headerShown: false,
     },
-    // {
-    //   name: 'delivery',
-    //   title: 'Trang chủ',
-    //   icon: Home,
-    //   headerShown: false,
-    // },
+    {
+      name: 'delivering',
+      title: 'Thu nhập',
+      icon: Motorbike,
+      headerShown: false,
+    },
     {
       name: 'deliver-order',
       title: 'Đơn hàng',
@@ -295,7 +295,7 @@ export function TabBarStack({ children }: { children: ReactNode }) {
           tabBarActiveTintColor: THEME[colorScheme ?? 'light'].professionalMain,
           tabBarInactiveTintColor: THEME[colorScheme ?? 'light'].foreground,
           // tabBarShowLabel: false,
-          animation: 'shift',
+          animation: 'fade',
           headerShown: false,
           // tabBarButton: HapticTab,
           // tabBarBackground: TabBarBackground,

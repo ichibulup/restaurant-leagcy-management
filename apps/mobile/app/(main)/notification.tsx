@@ -28,7 +28,7 @@ import {
   ShoppingCart,
 } from 'lucide-react-native';
 import { useNotification } from '@/hooks/use-notification';
-import { NotificationStatus } from 'lib/interfaces';
+import { NotificationStatus } from '@/lib/interfaces';
 import { formatDateTime } from '@/lib/utils/formatters';
 import { HeaderDrawer } from '@/components/layout/header';
 

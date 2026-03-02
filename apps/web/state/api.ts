@@ -1815,19 +1815,27 @@ export const api = createApi({
       }),
       invalidatesTags: ["Supply"],
     }),
+    updateSupplierItem: build.mutation<any, { id: string; data: any }>({
+      query: ({ id, data }) => ({
+        url: `/supply/item/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Supply"],
+    }),
     getPurchaseOrders: build.query<any[], Record<string, any> | void>({
-      query: (params) => ({ url: "/purchase/order", params: params ?? {} }),
+      query: (params) => ({ url: "/supply/order", params: params ?? {} }),
       transformResponse: (response: any) => response?.data ?? response,
       providesTags: ["Supply"],
     }),
     getPurchaseOrderById: build.query<any, string>({
-      query: (id) => `/purchase/order/${id}`,
+      query: (id) => `/supply/order/${id}`,
       transformResponse: (response: any) => response?.data ?? response,
       providesTags: (result, error, id) => [{ type: "Supply", id }],
     }),
     createPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/purchase/order",
+        url: "/supply/order",
         method: "POST",
         body: data,
       }),
@@ -1835,7 +1843,7 @@ export const api = createApi({
     }),
     updatePurchaseOrder: build.mutation<any, { id: string; data: any }>({
       query: ({ id, data }) => ({
-        url: `/purchase/order/${id}`,
+        url: `/supply/order/${id}`,
         method: "PUT",
         body: data,
       }),
@@ -1843,14 +1851,14 @@ export const api = createApi({
     }),
     deletePurchaseOrder: build.mutation<any, string>({
       query: (id) => ({
-        url: `/purchase/order/${id}`,
+        url: `/supply/order/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Supply"],
     }),
     sendPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/purchase/order/send",
+        url: "/supply/order/send",
         method: "POST",
         body: data,
       }),
@@ -1858,7 +1866,7 @@ export const api = createApi({
     }),
     confirmPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/purchase/order/confirm",
+        url: "/supply/order/confirm",
         method: "POST",
         body: data,
       }),
@@ -1866,7 +1874,7 @@ export const api = createApi({
     }),
     receivePurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/purchase/order/receive",
+        url: "/supply/order/receive",
         method: "POST",
         body: data,
       }),
@@ -1874,7 +1882,7 @@ export const api = createApi({
     }),
     cancelPurchaseOrder: build.mutation<any, any>({
       query: (data) => ({
-        url: "/purchase/order/cancel",
+        url: "/supply/order/cancel",
         method: "POST",
         body: data,
       }),
@@ -2254,6 +2262,14 @@ export const api = createApi({
       }),
       providesTags: ["Marketplace"],
     }),
+    search: build.query<any, Record<string, any>>({
+      query: (params) => ({
+        url: "/search",
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ["Restaurant", "Menu", "Inventory"],
+    }),
     createMarketplaceListing: build.mutation<any, any>({
       query: (data) => ({
         url: "/marketplace/product/retail",
@@ -2550,6 +2566,7 @@ export const {
   useDeleteSupplierMutation,
   useGetSupplierItemsQuery,
   useCreateSupplierItemMutation,
+  useUpdateSupplierItemMutation,
   useGetPurchaseOrdersQuery,
   useGetPurchaseOrderByIdQuery,
   useCreatePurchaseOrderMutation,
@@ -2621,6 +2638,7 @@ export const {
   useGetAllMarketplaceItemsQuery,
   useGetMarketplaceItemByIdQuery,
   useSearchMarketplaceQuery,
+  useSearchQuery,
   useCreateMarketplaceListingMutation,
   useUpdateMarketplaceListingMutation,
   useDeleteMarketplaceListingMutation,

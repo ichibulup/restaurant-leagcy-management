@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import {
   Card,
@@ -9,23 +9,20 @@ import {
   CardHeader,
   CardTitle
 } from "@/components/ui/card"
-import { 
-  Plus, 
-  Search, 
-  MoreHorizontal, 
-  Edit, 
-  Trash2, 
+import {
+  Plus,
+  Search,
+  MoreHorizontal,
+  Edit,
+  Trash2,
   Eye,
   Package,
   DollarSign,
-  Clock,
   CheckCircle,
   XCircle,
   RefreshCw,
-  Scale,
   AlertTriangle,
   TrendingUp,
-  Warehouse,
   ShoppingCart,
   Copy
 } from "lucide-react"
@@ -65,6 +62,17 @@ import { DataTable, DataTableColumnHeader, DataTableSortButton } from "@/compone
 import { ColumnDef } from "@tanstack/react-table";
 import { formatCurrency } from "@/lib/utils/formatters";
 import { IngredientDataColumn, StatsBoxProps } from "@/lib/interfaces";
+
+// Helper function to safely get quantity
+const getQuantity = (item: IngredientDataColumn | any): number => {
+  const qty = item.quantity ?? item.stock ?? item.available_quantity;
+  return typeof qty === 'string' ? parseFloat(qty) : qty || 0;
+};
+
+// Helper function to safely get expiry date
+const getExpiryDate = (item: IngredientDataColumn | any): string | null => {
+  return item.expiryDate ?? item.expiry_date ?? null;
+};
 import { StatsBox } from "@/components/element/stats-box";
 import { useGetAllInventoryItemsQuery, useDeleteInventoryItemMutation } from "@/state/api"
 
@@ -79,7 +87,6 @@ export default function IngredientsPage() {
   const {
     data: ingredients = [],
     isLoading,
-    error,
     refetch: refetchIngredients,
   } = useGetAllInventoryItemsQuery()
 
@@ -120,9 +127,9 @@ export default function IngredientsPage() {
         return (
           <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
-                <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+              <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
                 <Package className="h-4 w-4 text-primary" />
-                </div>
+              </div>
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate">
@@ -174,9 +181,7 @@ export default function IngredientsPage() {
       accessorKey: "quantity",
       header: () => <div className="text-right">Số lượng</div>,
       cell: ({ row }) => {
-        const quantity = typeof row.original.quantity === 'string'
-          ? parseFloat(row.original.quantity)
-          : row.original.quantity || 0;
+        const quantity = getQuantity(row.original);
         return (
           <div className="text-right font-medium">
             {quantity.toLocaleString()} {row.original.unit}
@@ -236,7 +241,7 @@ export default function IngredientsPage() {
       accessorKey: "expiryDate",
       header: () => <div className="text-right">Hạn sử dụng</div>,
       cell: ({ row }) => {
-        const expiryDate = row.original.expiryDate ?? (row.original as any).expiry_date;
+        const expiryDate = getExpiryDate(row.original);
         if (!expiryDate) {
           return (
             <div className="text-right">
@@ -331,9 +336,10 @@ export default function IngredientsPage() {
     const matchesSearch =
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    const qty = getQuantity(item);
     const matchesAvailability = selectedAvailability === "all" ||
-      (selectedAvailability === "available" && item.quantity && parseFloat(item.quantity.toString()) > 0) ||
-      (selectedAvailability === "unavailable" && (!item.quantity || parseFloat(item.quantity.toString()) <= 0))
+      (selectedAvailability === "available" && qty > 0) ||
+      (selectedAvailability === "unavailable" && qty <= 0)
 
     return matchesSearch && matchesAvailability
   })
@@ -342,21 +348,21 @@ export default function IngredientsPage() {
   const stats = useMemo(() => {
     const totalItems = ingredients?.length
     const availableItems = ingredients?.filter((item: IngredientDataColumn) =>
-      item.quantity && parseFloat(item.quantity.toString()) > 0
+      getQuantity(item) > 0
     ).length
     const unavailableItems = ingredients?.filter((item: IngredientDataColumn) =>
-      !item.quantity || parseFloat(item.quantity.toString()) <= 0
+      getQuantity(item) <= 0
     ).length
 
     const totalValue = ingredients?.reduce((sum: number, item: IngredientDataColumn) => {
-      const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
+      const quantity = getQuantity(item);
       const cost = item.unitCost ?? (item as any).unit_cost;
       const unitCost = typeof cost === 'string' ? parseFloat(cost) : cost || 0
       return sum + (quantity * unitCost)
     }, 0)
 
     const nearExpiryItems = ingredients?.filter((item: IngredientDataColumn) => {
-      const expiryDate = item.expiryDate ?? (item as any).expiry_date;
+      const expiryDate = getExpiryDate(item);
       if (!expiryDate) return false
       const expiry = new Date(expiryDate)
       const now = new Date()
@@ -466,19 +472,19 @@ export default function IngredientsPage() {
     <>
       {!isLoading ? (
         <>
-    <div className="space-y-6">
+          <div className="space-y-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
               {statsBox.map((box, index) => (
-          <StatsBox
+                <StatsBox
                   key={index}
-            title={box.title}
-            description={box.description}
-            icon={box.icon}
-            color={box.color}
-            stats={box.stats}
-          />
-        ))}
-      </div>
+                  title={box.title}
+                  description={box.description}
+                  icon={box.icon}
+                  color={box.color}
+                  stats={box.stats}
+                />
+              ))}
+            </div>
 
             {/* Bulk Operations */}
             {selectedRows.length > 0 && (
@@ -531,7 +537,7 @@ export default function IngredientsPage() {
               </Card>
             )}
 
-      <DataTable
+            <DataTable
               columns={columns}
               data={ingredients}
               search={{
@@ -578,15 +584,15 @@ export default function IngredientsPage() {
             />
 
             <Card className="m-0">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
                   Danh sách nguyên liệu
-          </CardTitle>
-          <CardDescription>
+                </CardTitle>
+                <CardDescription>
                   Quản lý và theo dõi nguyên liệu trong kho
-          </CardDescription>
-        </CardHeader>
+                </CardDescription>
+              </CardHeader>
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight">Quản lý nguyên liệu</h1>
@@ -601,32 +607,32 @@ export default function IngredientsPage() {
                   </Button>
                 </div>
               </div>
-        <CardContent>
-          <div className="flex items-center gap-4 mb-6">
-            <div className="relative flex-1">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
+              <CardContent>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
                       placeholder="Tìm kiếm theo tên nguyên liệu hoặc mô tả..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-8"
+                    />
+                  </div>
                   <Select value={selectedAvailability} onValueChange={setSelectedAvailability}>
                     <SelectTrigger className="w-[180px]">
                       <SelectValue placeholder="Trạng thái" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả</SelectItem>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả</SelectItem>
                       <SelectItem value="available">Có sẵn</SelectItem>
                       <SelectItem value="unavailable">Hết hàng</SelectItem>
-              </SelectContent>
-            </Select>
+                    </SelectContent>
+                  </Select>
                   <Button variant="outline" size="sm" onClick={() => refetchIngredients()}>
                     <RefreshCw className="mr-2 h-4 w-4" />
                     Làm mới
                   </Button>
-          </div>
+                </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {filteredIngredients.length === 0 ? (
@@ -653,41 +659,39 @@ export default function IngredientsPage() {
                       <Card key={item.id} className="hover:shadow-md transition-shadow">
                         <CardContent className="p-4">
                           <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3">
                               <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
                                 <Package className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
+                              </div>
+                              <div>
                                 <h3 className="font-semibold text-lg">{item.name}</h3>
                                 <p className="text-sm text-muted-foreground">
                                   {item.description || 'Không có mô tả'}
                                 </p>
-                        </div>
-                      </div>
-                            <Badge variant={item.quantity && parseFloat(item.quantity.toString()) > 0 ? "default" : "secondary"}>
-                              {item.quantity && parseFloat(item.quantity.toString()) > 0 ? (
+                              </div>
+                            </div>
+                            <Badge variant={getQuantity(item) > 0 ? "default" : "secondary"}>
+                              {getQuantity(item) > 0 ? (
                                 <>
                                   <CheckCircle className="w-3 h-3 mr-1" />
                                   Có sẵn
-                          </>
-                        ) : (
-                          <>
+                                </>
+                              ) : (
+                                <>
                                   <XCircle className="w-3 h-3 mr-1" />
                                   Hết hàng
-                          </>
-                        )}
-                      </Badge>
-                    </div>
+                                </>
+                              )}
+                            </Badge>
+                          </div>
 
                           <div className="space-y-2 text-sm">
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Số lượng:</span>
                               <span className="font-medium">
-                                {typeof item.quantity === 'string'
-                                  ? parseFloat(item.quantity).toLocaleString()
-                                  : (item.quantity || 0).toLocaleString()} {item.unit}
+                                {getQuantity(item).toLocaleString()} {item.unit}
                               </span>
-                        </div>
+                            </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Đơn giá:</span>
                               <span className="font-medium">
@@ -698,16 +702,16 @@ export default function IngredientsPage() {
                                   currency: "VND"
                                 })}
                               </span>
-                    </div>
+                            </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Nhà cung cấp:</span>
                               <span className="font-medium">{item.supplier || (item as any).supplierName || "Chưa có"}</span>
-                    </div>
-                            {(item.expiryDate ?? (item as any).expiry_date) && (
+                            </div>
+                            {getExpiryDate(item) && (
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Hạn sử dụng:</span>
                                 <span className="font-medium">
-                                  {new Date(item.expiryDate ?? (item as any).expiry_date).toLocaleDateString('vi-VN')}
+                                  {new Date(getExpiryDate(item)!).toLocaleDateString('vi-VN')}
                                 </span>
                               </div>
                             )}
@@ -718,39 +722,39 @@ export default function IngredientsPage() {
                               <Eye className="h-4 w-4 mr-2" />
                               Chi tiết
                             </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => router.push(`/manager/recipe/ingredient/update/${item.id}`)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Chỉnh sửa
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Chỉnh sửa
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
                                   <Package className="mr-2 h-4 w-4" />
-                          Xem chi tiết
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <ShoppingCart className="mr-2 h-4 w-4" />
-                          Kiểm tra tồn kho
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
+                                  Xem chi tiết
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                  <ShoppingCart className="mr-2 h-4 w-4" />
+                                  Kiểm tra tồn kho
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
                                   onClick={() => openDeleteDialog(item)}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Xóa
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                                  className="text-destructive"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Xóa
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
-        </CardContent>
-      </Card>
+                        </CardContent>
+                      </Card>
                     )))}
-    </div>
+                </div>
               </CardContent>
             </Card>
 
