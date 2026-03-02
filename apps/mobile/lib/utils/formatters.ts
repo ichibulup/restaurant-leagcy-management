@@ -12,7 +12,7 @@ import {
   UserActivityStatus,
   UserRole,
   UserStatus,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import { normalizePaymentStatus, normalizeReservationStatus } from '@/lib/utils/renderers';
 import type {
   Address,
@@ -26,7 +26,7 @@ import type {
   Reservation,
   RestaurantShortly,
   User,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import { format } from 'date-fns';
 
 export interface FormatUtils {

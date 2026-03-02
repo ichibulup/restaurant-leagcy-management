@@ -38,6 +38,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  ConfirmDialog,
 } from "@/components/element/confirm-dialog"
 import { getWarehouseTransferStatusBadgeConfig } from "@/lib/utils/renderers"
 
@@ -141,7 +142,7 @@ export default function WarehouseTransferListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      {/* <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Phiếu chuyển kho</h1>
           <p className="text-muted-foreground">
@@ -152,7 +153,7 @@ export default function WarehouseTransferListPage() {
           <Plus className="mr-2 h-4 w-4" />
           Tạo phiếu chuyển
         </Button>
-      </div>
+      </div> */}
 
       <DataTable
         columns={columns}
@@ -161,10 +162,11 @@ export default function WarehouseTransferListPage() {
           column: "transferNumber",
           placeholder: "Tìm kiếm mã phiếu..."
         }}
-        // isLoading={isLoading}
+        onCreate={() => router.push("/warehouse/inventory/transfer/create")}
+      // isLoading={isLoading}
       />
 
-      <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+      {/* <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
@@ -182,7 +184,22 @@ export default function WarehouseTransferListPage() {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
+      <ConfirmDialog
+        open={!!deletingId}
+        onOpenChange={() => setDeletingId(null)}
+        title="Bạn có chắc chắn muốn xóa?"
+        description="Hành động này không thể hoàn tác. Phiếu chuyển này sẽ bị xóa vĩnh viễn khỏi hệ thống."
+        showTrigger={false}
+        // confirmText="Xóa"
+        cancelText="Huỷ"
+        disabled={isDeleting}
+        onConfirm={() => {
+          if (deletingId) {
+            handleDelete(deletingId)
+          }
+        }}
+      />
     </div>
   )
 }

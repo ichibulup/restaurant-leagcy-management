@@ -70,8 +70,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:29.882Z",
-      updatedAt: "2025-09-07T16:40:29.882Z",
+      createdAt: new Date("2025-09-07T16:40:29.882Z"),
+      updatedAt: new Date("2025-09-07T16:40:29.882Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -90,8 +90,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:30.931Z",
-      updatedAt: "2025-09-07T16:40:30.931Z",
+      createdAt: new Date("2025-09-07T16:40:30.931Z"),
+      updatedAt: new Date("2025-09-07T16:40:30.931Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -110,8 +110,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:31.193Z",
-      updatedAt: "2025-09-07T16:40:31.193Z",
+      createdAt: new Date("2025-09-07T16:40:31.193Z"),
+      updatedAt: new Date("2025-09-07T16:40:31.193Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -130,8 +130,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:26.450Z",
-      updatedAt: "2025-09-07T16:40:26.450Z",
+      createdAt: new Date("2025-09-07T16:40:26.450Z"),
+      updatedAt: new Date("2025-09-07T16:40:26.450Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -150,8 +150,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:25.357Z",
-      updatedAt: "2025-09-07T16:40:25.357Z",
+      createdAt: new Date("2025-09-07T16:40:25.357Z"),
+      updatedAt: new Date("2025-09-07T16:40:25.357Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -170,8 +170,8 @@ export default function TableStatusPage() {
       location: null,
       status: TableStatus.available,
       qrCode: null,
-      createdAt: "2025-09-07T16:40:27.517Z",
-      updatedAt: "2025-09-07T16:40:27.517Z",
+      createdAt: new Date("2025-09-07T16:40:27.517Z"),
+      updatedAt: new Date("2025-09-07T16:40:27.517Z"),
       restaurants: {
         id: "4ac60dce-ce60-4df4-a950-3585cbef426f",
         name: "Waddles",
@@ -484,7 +484,7 @@ function TableCard({
           )}
           <div className="flex justify-between">
             <span className="text-muted-foreground">Ngày tạo:</span>
-            <span className="text-xs">{table.createdAt ? new Date(table.createdAt as string | number).toLocaleDateString('vi-VN') : '—'}</span>
+            <span className="text-xs">{table.createdAt ? table.createdAt.toLocaleDateString('vi-VN') : '—'}</span>
           </div>
         </div>
       </CardContent>

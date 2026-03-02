@@ -71,6 +71,15 @@ export function Routes() {
         />
       </Stack.Protected>
 
+      <Stack.Protected guard={isLoggedIn}>
+        <Stack.Screen
+          name="(pass)"
+          options={{
+            headerShown: false,
+          }}
+        />
+      </Stack.Protected>
+
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen
           name="(tabs)"

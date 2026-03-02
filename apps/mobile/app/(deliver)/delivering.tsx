@@ -16,7 +16,7 @@ import {
   Delivery,
   DeliveryStatus,
   Order,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import {
   coerceNumber,
   formatAddress,

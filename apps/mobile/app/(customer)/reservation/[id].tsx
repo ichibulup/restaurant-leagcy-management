@@ -32,7 +32,7 @@ import {
   getReservationTableNumber,
   toStringValue,
 } from '@/lib/utils/formatters';
-import { Reservation, ReservationStatus, UserRole } from 'lib/interfaces';
+import { Reservation, ReservationStatus, UserRole } from '@/lib/interfaces';
 import { testUser } from 'lib/constants';
 import {
   getReservationStatusLabelDetail,

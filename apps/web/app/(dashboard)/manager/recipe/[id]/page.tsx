@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react";
 import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,10 +20,11 @@ import { formatCurrency } from "@/lib/utils/formatters";
 export default function RecipeDetailPage() {
   const data: RecipeDataColumn = {
     id: "827c147e-7309-44b3-9d25-0b3f3974fd3e",
+    menuItemId: "ff6d72fb-9380-4ffb-8bc5-7fe4f24948bd",
     name: "Công thức Phở Bò Truyền Thống",
     description: "Hướng dẫn sơ chế và nấu Phở Bò Truyền Thống",
-    createdAt: "2025-09-07T16:34:45.152Z",
-    updatedAt: "2025-09-07T16:34:45.152Z",
+    createdAt: new Date("2025-09-07T16:34:45.152Z"),
+    updatedAt: new Date("2025-09-07T16:34:45.152Z"),
     cookTime: null,
     instructions: "Chuẩn bị nguyên liệu, sơ chế, nấu theo thứ tự, nêm nếm và trình bày.",
     prepTime: null,

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/element/badge';
 import { 
   Table, 
   TableBody, 
@@ -72,52 +72,7 @@ import {
   useUpdateVoucherMutation,
 } from '@/state/api';
 import { Promotion, PromotionType, Voucher, VoucherDiscountType } from "@/lib/interfaces"
-
-interface DeleteConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description: string;
-  confirmText?: string;
-  cancelText?: string;
-  isLoading?: boolean;
-  onConfirm: () => void | Promise<void>;
-}
-
-function DeleteConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmText = "Xóa",
-  cancelText = "Hủy",
-  isLoading = false,
-  onConfirm,
-}: DeleteConfirmDialogProps) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>{cancelText}</AlertDialogCancel>
-          <AlertDialogAction asChild>
-            <Button
-              variant="destructive"
-              className="bg-destructive"
-              onClick={onConfirm}
-              disabled={isLoading}
-            >
-              {confirmText}
-            </Button>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
+import { ConfirmDialog } from '@/components/element/confirm-dialog';
 
 export default function PromotionsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -811,12 +766,12 @@ export default function PromotionsPage() {
       </Dialog>
 
       {/* Delete Promotion Confirmation Dialog */}
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={isDeletePromotionDialogOpen}
         onOpenChange={setIsDeletePromotionDialogOpen}
         title="Xóa khuyến mãi"
         description={`Bạn có chắc chắn muốn xóa "${deletingPromotion?.name}"?`}
-        isLoading={isDeletingPromotion}
+        disabled={isDeletingPromotion}
         onConfirm={async () => {
           if (!deletingPromotion) return;
           try {
@@ -871,12 +826,12 @@ export default function PromotionsPage() {
       </Dialog>
 
       {/* Delete Voucher Confirmation Dialog */}
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={isDeleteVoucherDialogOpen}
         onOpenChange={setIsDeleteVoucherDialogOpen}
         title="Xóa mã giảm giá"
         description={`Bạn có chắc chắn muốn xóa "${deletingVoucher?.name}"?`}
-        isLoading={isDeletingVoucher}
+        disabled={isDeletingVoucher}
         onConfirm={async () => {
           if (!deletingVoucher) return;
           try {

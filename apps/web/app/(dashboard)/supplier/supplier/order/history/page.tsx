@@ -318,6 +318,55 @@ export default function PurchaseOrdersPage() {
     setIsDetailDialogOpen(true);
   };
 
+  const getPurchaseOrderTimeline = (po: PurchaseOrderWithDetails) => {
+    const statusOrder: PurchaseOrderStatus[] = [
+      PurchaseOrderStatus.draft,
+      PurchaseOrderStatus.sent,
+      PurchaseOrderStatus.confirmed,
+      PurchaseOrderStatus.partiallyReceived,
+      PurchaseOrderStatus.received,
+      PurchaseOrderStatus.cancelled,
+    ];
+
+    const currentIndex = statusOrder.indexOf(po.status);
+    const sentIndex = statusOrder.indexOf(PurchaseOrderStatus.sent);
+    const confirmedIndex = statusOrder.indexOf(PurchaseOrderStatus.confirmed);
+    const receivedIndex = statusOrder.indexOf(PurchaseOrderStatus.partiallyReceived);
+
+    const requestDone = currentIndex >= sentIndex && po.status !== PurchaseOrderStatus.cancelled;
+    const confirmDone = currentIndex >= confirmedIndex && po.status !== PurchaseOrderStatus.cancelled;
+    const receiveDone = currentIndex >= receivedIndex && po.status !== PurchaseOrderStatus.cancelled;
+
+    return [
+      {
+        key: 'warehouse-request',
+        title: 'Warehouse Request',
+        description: 'Kho gửi yêu cầu mua hàng cho nhà cung cấp',
+        done: requestDone,
+        current: po.status === PurchaseOrderStatus.sent,
+        date: requestDone ? po.orderDate : null,
+      },
+      {
+        key: 'supplier-confirm',
+        title: 'Supplier Confirm',
+        description: 'Nhà cung cấp xác nhận khả năng cung cấp',
+        done: confirmDone,
+        current: po.status === PurchaseOrderStatus.confirmed,
+        date: confirmDone ? (po.expectedDate ?? po.updatedAt) : null,
+      },
+      {
+        key: 'warehouse-receive',
+        title: 'Warehouse Receive',
+        description: po.status === PurchaseOrderStatus.partiallyReceived
+          ? 'Kho đã nhập một phần hàng'
+          : 'Kho đã nhập đủ hàng và hoàn tất',
+        done: receiveDone,
+        current: po.status === PurchaseOrderStatus.partiallyReceived,
+        date: receiveDone ? (po.receivedDate ?? po.updatedAt) : null,
+      },
+    ];
+  };
+
   const stats = getPurchaseOrderStats();
 
   const columns: ColumnDef<PurchaseOrderWithDetails, unknown>[] = [
@@ -667,6 +716,46 @@ export default function PurchaseOrdersPage() {
                       </div>
                     ))}
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Timeline quy trình 3 bước</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {getPurchaseOrderTimeline(selectedPurchaseOrder).map((step, index) => (
+                    <div key={step.key} className="flex items-start gap-3">
+                      <div className="flex flex-col items-center">
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center ${step.done ? 'bg-emerald-100 text-emerald-700' : step.current ? 'bg-blue-100 text-blue-700' : 'bg-muted text-muted-foreground'}`}>
+                          {step.done ? <CheckCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                        </div>
+                        {index < 2 && <div className="w-px h-8 bg-border mt-1" />}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold">{step.title}</p>
+                          <Badge variant={step.done ? 'default' : 'outline'}>
+                            {step.done ? 'Hoàn tất' : step.current ? 'Đang xử lý' : 'Chờ'}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">{step.description}</p>
+                        {step.date ? (
+                          <p className="text-xs mt-1">
+                            {formatDate(step.date.toISOString())} {formatTime(step.date.toISOString())}
+                          </p>
+                        ) : (
+                          <p className="text-xs mt-1 text-muted-foreground">Chưa có thời điểm</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  {selectedPurchaseOrder.status === PurchaseOrderStatus.cancelled && (
+                    <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                      Đơn hàng đã bị hủy, timeline dừng tại bước hiện tại.
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 

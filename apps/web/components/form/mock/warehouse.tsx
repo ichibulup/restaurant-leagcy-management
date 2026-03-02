@@ -51,15 +51,45 @@ import { cn } from '@/lib/utils';
 import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
 import {
   WarehouseIssueStatus, WarehouseReceipt, WarehouseReceiptStatus, WarehouseTransfer, WarehouseIssue,
-  WarehouseIssuePurpose, WarehouseTransferStatus
+  WarehouseIssuePurpose, WarehouseTransferStatus, PurchaseOrderStatus
 } from "@/lib/interfaces"
 import { formatCurrency, formatDateTime } from '@/lib/utils/formatters';
 import {
   getWarehouseIssuePurposeLabel,
   getWarehouseIssueStatusLabel,
   getWarehouseReceiptStatusLabel,
-  getWarehouseTransferStatusLabel
+  getWarehouseTransferStatusLabel,
+  getPurchaseOrderStatusLabel
 } from '@/lib/utils/renderers';
+
+const getInventoryItemUnitPrice = (items: any[], inventoryItemId?: string) => {
+  if (!inventoryItemId) return 0;
+  const inventoryItem = (items ?? []).find((item: any) => item?.id === inventoryItemId);
+  return Number(inventoryItem?.unitCost ?? 0) || 0;
+};
+
+type SequentialStatusFlow<T extends string> = {
+  draft: T
+  pending: T
+  approved: T
+  cancelled: T
+  final: T
+}
+
+const getSequentialStatusOptions = <T extends string>(
+  currentStatus: T | undefined,
+  flow: SequentialStatusFlow<T>,
+) => {
+  const status = currentStatus ?? flow.draft
+
+  if (status === flow.draft) return [flow.draft, flow.pending]
+  if (status === flow.pending) return [flow.pending, flow.approved, flow.cancelled]
+  if (status === flow.approved) return [flow.approved, flow.final]
+  if (status === flow.cancelled) return [flow.cancelled]
+  if (status === flow.final) return [flow.final]
+
+  return [status]
+}
 
 export interface WarehouseFormProps {
   mode?: "create" | "update"
@@ -250,21 +280,16 @@ export function CreatePurchaseOrderForm({
   // API hooks
   const { data: suppliersData = [], isLoading: loadingSuppliers } = useGetSuppliersQuery();
   const { data: inventoryItems = [], isLoading: loadingInventoryItems } = useGetAllInventoryItemsQuery();
+  const { data: warehousesData = [], isLoading: loadingWarehouses } = useGetWarehousesQuery();
   const [createPurchaseOrder] = useCreatePurchaseOrderMutation();
 
   // React Hook Form với Zod validation
-  const {
-    register,
-    control,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm({
+  const form = useForm({
     resolver: zodResolver(CreatePurchaseOrderSchema),
     defaultValues: {
       supplierId: '',
       restaurantId: defaultRestaurantId,
+      warehouseId: '',
       orderNumber: `PO-${Date.now()}`,
       status: 'draft',
       orderDate: new Date(),
@@ -284,6 +309,14 @@ export function CreatePurchaseOrderForm({
     },
   });
 
+  const {
+    register,
+    control,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
+
   // useFieldArray để quản lý danh sách items động
   const { fields, append, remove } = useFieldArray({
     control,
@@ -292,26 +325,22 @@ export function CreatePurchaseOrderForm({
 
   // Watch để tính toán tự động
   const watchedItems = watch('items') ?? [];
-  const watchedSupplierId = watch('supplierId');
 
-  // Tự động tính totalPrice cho từng item khi quantity hoặc unitPrice thay đổi
-  useEffect(() => {
-    watchedItems.forEach((item: any, index: number) => {
-      const quantity = Number(item.quantity) || 0;
-      const unitPrice = Number(item.unitPrice) || 0;
-      const totalPrice = quantity * unitPrice;
+  const calculateItemTotal = (item: any) => {
+    const quantity = Number(item?.quantity) || 0;
+    const unitPrice = Number(item?.unitPrice) || 0;
+    return quantity * unitPrice;
+  };
 
-      if (item.totalPrice !== totalPrice) {
-        setValue(`items.${index}.totalPrice`, totalPrice);
-      }
-    });
-  }, [watchedItems, setValue]);
+  const calculateOrderTotal = (items: any[]) => {
+    return (items ?? []).reduce((sum: number, item: any) => {
+      return sum + calculateItemTotal(item);
+    }, 0);
+  };
 
   // Tự động tính totalAmount cho đơn hàng
   useEffect(() => {
-    const total = watchedItems.reduce((sum: number, item: any) => {
-      return sum + (Number(item.totalPrice) || 0);
-    }, 0);
+    const total = calculateOrderTotal(watchedItems);
     setValue('totalAmount', total);
   }, [watchedItems, setValue]);
 
@@ -352,14 +381,15 @@ export function CreatePurchaseOrderForm({
         orderDate: data.orderDate.toISOString(),
         expectedDate: data.expectedDate ? data.expectedDate.toISOString() : undefined,
         receivedDate: data.receivedDate ? data.receivedDate.toISOString() : undefined,
-        totalAmount: Number(data.totalAmount),
+        warehouseId: data.warehouseId || undefined,
+        totalAmount: calculateOrderTotal(data.items ?? []),
         notes: data.notes || undefined,
         createdById: data.createdById || undefined,
         items: data.items.map((item: any) => ({
           inventoryItemId: item.inventoryItemId,
           quantity: Number(item.quantity),
           unitPrice: Number(item.unitPrice),
-          totalPrice: Number(item.totalPrice),
+          totalPrice: calculateItemTotal(item),
           receivedQty: Number(item.receivedQty || 0),
           notes: item.notes || undefined,
         })),
@@ -377,248 +407,313 @@ export function CreatePurchaseOrderForm({
     }
   };
 
-  // Lấy supplier items theo supplierId để suggest unitPrice
-  const getSupplierItemPrice = (inventoryItemId: string): number => {
-    // TODO: Implement logic để lấy giá từ SupplierItem nếu có
-    // Hiện tại return 0, có thể mở rộng sau
-    return 0;
-  };
-
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Thông tin cơ bản */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Thông tin đơn hàng</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Nhà cung cấp */}
-            <div className="space-y-2">
-              <Label htmlFor="supplierId">
-                Nhà cung cấp <span className="text-red-500">*</span>
-              </Label>
-              <Controller
-                name="supplierId"
-                control={control}
-                render={({ field }) => (
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger className={cn(errors.supplierId && 'border-red-500')}>
-                      <SelectValue placeholder="Chọn nhà cung cấp" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {loadingSuppliers ? (
-                        <SelectItem value="loading" disabled>
-                          Đang tải...
-                        </SelectItem>
-                      ) : suppliersData.length === 0 ? (
-                        <SelectItem value="empty" disabled>
-                          Không có nhà cung cấp
-                        </SelectItem>
-                      ) : (
-                        suppliersData.map((supplier: any) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
-                            {supplier.name}
-                          </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              {errors.supplierId && (
-                <p className="text-sm text-red-500">{errors.supplierId.message}</p>
-              )}
-            </div>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="gap-6">
+          <Card>
+            <CardContent className="grid grid-cols-4 gap-6">
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="supplierId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nhà cung cấp</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger className={cn(errors.supplierId && 'border-red-500')}>
+                            <SelectValue placeholder="Chọn nhà cung cấp" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {loadingSuppliers ? (
+                            <SelectItem value="loading" disabled>
+                              Đang tải...
+                            </SelectItem>
+                          ) : suppliersData.length === 0 ? (
+                            <SelectItem value="empty" disabled>
+                              Không có nhà cung cấp
+                            </SelectItem>
+                          ) : (
+                            suppliersData.map((supplier: any) => (
+                              <SelectItem key={supplier.id} value={supplier.id}>
+                                {supplier.name}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-            {/* Mã đơn hàng */}
-            <div className="space-y-2">
-              <Label htmlFor="orderNumber">
-                Mã đơn hàng <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="orderNumber"
-                {...register('orderNumber')}
-                className={cn(errors.orderNumber && 'border-red-500')}
-                placeholder="VD: PO-2024-001"
-              />
-              {errors.orderNumber && (
-                <p className="text-sm text-red-500">{errors.orderNumber.message}</p>
-              )}
-            </div>
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="warehouseId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kho yêu cầu</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger className={cn(errors.warehouseId && 'border-red-500')}>
+                            <SelectValue placeholder="Chọn kho yêu cầu" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {loadingWarehouses ? (
+                            <SelectItem value="loading" disabled>
+                              Đang tải...
+                            </SelectItem>
+                          ) : warehousesData.length === 0 ? (
+                            <SelectItem value="empty" disabled>
+                              Không có kho
+                            </SelectItem>
+                          ) : (
+                            warehousesData.map((warehouse: any) => (
+                              <SelectItem key={warehouse.id} value={warehouse.id}>
+                                {warehouse.name}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-            {/* Trạng thái */}
-            <div className="space-y-2">
-              <Label htmlFor="status">Trạng thái</Label>
-              <Controller
-                name="status"
-                control={control}
-                render={({ field }) => (
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="draft">Nháp</SelectItem>
-                      <SelectItem value="sent">Đã gửi</SelectItem>
-                      <SelectItem value="confirmed">Đã xác nhận</SelectItem>
-                      <SelectItem value="partiallyReceived">Nhận một phần</SelectItem>
-                      <SelectItem value="received">Đã nhận</SelectItem>
-                      <SelectItem value="cancelled">Đã hủy</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-
-            {/* Ngày đặt hàng */}
-            <div className="space-y-2">
-              <Label>
-                Ngày đặt hàng <span className="text-red-500">*</span>
-              </Label>
-              <Controller
-                name="orderDate"
-                control={control}
-                render={({ field }) => (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          'w-full justify-start text-left font-normal',
-                          !field.value && 'text-muted-foreground',
-                          errors.orderDate && 'border-red-500'
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {field.value ? (
-                          formatDateTime({ date: field.value as Date })
-                        ) : (
-                          <span>Chọn ngày</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value as Date}
-                        onSelect={field.onChange}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                )}
-              />
-              {errors.orderDate && (
-                <p className="text-sm text-red-500">{errors.orderDate.message}</p>
-              )}
-            </div>
-
-            {/* Ngày dự kiến */}
-            <div className="space-y-2">
-              <Label>Ngày dự kiến nhận hàng</Label>
-              <Controller
-                name="expectedDate"
-                control={control}
-                render={({ field }) => (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          'w-full justify-start text-left font-normal',
-                          !field.value && 'text-muted-foreground'
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {field.value ? (
-                          formatDateTime({ date: field.value as Date })
-                        ) : (
-                          <span>Chọn ngày</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value as Date}
-                        onSelect={field.onChange}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                )}
-              />
-            </div>
-
-            {/* Tổng tiền */}
-            <div className="space-y-2">
-              <Label htmlFor="totalAmount">Tổng tiền (tự động tính)</Label>
-              <Input
-                id="totalAmount"
-                {...register('totalAmount')}
-                type="number"
-                step="0.01"
-                readOnly
-                className="bg-gray-50 cursor-not-allowed"
-              />
-            </div>
-          </div>
-
-          {/* Ghi chú */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">Ghi chú</Label>
-            <Textarea
-              id="notes"
-              {...register('notes')}
-              placeholder="Nhập ghi chú cho đơn hàng..."
-              rows={3}
-              className={cn(errors.notes && 'border-red-500')}
-            />
-            {errors.notes && (
-              <p className="text-sm text-red-500">{errors.notes.message}</p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Danh sách sản phẩm */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Danh sách sản phẩm</CardTitle>
-          <Button type="button" onClick={handleAddItem} size="sm">
-            <Plus className="h-4 w-4 mr-2" />
-            Thêm sản phẩm
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {errors.items && !Array.isArray(errors.items) && (
-            <p className="text-sm text-red-500 mb-4">{errors.items.message}</p>
-          )}
-
-          <div className="space-y-4">
-            {fields.map((field, index) => (
-              <Card key={field.id} className="border-2">
-                <CardContent className="pt-6">
-                  <div className="grid grid-cols-12 gap-4">
-                    {/* Sản phẩm */}
-                    <div className="col-span-12 md:col-span-4 space-y-2">
-                      <Label>
-                        Sản phẩm <span className="text-red-500">*</span>
-                      </Label>
-                      <Controller
-                        name={`items.${index}.inventoryItemId`}
-                        control={control}
-                        render={({ field }) => (
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <SelectTrigger
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="orderDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Ngày đặt hàng</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl className="w-full">
+                            <Button
+                              variant="outline"
                               className={cn(
-                                errors.items?.[index]?.inventoryItemId && 'border-red-500'
+                                'w-full pl-3 text-left font-normal',
+                                !field.value && 'text-muted-foreground',
+                                errors.orderDate && 'border-red-500'
                               )}
                             >
+                              {field.value ? (
+                                formatDateTime({ date: field.value as Date })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value as Date}
+                            onSelect={field.onChange}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trạng thái</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl className="w-full">
+                          <SelectTrigger>
+                            <SelectValue placeholder="Chọn trạng thái" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={PurchaseOrderStatus.draft}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.draft)}</SelectItem>
+                          <SelectItem value={PurchaseOrderStatus.sent}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.sent)}</SelectItem>
+                          {/* <SelectItem value={PurchaseOrderStatus.confirmed}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.confirmed)}</SelectItem> */}
+                          {/* <SelectItem value={PurchaseOrderStatus.partiallyReceived}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.partiallyReceived)}</SelectItem> */}
+                          {/* <SelectItem value={PurchaseOrderStatus.received}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.received)}</SelectItem> */}
+                          {/* <SelectItem value={PurchaseOrderStatus.cancelled}>{getPurchaseOrderStatusLabel(PurchaseOrderStatus.cancelled)}</SelectItem> */}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="orderNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mã đơn hàng</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          className={cn(errors.orderNumber && 'border-red-500')}
+                          placeholder="VD: PO-2024-001"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="expectedDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Ngày dự kiến nhận</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl className="w-full">
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                'w-full pl-3 text-left font-normal',
+                                !field.value && 'text-muted-foreground'
+                              )}
+                            >
+                              {field.value ? (
+                                formatDateTime({ date: field.value as Date })
+                              ) : (
+                                <span>Chọn ngày</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value as Date}
+                            onSelect={field.onChange}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* <div className="col-span-1 gap-4">
+                <FormField
+                  control={form.control}
+                  name="totalAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tổng tiền (tự động)</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="number"
+                          step="0.01"
+                          readOnly
+                          className="bg-gray-50 cursor-not-allowed"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div> */}
+
+              <div className="col-span-4">
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ghi chú</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder="Nhập ghi chú cho đơn hàng..."
+                          rows={3}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader className="flex items-center justify-end gap-2">
+            <Button type="button" variant="outline" onClick={handleAddItem}>
+              <Plus className="h-4 w-4" />
+              Thêm hàng hóa
+            </Button>
+
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Đang xử lý..." : "Tạo đơn hàng"}
+            </Button>
+          </CardHeader>
+
+          <CardContent className="p-0 border-y">
+            {errors.items && !Array.isArray(errors.items) && (
+              <p className="px-6 py-3 text-sm text-red-500">{errors.items.message}</p>
+            )}
+
+            <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 h-14 border-b text-sm font-medium text-foreground text-left align-middle items-center whitespace-nowrap">
+              <div className="col-span-3">Hàng hóa</div>
+              <div className="col-span-2">Số lượng</div>
+              <div className="col-span-2">Đơn giá</div>
+              <div className="col-span-2">Thành tiền</div>
+              <div className="col-span-2">Ghi chú</div>
+              <div className="col-span-1 text-center">Thao tác</div>
+            </div>
+
+            <div>
+              {fields.map((field, index) => (
+                <div key={field.id} className="grid grid-cols-12 gap-4 px-6 py-3 items-start border-b last:border-0">
+                  <div className="col-span-12 md:col-span-3">
+                    <Controller
+                      name={`items.${index}.inventoryItemId`}
+                      control={control}
+                      render={({ field }) => (
+                        <div className="space-y-2">
+                          <Label className="md:sr-only">Hàng hóa</Label>
+                          <Select
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              const unitPrice = getInventoryItemUnitPrice(inventoryItems as any[], value);
+                              setValue(`items.${index}.unitPrice`, unitPrice, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                            }}
+                            value={field.value}
+                          >
+                            <SelectTrigger className={cn('w-full m-0', errors.items?.[index]?.inventoryItemId && 'border-red-500')}>
                               <SelectValue placeholder="Chọn sản phẩm" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="">
                               {loadingInventoryItems ? (
                                 <SelectItem value="loading" disabled>
                                   Đang tải...
@@ -636,112 +731,98 @@ export function CreatePurchaseOrderForm({
                               )}
                             </SelectContent>
                           </Select>
-                        )}
-                      />
-                      {errors.items?.[index]?.inventoryItemId && (
-                        <p className="text-sm text-red-500">
-                          {errors.items[index]?.inventoryItemId?.message}
-                        </p>
+                          {errors.items?.[index]?.inventoryItemId && (
+                            <p className="text-sm text-red-500">{errors.items[index]?.inventoryItemId?.message}</p>
+                          )}
+                        </div>
                       )}
-                    </div>
+                    />
+                  </div>
 
-                    {/* Số lượng */}
-                    <div className="col-span-6 md:col-span-2 space-y-2">
-                      <Label>
-                        Số lượng <span className="text-red-500">*</span>
-                      </Label>
+                  <div className="col-span-6 md:col-span-2">
+                    <div className="space-y-2">
+                      <Label className="md:sr-only">Số lượng</Label>
                       <Input
                         type="number"
                         step="0.01"
                         {...register(`items.${index}.quantity`)}
                         className={cn(errors.items?.[index]?.quantity && 'border-red-500')}
-                        placeholder="0"
                       />
                       {errors.items?.[index]?.quantity && (
-                        <p className="text-sm text-red-500">
-                          {errors.items[index]?.quantity?.message}
-                        </p>
+                        <p className="text-sm text-red-500">{errors.items[index]?.quantity?.message}</p>
                       )}
                     </div>
+                  </div>
 
-                    {/* Đơn giá */}
-                    <div className="col-span-6 md:col-span-2 space-y-2">
-                      <Label>
-                        Đơn giá <span className="text-red-500">*</span>
-                      </Label>
+                  <div className="col-span-6 md:col-span-2">
+                    <div className="space-y-2">
+                      <Label className="md:sr-only">Đơn giá</Label>
                       <Input
                         type="number"
                         step="0.01"
                         {...register(`items.${index}.unitPrice`)}
-                        className={cn(errors.items?.[index]?.unitPrice && 'border-red-500')}
-                        placeholder="0"
+                        disabled
+                        className={cn('bg-gray-50 cursor-not-allowed', errors.items?.[index]?.unitPrice && 'border-red-500')}
                       />
                       {errors.items?.[index]?.unitPrice && (
-                        <p className="text-sm text-red-500">
-                          {errors.items[index]?.unitPrice?.message}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Thành tiền */}
-                    <div className="col-span-6 md:col-span-2 space-y-2">
-                      <Label>Thành tiền</Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        {...register(`items.${index}.totalPrice`)}
-                        readOnly
-                        className="bg-gray-50 cursor-not-allowed"
-                        placeholder="0"
-                      />
-                    </div>
-
-                    {/* Nút xóa */}
-                    <div className="col-span-6 md:col-span-2 space-y-2 flex items-end">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => handleRemoveItem(index)}
-                        disabled={fields.length === 1}
-                        className="w-full"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-
-                    {/* Ghi chú cho item */}
-                    <div className="col-span-12 space-y-2">
-                      <Label>Ghi chú sản phẩm</Label>
-                      <Input
-                        {...register(`items.${index}.notes`)}
-                        placeholder="Nhập ghi chú cho sản phẩm này..."
-                        className={cn(errors.items?.[index]?.notes && 'border-red-500')}
-                      />
-                      {errors.items?.[index]?.notes && (
-                        <p className="text-sm text-red-500">
-                          {errors.items[index]?.notes?.message}
-                        </p>
+                        <p className="text-sm text-red-500">{errors.items[index]?.unitPrice?.message}</p>
                       )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Actions */}
-      <div className="flex justify-end gap-4">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-          Hủy
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Đang tạo...' : 'Tạo đơn hàng'}
-        </Button>
-      </div>
-    </form>
+                  <div className="col-span-6 md:col-span-2">
+                    <div className="space-y-2">
+                      <Label className="md:sr-only">Thành tiền</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={calculateItemTotal(watchedItems[index])}
+                        disabled
+                        className="bg-gray-50 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-span-5 md:col-span-2">
+                    <div className="space-y-2">
+                      <Label className="md:sr-only">Ghi chú</Label>
+                      <Input
+                        {...register(`items.${index}.notes`)}
+                        placeholder="Ghi chú"
+                        className={cn(errors.items?.[index]?.notes && 'border-red-500')}
+                      />
+                      {errors.items?.[index]?.notes && (
+                        <p className="text-sm text-red-500">{errors.items[index]?.notes?.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="col-span-1 flex items-center justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="mt-6 md:mt-0"
+                      onClick={() => handleRemoveItem(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex justify-between text-lg font-semibold">
+            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+              Hủy
+            </Button>
+            <span>Tổng tiền: {formatCurrency({ value: calculateOrderTotal(watchedItems) })}</span>
+          </CardFooter>
+        </Card>
+      </form>
+    </Form>
   );
 }
 
@@ -902,6 +983,26 @@ export function WarehouseTransferForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Trạng thái</FormLabel>
+                      {(() => {
+                        const allOptions = [
+                          WarehouseTransferStatus.draft,
+                          WarehouseTransferStatus.pending,
+                          WarehouseTransferStatus.approved,
+                          WarehouseTransferStatus.completed,
+                          WarehouseTransferStatus.cancelled,
+                        ]
+
+                        const sequentialOptions = getSequentialStatusOptions(field.value, {
+                          draft: WarehouseTransferStatus.draft,
+                          pending: WarehouseTransferStatus.pending,
+                          approved: WarehouseTransferStatus.approved,
+                          cancelled: WarehouseTransferStatus.cancelled,
+                          final: WarehouseTransferStatus.completed,
+                        })
+
+                        const allowedOptions = sequentialOptions
+
+                        return (
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl className="w-full">
                           <SelectTrigger>
@@ -909,13 +1010,15 @@ export function WarehouseTransferForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={WarehouseTransferStatus.draft}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.draft)}</SelectItem>
-                          <SelectItem value={WarehouseTransferStatus.pending}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.pending)}</SelectItem>
-                          <SelectItem value={WarehouseTransferStatus.approved}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.approved)}</SelectItem>
-                          <SelectItem value={WarehouseTransferStatus.completed}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.completed)}</SelectItem>
-                          <SelectItem value={WarehouseTransferStatus.cancelled}>{getWarehouseTransferStatusLabel(WarehouseTransferStatus.cancelled)}</SelectItem>
+                          {allOptions.map((statusValue) => (
+                            <SelectItem key={statusValue} value={statusValue} disabled={!allowedOptions.includes(statusValue)}>
+                              {getWarehouseTransferStatusLabel(statusValue)}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
+                        )
+                      })()}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -979,9 +1082,19 @@ export function WarehouseTransferForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="md:sr-only">Hàng hóa</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              const unitPrice = getInventoryItemUnitPrice(inventoryItems as any[], value);
+                              form.setValue(`items.${index}.unitPrice`, unitPrice, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                            }}
+                            defaultValue={field.value}
+                          >
                             <FormControl className="w-full">
-                              <SelectTrigger>
+                              <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Chọn hàng" />
                               </SelectTrigger>
                             </FormControl>
@@ -1230,6 +1343,26 @@ export function WarehouseReceiptForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Trạng thái</FormLabel>
+                      {(() => {
+                        const allOptions = [
+                          WarehouseReceiptStatus.draft,
+                          WarehouseReceiptStatus.pending,
+                          WarehouseReceiptStatus.approved,
+                          WarehouseReceiptStatus.received,
+                          WarehouseReceiptStatus.cancelled,
+                        ]
+
+                        const sequentialOptions = getSequentialStatusOptions(field.value, {
+                          draft: WarehouseReceiptStatus.draft,
+                          pending: WarehouseReceiptStatus.pending,
+                          approved: WarehouseReceiptStatus.approved,
+                          cancelled: WarehouseReceiptStatus.cancelled,
+                          final: WarehouseReceiptStatus.received,
+                        })
+
+                        const allowedOptions = sequentialOptions
+
+                        return (
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl className="w-full">
                           <SelectTrigger>
@@ -1237,13 +1370,15 @@ export function WarehouseReceiptForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={WarehouseReceiptStatus.draft}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.draft)}</SelectItem>
-                          <SelectItem value={WarehouseReceiptStatus.pending}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.pending)}</SelectItem>
-                          <SelectItem value={WarehouseReceiptStatus.approved}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.approved)}</SelectItem>
-                          <SelectItem value={WarehouseReceiptStatus.received}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.received)}</SelectItem>
-                          <SelectItem value={WarehouseReceiptStatus.cancelled}>{getWarehouseReceiptStatusLabel(WarehouseReceiptStatus.cancelled)}</SelectItem>
+                          {allOptions.map((statusValue) => (
+                            <SelectItem key={statusValue} value={statusValue} disabled={!allowedOptions.includes(statusValue)}>
+                              {getWarehouseReceiptStatusLabel(statusValue)}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
+                        )
+                      })()}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1311,7 +1446,17 @@ export function WarehouseReceiptForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="md:sr-only">Hàng hóa</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select
+                            onValueChange={(value) => {
+                              field.onChange(value)
+                              const unitPrice = getInventoryItemUnitPrice(inventoryItems as any[], value)
+                              form.setValue(`items.${index}.unitPrice`, unitPrice, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                            }}
+                            defaultValue={field.value}
+                          >
                             <FormControl className="w-full">
                               <SelectTrigger>
                                 <SelectValue placeholder="Chọn hàng" />
@@ -1355,7 +1500,13 @@ export function WarehouseReceiptForm({
                         <FormItem>
                           <FormLabel className="md:sr-only">Đơn giá</FormLabel>
                           <FormControl>
-                            <Input type="number" step="1000" {...field} className="" />
+                            <Input
+                              type="number"
+                              step="1000"
+                              {...field}
+                              disabled
+                              className="bg-gray-50 cursor-not-allowed"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1604,6 +1755,26 @@ export function WarehouseIssueForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Trạng thái</FormLabel>
+                      {(() => {
+                        const allOptions = [
+                          WarehouseIssueStatus.draft,
+                          WarehouseIssueStatus.pending,
+                          WarehouseIssueStatus.approved,
+                          WarehouseIssueStatus.issued,
+                          WarehouseIssueStatus.cancelled,
+                        ]
+
+                        const sequentialOptions = getSequentialStatusOptions(field.value, {
+                          draft: WarehouseIssueStatus.draft,
+                          pending: WarehouseIssueStatus.pending,
+                          approved: WarehouseIssueStatus.approved,
+                          cancelled: WarehouseIssueStatus.cancelled,
+                          final: WarehouseIssueStatus.issued,
+                        })
+
+                        const allowedOptions = sequentialOptions
+
+                        return (
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl className="w-full">
                           <SelectTrigger>
@@ -1611,13 +1782,15 @@ export function WarehouseIssueForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={WarehouseIssueStatus.draft}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.draft)}</SelectItem>
-                          <SelectItem value={WarehouseIssueStatus.pending}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.pending)}</SelectItem>
-                          <SelectItem value={WarehouseIssueStatus.approved}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.approved)}</SelectItem>
-                          <SelectItem value={WarehouseIssueStatus.issued}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.issued)}</SelectItem>
-                          <SelectItem value={WarehouseIssueStatus.cancelled}>{getWarehouseIssueStatusLabel(WarehouseIssueStatus.cancelled)}</SelectItem>
+                          {allOptions.map((statusValue) => (
+                            <SelectItem key={statusValue} value={statusValue} disabled={!allowedOptions.includes(statusValue)}>
+                              {getWarehouseIssueStatusLabel(statusValue)}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
+                        )
+                      })()}
                       <FormMessage />
                     </FormItem>
                   )}

@@ -85,7 +85,7 @@ import {
   TableStatus,
   User,
   UserRole,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 
 type OrderRecord = Partial<Order> & {
   customer?: Partial<User> | null;

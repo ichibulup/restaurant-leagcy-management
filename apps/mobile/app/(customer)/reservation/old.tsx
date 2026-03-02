@@ -30,8 +30,8 @@ import {
   getReservationStatusValue,
   getReservationTableNumber,
 } from '@/lib/utils/formatters';
-import type { Reservation } from 'lib/interfaces';
-import { ReservationStatus } from 'lib/interfaces';
+import type { Reservation } from '@/lib/interfaces';
+import { ReservationStatus } from '@/lib/interfaces';
 import {
   getReservationStatusLabelCustomer,
   getReservationStatusVariant,

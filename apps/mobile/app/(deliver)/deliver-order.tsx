@@ -12,7 +12,7 @@ import {
 } from '@/state/api';
 import { useUser } from '@/hooks/use-user';
 import { useTracking } from '@/hooks/use-tracking';
-import { Address, Delivery, DeliveryStatus, Order } from 'lib/interfaces';
+import { Address, Delivery, DeliveryStatus, Order } from '@/lib/interfaces';
 import { getArrayData } from '@/lib/utils/formatters';
 import { Blank, Indicator } from '@/components/layout/indicator';
 import { AlertDialogModal, useAlertDialog } from '@/components/element/alert';

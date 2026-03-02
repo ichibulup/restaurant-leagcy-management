@@ -23,7 +23,7 @@ import {
 import { HeaderStack } from '@/components/layout/header';
 import { useCart } from '@/hooks/use-cart';
 import { useUser } from '@/hooks/use-user';
-import { Order, OrderItem, OrderStatus, OrderType, Reservation } from 'lib/interfaces';
+import { Order, OrderItem, OrderStatus, OrderType, Reservation } from '@/lib/interfaces';
 import { CartItemCard, MenuItemOrder } from '@/components/element/menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/element/tabs';
 import { Blank, Indicator } from '@/components/layout/indicator';

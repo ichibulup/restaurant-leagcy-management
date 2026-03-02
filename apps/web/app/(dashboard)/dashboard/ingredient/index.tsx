@@ -183,104 +183,104 @@ export default function IngredientPage() {
     },
   ]
 
-  const columnsold: ColumnDef<IngredientDataColumn>[] = [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <DataTableSortButton column={column} title="Tên nguyên liệu" />
-      ),
-      cell: ({ row }) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{row.original.name}</span>
-          {/* <span className="text-xs text-muted-foreground">{row.original.sku}</span> */}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "quantity",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Số lượng" />
-      ),
-      cell: ({ row }) => (
-        <div className="font-medium">
-          {row.original.quantity} {row.original.unit}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "unitCost",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Đơn giá" />
-      ),
-      cell: ({ row }) => (
-        <div>
-          {formatCurrency({ value: row.original.unitCost || 0, currency: "VND" })}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "supplier",
-      header: "Nhà cung cấp",
-      cell: ({ row }) => row.original.supplier || "N/A",
-    },
-    {
-      accessorKey: "expiryDate",
-      header: "Hạn sử dụng",
-      cell: ({ row }) => {
-        if (!row.original.expiryDate) return <span className="text-muted-foreground">N/A</span>
-        return new Date(row.original.expiryDate).toLocaleDateString("vi-VN")
-      },
-    },
-    {
-      id: "actions",
-      cell: ({ row }) => {
-        const item = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => router.push(`${pathname}/update/${item.id}`)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Chỉnh sửa
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeletingId(item.id)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Xóa
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
-    },
-  ]
+  // const columnsold: ColumnDef<IngredientDataColumn>[] = [
+  //   {
+  //     id: "select",
+  //     header: ({ table }) => (
+  //       <Checkbox
+  //         checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+  //         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+  //         aria-label="Select all"
+  //       />
+  //     ),
+  //     cell: ({ row }) => (
+  //       <Checkbox
+  //         checked={row.getIsSelected()}
+  //         onCheckedChange={(value) => row.toggleSelected(!!value)}
+  //         aria-label="Select row"
+  //       />
+  //     ),
+  //     enableSorting: false,
+  //     enableHiding: false,
+  //   },
+  //   {
+  //     accessorKey: "name",
+  //     header: ({ column }) => (
+  //       <DataTableSortButton column={column} title="Tên nguyên liệu" />
+  //     ),
+  //     cell: ({ row }) => (
+  //       <div className="flex flex-col">
+  //         <span className="font-medium">{row.original.name}</span>
+  //         {/* <span className="text-xs text-muted-foreground">{row.original.sku}</span> */}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     accessorKey: "quantity",
+  //     header: ({ column }) => (
+  //       <DataTableColumnHeader column={column} title="Số lượng" />
+  //     ),
+  //     cell: ({ row }) => (
+  //       <div className="font-medium">
+  //         {row.original.unit}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     accessorKey: "unitCost",
+  //     header: ({ column }) => (
+  //       <DataTableColumnHeader column={column} title="Đơn giá" />
+  //     ),
+  //     cell: ({ row }) => (
+  //       <div>
+  //         {formatCurrency({ value: row.original.unitCost || 0, currency: "VND" })}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     accessorKey: "supplier",
+  //     header: "Nhà cung cấp",
+  //     cell: ({ row }) => row.original.supplier || "N/A",
+  //   },
+  //   {
+  //     accessorKey: "expiryDate",
+  //     header: "Hạn sử dụng",
+  //     cell: ({ row }) => {
+  //       if (!row.original.expiryDate) return <span className="text-muted-foreground">N/A</span>
+  //       return new Date(row.original.expiryDate).toLocaleDateString("vi-VN")
+  //     },
+  //   },
+  //   {
+  //     id: "actions",
+  //     cell: ({ row }) => {
+  //       const item = row.original
+  //       return (
+  //         <DropdownMenu>
+  //           <DropdownMenuTrigger asChild>
+  //             <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
+  //               <span className="sr-only">Open menu</span>
+  //               <MoreHorizontal className="h-4 w-4" />
+  //             </Button>
+  //           </DropdownMenuTrigger>
+  //           <DropdownMenuContent align="end">
+  //             <DropdownMenuItem onClick={() => router.push(`${pathname}/update/${item.id}`)}>
+  //               <Edit className="mr-2 h-4 w-4" />
+  //               Chỉnh sửa
+  //             </DropdownMenuItem>
+  //             <DropdownMenuSeparator />
+  //             <DropdownMenuItem
+  //               onClick={() => setDeletingId(item.id)}
+  //               className="text-destructive focus:text-destructive"
+  //             >
+  //               <Trash2 className="mr-2 h-4 w-4" />
+  //               Xóa
+  //             </DropdownMenuItem>
+  //           </DropdownMenuContent>
+  //         </DropdownMenu>
+  //       )
+  //     },
+  //   },
+  // ]
 
   const columns: ColumnDef<IngredientDataColumn, unknown>[] = [
     {
@@ -339,7 +339,7 @@ export default function IngredientPage() {
         <DataTableSortButton column={column} title="Nhà cung cấp" />
       ),
       cell: ({ row }) => {
-        const supplierName = row.original.supplier || "Chưa có";
+        const supplierName = row.original.supplier?.name || "Chưa có";
         const initials = supplierName
           .split(" ")
           .filter(Boolean)
@@ -730,7 +730,7 @@ export function IngredientListPage() {
       ),
       cell: ({ row }) => (
         <div className="text-right font-medium">
-          {row.original.quantity} {row.original.unit}
+          {row.original.unit}
         </div>
       ),
     },
@@ -753,7 +753,7 @@ export function IngredientListPage() {
         <DataTableSortButton column={column} title="Nhà cung cấp" />
       ),
       cell: ({ row }) => {
-        const supplierName = row.original.supplier || "Chưa có";
+        const supplierName = row.original.supplier?.name || "Chưa có";
         const initials = supplierName
           .split(" ")
           .filter(Boolean)
@@ -776,18 +776,18 @@ export function IngredientListPage() {
         );
       },
     },
-    {
-      accessorKey: "expiryDate",
-      header: () => <div className="text-right">Hạn sử dụng</div>,
-      cell: ({ row }) => {
-        if (!row.original.expiryDate) return <span className="text-muted-foreground">N/A</span>
-        return (
-          <div className="text-right">
-            {new Date(row.original.expiryDate).toLocaleDateString("vi-VN")}
-          </div>
-        )
-      },
-    },
+    // {
+    //   accessorKey: "expiryDate",
+    //   header: () => <div className="text-right">Hạn sử dụng</div>,
+    //   cell: ({ row }) => {
+    //     if (!row.original?.expiryDate) return <span className="text-muted-foreground">N/A</span>
+    //     return (
+    //       <div className="text-right">
+    //         {new Date(row.original.expiryDate).toLocaleDateString("vi-VN")}
+    //       </div>
+    //     )
+    //   },
+    // },
     {
       id: "actions",
       enableResizing: false,
@@ -1004,7 +1004,7 @@ export function ManagerIngredientListPage() {
         <DataTableSortButton column={column} title="Nhà cung cấp" />
       ),
       cell: ({ row }) => {
-        const supplierName = row.original.supplier || "Chưa có";
+        const supplierName = row.original.supplier?.name || "Chưa có";
         const initials = supplierName
           .split(" ")
           .filter(Boolean)

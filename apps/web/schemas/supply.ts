@@ -158,10 +158,10 @@ export const PurchaseOrderSchema = z.object({
 
 const PurchaseOrderItemInputSchema = z.object({
   inventoryItemId: z.string().uuid(),
-  quantity: z.number().positive('Quantity must be positive'),
-  unitPrice: z.number().min(0, 'Unit price cannot be negative'),
-  totalPrice: z.number().min(0, 'Total price cannot be negative').optional(),
-  receivedQty: z.number().min(0, 'Received quantity cannot be negative').default(0),
+  quantity: z.coerce.number().positive('Quantity must be positive'),
+  unitPrice: z.coerce.number().min(0, 'Unit price cannot be negative'),
+  totalPrice: z.coerce.number().min(0, 'Total price cannot be negative').optional(),
+  receivedQty: z.coerce.number().min(0, 'Received quantity cannot be negative').default(0),
   notes: z.string().max(500, 'Notes too long').optional(),
 });
 
@@ -169,12 +169,13 @@ const PurchaseOrderItemInputSchema = z.object({
 export const CreatePurchaseOrderSchema = z.object({
   supplierId: z.string().uuid(),
   restaurantId: z.string().uuid(),
+  warehouseId: z.string().uuid(),
   orderNumber: z.string().min(1, 'Order number is required').max(50, 'Order number too long'),
   status: PurchaseOrderStatus.default('draft'),
   orderDate: z.coerce.date(),
   expectedDate: z.coerce.date().optional(),
   receivedDate: z.coerce.date().optional(),
-  totalAmount: z.number().min(0, 'Total amount cannot be negative').default(0),
+  totalAmount: z.coerce.number().min(0, 'Total amount cannot be negative').default(0),
   notes: z.string().max(1000, 'Notes too long').optional(),
   createdById: z.string().uuid().optional(),
   items: z.array(PurchaseOrderItemInputSchema).min(1, 'At least one item is required').optional(),

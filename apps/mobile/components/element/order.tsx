@@ -14,7 +14,7 @@ import {
   getOrderId,
 } from '@/lib/utils/formatters';
 import { cn } from '@/lib/utils';
-import { DeliveryStatus, type Address, type Order, type Delivery } from 'lib/interfaces';
+import { DeliveryStatus, type Address, type Order, type Delivery } from '@/lib/interfaces';
 import {
   getDeliveryStatusLabel,
   getDeliveryStatusVariant,

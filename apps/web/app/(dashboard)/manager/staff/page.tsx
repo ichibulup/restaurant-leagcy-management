@@ -48,6 +48,7 @@ import {
 } from "@/state/api";
 import { formatCurrency, formatDateTime, unwrapApiData } from "@/lib/utils/formatters";
 import { getRestaurantStaffRoleLabel, renderStaffStatusBadge } from "@/lib/utils/renderers";
+import { useRestaurant } from "@/hooks/use-organization";
 import { toast } from "sonner";
 
 type StaffRow = RestaurantUserRole & {
@@ -60,8 +61,11 @@ export default function StaffPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<StaffRow | null>(null);
   const [deletingRole, setDeletingRole] = useState<StaffRow | null>(null);
+  const { restaurant } = useRestaurant();
 
-  const { data, isLoading, refetch } = useGetRestaurantUserRolesQuery();
+  const { data, isLoading, refetch } = useGetRestaurantUserRolesQuery({
+    restaurantId: restaurant?.id,
+  });
   const [createRole, { isLoading: isCreating }] = useCreateRestaurantUserRoleMutation();
   const [updateRole, { isLoading: isUpdating }] = useUpdateRestaurantUserRoleMutation();
   const [deleteRole, { isLoading: isDeleting }] = useDeleteRestaurantUserRoleMutation();

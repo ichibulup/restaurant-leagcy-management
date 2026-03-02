@@ -168,7 +168,7 @@ export function AvatarUser({
   outline,
   className,
 }: {
-  user?: User
+  user?: User | null;
   outline?: 'border-muted' | 'border-background';
   className?: string;
 }) {

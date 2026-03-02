@@ -67,15 +67,22 @@ export default function UpdateWarehouseIssuePage() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        {/* <div>
           <h1 className="text-3xl font-bold tracking-tight">Cập nhật phiếu xuất</h1>
           <p className="text-muted-foreground">
             Chỉnh sửa thông tin phiếu xuất kho {issue?.issueNumber}
           </p>
-        </div>
+        </div> */}
       </div>
 
-      <Card>
+      <WarehouseIssueForm
+        mode="update"
+        initialValues={issue}
+        onSubmit={handleSubmit}
+        isLoading={isUpdating}
+      />
+
+      {/* <Card>
         <CardHeader>
           <CardTitle>Thông tin phiếu xuất</CardTitle>
           <CardDescription>
@@ -83,14 +90,8 @@ export default function UpdateWarehouseIssuePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <WarehouseIssueForm
-            mode="update"
-            initialValues={issue}
-            onSubmit={handleSubmit}
-            isLoading={isUpdating}
-          />
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   )
 }

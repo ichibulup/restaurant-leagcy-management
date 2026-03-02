@@ -9,7 +9,7 @@ import Constants from 'expo-constants';
 import axios from 'axios';
 import { createClient } from '@/lib/supabase/client';
 import { supabase } from "@/lib/supabase";
-import { Cart, CartItem, DeliveryLocation, MenuItemDataColumn, Order, PurchaseOrder } from 'lib/interfaces';
+import { Cart, CartItem, DeliveryLocation, MenuItemDataColumn, Order, PurchaseOrder } from '@/lib/interfaces';
 
 type CartWithItems = Cart & { items?: CartItem[] };
 type CreateDeliveryLocationPayload = {
@@ -701,6 +701,14 @@ export const api = createApi({
       transformResponse: (response: any) => response?.data ?? response,
       providesTags: ['Menu'],
     }),
+    getMenuItems: build.query<MenuItemDataColumn[], any>({
+      query: (params) => ({
+        url: `/menu/item`,
+        params
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Menu'],
+    }),
 
     getMenuItemById: build.query({
       query: (id) => `/menu/item/${id}`,
@@ -1020,6 +1028,16 @@ export const api = createApi({
       query: (id) => `/category/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Category', id }],
     }),
+
+    // ============= SEARCH =============
+    search: build.query({
+      query: (params) => ({
+        url: '/search',
+        params,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      providesTags: ['Restaurant', 'Menu', 'Inventory'],
+    })
   }),
 });
 
@@ -1085,6 +1103,7 @@ export const {
   
   // Menu Items
   useGetAllMenuItemsQuery,
+  useGetMenuItemsQuery,
   useGetMenuItemByIdQuery,
   useSearchMenuItemsQuery,
 
@@ -1136,4 +1155,7 @@ export const {
 
   // Tables
   useUpdateTableMutation,
+
+  // Search
+  useSearchQuery,
 } = api;

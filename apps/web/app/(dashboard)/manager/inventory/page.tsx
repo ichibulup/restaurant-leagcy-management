@@ -320,21 +320,21 @@ export function InventoryXPage() {
       },
       size: 120,
     },
-    {
-      accessorKey: "quantity",
-      header: () => <div className="text-right">Số lượng</div>,
-      cell: ({ row }) => {
-        const quantity = typeof row.original.quantity === 'string'
-          ? parseFloat(row.original.quantity)
-          : row.original.quantity || 0;
-        return (
-          <div className="text-right font-medium">
-            {quantity.toLocaleString()} {row.original.unit}
-          </div>
-        )
-      },
-      size: 120,
-    },
+    // {
+    //   accessorKey: "quantity",
+    //   header: () => <div className="text-right">Số lượng</div>,
+    //   cell: ({ row }) => {
+    //     const quantity = typeof row.original.quantity === 'string'
+    //       ? parseFloat(row.original.quantity)
+    //       : row.original.quantity || 0;
+    //     return (
+    //       <div className="text-right font-medium">
+    //         {quantity.toLocaleString()} {row.original.unit}
+    //       </div>
+    //     )
+    //   },
+    //   size: 120,
+    // },
     {
       accessorKey: "unitCost",
       header: () => <div className="text-right">Đơn giá</div>,
@@ -356,7 +356,7 @@ export function InventoryXPage() {
         <DataTableSortButton column={column} title="Nhà cung cấp" />
       ),
       cell: ({ row }) => {
-        const supplierName = row.original.supplier || "Chưa có";
+        const supplierName = row.original.supplier?.name || "Chưa có";
         const initials = supplierName
           .split(" ")
           .filter(Boolean)
@@ -380,36 +380,36 @@ export function InventoryXPage() {
       },
       size: 150,
     },
-    {
-      accessorKey: "expiry_date",
-      header: () => <div className="text-right">Hạn sử dụng</div>,
-      cell: ({ row }) => {
-        const expiryDate = row.original.expiryDate;
-        if (!expiryDate) {
-          return (
-            <div className="text-right">
-              <span className="text-muted-foreground">Không có</span>
-            </div>
-          )
-        }
+    // {
+    //   accessorKey: "expiryDate",
+    //   header: () => <div className="text-right">Hạn sử dụng</div>,
+    //   cell: ({ row }) => {
+    //     const expiryDate = row.original?.expiryDate;
+    //     if (!expiryDate) {
+    //       return (
+    //         <div className="text-right">
+    //           <span className="text-muted-foreground">Không có</span>
+    //         </div>
+    //       )
+    //     }
 
-        const expiry = new Date(expiryDate);
-        const now = new Date();
-        const isExpired = expiry < now;
-        const isNearExpiry = expiry < new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    //     const expiry = new Date(expiryDate);
+    //     const now = new Date();
+    //     const isExpired = expiry < now;
+    //     const isNearExpiry = expiry < new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
-        return (
-          <div className="text-right">
-            <Badge
-              variant={isExpired ? "destructive" : isNearExpiry ? "secondary" : "outline"}
-            >
-              {expiry.toLocaleDateString('vi-VN')}
-            </Badge>
-          </div>
-        )
-      },
-      size: 120,
-    },
+    //     return (
+    //       <div className="text-right">
+    //         <Badge
+    //           variant={isExpired ? "destructive" : isNearExpiry ? "secondary" : "outline"}
+    //         >
+    //           {expiry.toLocaleDateString('vi-VN')}
+    //         </Badge>
+    //       </div>
+    //     )
+    //   },
+    //   size: 120,
+    // },
     {
       id: "actions",
       enableResizing: false,
@@ -491,28 +491,33 @@ export function InventoryXPage() {
   })
 
   const stats = useMemo(() => {
+    // const totalItems = ingredients.length
+    // const lowStockItems = ingredients.filter((item: IngredientDataColumn) => {
+    //   const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
+    //   const minQuantity = typeof item.minQuantity === 'string' ? parseFloat(item.minQuantity) : item.minQuantity || 0
+    //   return quantity <= minQuantity && quantity > 0
+    // }).length
+    // const outOfStockItems = ingredients.filter((item: IngredientDataColumn) => {
+    //   const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
+    //   return quantity === 0
+    // }).length
+    // const totalValue = ingredients.reduce((sum: number, item: IngredientDataColumn) => {
+    //   const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
+    //   const unitCost = typeof item.unitCost === 'string' ? parseFloat(item.unitCost) : item.unitCost || 0
+    //   return sum + (quantity * unitCost)
+    // }, 0)
+    // const expiringItems = ingredients.filter((item: IngredientDataColumn) => {
+    //   if (!item.expiryDate) return false
+    //   const expiryDate = new Date(item.expiryDate)
+    //   const today = new Date()
+    //   const diffDays = Math.ceil((expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+    //   return diffDays <= 7 && diffDays > 0
+    // }).length
     const totalItems = ingredients.length
-    const lowStockItems = ingredients.filter((item: IngredientDataColumn) => {
-      const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      const minQuantity = typeof item.minQuantity === 'string' ? parseFloat(item.minQuantity) : item.minQuantity || 0
-      return quantity <= minQuantity && quantity > 0
-    }).length
-    const outOfStockItems = ingredients.filter((item: IngredientDataColumn) => {
-      const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      return quantity === 0
-    }).length
-    const totalValue = ingredients.reduce((sum: number, item: IngredientDataColumn) => {
-      const quantity = typeof item.quantity === 'string' ? parseFloat(item.quantity) : item.quantity || 0
-      const unitCost = typeof item.unitCost === 'string' ? parseFloat(item.unitCost) : item.unitCost || 0
-      return sum + (quantity * unitCost)
-    }, 0)
-    const expiringItems = ingredients.filter((item: IngredientDataColumn) => {
-      if (!item.expiryDate) return false
-      const expiryDate = new Date(item.expiryDate)
-      const today = new Date()
-      const diffDays = Math.ceil((expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-      return diffDays <= 7 && diffDays > 0
-    }).length
+    const lowStockItems = 0
+    const outOfStockItems = 0
+    const totalValue = 0
+    const expiringItems = 0
 
     return { totalItems, lowStockItems, outOfStockItems, totalValue, expiringItems }
   }, [ingredients])

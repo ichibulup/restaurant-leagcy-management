@@ -28,7 +28,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   Reservation,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import {
   coerceNumber,
   formatCurrency,

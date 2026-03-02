@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { User } from 'lib/interfaces';
+import { User } from '@/lib/interfaces';
 import { normalizeUserFromSupabase } from '@/lib/utils/formatters';
 
 export function useUser() {

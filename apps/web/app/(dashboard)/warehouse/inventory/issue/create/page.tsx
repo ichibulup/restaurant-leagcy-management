@@ -44,7 +44,7 @@ export default function CreateWarehouseIssuePage() {
         totalAmount,
         items,
       }
-      
+
       await createIssue(payload).unwrap()
       toast.success("Tạo phiếu xuất kho thành công")
       router.push("/warehouse/inventory/issue")
@@ -60,15 +60,21 @@ export default function CreateWarehouseIssuePage() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        {/* <div>
           <h1 className="text-3xl font-bold tracking-tight">Tạo phiếu xuất kho</h1>
           <p className="text-muted-foreground">
             Tạo phiếu xuất mới để xuất hàng hóa khỏi kho
           </p>
-        </div>
+        </div> */}
       </div>
 
-      <Card>
+      <WarehouseIssueForm
+        mode="create"
+        onSubmit={handleSubmit}
+        isLoading={isLoading}
+      />
+
+      {/* <Card>
         <CardHeader>
           <CardTitle>Thông tin phiếu xuất</CardTitle>
           <CardDescription>
@@ -76,13 +82,8 @@ export default function CreateWarehouseIssuePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <WarehouseIssueForm
-            mode="create"
-            onSubmit={handleSubmit}
-            isLoading={isLoading}
-          />
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   )
 }

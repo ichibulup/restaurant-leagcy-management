@@ -15,7 +15,7 @@ import {
   useGetDeliveryByIdQuery,
   useLazyGetDeliveryLocationsQuery,
 } from '@/state/api';
-import { Delivery, DeliveryLocation, UserRole } from 'lib/interfaces';
+import { Delivery, DeliveryLocation, UserRole } from '@/lib/interfaces';
 
 interface Coordinates {
   latitude: number;

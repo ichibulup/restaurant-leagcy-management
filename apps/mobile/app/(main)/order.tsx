@@ -38,7 +38,7 @@ import {
   Payment,
   PurchaseOrder,
   Reservation,
-} from 'lib/interfaces';
+} from '@/lib/interfaces';
 import {
   Blank,
   Indicator,
