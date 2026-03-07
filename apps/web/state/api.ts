@@ -30,7 +30,7 @@ const authorizeBaseQuery: BaseQueryFn<
 > = async (args, api, extraOptions) => {
   const baseQuery = fetchBaseQuery({
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
-    credentials: 'include',
+    // credentials: 'include',
     prepareHeaders: async (headers) => {
       const {
         data: { session },

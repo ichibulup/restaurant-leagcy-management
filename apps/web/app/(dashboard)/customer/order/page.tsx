@@ -40,6 +40,7 @@ import {
   Package,
   ShoppingBag,
 } from "lucide-react"
+import { useUser } from "@/hooks/use-user"
 
 const orderTypeIcons: Record<OrderType, React.ElementType> = {
   [OrderType.dineIn]: ShoppingBag,
@@ -63,7 +64,10 @@ const getOrderItems = (order: OrderRow) => order.orderItems || order.items || []
 
 export default function CustomerOrdersPage() {
   const router = useRouter()
-  const { data, isLoading, error, refetch } = useGetMyOrdersQuery({})
+  const { user } = useUser()
+  const { data, isLoading, error, refetch } = useGetMyOrdersQuery({
+    customerId: user?.id
+  })
 
   const orders = useMemo(() => unwrapApiData<OrderRow[]>(data) ?? [], [data])
 

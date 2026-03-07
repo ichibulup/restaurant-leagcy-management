@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle
 } from "@/components/ui/card"
-import { InventoryBalance } from "@/lib/interfaces"
+import { InventoryBalance, InventoryItemShortly, RestaurantShortly, WarehouseShortly } from "@/lib/interfaces"
 import { useGetInventoryBalancesQuery, useGetWarehousesQuery } from "@/state/api"
 import {
   Calendar,
@@ -30,6 +30,12 @@ import {
 import { format } from "date-fns"
 import { vi } from "date-fns/locale"
 import { useRestaurant } from "@/hooks/use-organization"
+
+interface InventoryBalanceDataColumns extends InventoryBalance {
+  inventoryItem: InventoryItemShortly | null
+  restaurant?: RestaurantShortly | null
+  warehouse?: WarehouseShortly | null
+}
 
 export default function InventoryAuditPage() {
   const router = useRouter()
@@ -59,7 +65,7 @@ export default function InventoryAuditPage() {
     }
   )
 
-  const columns: ColumnDef<InventoryBalance>[] = [
+  const columns: ColumnDef<InventoryBalanceDataColumns>[] = [
     {
       accessorKey: "balanceDate",
       header: ({ column }) => (
@@ -74,16 +80,39 @@ export default function InventoryAuditPage() {
           </div>
         )
       },
+      size: 200,
     },
     {
-      accessorKey: "warehouseId",
+      accessorKey: "warehouse",
       header: "Kho",
-      cell: () => warehouse?.name || "N/A",
+      // cell: () => warehouse?.name || "N/A",
+      // header: ({ column }) => (
+      //   <DataTableSortButton column={column} title="Nguyên liệu" />
+      // ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              <div className="h-9 w-9 rounded-md bg-accent flex items-center justify-center">
+                {/* <Package className="h-4 w-4 text-primary" /> */}
+                UK
+              </div>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">{row.original.warehouse?.name}</div>
+              <div className="truncate text-xs text-muted-foreground">
+                {row.original.restaurant?.name || "Không có mô tả"}
+              </div>
+            </div>
+          </div>
+        );
+      },
+      size: 300,
     },
     {
-      accessorKey: "inventoryItemId",
+      accessorKey: "inventoryItem",
       header: "Nguyên liệu",
-      cell: ({ row }) => row.original.inventoryItemId || "N/A",
+      cell: ({ row }) => row.original.inventoryItem?.name || "N/A",
     },
     {
       accessorKey: "openingBalance",
@@ -215,8 +244,9 @@ export default function InventoryAuditPage() {
           <DataTable
             columns={columns}
             data={balances}
+            max="inventoryItem"
             search={{
-              column: "inventoryItemId",
+              column: "inventoryItem",
               placeholder: "Tìm kiếm nguyên liệu..."
             }}
           />

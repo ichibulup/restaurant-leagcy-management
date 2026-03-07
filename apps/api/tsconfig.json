@@ -13,14 +13,14 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "ESNext",
+    "module": "NodeNext",
     "target": "ES2024",
     // "types": ["node"],
     // "types": [],
     // For nodejs:
     "lib": [
       "dom",
-      "dom.iterable",
+      // "dom.iterable",
       "esnext"
     ],
     // and npm install -D @types/node
@@ -44,7 +44,7 @@
     "skipLibCheck": true,
     "incremental": true,
 
-    "moduleResolution": "bundler",
+    "moduleResolution": "NodeNext",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,

@@ -8,6 +8,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [profile, setProfile] = useState<any>()
   const [isLoading, setIsLoading] = useState<boolean>(true)
 
+  const hasInvalidRefreshTokenError = (error: unknown): boolean => {
+    const message = String((error as any)?.message ?? '').toLowerCase();
+    return (
+      message.includes('invalid refresh token') ||
+      message.includes('refresh token not found')
+    );
+  };
+
   // Fetch the session once, and subscribe to auth state changes
   useEffect(() => {
     const fetchSession = async () => {
@@ -19,6 +27,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       } = await supabase.auth.getSession()
 
       if (error) {
+        if (hasInvalidRefreshTokenError(error)) {
+          console.warn('Invalid refresh token detected. Clearing local auth session.')
+          await supabase.auth.signOut({ scope: 'local' })
+          setSession(null)
+          setIsLoading(false)
+          return
+        }
+
         console.error('Error fetching session:', error)
       }
 

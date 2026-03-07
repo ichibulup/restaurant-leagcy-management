@@ -12,15 +12,6 @@ import { supabase } from "@/lib/supabase";
 import { Cart, CartItem, DeliveryLocation, MenuItemDataColumn, Order, PurchaseOrder } from '@/lib/interfaces';
 
 type CartWithItems = Cart & { items?: CartItem[] };
-type CreateDeliveryLocationPayload = {
-  deliveryId: string;
-  latitude: number;
-  longitude: number;
-  accuracyMeters?: number;
-  headingDegrees?: number;
-  speedMetersPerSecond?: number;
-  capturedAt?: string;
-};
 
 // Base query with Supabase authentication
 const baseQueryWithAuth: BaseQueryFn<
@@ -31,7 +22,7 @@ const baseQueryWithAuth: BaseQueryFn<
   const baseQuery = fetchBaseQuery({
     baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
     // baseUrl: process.env.EXPO_PUBLIC_API_SOCKET_URL,
-    credentials: 'include',
+    // credentials: 'include',
     prepareHeaders: async (headers) => {
       try {
         // Get Supabase session
@@ -39,9 +30,9 @@ const baseQueryWithAuth: BaseQueryFn<
         const {
           data: { session },
         } = await supabase.auth.getSession();
-
-        if (session?.access_token) {
-          headers.set('Authorization', `Bearer ${session.access_token}`);
+        const accessToken = session?.access_token;
+        if (accessToken) {
+          headers.set('Authorization', `Bearer ${accessToken}`);
         }
       } catch (error) {
         console.warn('Failed to get Supabase session:', error);
