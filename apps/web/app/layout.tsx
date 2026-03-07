@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/provider/theme";
 import { StoreProvider }  from "@/components/provider/store";
 import { ToasterProvider } from "@/components/provider/toaster";
 import { AuthProvider } from "@/components/provider/auth";
+import { RealtimeProvider } from "@/components/provider/realtime";
 import { appGlobal } from "@/lib/constants";
 
 const geistSans = Geist({
@@ -49,10 +50,12 @@ export default function RootLayout({
       >
       <StoreProvider>
         <AuthProvider>
-          <ThemeProvider>
-            {children}
-            <ToasterProvider />
-          </ThemeProvider>
+          <RealtimeProvider>
+            <ThemeProvider>
+              {children}
+              <ToasterProvider />
+            </ThemeProvider>
+          </RealtimeProvider>
         </AuthProvider>
       </StoreProvider>
       </body>

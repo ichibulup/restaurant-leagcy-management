@@ -13,6 +13,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { LocationProvider } from '@/components/provider/location';
 import { SplashScreenController } from '@/components/element/splash-screen-controller'
 import { useUser } from '@/hooks/use-user';
+import { RealtimeProvider } from '@/components/provider/realtime';
 
 export default function RootLayout() {
   return (
@@ -20,13 +21,15 @@ export default function RootLayout() {
       <StoreProvider>
         <ThemeProvider>
           <AuthProvider>
-            <LocationProvider>
-              <SplashScreenController />
-              {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
-              <StatusBar style="auto" />
-              <Routes />
-              <PortalHost />
-            </LocationProvider>
+            <RealtimeProvider>
+              <LocationProvider>
+                <SplashScreenController />
+                {/* <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} /> */}
+                <StatusBar style="auto" />
+                <Routes />
+                <PortalHost />
+              </LocationProvider>
+            </RealtimeProvider>
           </AuthProvider>
         </ThemeProvider>
       </StoreProvider>
