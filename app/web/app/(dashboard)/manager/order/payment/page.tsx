@@ -1,0 +1,995 @@
+"use client"
+
+import { useState, useMemo } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { DataTable } from "@/components/element/data-table"
+import { ColumnDef } from "@tanstack/react-table"
+import { MoreHorizontal, Eye, Search, CreditCard, DollarSign, Clock, CheckCircle, AlertTriangle, RefreshCw, Receipt, FileText, Download, Printer } from "lucide-react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
+import { Switch } from "@/components/ui/switch"
+import { OrderType, PaymentMethod, PaymentStatus } from "@/lib/interfaces"
+import { formatCurrency, formatDateTime } from "@/lib/utils/formatters"
+import {
+  getOrderTypeDisplayConfig,
+  getPaymentMethodDisplayLabel,
+  getPaymentMethodIcon,
+  getPaymentStatusDisplayConfig,
+  getPaymentStatusIcon,
+} from "@/lib/utils/renderers"
+
+// Types
+interface PaymentRecord {
+  id: string
+  orderNumber: string
+  customerName: string
+  customerPhone: string
+  orderType: OrderType
+  orderTime: string
+  totalAmount: number
+  paidAmount: number
+  remainingAmount: number
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  transactionId?: string
+  receiptNumber?: string
+  cashierName?: string
+  paymentTime?: string
+  refundAmount?: number
+  refundReason?: string
+  refundTime?: string
+  discountAmount?: number
+  taxAmount?: number
+  serviceCharge?: number
+  notes?: string
+  items: Array<{
+    name: string
+    quantity: number
+    unitPrice: number
+    totalPrice: number
+    discount?: number
+  }>
+  splitPayments?: Array<{
+    method: PaymentMethod
+    amount: number
+    status: PaymentStatus
+    transactionId?: string
+  }>
+}
+
+// Mock data
+const mockPaymentData: PaymentRecord[] = [
+  {
+    id: "1",
+    orderNumber: "ORD-2024-001",
+    customerName: "Nguyễn Văn Nam",
+    customerPhone: "0123456789",
+    orderType: OrderType.dineIn,
+    orderTime: "2024-01-20T19:30:00Z",
+    totalAmount: 580000,
+    paidAmount: 580000,
+    remainingAmount: 0,
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.completed,
+    transactionId: "TXN-2024-001",
+    receiptNumber: "RC-2024-001",
+    cashierName: "Lê Thị Hoa",
+    paymentTime: "2024-01-20T20:15:00Z",
+    discountAmount: 50000,
+    taxAmount: 52000,
+    serviceCharge: 30000,
+    items: [
+      { name: "Lẩu Thái hải sản", quantity: 1, unitPrice: 450000, totalPrice: 450000 },
+      { name: "Cơm trắng", quantity: 2, unitPrice: 15000, totalPrice: 30000 },
+      { name: "Trà đá", quantity: 2, unitPrice: 10000, totalPrice: 20000 },
+      { name: "Bánh flan", quantity: 2, unitPrice: 25000, totalPrice: 50000, discount: 10000 }
+    ]
+  },
+  {
+    id: "2",
+    orderNumber: "ORD-2024-002",
+    customerName: "Trần Thị Lan",
+    customerPhone: "0987654321",
+    orderType: OrderType.delivery,
+    orderTime: "2024-01-20T18:45:00Z",
+    totalAmount: 420000,
+    paidAmount: 200000,
+    remainingAmount: 220000,
+    paymentMethod: PaymentMethod.card,
+    paymentStatus: PaymentStatus.processing,
+    receiptNumber: "RC-2024-002",
+    cashierName: "Phạm Văn Tài",
+    discountAmount: 30000,
+    taxAmount: 35000,
+    notes: "Khách đặt cọc trước, thanh toán phần còn lại khi giao hàng",
+    items: [
+      { name: "Phở bò đặc biệt", quantity: 2, unitPrice: 85000, totalPrice: 170000 },
+      { name: "Chả cá Lả Vọng", quantity: 1, unitPrice: 120000, totalPrice: 120000 },
+      { name: "Nước cam", quantity: 2, unitPrice: 25000, totalPrice: 50000 },
+      { name: "Bánh canh cua", quantity: 1, unitPrice: 75000, totalPrice: 75000 }
+    ],
+    splitPayments: [
+      { method: PaymentMethod.momo, amount: 200000, status: PaymentStatus.completed, transactionId: "MM-2024-002" },
+      { method: PaymentMethod.cash, amount: 220000, status: PaymentStatus.pending }
+    ]
+  },
+  {
+    id: "3",
+    orderNumber: "ORD-2024-003",
+    customerName: "Lê Văn Hùng",
+    customerPhone: "0369852147",
+    orderType: OrderType.takeaway,
+    orderTime: "2024-01-20T17:20:00Z",
+    totalAmount: 280000,
+    paidAmount: 0,
+    remainingAmount: 280000,
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.pending,
+    cashierName: "Nguyễn Thị Mai",
+    taxAmount: 25000,
+    notes: "Khách hàng sẽ thanh toán khi đến lấy hàng",
+    items: [
+      { name: "Cơm tấm sườn bì", quantity: 2, unitPrice: 65000, totalPrice: 130000 },
+      { name: "Bánh mì thịt nướng", quantity: 1, unitPrice: 45000, totalPrice: 45000 },
+      { name: "Chè ba màu", quantity: 2, unitPrice: 20000, totalPrice: 40000 },
+      { name: "Trà sữa", quantity: 1, unitPrice: 35000, totalPrice: 35000 }
+    ]
+  },
+  {
+    id: "4",
+    orderNumber: "ORD-2024-004",
+    customerName: "Hoàng Thị Mai",
+    customerPhone: "0258741963",
+    orderType: OrderType.delivery,
+    orderTime: "2024-01-20T16:30:00Z",
+    totalAmount: 650000,
+    paidAmount: 520000,
+    remainingAmount: 0,
+    paymentMethod: PaymentMethod.bankTransfer,
+    paymentStatus: PaymentStatus.refunded,
+    transactionId: "BANK-2024-004",
+    receiptNumber: "RC-2024-004",
+    cashierName: "Trần Văn Minh",
+    paymentTime: "2024-01-20T16:35:00Z",
+    refundAmount: 130000,
+    refundReason: "Khách hàng không hài lòng về chất lượng món ăn",
+    refundTime: "2024-01-20T18:45:00Z",
+    discountAmount: 80000,
+    taxAmount: 52000,
+    serviceCharge: 25000,
+    items: [
+      { name: "Set lẩu 4 người", quantity: 1, unitPrice: 500000, totalPrice: 500000 },
+      { name: "Rau củ lẩu", quantity: 1, unitPrice: 50000, totalPrice: 50000 },
+      { name: "Nước ngọt", quantity: 4, unitPrice: 15000, totalPrice: 60000 },
+      { name: "Kem tráng miệng", quantity: 2, unitPrice: 30000, totalPrice: 60000 }
+    ]
+  },
+  {
+    id: "5",
+    orderNumber: "ORD-2024-005",
+    customerName: "Vũ Thị Ngọc",
+    customerPhone: "0147852369",
+    orderType: OrderType.dineIn,
+    orderTime: "2024-01-20T20:00:00Z",
+    totalAmount: 750000,
+    paidAmount: 0,
+    remainingAmount: 750000,
+    paymentMethod: PaymentMethod.cash,
+    paymentStatus: PaymentStatus.failed,
+    receiptNumber: "RC-2024-005",
+    cashierName: "Lê Thị Hoa",
+    taxAmount: 68000,
+    serviceCharge: 45000,
+    notes: "Khách hàng không đủ tiền mặt, đang chờ chuyển khoản",
+    items: [
+      { name: "Hải sản nướng", quantity: 1, unitPrice: 350000, totalPrice: 350000 },
+      { name: "Canh chua cá", quantity: 1, unitPrice: 120000, totalPrice: 120000 },
+      { name: "Cơm chiên dương châu", quantity: 1, unitPrice: 85000, totalPrice: 85000 },
+      { name: "Bia", quantity: 4, unitPrice: 25000, totalPrice: 100000 },
+      { name: "Trái cây", quantity: 1, unitPrice: 80000, totalPrice: 80000 }
+    ]
+  }
+]
+
+export default function OrderPaymentsPage() {
+  const [payments, setPayments] = useState<PaymentRecord[]>(mockPaymentData)
+  const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [methodFilter, setMethodFilter] = useState("all")
+  const [orderTypeFilter, setOrderTypeFilter] = useState("all")
+  const [showRefundDialog, setShowRefundDialog] = useState(false)
+  const [showProcessDialog, setShowProcessDialog] = useState(false)
+  const [refundAmount, setRefundAmount] = useState("")
+  const [refundReason, setRefundReason] = useState("")
+  const [paymentAmount, setPaymentAmount] = useState("")
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | "">("")
+  const [transactionId, setTransactionId] = useState("")
+  const [autoRefresh, setAutoRefresh] = useState(true)
+
+  // Calculations
+  const totalPayments = payments.length
+  const totalRevenue = payments.filter(p => p.paymentStatus === PaymentStatus.completed).reduce((sum, p) => sum + p.paidAmount, 0)
+  const pendingAmount = payments.filter(p => p.paymentStatus === PaymentStatus.pending || p.paymentStatus === PaymentStatus.processing).reduce((sum, p) => sum + p.remainingAmount, 0)
+  const refundedAmount = payments.filter(p => p.paymentStatus === PaymentStatus.refunded).reduce((sum, p) => sum + (p.refundAmount || 0), 0)
+
+  // Filtered payments
+  const filteredPayments = useMemo(() => {
+    return payments.filter(payment => {
+      const matchesSearch = payment.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           payment.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           payment.customerPhone.includes(searchQuery) ||
+                           payment.receiptNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           payment.transactionId?.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesStatus = statusFilter === "all" || payment.paymentStatus === statusFilter
+      const matchesMethod = methodFilter === "all"
+        || (methodFilter === "split"
+          ? Boolean(payment.splitPayments?.length)
+          : payment.splitPayments?.some(splitPayment => splitPayment.method === methodFilter) || payment.paymentMethod === methodFilter)
+      const matchesOrderType = orderTypeFilter === "all" || payment.orderType === orderTypeFilter
+      
+      return matchesSearch && matchesStatus && matchesMethod && matchesOrderType
+    })
+  }, [payments, searchQuery, statusFilter, methodFilter, orderTypeFilter])
+
+  const handleProcessPayment = () => {
+    if (!selectedPayment || !paymentAmount || !selectedPaymentMethod) return
+
+    const amount = parseFloat(paymentAmount)
+    const updatedPayments = payments.map(payment => {
+      if (payment.id === selectedPayment.id) {
+        const newPaidAmount = payment.paidAmount + amount
+        const newRemainingAmount = Math.max(0, payment.totalAmount - newPaidAmount)
+        return {
+          ...payment,
+          paidAmount: newPaidAmount,
+          remainingAmount: newRemainingAmount,
+          paymentStatus: newRemainingAmount === 0 ? PaymentStatus.completed : PaymentStatus.processing,
+          paymentMethod: selectedPaymentMethod,
+          paymentTime: new Date().toISOString(),
+          transactionId: transactionId || `TXN-${Date.now()}`
+        }
+      }
+      return payment
+    })
+
+    setPayments(updatedPayments)
+    setShowProcessDialog(false)
+    setSelectedPayment(null)
+    setPaymentAmount("")
+    setSelectedPaymentMethod("")
+    setTransactionId("")
+  }
+
+  const handleRefund = () => {
+    if (!selectedPayment || !refundAmount || !refundReason) return
+
+    const amount = parseFloat(refundAmount)
+    const updatedPayments = payments.map(payment => {
+      if (payment.id === selectedPayment.id) {
+        return {
+          ...payment,
+          paymentStatus: PaymentStatus.refunded,
+          refundAmount: amount,
+          refundReason: refundReason,
+          refundTime: new Date().toISOString()
+        }
+      }
+      return payment
+    })
+
+    setPayments(updatedPayments)
+    setShowRefundDialog(false)
+    setSelectedPayment(null)
+    setRefundAmount("")
+    setRefundReason("")
+  }
+
+  const columns: ColumnDef<PaymentRecord, unknown>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          className="w-4.5 h-4.5 ml-2"
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          className="w-4.5 h-4.5 ml-2"
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      // enableResizing: false,
+      size: 50,
+    },
+    {
+      accessorKey: "orderNumber",
+      header: "Số đơn hàng",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <div>
+            <div className="font-medium">{payment.orderNumber}</div>
+            <div className="text-sm text-muted-foreground">
+              {formatDateTime({ date: payment.orderTime })}
+            </div>
+            {payment.receiptNumber && (
+              <div className="text-xs text-blue-600">
+                HĐ: {payment.receiptNumber}
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "customerName",
+      header: "Khách hàng",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <div className="space-y-1">
+            <div className="font-medium">{payment.customerName}</div>
+            <div className="text-sm text-muted-foreground">{payment.customerPhone}</div>
+            <Badge className={`${getOrderTypeDisplayConfig({ orderType: payment.orderType }).color} text-xs`}>
+              {getOrderTypeDisplayConfig({ orderType: payment.orderType }).label}
+            </Badge>
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "totalAmount",
+      header: "Tổng tiền",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <div className="text-right space-y-1">
+            <div className="font-medium">
+              {formatCurrency({ value: payment.totalAmount })}
+            </div>
+            {payment.discountAmount && payment.discountAmount > 0 && (
+              <div className="text-xs text-green-600">
+               </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "paidAmount",
+      header: "Đã thanh toán",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <div className="text-right space-y-1">
+            <div className="font-medium text-green-600">
+             </div>
+            {payment.remainingAmount > 0 && (
+              <div className="text-xs text-orange-600">
+               </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "paymentMethod",
+      header: "Phương thức",
+      cell: ({ row }) => {
+        const payment = row.original
+        const isSplit = Boolean(payment.splitPayments?.length)
+        const Icon = getPaymentMethodIcon({ paymentMethod: payment.paymentMethod, isSplit })
+        const methodLabel = isSplit
+          ? "Thanh toán kết hợp"
+          : getPaymentMethodDisplayLabel({ paymentMethod: payment.paymentMethod })
+        return (
+          <div className="space-y-1">
+            <div className="flex items-center">
+              <Icon className="mr-1 h-4 w-4" />
+              <span className="text-sm">{methodLabel}</span>
+            </div>
+            {payment.transactionId && (
+              <div className="text-xs text-muted-foreground">
+                ID: {payment.transactionId}
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "paymentStatus",
+      header: "Trạng thái",
+      cell: ({ row }) => {
+        const payment = row.original
+        const status = getPaymentStatusDisplayConfig(payment.paymentStatus)
+        const Icon = getPaymentStatusIcon(payment.paymentStatus)
+        return (
+          <div className="space-y-1">
+            <Badge className={status.color}>
+              <Icon className="mr-1 h-3 w-3" />
+              {status.label}
+            </Badge>
+            {payment.paymentTime && (
+              <div className="text-xs text-muted-foreground">
+                {formatDateTime({ date: payment.paymentTime })}
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "cashierName",
+      header: "Thu ngân",
+      cell: ({ row }) => {
+        const payment = row.original
+        return payment.cashierName ? (
+          <div className="text-sm">{payment.cashierName}</div>
+        ) : (
+          <span className="text-muted-foreground text-sm">—</span>
+        )
+      },
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Mở menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setSelectedPayment(payment)}>
+                <Eye className="mr-2 h-4 w-4" />
+                Xem chi tiết
+              </DropdownMenuItem>
+              {(payment.paymentStatus === PaymentStatus.pending || payment.paymentStatus === PaymentStatus.processing) && (
+                <DropdownMenuItem onClick={() => {
+                  setSelectedPayment(payment)
+                  setShowProcessDialog(true)
+                }}>
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  Xử lý thanh toán
+                </DropdownMenuItem>
+              )}
+              {payment.paymentStatus === PaymentStatus.completed && (
+                <DropdownMenuItem onClick={() => {
+                  setSelectedPayment(payment)
+                  setShowRefundDialog(true)
+                }}>
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Hoàn tiền
+                </DropdownMenuItem>
+              )}
+              {payment.receiptNumber && (
+                <DropdownMenuItem>
+                  <Receipt className="mr-2 h-4 w-4" />
+                  In hóa đơn
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem>
+                <Download className="mr-2 h-4 w-4" />
+                Xuất PDF
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
+    },
+  ]
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Thanh toán đơn hàng</h1>
+          <p className="text-muted-foreground">
+            Quản lý thanh toán và hoàn tiền
+          </p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button variant="outline" size="sm">
+            <FileText className="mr-2 h-4 w-4" />
+            Báo cáo
+          </Button>
+          <Button variant="outline" size="sm">
+            <Download className="mr-2 h-4 w-4" />
+            Xuất Excel
+          </Button>
+          <Button 
+            variant={autoRefresh ? "default" : "outline"} 
+            size="sm"
+            onClick={() => setAutoRefresh(!autoRefresh)}
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${autoRefresh ? 'animate-spin' : ''}`} />
+            Tự động làm mới
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Tổng đơn hàng</CardTitle>
+            <Receipt className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalPayments}</div>
+            <p className="text-xs text-muted-foreground">
+              Đơn hàng cần xử lý
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Doanh thu</CardTitle>
+            <DollarSign className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">
+              {formatCurrency({ value: totalRevenue, notation: "compact" })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Đã thu được
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Chờ thu</CardTitle>
+            <Clock className="h-4 w-4 text-yellow-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-yellow-600">
+              {formatCurrency({ value: pendingAmount, notation: "compact" })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Cần thanh toán
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Hoàn tiền</CardTitle>
+            <RefreshCw className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">
+              {formatCurrency({ value: refundedAmount, notation: "compact" })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Đã hoàn trả
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Bộ lọc và tìm kiếm</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col space-y-4 md:flex-row md:space-y-0 md:space-x-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm kiếm theo số đơn, khách hàng, hóa đơn, giao dịch..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Trạng thái" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                <SelectItem value={PaymentStatus.pending}>Chờ thanh toán</SelectItem>
+                <SelectItem value={PaymentStatus.processing}>Thanh toán một phần</SelectItem>
+                <SelectItem value={PaymentStatus.completed}>Đã thanh toán</SelectItem>
+                <SelectItem value={PaymentStatus.refunded}>Đã hoàn tiền</SelectItem>
+                <SelectItem value={PaymentStatus.failed}>Thất bại</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={methodFilter} onValueChange={setMethodFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Phương thức" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả phương thức</SelectItem>
+                <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                <SelectItem value={PaymentMethod.card}>Thẻ</SelectItem>
+                <SelectItem value={PaymentMethod.momo}>MoMo</SelectItem>
+                <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
+                <SelectItem value="split">Kết hợp</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={orderTypeFilter} onValueChange={setOrderTypeFilter}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Loại đơn" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả loại</SelectItem>
+                <SelectItem value={OrderType.dineIn}>Tại chỗ</SelectItem>
+                <SelectItem value={OrderType.takeaway}>Mang về</SelectItem>
+                <SelectItem value={OrderType.delivery}>Giao hàng</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Data Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Danh sách thanh toán</CardTitle>
+          <CardDescription>
+            Hiển thị {filteredPayments.length} giao dịch
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DataTable<PaymentRecord, unknown>
+            columns={columns}
+            data={filteredPayments}
+            search={{
+              column: "orderNumber",
+              placeholder: "Tìm kiếm đơn thanh toán"
+            }}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Payment Details Dialog */}
+      <Dialog open={!!selectedPayment && !showRefundDialog && !showProcessDialog} onOpenChange={() => setSelectedPayment(null)}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Chi tiết thanh toán - {selectedPayment?.orderNumber}</DialogTitle>
+            <DialogDescription>
+              Thông tin chi tiết về giao dịch thanh toán
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedPayment && (
+            <Tabs defaultValue="overview" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="overview">Tổng quan</TabsTrigger>
+                <TabsTrigger value="items">Món ăn</TabsTrigger>
+                <TabsTrigger value="transactions">Giao dịch</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="overview" className="space-y-6">
+                {/* Customer & Order Info */}
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h4 className="font-semibold">Thông tin khách hàng</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><strong>Tên:</strong> {selectedPayment.customerName}</div>
+                      <div><strong>Số điện thoại:</strong> {selectedPayment.customerPhone}</div>
+                      <div><strong>Loại đơn:</strong> {getOrderTypeDisplayConfig({ orderType: selectedPayment.orderType }).label}</div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <h4 className="font-semibold">Thông tin đơn hàng</h4>
+                    <div className="space-y-2 text-sm">
+                      <div><strong>Số đơn:</strong> {selectedPayment.orderNumber}</div>
+                      <div><strong>Thời gian:</strong> {formatDateTime({ date: selectedPayment.orderTime })}</div>
+                      <div><strong>Thu ngân:</strong> {selectedPayment.cashierName || "—"}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Summary */}
+                <div className="p-4 bg-gray-50 border rounded-lg">
+                  <h4 className="font-semibold mb-3">Tóm tắt thanh toán</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <div className="flex justify-between py-1">
+                        <span>Tổng tiền hàng:</span>
+                        <span>{formatCurrency({
+                          value: selectedPayment.items.reduce((sum, item) => sum + item.totalPrice, 0)
+                        })}</span>
+                      </div>
+                      {selectedPayment.discountAmount && selectedPayment.discountAmount > 0 && (
+                        <div className="flex justify-between py-1 text-green-600">
+                          <span>Giảm giá:</span>
+                         </div>
+                      )}
+                      {selectedPayment.taxAmount && selectedPayment.taxAmount > 0 && (
+                        <div className="flex justify-between py-1">
+                          <span>Thuế VAT:</span>
+                         </div>
+                      )}
+                      {selectedPayment.serviceCharge && selectedPayment.serviceCharge > 0 && (
+                        <div className="flex justify-between py-1">
+                          <span>Phí dịch vụ:</span>
+                         </div>
+                      )}
+                    </div>
+                    
+                    <div>
+                      <div className="flex justify-between py-1 font-semibold text-base border-t">
+                        <span>Tổng cộng:</span>
+                       </div>
+                      <div className="flex justify-between py-1 text-green-600">
+                        <span>Đã thanh toán:</span>
+                       </div>
+                      {selectedPayment.remainingAmount > 0 && (
+                        <div className="flex justify-between py-1 text-orange-600">
+                          <span>Còn lại:</span>
+                         </div>
+                      )}
+                      {selectedPayment.refundAmount && selectedPayment.refundAmount > 0 && (
+                        <div className="flex justify-between py-1 text-blue-600">
+                          <span>Đã hoàn:</span>
+                         </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Notes */}
+                {(selectedPayment.notes || selectedPayment.refundReason) && (
+                  <div className="space-y-3">
+                    {selectedPayment.notes && (
+                      <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <h5 className="font-medium text-blue-800 mb-1">Ghi chú:</h5>
+                        <p className="text-sm text-blue-700">{selectedPayment.notes}</p>
+                      </div>
+                    )}
+                    {selectedPayment.refundReason && (
+                      <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <h5 className="font-medium text-red-800 mb-1">Lý do hoàn tiền:</h5>
+                        <p className="text-sm text-red-700">{selectedPayment.refundReason}</p>
+                        <p className="text-xs text-red-600 mt-1">
+                          Hoàn lúc: {formatDateTime({ date: selectedPayment.refundTime })}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="items" className="space-y-4">
+                <div className="space-y-3">
+                  {selectedPayment.items.map((item, index) => (
+                    <div key={index} className="flex justify-between items-start p-3 border rounded-lg">
+                      <div className="flex-1">
+                        <div className="font-medium">{item.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                         </div>
+                        {item.discount && item.discount > 0 && (
+                          <div className="text-sm text-green-600">
+                           </div>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <div className="font-medium">
+                         </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="transactions" className="space-y-4">
+                {selectedPayment.splitPayments ? (
+                  <div className="space-y-3">
+                    <h4 className="font-semibold">Thanh toán kết hợp</h4>
+                    {selectedPayment.splitPayments.map((payment, index) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                        <div>
+                          <div className="font-medium">{getPaymentMethodDisplayLabel({ paymentMethod: payment.method })}</div>
+                          {payment.transactionId && (
+                            <div className="text-sm text-muted-foreground">ID: {payment.transactionId}</div>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <div className="font-medium">
+                           </div>
+                          <Badge className={payment.status === PaymentStatus.completed ? "bg-green-500" : "bg-yellow-500"}>
+                            {payment.status === PaymentStatus.completed ? "Đã thanh toán" : "Chờ thanh toán"}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3 border rounded-lg">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <div className="font-medium">{getPaymentMethodDisplayLabel({ paymentMethod: selectedPayment.paymentMethod })}</div>
+                        {selectedPayment.transactionId && (
+                          <div className="text-sm text-muted-foreground">ID: {selectedPayment.transactionId}</div>
+                        )}
+                        {selectedPayment.paymentTime && (
+                          <div className="text-sm text-muted-foreground">
+                            {formatDateTime({ date: selectedPayment.paymentTime })}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <div className="font-medium">
+                         </div>
+                        <Badge className={getPaymentStatusDisplayConfig(selectedPayment.paymentStatus).color}>
+                          {getPaymentStatusDisplayConfig(selectedPayment.paymentStatus).label}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedPayment(null)}>
+              Đóng
+            </Button>
+            {selectedPayment?.receiptNumber && (
+              <Button>
+                <Printer className="mr-2 h-4 w-4" />
+                In hóa đơn
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Process Payment Dialog */}
+      <Dialog open={showProcessDialog} onOpenChange={setShowProcessDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xử lý thanh toán</DialogTitle>
+            <DialogDescription>
+              Xử lý thanh toán cho đơn hàng {selectedPayment?.orderNumber}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPayment && (
+            <div className="space-y-4">
+              <div className="p-4 bg-gray-50 border rounded-lg">
+                <div className="text-sm space-y-1">
+                   </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="payment-amount">Số tiền thanh toán</Label>
+                <Input
+                  id="payment-amount"
+                  type="number"
+                  placeholder="Nhập số tiền"
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="payment-method">Phương thức thanh toán</Label>
+                <Select
+                  value={selectedPaymentMethod}
+                  onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Chọn phương thức" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={PaymentMethod.cash}>Tiền mặt</SelectItem>
+                    <SelectItem value={PaymentMethod.card}>Thẻ</SelectItem>
+                    <SelectItem value={PaymentMethod.momo}>MoMo</SelectItem>
+                    <SelectItem value={PaymentMethod.zalopay}>ZaloPay</SelectItem>
+                    <SelectItem value={PaymentMethod.bankTransfer}>Chuyển khoản</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="transaction-id">Mã giao dịch (tùy chọn)</Label>
+                <Input
+                  id="transaction-id"
+                  placeholder="Nhập mã giao dịch"
+                  value={transactionId}
+                  onChange={(e) => setTransactionId(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowProcessDialog(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleProcessPayment}>
+              Xác nhận thanh toán
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Refund Dialog */}
+      <Dialog open={showRefundDialog} onOpenChange={setShowRefundDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hoàn tiền</DialogTitle>
+            <DialogDescription>
+              Hoàn tiền cho đơn hàng {selectedPayment?.orderNumber}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPayment && (
+            <div className="space-y-4">
+              <div className="p-4 bg-gray-50 border rounded-lg">
+                <div className="text-sm space-y-1">
+                  </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="refund-amount">Số tiền hoàn</Label>
+                <Input
+                  id="refund-amount"
+                  type="number"
+                  placeholder="Nhập số tiền hoàn"
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="refund-reason">Lý do hoàn tiền</Label>
+                <Textarea
+                  id="refund-reason"
+                  placeholder="Nhập lý do hoàn tiền"
+                  value={refundReason}
+                  onChange={(e) => setRefundReason(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRefundDialog(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleRefund} variant="destructive">
+              Xác nhận hoàn tiền
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
