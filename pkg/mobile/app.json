@@ -1,0 +1,108 @@
+{
+  "expo": {
+    "name": "Gorthenburg",
+    "slug": "gorthenburg",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./public/logo/logo.png",
+    "scheme": "mobile",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./public/image/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.expo.gorthenburg",
+      "usesAppleSignIn": true,
+      "config": {
+        "googleMapsApiKey": "EXPO_PUBLIC_GOOGLE_MAP_API_KEY"
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "vi"
+        ]
+      }
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./public/image/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "dev.expo.gorthenburg"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "server",
+      "favicon": "./public/logo/logo.png"
+    },
+    "plugins": [
+      [
+        "expo-router"
+      ],
+      [
+        "expo-secure-store"
+      ],
+      [
+        "expo-web-browser"
+      ],
+      [
+        "expo-apple-authentication"
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Gorth to use your location."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Gorth to use Face ID."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "mode": "development"
+        }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {}
+      ],
+      [
+        "@react-native-google-signin/google-signin"
+      ],
+      [
+        "@react-native-community/datetimepicker"
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "cc031bef-7468-4884-9e69-99c38e1576cf"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/cc031bef-7468-4884-9e69-99c38e1576cf"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "goraria"
+  }
+}

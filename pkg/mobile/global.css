@@ -1,0 +1,158 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 63%;
+    --radius: 0.625rem;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+
+    --professional-main: #EC6683;
+    --professional-sub: #E091A0;
+
+    --professional-primary-1: #696cff;
+    --professional-primary-2: #0d9394;
+    --professional-primary-3: #ffab1d;
+    --professional-primary-4: #eb3d63;
+    --professional-primary-5: #2092ec;
+
+    --professional-primary-alt-1: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-primary-1));
+    --professional-primary-alt-2: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-primary-2));
+    --professional-primary-alt-3: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-primary-3));
+    --professional-primary-alt-4: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-primary-4));
+    --professional-primary-alt-5: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-primary-5));
+
+    --professional-secondary: #8592a3;
+    --professional-success: #71dd37;
+    --professional-info: #03c3ec;
+    --professional-warning: #ffab00;
+    --professional-danger: #ff3e1d;
+
+    --professional-light: #dbdee0;
+    --professional-dark: #2b2c40;
+    --professional-gray: #91979f;
+    --professional-paper: #ffffff;
+
+    --professional-secondary-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-success-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-info-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-warning-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-danger-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-light-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-dark-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-gray-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+
+    --professional-blue: #007bff;
+    --professional-indigo: #6610f2;
+    --professional-purple: #696cff;
+    --professional-pink: #e83e8c;
+    --professional-red: #ff3e1d;
+    --professional-orange: #fd7e14;
+    --professional-yellow: #ffab00;
+    --professional-green: #71dd37;
+    --professional-teal: #20c997;
+    --professional-cyan: #03c3ec;
+    --professional-black: #22303e;
+    --professional-white: #ffffff;
+    --professional-gray: #7a838b;
+    --professional-gray-dark: #4e5965;
+  }
+
+  .dark:root {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 70.9% 59.4%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 300 0% 45%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+
+    --professional-main: #EC6683;
+    --professional-sub: #F4B2BD;
+
+    --professional-primary-1: #696cff;
+    --professional-primary-2: #0d9394;
+    --professional-primary-3: #ffab1d;
+    --professional-primary-4: #eb3d63;
+    --professional-primary-5: #2092ec;
+
+    --professional-primary-alt-1: color-mix(in sRGB, var(--professional-dark) 84%, var(--professional-primary-1));
+    --professional-primary-alt-2: color-mix(in sRGB, var(--professional-dark) 84%, var(--professional-primary-2));
+    --professional-primary-alt-3: color-mix(in sRGB, var(--professional-dark) 84%, var(--professional-primary-3));
+    --professional-primary-alt-4: color-mix(in sRGB, var(--professional-dark) 84%, var(--professional-primary-4));
+    --professional-primary-alt-5: color-mix(in sRGB, var(--professional-dark) 84%, var(--professional-primary-5));
+
+    --professional-secondary: #8592a3;
+    --professional-success: #71dd37;
+    --professional-info: #03c3ec;
+    --professional-warning: #ffab00;
+    --professional-danger: #ff3e1d;
+
+    --professional-light: #494a5d;
+    --professional-dark: #6b6c9d;
+    --professional-gray: #8f90a5;
+    --professional-paper: #2b2c40;
+
+    --professional-secondary-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-success-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-info-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-warning-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-danger-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-light-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-dark-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+    --professional-gray-alt: color-mix(in sRGB, var(--professional-paper) 84%, var(--professional-secondary));
+
+    --professional-blue: #007bff;
+    --professional-indigo: #6610f2;
+    --professional-purple: #696cff;
+    --professional-pink: #e83e8c;
+    --professional-red: #ff3e1d;
+    --professional-orange: #fd7e14;
+    --professional-yellow: #ffab00;
+    --professional-green: #71dd37;
+    --professional-teal: #20c997;
+    --professional-cyan: #03c3ec;
+    --professional-black: #22303e;
+    --professional-white: #ffffff;
+    --professional-gray: #7a838b;
+    --professional-gray-dark: #4e5965;
+  }
+}
